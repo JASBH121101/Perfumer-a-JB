@@ -20,19 +20,19 @@ body[data-storefront-template][data-storefront-campaign] .maison-header{
 .maison-header-brand>img{display:block;width:42px;height:42px;flex:0 0 auto;object-fit:contain}
 .maison-header-wordmark{display:grid;gap:3px;min-width:0}
 .maison-header-wordmark strong{color:#D4AF37;font-family:var(--serif);font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:.16em;line-height:1.1;white-space:nowrap}
-.maison-header-wordmark small{color:#BDB2B7;font-family:var(--sans);font-size:8px;font-weight:600;letter-spacing:.2em;line-height:1.2;white-space:nowrap}
+.maison-header-wordmark small{color:#BDB2B7;font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.08em;line-height:1.2;white-space:nowrap}
 .maison-header-nav{display:flex;align-items:center;justify-content:center;gap:clamp(18px,2.6vw,42px)}
-.maison-header-nav a,.maison-mobile-menu nav a{position:relative;padding:8px 0;color:#E7DDE0;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.12em;text-decoration:none;text-transform:uppercase;transition:color .18s ease}
+.maison-header-nav a,.maison-mobile-menu nav a{position:relative;padding:8px 0;color:#E7DDE0;font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.12em;text-decoration:none;text-transform:uppercase;transition:color .18s ease}
 .maison-header-nav a::after{position:absolute;inset-inline:0;inset-block-end:1px;height:1px;background:#D4AF37;content:"";transform:scaleX(0);transform-origin:left;transition:transform .2s ease}
 .maison-header-nav a:hover,.maison-header-nav a:focus-visible,.maison-mobile-menu nav a:hover{color:#D4AF37}
 .maison-header-nav a:hover::after,.maison-header-nav a:focus-visible::after{transform:scaleX(1)}
-.maison-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+.maison-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}.maison-header-actions>*{flex:0 0 auto}
 .maison-header-icon{display:grid;place-items:center;width:40px;height:40px;border:1px solid rgba(168,137,58,.5);border-radius:50%;color:#D4AF37;font-size:25px;line-height:1;text-decoration:none;transition:background .18s ease,border-color .18s ease}
 .maison-header-icon:hover{border-color:#D4AF37;background:#30242A}
-.site-header-account-slot{display:flex;align-items:center;min-width:0}
-.site-header-account-slot .customer-account-open{min-height:40px;padding:8px 12px;border:1px solid rgba(168,137,58,.55);border-radius:2px;background:transparent;color:#E7DDE0;font-family:var(--sans);font-size:10px;font-weight:650;letter-spacing:.06em;white-space:nowrap}
+.site-header-account-slot{display:flex;align-items:center;min-width:0;flex:0 0 auto}
+.site-header-account-slot .customer-account-open{min-height:40px;padding:8px 12px;border:1px solid rgba(168,137,58,.55);border-radius:2px;background:transparent;color:#E7DDE0;font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:.04em;white-space:nowrap}
 .site-header-account-slot .customer-account-open:hover{border-color:#D4AF37;color:#D4AF37}
-#open-order-dialog.maison-header-order{min-width:0;min-height:42px;padding:10px 15px;border:1px solid #D4AF37;border-radius:2px;background:#D4AF37;color:#111114;font-family:var(--sans);font-size:10px;font-weight:750;letter-spacing:.06em;white-space:nowrap}
+#open-order-dialog.maison-header-order{min-width:0;min-height:42px;padding:10px 15px;border:1px solid #D4AF37;border-radius:2px;background:#D4AF37;color:#111114;font-family:var(--sans);font-size:12px;font-weight:750;letter-spacing:.03em;white-space:nowrap}
 #open-order-dialog.maison-header-order:hover{border-color:#E6C96F;background:#E6C96F;color:#111114}
 .maison-mobile-menu{display:none;position:relative}
 .maison-mobile-menu summary{display:grid;place-items:center;width:38px;height:40px;border:1px solid rgba(168,137,58,.55);color:#D4AF37;cursor:pointer;font-size:18px;list-style:none}
@@ -48,16 +48,16 @@ body[data-storefront-template][data-storefront-campaign] .maison-header{
 @media(max-width:520px){
   body[data-storefront-template][data-storefront-campaign] .maison-header{min-height:66px;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:8px 12px}
   .maison-header-brand{gap:7px}.maison-header-brand>img{width:34px;height:34px}
-  .maison-header-wordmark strong{font-size:14px;letter-spacing:.12em}.maison-header-wordmark small{font-size:7px;letter-spacing:.13em}
-  .maison-header-actions{gap:6px}.maison-header-icon{width:34px;height:36px;font-size:22px}
-  .site-header-account-slot .customer-account-open{min-height:36px;padding:7px 8px;font-size:9px}
-  #open-order-dialog.maison-header-order{min-height:36px;padding:7px 9px;font-size:9px;letter-spacing:0}
+  .maison-header-wordmark strong{font-size:14px;letter-spacing:.1em}.maison-header-wordmark small{display:none}
+  .maison-header-actions{gap:6px}.maison-header-icon{display:none}
+  .site-header-account-slot .customer-account-open{min-height:36px;padding:7px 9px;font-size:12px}
+  #open-order-dialog.maison-header-order{min-height:36px;padding:7px 10px;font-size:12px;letter-spacing:0}
   .maison-mobile-menu summary{width:34px;height:36px}
 }
 @media(max-width:365px){
-  .maison-header-wordmark small{display:none}.maison-header-actions{gap:4px}
-  .site-header-account-slot .customer-account-open{padding-inline:6px;font-size:8px}
-  #open-order-dialog.maison-header-order{padding-inline:7px;font-size:8px}
+  .maison-header-wordmark small{display:none}.maison-header-wordmark strong{font-size:12px;letter-spacing:.06em}.maison-header-brand>img{width:28px;height:28px}.maison-header-actions{gap:4px}
+  .site-header-account-slot .customer-account-open{padding-inline:6px;font-size:12px}
+  #open-order-dialog.maison-header-order{padding-inline:7px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
   body[data-storefront-template][data-storefront-campaign] .maison-header *,
