@@ -1714,15 +1714,16 @@ export async function handleRequest(request, env, { clock } = {}) {
     const rp = getPasskeyRpContext(request, env);
     return json({ success: true, passkeys: await listAdminPasskeys(database, session.user.id, rp) });
   }
-  const passkeyDeleteMatch = url.pathname.match(/^\\/api\\/auth\\/passkeys\\/([^/]+)$/u);
-  if (passkeyDeleteMatch && request.method === "DELETE") {
+  const passkeyDeletePrefix = "/api/auth/passkeys/";
+  if (url.pathname.startsWith(passkeyDeletePrefix) && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
     const database = requireDatabase(env);
     const session = await requireAdmin(request, database, now);
     const rp = getPasskeyRpContext(request, env);
     let credentialId;
-    try { credentialId = decodeURIComponent(passkeyDeleteMatch[1]); }
+    try { credentialId = decodeURIComponent(url.pathname.slice(passkeyDeletePrefix.length)); }
     catch { throw new HttpError(400, "invalid_passkey_id", "El identificador de passkey no es válido."); }
+    if (!credentialId || credentialId.includes("/")) throw new HttpError(400, "invalid_passkey_id", "El identificador de passkey no es válido.");
     const deleted = await deleteAdminPasskey(database, session.user.id, credentialId, rp);
     if (!deleted) throw new HttpError(404, "passkey_not_found", "No se encontró esa passkey.");
     return json({ success: true });
