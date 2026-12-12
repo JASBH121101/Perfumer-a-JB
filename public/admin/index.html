@@ -36,7 +36,9 @@
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <label class="checkbox-row login-remember-row"><input id="login-remember-me" name="rememberMe" type="checkbox"> Recordar mi sesión en este dispositivo</label>
         <p class="muted login-remember-note">Activá esta opción solo en un dispositivo personal. El navegador recordará el acceso, pero el servidor cerrará la sesión tras 10 minutos sin actividad. Nunca se guarda tu contraseña.</p>
-        <button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p>
+        <button class="button button-dark" type="submit">Iniciar sesión</button>
+        <button id="passkey-login-button" class="button button-outline" type="button" hidden>Entrar con huella o Passkey</button>
+        <p id="login-message" class="form-message" role="status" aria-live="polite"></p>
       </form>
     </section>
     <section id="dashboard" hidden>
@@ -1310,6 +1312,24 @@
             <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
           </section></div>
         <div id="admin-security-management" class="admin-settings-grid admin-security-management-grid" hidden>
+            <section class="admin-card admin-security-card" aria-labelledby="admin-passkeys-title">
+              <div class="card-heading">
+                <div><p class="eyebrow">AUTENTICACIÓN SIN CONTRASEÑA</p><h2 id="admin-passkeys-title">Huella, rostro o PIN del dispositivo</h2></div>
+                <button id="admin-passkeys-refresh" class="button button-outline" type="button">Actualizar</button>
+              </div>
+              <p class="muted">Registrá una Passkey protegida por el bloqueo del dispositivo. La huella o el rostro se verifican localmente; MAISON JB solo recibe una prueba criptográfica. Conservá tu contraseña como método alternativo de recuperación.</p>
+              <div class="form-grid">
+                <label class="field-wide">Nombre de este dispositivo
+                  <input id="admin-passkey-label" type="text" maxlength="60" autocomplete="off" placeholder="Ej. Mi teléfono personal">
+                </label>
+                <div class="field-wide">
+                  <button id="admin-passkey-register" class="button button-dark" type="button">Registrar Passkey</button>
+                  <p id="admin-passkey-management-message" class="form-message" role="status" aria-live="polite"></p>
+                </div>
+              </div>
+              <h3>Dispositivos registrados</h3>
+              <div id="admin-passkey-list" aria-live="polite"><p class="muted">Iniciá sesión para consultar tus Passkeys.</p></div>
+            </section>
             <section class="admin-card admin-security-card" aria-labelledby="admin-security-audit-title">
               <div class="card-heading">
                 <div><p class="eyebrow">CONTROL DE ACCESO</p><h2 id="admin-security-audit-title">Registro de seguridad</h2></div>
@@ -1473,5 +1493,6 @@
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>
 <script type="module" src="../assets/admin-security-management.js?v=20261209-encrypted-backups-v1"></script>
+<script type="module" src="../assets/admin-passkeys.js?v=20261212-webauthn-v1"></script>
 </body>
 </html>
