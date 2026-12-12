@@ -230,51 +230,58 @@ export async function inspectProductPhotoUpload(request, options = {}) {
   }
 
   const fieldNames = [...form.keys()];
-  const files = form.getAll("file");
-  if (fieldNames.length !== 1 || fieldNames[0] !== "file" || files.length !== 1) {
-    reject(400, "invalid_photo_fields", "Enviá exactamente un archivo en el campo file.");
+  const allowedFields = new Set(["file", "original", "transparent"]);
+  if (fieldNames.some(name => !allowedFields.has(name)) ||
+      [...new Set(fieldNames)].length !== fieldNames.length ||
+      !fieldNames.includes("file")) {
+    reject(400, "invalid_photo_fields", "Enviá el archivo optimizado y, opcionalmente, original y transparente.");
   }
 
-  const file = files[0];
-  if (!file || typeof file.arrayBuffer !== "function" ||
-      typeof file.size !== "number" || typeof file.type !== "string") {
-    reject(400, "invalid_photo", "Seleccioná una imagen válida.");
+  async function inspectPart(fieldName) {
+    const files = form.getAll(fieldName);
+    if (!files.length) return null;
+    if (files.length !== 1) reject(400, "invalid_photo_fields", "Cada variante debe contener exactamente un archivo.");
+    const file = files[0];
+    if (!file || typeof file.arrayBuffer !== "function" ||
+        typeof file.size !== "number" || typeof file.type !== "string") {
+      reject(400, "invalid_photo", "Seleccioná una imagen válida.");
+    }
+    if (file.size < 1 || file.size > limits.maxFileBytes) {
+      reject(413, "photo_too_large", "Cada variante de imagen debe pesar como máximo 5 MB.");
+    }
+    const declaredMimeType = file.type.trim().toLowerCase();
+    if (!Object.hasOwn(MIME_EXTENSIONS, declaredMimeType)) {
+      reject(415, "unsupported_photo_type", "Usá JPG, PNG, WebP o AVIF.");
+    }
+    let bytes;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); }
+    catch { reject(400, "invalid_photo", "No se pudo leer el contenido de la fotografía."); }
+    if (bytes.byteLength !== file.size || bytes.byteLength < 1 ||
+        bytes.byteLength > limits.maxFileBytes) {
+      reject(413, "photo_too_large", "Cada variante de imagen debe pesar como máximo 5 MB.");
+    }
+    const detectedMimeType = detectImageMimeType(bytes);
+    if (!detectedMimeType) {
+      reject(415, "invalid_photo_content", "El archivo no contiene una firma de imagen JPG, PNG, WebP o AVIF reconocida.");
+    }
+    if (detectedMimeType !== declaredMimeType) {
+      reject(415, "photo_mime_mismatch", MIME_MISMATCH_MESSAGE);
+    }
+    return {
+      bytes,
+      size: bytes.byteLength,
+      contentType: detectedMimeType,
+      extension: MIME_EXTENSIONS[detectedMimeType],
+      originalName: safeOriginalName(file.name),
+    };
   }
 
-  if (file.size < 1 || file.size > limits.maxFileBytes) {
-    reject(413, "photo_too_large", "Cada imagen debe pesar como máximo 5 MB.");
+  const photo = await inspectPart("file");
+  const original = await inspectPart("original");
+  const transparent = await inspectPart("transparent");
+  if (original && original.contentType === "image/webp" && transparent &&
+      transparent.contentType !== "image/webp") {
+    // Transparency is format-agnostic; this branch is intentionally informational only.
   }
-
-  const declaredMimeType = file.type.trim().toLowerCase();
-  if (!Object.hasOwn(MIME_EXTENSIONS, declaredMimeType)) {
-    reject(415, "unsupported_photo_type", "Usá JPG, PNG, WebP o AVIF.");
-  }
-
-  let bytes;
-  try {
-    bytes = new Uint8Array(await file.arrayBuffer());
-  } catch {
-    reject(400, "invalid_photo", "No se pudo leer el contenido de la fotografía.");
-  }
-
-  if (bytes.byteLength !== file.size || bytes.byteLength < 1 ||
-      bytes.byteLength > limits.maxFileBytes) {
-    reject(413, "photo_too_large", "Cada imagen debe pesar como máximo 5 MB.");
-  }
-
-  const detectedMimeType = detectImageMimeType(bytes);
-  if (!detectedMimeType) {
-    reject(415, "invalid_photo_content", "El archivo no contiene una firma de imagen JPG, PNG, WebP o AVIF reconocida.");
-  }
-  if (detectedMimeType !== declaredMimeType) {
-    reject(415, "photo_mime_mismatch", MIME_MISMATCH_MESSAGE);
-  }
-
-  return {
-    bytes,
-    size: bytes.byteLength,
-    contentType: detectedMimeType,
-    extension: MIME_EXTENSIONS[detectedMimeType],
-    originalName: safeOriginalName(file.name),
-  };
+  return { ...photo, original, transparent };
 }
