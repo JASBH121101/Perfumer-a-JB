@@ -1,6 +1,6 @@
 # MAISON JB — Luxury Hybrid / Fase 2: Hero principal
 
-**Estado:** alcance ampliado aprobado; implementación en curso en rama aislada. La lógica de selección del carrusel ya tiene cambios iniciales en dominio/pruebas; la interfaz Admin, el render público y el procesador de fotografías siguen pendientes. Nada está fusionado ni desplegado.  
+**Estado:** implementación funcional inicial en rama aislada; revisión y certificación pendientes. El Admin, la consulta pública acotada, el render del carrusel, la conservación de originales y el recorte local con aprobación manual ya tienen cambios de código. Nada está fusionado ni desplegado.  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`  
 **Base:** `3f20bc7c360dccea7446e62e033bd9021363b0df`  
 **Fase anterior:** Fase 1 fusionada y certificada post-merge.
@@ -21,37 +21,17 @@ El hero debe comunicar marca, propuesta de valor y orientación al catálogo sin
 - Los destinos existentes y compatibles son `#inicio`, `#catalogo` y `#nosotros`. La asesoría vive en su botón flotante y diálogo propios; no se debe duplicar su lógica.
 - Hay pruebas de geometría del hero actual en `tests/maison-jb-hero-centering.test.mjs` y `scripts/audit-maison-jb-hero-centering.mjs`. Deben evolucionar para validar el nuevo carrusel, manteniendo cobertura geométrica responsive.
 
-## 3. Dirección editorial propuesta
+## 3. Dirección editorial aprobada
 
-Tres diapositivas con una narrativa progresiva y una misma gramática visual:
+El hero utiliza una narrativa dinámica basada en perfumes existentes, no tres campañas editoriales fijas. Cada slide se genera con la fotografía principal aprobada del producto, nombre, marca/tipo, familia olfativa o descripción breve y un CTA hacia su ficha. El orden de los slides es el orden de selección en Administración.
 
-### Slide 1 — Identidad de la casa
-
-- **Eyebrow:** MAISON JB
-- **Titular:** Tu estilo, tu esencia.
-- **Texto:** Fragancias que dejan huella. Esencias para cada ocasión.
-- **CTA principal:** Explorar la colección → `#catalogo`
-- **Dirección visual:** bodegón editorial de perfumería con superficie de piedra oscura, fondo carbón, acento borgoña y reflejo dorado controlado. El isotipo JB se usa como firma, no como sustituto de una fotografía de producto.
-
-### Slide 2 — Descubrimiento
-
-- **Eyebrow:** UNA ESENCIA PARA CADA MOMENTO
-- **Titular:** Encontrá la fragancia que habla de vos.
-- **Texto:** Una colección para acompañar tu estilo, tus momentos y tu personalidad.
-- **CTA principal:** Descubrir fragancias → `#catalogo`
-- **Dirección visual:** composición editorial de frasco y luz lateral cálida sobre una atmósfera borgoña/carbón; foco en el vidrio, las sombras y el acabado premium, sin marcas de terceros ni envases falsos identificables.
-
-### Slide 3 — Atención personalizada
-
-- **Eyebrow:** ASESORÍA MAISON JB
-- **Titular:** El aroma indicado cambia cómo se siente cada momento.
-- **Texto:** Te acompañamos a encontrar una esencia que encaje con vos y con cada ocasión.
-- **CTA principal:** Conocer la casa → `#nosotros`
-- **Dirección visual:** composición de varios frascos/siluetas a distintas profundidades, fondo carbón con luz borgoña tenue y un detalle dorado; sensación de selección y asesoría, sin saturar la escena.
-
-Los textos son la propuesta de partida para la revisión editorial. Se deben mantener breves, con contraste alto y sin incrustarlos dentro de las imágenes.
-
-
+- Superficie oscura de carbón/ciruela con halo borgoña y acentos dorados discretos.
+- Fotografía con contención completa del frasco, sin deformar ni cortar tapa/etiqueta.
+- Tipografía serif editorial para el nombre del perfume y sans-serif para metadatos y CTA.
+- El producto es protagonista; no se insertan marcas, logotipos ni arte de terceros.
+- En escritorio, composición de imagen + texto; en móvil, imagen arriba y texto debajo.
+- Si no hay fotos válidas o el carrusel está apagado, se mantiene el hero estático del logo.
+- Controles manuales y sin autoplay. La selección no controla stock, precio, visibilidad ni categoría del producto.
 ## 3.1 Alcance funcional aprobado — carrusel administrable
 
 La decisión funcional sustituye las diapositivas editoriales fijas por un carrusel alimentado exclusivamente por perfumes/productos que ya existen en el catálogo y reutiliza sus fotografías actuales (sin duplicar archivos, crear productos ni inventar imágenes).
@@ -133,13 +113,15 @@ La auditoría del flujo existente encontró `public/assets/product-image-optimiz
 - Mantener `#inicio` como ancla de navegación.
 - Sustituir únicamente el contenido estático del hero; conservar el resto del documento y el banner de campañas fuera del carrusel.
 - Extraer estilos a `public/assets/maison-jb-luxury-hybrid-phase2.css`, cargado después de la capa de Fase 1.
-- Encapsular la interacción en un módulo pequeño e independiente, por ejemplo `public/assets/maison-jb-hero-carousel.mjs`; no alterar `store.js` ni la lógica comercial.
-- Fallback progresivo: la primera diapositiva permanece legible si JavaScript no carga.
-- Navegación manual con botones anterior/siguiente e indicadores accesibles; sin autoplay. El usuario mantiene control del cambio de diapositiva.
-- Gestos táctiles opcionales solo si no interfieren con scroll vertical ni controles del navegador.
-- Los CTAs usan anchors existentes. No se introducen endpoints ni nuevas llamadas API.
-- Carga prioritaria del arte de la primera diapositiva; recursos de las otras diapositivas diferidos cuando sea apropiado.
-- Respetar `prefers-reduced-motion`, foco visible, orden de teclado y estados de controles.
+- El montaje del carrusel y su delegación de eventos viven en `public/assets/store.js`; el estilo se aísla en `public/assets/maison-jb-luxury-hybrid-phase2.css`.
+- `src/domain/storefront-settings.mjs` guarda el toggle y los IDs ordenados mediante el contrato existente `PUT /api/admin/storefront-settings`; no hay migración.
+- `src/application/catalog-application.mjs` proyecta los productos públicos seleccionados; `src/platform/postgres-catalog-operations.mjs` implementa una consulta acotada a un máximo de ocho IDs, con validación de publicación/categoría activa.
+- El Worker mantiene el endpoint de carga de fotos y ahora acepta variantes optimizada, original y transparente; cada objeto se valida por MIME y firma antes de guardarse en R2.
+- El procesador `public/assets/product-image-background-removal.js` trabaja en el navegador, sin servicio externo: analiza uniformidad de fondo claro, genera máscara de conectividad desde los bordes y produce una vista previa. No es un modelo IA ni garantiza separar vidrio transparente; cualquier variante requiere decisión manual.
+- El Admin conserva la fuente original, permite comparar original/recorte y solo manda la variante transparente si el operador la aprueba.
+- Si la optimización devuelve el mismo archivo de entrada, no se crea una segunda copia idéntica en R2.
+- El hero usa imagen prioritaria para el primer slide y lazy-loading para los restantes; el render de cards públicas prefiere `transparentPath` y cae a `path`.
+- Fallback al hero de marca estático ante carrusel apagado, vacío o sin imagen. Respetar `prefers-reduced-motion`, foco visible, orden de teclado y estados accesibles.
 
 ## 6. Accesibilidad y QA de aceptación
 
@@ -167,11 +149,11 @@ La auditoría del flujo existente encontró `public/assets/product-image-optimiz
 
 ## 8. Próximas tareas
 
-1. Auditar las rutas y variantes actuales de imágenes de producto, así como el flujo de carga y almacenamiento, sin escrituras en producción.
-2. Verificar viabilidad de segmentación sin coste; documentar licencia, peso, rendimiento, calidad con frascos de vidrio y fallback antes de elegir tecnología.
-3. Completar el selector Admin de productos del carrusel y el toggle de Ajustes, manteniendo orden y selección.
-4. Resolver productos seleccionados con los productos públicos existentes y renderizar el hero accesible, manual y sin autoplay.
-5. Implementar el flujo no destructivo de imagen original + derivado transparente validado + fallback, y la superficie visual CSS compartida por hero y catálogo.
-6. Añadir pruebas unitarias, integración, accesibilidad, regresión comercial y responsive; actualizar las auditorías de centrado/imagen.
-7. Ejecutar suite completa, JB Expert QA y Product Image Framing; revisar capturas y corregir todos los hallazgos.
-8. Abrir PR cuando implementación y QA estén listos; esperar autorización expresa antes de merge y deploy.
+1. Ejecutar pruebas del proyecto y corregir errores de contrato/sintaxis antes de abrir un PR de revisión.
+2. Ampliar pruebas del Worker para confirmar escritura atómica/limpieza de objetos optimizados, originales y transparentes; no usar R2 productivo.
+3. Verificar las variantes de imagen en el Admin, su persistencia en `images_json`, el fallback y la exposición pública.
+4. Actualizar la auditoría de centrado/hero para cubrir el carrusel a 320, 360, 390, 430, 768, 1024, 1365 y 1440 px.
+5. Ejecutar suite completa, JB Expert QA y Product Image Framing; revisar capturas móviles/escritorio, consola, accesibilidad y rendimiento.
+6. Corregir hallazgos; actualizar README y este documento con hashes de commits y evidencia CI.
+7. Abrir/actualizar PR para revisión cuando pase la certificación pre-merge.
+8. Esperar autorización expresa antes de merge y deploy; después ejecutar QA post-merge y verificar Pages.
