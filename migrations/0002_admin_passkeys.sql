@@ -1,6 +1,5 @@
 -- MAISON JB — additive schema for administrator Passkeys / WebAuthn.
--- Apply only after the application implementation is reviewed and approved.
--- This migration is intentionally NOT applied to production by this change.
+-- Additive schema migration applied to Neon main on 2026-12-12 after validation on a temporary branch.
 
 CREATE TABLE IF NOT EXISTS admin_passkey_credentials (
   credential_id TEXT PRIMARY KEY,
