@@ -10,13 +10,13 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (Hero principal + carrusel administrable + tratamiento transversal de fotografías) en implementación en rama aislada; alcance ampliado y aprobado por el usuario el 2026-12-12.**
+**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 está implementada en rama aislada; la certificación base pasó y se añadieron controles de aprobación y previsualización final de imágenes, cuya recertificación está en curso.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero principal + carrusel de productos + tratamiento de fotografías | ALCANCE AMPLIADO · IMPLEMENTACIÓN EN CURSO | Carrusel administrable de hasta 8 productos existentes, selección desde Admin, toggle en Ajustes y fotos ya integradas. Variante transparente opcional con original y fallback; recorte local heurístico sujeto a aprobación manual, sin servicios pagados. Código y pruebas en rama aislada; CI/QA pendientes. | |
+| 2 — Hero principal + carrusel de productos + tratamiento de fotografías | IMPLEMENTACIÓN EN RAMA · RECERTIFICACIÓN DE AMPLIACIÓN PENDIENTE | Carrusel administrable de hasta 8 productos existentes. Original y variante transparente separada; revisión comparativa y aprobación individual. La confirmación de producto muestra datos e imágenes seleccionadas antes de subir/guardar. Certificación base #4289 aprobada; la nueva ampliación visual debe certificar el HEAD actualizado antes de fusionar. | |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -83,6 +83,19 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 
 ## Fase 2 — alcance ampliado aprobado (2026-12-12)
 
+### Ampliación aprobada — revisión visual doble de fotografías y productos (2026-12-12)
+
+El usuario aprobó ampliar la Fase 2 con una revisión visual en dos momentos del mismo flujo de producto:
+
+1. **En el editor de fotografías:** cada vez que el análisis local ofrece un recorte, el Admin presenta ORIGINAL y RECORTE PROPUESTO lado a lado. La decisión es individual por foto: «Aprobar recorte» o «Rechazar recorte · usar original». La selección pendiente conserva el original. Se mantiene la advertencia para vidrio, líquidos, reflejos, bordes claros y etiquetas blancas.
+2. **En la confirmación integral del producto:** antes de subir fotografías o guardar, el diálogo vuelve a mostrar nombre, descripción, tipo, clasificación, estado, precio, costo, existencias, disponibilidad y demás datos, además de la galería final seleccionada. Cada imagen se rotula como portada/fotografía y como original o recorte aprobado. La previsualización respeta la variante que realmente se enviará; el primer elemento será la portada.
+3. **Orden y guardrails:** cancelar esta confirmación no sube imágenes ni cambia el producto. Solo después de confirmar se llama al upload y posteriormente se guarda el producto. La decisión de publicación sigue separada del guardado según el estado que se eligió en la ficha; no cambia precios, stock ni lógica comercial.
+4. **Caché:** las referencias del Admin se versionaron a admin-mobile-pwa.css?v=20261212-product-image-review-v1 y admin-v2.js?v=20261212-product-image-review-v1.
+5. **Regresión añadida:** tests/product-confirmation-image-review.test.mjs cubre los dos momentos, la variante elegida, el marcado de portada y los estilos responsive.
+
+**Commits de esta ampliación:** 4256813043a59e0843a5a6366d494ae615e8ec42 (Admin JS), bb164d7cb9b3307836c04f8846f84d3cbcc42836 (CSS), c8f7f690ae9307efba245149443e3620923ae98a (pruebas). El cache-busting y documentación se añaden en commits posteriores.
+
+**Estado:** cambios en la rama del PR #304. La certificación del HEAD que incorpora estas pantallas sigue pendiente hasta que termine la nueva ejecución CI. No fusionar/desplegar mientras haya checks pendientes o fallidos. No se han escrito datos de Neon/R2 de producción.
 ### Hallazgo técnico inicial — fotografías de producto (2026-12-12)
 
 La auditoría inicial detectó que el optimizador local `public/assets/product-image-optimizer.js` solo convertía/optimizaba WebP y que el Worker almacenaba un único archivo. **Ese diagnóstico describe el punto de partida anterior a los cambios de esta Fase 2, no el estado actual de la rama.**
