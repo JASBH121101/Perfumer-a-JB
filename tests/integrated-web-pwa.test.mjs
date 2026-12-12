@@ -121,7 +121,7 @@ test("Block 5: PDF and full-fidelity JSON/CSV transfer use one shared browser co
   assert.match(transfer, /imagesJson/u);
 });
 
-test("Block 5: login and Settings share an indefinite remembered-session preference without saving credentials", () => {
+test("Block 5: login and Settings share device persistence while enforcing idle expiry", () => {
   assert.match(adminHtml, /id="login-remember-me"/u);
   assert.match(adminHtml, /id="remember-session-setting"/u);
   assert.match(adminHtml, /hasta que desactives esta opción o cerrés sesión/u);
