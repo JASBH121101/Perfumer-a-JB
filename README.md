@@ -15,7 +15,7 @@
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
-| 1 — Cabecera y navegación | QA APROBADO · PENDIENTE DE APROBACIÓN PARA MERGE | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), HEAD `ae4870220ba77a5339faf468432e50ab8eba089c`. JB Expert QA y Product Image Framing SUCCESS. Todavía no está en producción. |
+| 1 — Cabecera y navegación | QA APROBADO · PENDIENTE DE APROBACIÓN PARA MERGE | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), HEAD de la rama `af834d9781f2a22675ac68ab0fb7d0e646feafd6` (código funcional `ae4870220ba77a5339faf468432e50ab8eba089c`). JB Expert QA y Product Image Framing SUCCESS sobre el HEAD exacto. Todavía no está en producción. |
 | 2 — Hero principal (3 diapositivas) | PENDIENTE | Iniciar después de integrar y verificar la Fase 1. |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
@@ -26,8 +26,8 @@
 
 **PR #301:** [abrir Pull Request](https://github.com/JASBH121101/Perfumer-a-JB/pull/301)  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase1-20261212`  
-**JB Expert QA:** [run 49022678300](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49022678300) — SUCCESS; ambos jobs SUCCESS, 39 pasos completados, cero pasos fallidos y dos pasos opcionales omitidos por condición del workflow.  
-**Product Image Framing:** [run 49022678372](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49022678372) — SUCCESS.  
+**JB Expert QA:** [run 49023718661](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718661) — SUCCESS sobre el HEAD exacto `af834d9`; ambos jobs SUCCESS, 37 pasos SUCCESS, cero fallos y dos pasos opcionales SKIPPED por condición del workflow.  
+**Product Image Framing:** [run 49023718735](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718735) — SUCCESS sobre el mismo HEAD `af834d9`.  
 **Estado de release:** PR abierto y no fusionado. No existe URL de Cloudflare Preview porque los previews de Pages están deshabilitados. No desplegado en producción.
 
 
@@ -41,7 +41,7 @@
 - El informe detectó además `--paper:#F6F2E9` en el scope `:root` heredado, aunque el `body` aplica `--paper:#111114`. El marfil sigue excluido como decisión de diseño; retirar el token heredado para evitar ambigüedad y regresiones.
 - Product Image Framing [run 49019362912](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49019362912): SUCCESS. La auditoría de centrado del hero también pasó 5/5 viewports.
 - Artifact de evidencia: [perfumeria-jb-qa-reports](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49019362953/artifacts/16636306206).
-- **Siguiente acción:** corregir el solapamiento móvil y los hallazgos de accesibilidad/contraste/legibilidad en la misma rama; volver a ejecutar JB Expert QA antes de considerar certificada la Fase 1.
+- **Resultado posterior:** los hallazgos atribuibles a la cabecera fueron corregidos y la certificación responsive/funcional final pasó. Las observaciones del catálogo existente indicadas abajo se mantienen como deuda para la Fase 5.
 
 ## Paleta oficial — no modificar
 
@@ -78,10 +78,11 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 
 ## Fase 1 — cabecera y navegación
 
-**Estado:** IMPLEMENTADA EN RAMA Y QA APROBADO. Pendiente aprobación del usuario para merge.  
+**Estado:** IMPLEMENTADA EN RAMA Y QA APROBADO SOBRE EL HEAD ACTUAL. Pendiente aprobación expresa del usuario para merge.  
 **PR:** [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301)  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase1-20261212`  
-**HEAD certificado:** `ae4870220ba77a5339faf468432e50ab8eba089c`
+**HEAD certificado de la rama:** `af834d9781f2a22675ac68ab0fb7d0e646feafd6`  
+**Último commit funcional:** `ae4870220ba77a5339faf468432e50ab8eba089c` (el delta hasta el HEAD certificado modifica únicamente `README.md`).
 
 ### Implementado
 
@@ -98,8 +99,9 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 
 ### Certificación y evidencia
 
-- [x] Product Image Framing [run 49022678372](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49022678372): SUCCESS.
-- [x] JB Expert QA [run 49022678300](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49022678300): dos jobs SUCCESS, 39 pasos completados, cero fallos. Los pasos 32 (auditoría adicional de responsive/accesibilidad condicionada) y 36 (galería completa bajo demanda) se omitieron por condiciones; no son fallos.
+- [x] Product Image Framing [run 49023718735](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718735): SUCCESS sobre el HEAD `af834d9`.
+- [x] JB Expert QA [run 49023718661](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718661): ambos jobs SUCCESS; 37 pasos SUCCESS, cero fallos. Los pasos 32 (auditoría adicional de responsive/accesibilidad condicionada) y 36 (galería completa bajo demanda) quedaron SKIPPED por condiciones del workflow; la auditoría responsive/accesibilidad de preview local del paso 30 sí pasó.
+- [x] Integridad de certificación: la rama `feature/maison-jb-luxury-hybrid-phase1-20261212` resuelve exactamente a `af834d9781f2a22675ac68ab0fb7d0e646feafd6`, el mismo SHA probado por JB Expert QA #4266 y Product Image Framing #1481. La comparación del commit funcional `ae487...` hasta el HEAD certificado muestra cambios únicamente en `README.md`; no hay cambios funcionales posteriores a la certificación.
 - [x] La matriz del catálogo pasó en 6/6 configuraciones: 390, 768 y 1365 px, en tema claro y oscuro; cero viewports fallidos y cero solicitudes bloqueadas.
 - [x] Las auditorías responsive/accesibilidad del catálogo y del Admin, matriz de ocho módulos, PWA/offline, navegación, funcionalidades móviles, catálogo comercial, historial, WhatsApp/PDF y PDF A4 finalizaron sin fallos.
 - [x] Capturas revisadas: la cabecera móvil ya no muestra solapamiento entre la marca, «Mi pedido» y el menú; «Mi cuenta» queda dentro del menú móvil.
