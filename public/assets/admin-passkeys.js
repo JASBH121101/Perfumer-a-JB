@@ -1,6 +1,5 @@
 import {
   readAdminSessionToken,
-  saveAdminSessionToken,
 } from "./admin-session.js?v=20261122-remember-me-v2";
 
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
