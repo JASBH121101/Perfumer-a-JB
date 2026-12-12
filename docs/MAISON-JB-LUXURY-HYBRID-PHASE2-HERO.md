@@ -1,13 +1,13 @@
 # MAISON JB — Luxury Hybrid / Fase 2: Hero principal
 
-**Estado:** auditoría y diseño. No contiene cambios de interfaz ni lógica de producción.  
+**Estado:** alcance funcional actualizado; implementación pendiente en rama aislada. No contiene todavía cambios de interfaz ni lógica de producción.  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`  
 **Base:** `3f20bc7c360dccea7446e62e033bd9021363b0df`  
 **Fase anterior:** Fase 1 fusionada y certificada post-merge.
 
 ## 1. Objetivo
 
-Sustituir la portada estática actual por un hero editorial premium de tres diapositivas, coherente con la identidad Luxury Hybrid de MAISON JB.
+Sustituir la portada estática actual por un carrusel editorial premium de perfumes seleccionados desde el catálogo existente, coherente con la identidad Luxury Hybrid de MAISON JB. El carrusel será administrable: alta/baja de perfumes desde el panel y activación/desactivación global desde Ajustes.
 
 El hero debe comunicar marca, propuesta de valor y orientación al catálogo sin alterar compras, pedidos, cuenta de cliente, inventario, APIs, Worker, Neon ni PWA.
 
@@ -51,11 +51,53 @@ Tres diapositivas con una narrativa progresiva y una misma gramática visual:
 
 Los textos son la propuesta de partida para la revisión editorial. Se deben mantener breves, con contraste alto y sin incrustarlos dentro de las imágenes.
 
+
+## 3.1 Alcance funcional aprobado — carrusel administrable
+
+La decisión funcional sustituye las diapositivas editoriales fijas por un carrusel alimentado exclusivamente por perfumes/productos que ya existen en el catálogo y reutiliza sus fotografías actuales (sin duplicar archivos, crear productos ni inventar imágenes).
+
+### Administración de productos
+
+- En la ficha/listado de productos del Admin, incorporar una acción accesible para «Añadir al carrusel» o «Quitar del carrusel».
+- Mostrar estado claro de selección y evitar IDs duplicados.
+- Mantener el orden de selección como orden de presentación. La acción no cambia disponibilidad, stock, precio, categoría ni visibilidad del producto en el catálogo.
+- Al quitar un producto, solo se elimina de la selección del carrusel; nunca se elimina el producto.
+- El carrusel debe limitarse a un máximo razonable de 8 productos, con validación en cliente y servidor.
+
+### Configuración global
+
+- En Ajustes, añadir control «Carrusel principal» Activado/Desactivado.
+- Desactivar oculta el carrusel público, pero conserva la selección y el orden para reactivarlo después.
+- Si está activado sin productos seleccionados, el hero debe degradar con elegancia al hero estático actual (sin espacio vacío ni error).
+- Persistir selección, orden y estado con el mecanismo existente de storefront-settings / business_settings; no crear tablas ni migraciones nuevas.
+
+### Presentación pública
+
+- Leer la configuración pública resuelta por el Worker y asociar los IDs seleccionados con los productos reales devueltos por el catálogo.
+- Reutilizar la fotografía principal existente de cada producto y su URL pública ya validada; no construir URLs de medios ni aceptar dominios externos.
+- Mostrar imagen, nombre y CTA de cada perfume. El CTA navega a la ficha real del producto cuando tenga ruta disponible, o al catálogo filtrado como fallback.
+- Navegación manual con controles anterior/siguiente e indicadores; sin autoplay. Teclado, foco visible, nombres accesibles, prefers-reduced-motion, imagen principal prioritaria y demás imágenes diferidas.
+- Si un producto deja de estar publicado/disponible o su foto no puede resolverse, excluirlo del carrusel sin romper la portada. El estado de inventario no se modifica.
+
+### Seguridad y persistencia
+
+- Extender el normalizador actual de storefront settings con heroCarouselEnabled y heroProductIds, validando boolean, lista, longitud máxima, IDs únicos y formato permitido.
+- Guardar mediante el endpoint autenticado existente PUT /api/admin/storefront-settings; mantener same-origin y autorización/roles actuales.
+- El endpoint público solo entrega estado público y datos de productos ya publicables; nunca expone configuración administrativa completa.
+- Sin writes directos a Neon, sin migraciones y sin operaciones sobre datos de producción durante desarrollo/QA.
+
+### Pruebas nuevas
+
+- Normalización: defaults, límites, duplicados, tipos inválidos y preservación de campañas/colecciones existentes.
+- Admin: añadir/quitar, orden estable, persistencia, activar/desactivar y retención de selección al desactivar.
+- Storefront: productos reales, fotos existentes, fallback sin selección, exclusión de producto no publicable/foto inválida, CTA y accesibilidad.
+- Regresión: campañas, colecciones curadas, catálogo, detalle, cuenta, pedidos, inventario y responsive 320–1440 px.
+
 ## 4. Dependencia de recursos visuales
 
-La auditoría del repositorio no encontró tres fotografías editoriales propias listas para estas diapositivas. El activo actualmente usado en portada es el logo vectorial principal, no un set de fotografías.
+La decisión aprobada elimina la dependencia de crear tres fotografías editoriales nuevas: el carrusel reutilizará las fotografías de producto ya integradas. El activo actual del hero estático seguirá disponible como fallback.
 
-Antes de integrar el carrusel se debe resolver el set de tres imágenes originales:
+Antes de integrar el carrusel se debe verificar la disponibilidad y calidad de las fotografías ya cargadas de tres imágenes originales:
 - Formato horizontal de escritorio, composición con zona libre para texto.
 - Recorte móvil alternativo o composición que soporte `object-position` por breakpoint.
 - Paleta controlada: `#5A0D1C`, `#D4AF37`, `#1E1E1E`, `#30242A`, `#111114`, `#A8893A`.
