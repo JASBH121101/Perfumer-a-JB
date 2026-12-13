@@ -47,9 +47,16 @@ export async function getCashRegisterState() {
         AND pp.created_at::timestamptz > ?::timestamptz
         AND pp.created_at::timestamptz <= ?::timestamptz
       UNION ALL
+      SELECT 'operating_expense', 'outflow', ep.currency_code, ep.amount_minor
+      FROM operating_expense_payments ep
+      WHERE ep.payment_method = 'cash'
+        AND ep.created_at::timestamptz > ?::timestamptz
+        AND ep.created_at::timestamptz <= ?::timestamptz
+      UNION ALL
       SELECT 'operating_expense', 'outflow', e.currency_code, e.amount_minor
       FROM operating_expenses e
-      WHERE e.payment_method = 'cash'
+      WHERE e.payment_schedule_enabled = false
+        AND e.payment_method = 'cash'
         AND e.created_at::timestamptz > ?::timestamptz
         AND e.created_at::timestamptz <= ?::timestamptz
       UNION ALL
@@ -66,6 +73,7 @@ export async function getCashRegisterState() {
     GROUP BY source, direction, currency_code
     ORDER BY currency_code, source, direction
   `, [
+    openedAt, until,
     openedAt, until,
     openedAt, until,
     openedAt, until,
@@ -331,6 +339,15 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
       FROM purchase_order_payments pp
       JOIN purchase_orders po ON po.id = pp.order_id
       UNION ALL
+      SELECT 'outflow', 'operating_expense', ep.payment_method, ep.currency_code,
+        ep.amount_minor,
+        CASE WHEN ep.base_currency_code = ? AND ep.exchange_rate_to_base IS NOT NULL
+          THEN ep.base_amount_minor ELSE NULL END,
+        CASE WHEN ep.base_currency_code = ? AND ep.exchange_rate_to_base IS NOT NULL
+          THEN ep.base_currency_code ELSE NULL END,
+        ep.paid_at::date
+      FROM operating_expense_payments ep
+      UNION ALL
       SELECT 'outflow', 'operating_expense', e.payment_method, e.currency_code,
         e.amount_minor,
         CASE WHEN e.base_currency_code = ? AND e.exchange_rate_to_base IS NOT NULL
@@ -339,6 +356,7 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
           THEN e.base_currency_code ELSE NULL END,
         e.expense_date::date
       FROM operating_expenses e
+      WHERE e.payment_schedule_enabled = false
     )
     SELECT direction, source, payment_method, currency_code, base_currency_code,
       COUNT(*)::integer AS event_count,
@@ -349,7 +367,7 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
     WHERE 1=1 ${cashDate.sql}
     GROUP BY direction, source, payment_method, currency_code, base_currency_code
     ORDER BY direction, source, currency_code, payment_method
-  `, [baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, ...cashDate.values]);
+  `, [baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, ...cashDate.values]);
 
   const reconciliationRangeSales = dateFilters("o.sold_at", [baseCurrency]);
   const reconciliationSales = await this.queryAll(`
