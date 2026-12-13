@@ -139,6 +139,7 @@ export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
   maxBottleHeightRatio: 0.96,
   maxBottleWidthRatio: 0.62,
   topClearanceRatio: 0.008,
+  sourceTopPaddingRatio: 0.006,
   minScalePercent: 70,
   maxScalePercent: 120,
   maxHorizontalOffsetRatio: 0.10,
@@ -975,7 +976,7 @@ export async function renderProductImageStudio(file, {
     const boxWidth = right - left + 1;
     const boxHeight = bottom - top + 1;
     const paddingX = Math.round(boxWidth * 0.025);
-    const paddingY = Math.round(boxHeight * 0.018);
+    const paddingY = Math.round(boxHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.sourceTopPaddingRatio);
     const supportBaseline = findProductImageStudioSupportBaseline(
       { data: pixels }, sourceWidth, sourceHeight, { left, top, right, bottom },
     );
