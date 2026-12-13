@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-invictus-reference-framing-v3").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-shared-surface-v4").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
