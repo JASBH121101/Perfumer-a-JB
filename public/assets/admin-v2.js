@@ -164,7 +164,8 @@ function applyProductImageStudio(item){
   item.uploadError="";
   item.optimizationNote="Fotografía de estudio MAISON JB";
   item.backgroundRemovalNote="";
-  item.name=(item.name||item.file.name||"Fotografía")+" · "+(item.studioPresetLabel||"Fondo de estudio");
+  item.studioBaseName=item.studioBaseName||item.name||item.file.name||"Fotografía";
+  item.name=item.studioBaseName+" · "+(item.studioPresetLabel||"Fondo de estudio");
   renderImagePreview();
   message("#editor-message","Fondo aplicado a la vista previa. Se subirá como una fotografía nueva al guardar; la original quedará conservada en R2.");
 }
@@ -722,9 +723,9 @@ function renderImagePreview(){
       regenerate.disabled=!item.studioCutoutFile||item.studioBusy||item.studioPreparing;
       const apply=document.createElement("button");
       apply.type="button";
-      apply.textContent=item.studioApplied?"Fondo aplicado":"Aplicar fondo";
+      apply.textContent=item.studioApplied?"Actualizar fondo":"Aplicar fondo";
       apply.dataset.imageStudioApply="true";
-      apply.disabled=!item.studioPreviewReady||item.studioBusy||item.studioApplied;
+      apply.disabled=!item.studioPreviewReady||item.studioBusy||item.studioPreparing;
       const close=document.createElement("button");
       close.type="button";close.textContent="Cerrar";close.dataset.imageStudioClose="true";
       actions.append(toggle,regenerate,apply,close);
