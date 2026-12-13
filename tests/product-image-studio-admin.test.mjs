@@ -17,9 +17,9 @@ test("product editor offers automatic recommendations and four selectable studio
   assert.match(admin,/data-image-studio-preset/u);
   assert.match(admin,/data-image-studio-preset-card/u);
   assert.match(admin,/Plantillas visuales MAISON JB/u);
-  assert.match(admin,/burgundy-marble-light\\.svg/u);
-  assert.match(admin,/burgundy-marble-black\\.svg/u);
-  assert.match(admin,/blue-night-marble\\.svg/u);
+  assert.match(admin,/burgundy-marble-light\.svg/u);
+  assert.match(admin,/burgundy-marble-black\.svg/u);
+  assert.match(admin,/blue-night-marble\.svg/u);
   assert.match(admin,/data-image-studio-adjust/u);
   assert.match(styles,/product-image-studio__preset-grid/u);
   assert.match(styles,/product-image-studio__preset-card/u);
