@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-maison-jb-uniform-width-v5").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-maison-jb-reference-scale-v6").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
