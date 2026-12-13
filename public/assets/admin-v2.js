@@ -3306,7 +3306,7 @@ function initializeOperatingExpenses() {
     ?previous:(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
   if(form.dataset.initialized==="true")return;
   form.dataset.initialized="true";
-  setDayFirstDateInputValue($("#operating-expense-payment-date"),currentLocalDate());
+  setDayFirstDateInputValue($("#operating-expense-initial-payment-date"),currentLocalDate());
   initializeOperatingExpensePaymentDialog();
   monthInput.addEventListener("change",()=>{operatingExpensesLoaded=false;void ensureOperatingExpensesLoaded().catch(()=>{});});
   form.addEventListener("submit",async event=>{
