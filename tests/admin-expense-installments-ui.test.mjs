@@ -18,7 +18,7 @@ test("initial expense payment date and additional payment date use unique DOM ID
 });
 
 test("PWA shell refreshes the expense and saved-photo review modules", () => {
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v95/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v96/u);
   assert.ok(serviceWorker.includes('"/assets/product-image-background-removal.js"'));
   assert.ok(serviceWorker.includes('await cache.delete("/assets/admin-v2.js")'));
   assert.match(html, /admin-v2\.js\?v=20261213-flat-luxury-studio-v2&saved-photo-review=20261213-v5/u);
