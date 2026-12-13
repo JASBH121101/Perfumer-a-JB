@@ -284,14 +284,18 @@ function imageItemSource(item){
   if(!path)return "";
   try{return new URL(path,API_ROOT.origin).href;}catch{return "";}
 }
+function existingPhotoOriginalSource(item){
+  const path=String(item?.image?.path||item?.path||"");
+  if(!path)return "";
+  try{return new URL(path,API_ROOT.origin).href;}catch{return "";}
+}
 function productImageReviewMarkup(items){
   const list=Array.isArray(items)?items:[];
   if(!list.length)return '<section class="admin-product-review-images" aria-label="Fotografías del producto"><p class="muted">Este producto no tiene fotografías.</p></section>';
   const cards=list.map((item,index)=>{
-    const approved=item.kind==="new"&&item.useTransparentBackground===true&&Boolean(item.transparentPreviewUrl);
-    const source=item.kind==="new"
-      ? (approved?item.transparentPreviewUrl:(item.previewUrl||""))
-      : imageItemSource(item);
+    const approved=item.useTransparentBackground===true&&Boolean(item.transparentPreviewUrl&&item.transparentFile);
+    const source=approved?item.transparentPreviewUrl
+      :item.kind==="new"?(item.previewUrl||""):imageItemSource(item);
     const name=String(item.name||item.file?.name||item.image?.alt||("Fotografía "+(index+1)));
     const variant=approved?"Recorte aprobado":item.kind==="new"&&item.transparentPreviewUrl
       ?"Original seleccionado":item.image?.transparentPath?"Transparencia guardada":"Original seleccionado";
@@ -342,19 +346,20 @@ function renderImagePreview(){
     const visual=document.createElement("div");
     visual.className="product-image-card-visual";
     const image=document.createElement("img");
-    image.src=item.kind==="new"&&item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
+    image.src=item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
       ? item.transparentPreviewUrl : imageItemSource(item);
     image.alt="Fotografía "+(index+1)+" del producto";
     image.loading="lazy";
     image.dataset.productImageFrame="";
     image.onerror=()=>{image.classList.add("is-broken");};
     let comparison=null;
-    if(item.kind==="new"&&item.transparentPreviewUrl){
+    if(item.transparentPreviewUrl){
       comparison=document.createElement("div");
       comparison.className="product-image-comparison";
       comparison.setAttribute("aria-label","Comparación de fotografía original y recorte propuesto");
+      const originalPreview=item.kind==="new"?item.previewUrl:existingPhotoOriginalSource(item);
       for(const option of [
-        {label:"ORIGINAL",src:item.previewUrl,alt:"Fotografía original"},
+        {label:"ORIGINAL",src:originalPreview,alt:"Fotografía original"},
         {label:"RECORTE PROPUESTO",src:item.transparentPreviewUrl,alt:"Propuesta con fondo transparente"}
       ]){
         const panel=document.createElement("figure");
@@ -410,7 +415,7 @@ function renderImagePreview(){
       button.dataset.moveImage=String(offset);button.title=offset<0?"Mover antes":"Mover después";
       controls.append(button);
     }
-    if(item.kind==="new"&&item.transparentPreviewUrl){
+    if(item.transparentPreviewUrl&&item.transparentFile){
       const preview=document.createElement("button");
       preview.type="button";
       preview.textContent=item.previewTransparent?"Ver original":"Ver recorte";
@@ -422,6 +427,13 @@ function renderImagePreview(){
       use.dataset.useTransparent="true";
       use.setAttribute("aria-pressed",item.useTransparentBackground?"true":"false");
       controls.append(preview,use);
+    }else if(item.kind==="existing"&&!item.image?.transparentPath){
+      const prepare=document.createElement("button");
+      prepare.type="button";
+      prepare.textContent=item.uploadState==="processing-background"?"Analizando…":"Preparar transparencia";
+      prepare.disabled=item.uploadState==="processing-background";
+      prepare.dataset.prepareTransparent="true";
+      controls.append(prepare);
     }
     const remove=document.createElement("button");
     remove.type="button";remove.textContent="Quitar";remove.dataset.removeImage="true";
@@ -435,6 +447,41 @@ function renderImagePreview(){
     if(item.uploadState)updateImageItemProgress(item);
   });
   updateImageUploadSummary();
+}
+async function uploadExistingTransparentVariant(item){
+  if(item.kind!=="existing"||!item.useTransparentBackground||!item.transparentFile||!item.image?.key||item.image.transparentPath)return item.image;
+  const endpoint=new URL("admin/photos/"+encodeURIComponent(item.image.key)+"/transparent",API_ROOT);
+  const form=new FormData();
+  form.append("file",item.transparentFile,item.transparentFile.name);
+  const headers={Accept:"application/json"};
+  const token=readAdminSessionToken();
+  if(token)headers.Authorization="Bearer "+token;
+  const response=await fetch(endpoint.href,{method:"POST",body:form,headers,credentials:"include"});
+  let result={};
+  try{result=await response.json();}catch{}
+  if(!response.ok||!result.image?.path){
+    throw new Error(result.message||"No se pudo guardar el recorte transparente (HTTP "+response.status+").");
+  }
+  item.image={...item.image,transparentKey:result.image.key,transparentPath:result.image.path,transparentContentType:result.image.contentType};
+  item.transparentUploadedThisSession=true;
+  return item.image;
+}
+async function discardExistingTransparentVariant(item){
+  if(!item?.transparentUploadedThisSession||!item.image?.key)return;
+  const endpoint=new URL("admin/photos/"+encodeURIComponent(item.image.key)+"/transparent",API_ROOT);
+  const headers={Accept:"application/json"};
+  const token=readAdminSessionToken();
+  if(token)headers.Authorization="Bearer "+token;
+  try{
+    const response=await fetch(endpoint.href,{method:"DELETE",headers,credentials:"include"});
+    if(!response.ok)throw new Error("No se pudo limpiar la variante transparente no guardada.");
+    delete item.image.transparentKey;
+    delete item.image.transparentPath;
+    delete item.image.transparentContentType;
+    item.transparentUploadedThisSession=false;
+  }catch(error){
+    console.warn("Could not clean up an uncommitted transparent photo variant:",error);
+  }
 }
 function deleteNewSessionImage(item){
   if(item.uploadedThisSession&&item.image?.key){
@@ -454,6 +501,7 @@ function removeImageItem(id){
   if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);
   if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);
   deleteNewSessionImage(item);
+  void discardExistingTransparentVariant(item);
   renderImagePreview();
 }
 function moveImageItem(id,offset){
@@ -520,10 +568,13 @@ async function uploadAllProductImages(){
   if(pending.length)await Promise.all(pending.map(item=>enqueueImageUpload(item,{retry:true})));
   const failed=editingImages.filter(item=>item.kind==="new"&&item.file);
   if(failed.length)throw new Error(failed.length+" fotografía(s) no se pudieron subir. Revisá el porcentaje y usá Reintentar subidas.");
+  const approvedExisting=editingImages.filter(item=>item.kind==="existing"&&item.useTransparentBackground&&item.transparentFile&&!item.image?.transparentPath);
+  for(const item of approvedExisting)await uploadExistingTransparentVariant(item);
   return editingImages.filter(item=>item.kind==="existing"&&item.image?.path).map(item=>item.image);
 }
 async function discardNewProductImages(){
   const items=[...editingImages];
+  for(const item of items)void discardExistingTransparentVariant(item);
   editingImages=[];
   for(const item of items){
     item.cancelRequested=true;
@@ -540,6 +591,38 @@ async function discardNewProductImages(){
   const imageInput=$("#product-images");
   if(imageInput)imageInput.value="";
   renderImagePreview();
+}
+async function prepareExistingProductImage(item){
+  if(item.kind!=="existing"||!item.image?.path||item.image.transparentPath)return;
+  item.uploadState="processing-background";
+  item.backgroundRemovalNote="Descargando la fotografía guardada para preparar una vista previa…";
+  renderImagePreview();
+  try{
+    const response=await fetch(existingPhotoOriginalSource(item),{method:"GET",mode:"cors",credentials:"omit",cache:"no-store"});
+    if(!response.ok)throw new Error("No se pudo leer la fotografía guardada (HTTP "+response.status+").");
+    const blob=await response.blob();
+    const contentType=String(response.headers.get("Content-Type")||blob.type||"").split(";")[0].trim().toLowerCase();
+    if(!["image/jpeg","image/png","image/webp","image/avif"].includes(contentType)||blob.size<1||blob.size>5*1024*1024){
+      throw new Error("La imagen guardada no es compatible o supera el límite de 5 MB.");
+    }
+    const extension={ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif" }[contentType];
+    const file=new File([blob],String(item.image.alt||("producto."+extension)),{type:contentType,lastModified:Date.now()});
+    const candidate=await removeProductBackground(file);
+    if(candidate?.eligible&&candidate.file){
+      item.transparentFile=candidate.file;
+      item.transparentPreviewUrl=URL.createObjectURL(candidate.file);
+      item.useTransparentBackground=false;
+      item.previewTransparent=false;
+      item.backgroundRemovalNote="Fondo claro detectado · compará ambas versiones antes de aprobar";
+    }else{
+      item.backgroundRemovalNote="No se recomienda el recorte automático · se conserva la fotografía original";
+    }
+  }catch(error){
+    item.backgroundRemovalNote=error instanceof Error?error.message:"No se pudo preparar la imagen guardada.";
+  }finally{
+    item.uploadState="";
+    renderImagePreview();
+  }
 }
 async function prepareNewProductImage(item) {
   try {
@@ -3944,6 +4027,8 @@ $("#product-image-gallery").addEventListener("click",event=>{
     item.useTransparentBackground=!item.useTransparentBackground;
     item.previewTransparent=false;
     renderImagePreview();
+  }else if(event.target.closest("[data-prepare-transparent]")&&item?.kind==="existing"){
+    void prepareExistingProductImage(item);
   }else if(event.target.closest("[data-move-image]"))moveImageItem(card.dataset.imageItemId,Number(event.target.closest("[data-move-image]").dataset.moveImage));
   else if(event.target.closest("[data-remove-image]"))removeImageItem(card.dataset.imageItemId);
 });
@@ -3989,6 +4074,8 @@ $("#product-form").addEventListener("submit",async event=>{
   if(saveButton){saveButton.disabled=true;saveButton.textContent="Revisando…";}
   form.setAttribute("aria-busy","true");
   const pendingImageCount=editingImages.filter(item=>item.kind==="new"&&item.file).length;
+  const pendingTransparentCount=editingImages.filter(item=>item.kind==="existing"&&item.useTransparentBackground&&item.transparentFile&&!item.image?.transparentPath).length;
+  const pendingMediaCount=pendingImageCount+pendingTransparentCount;
   message("#editor-message","Revisá los datos antes de guardar.");
   try{
     const typeLabel=$("#template-category")?.selectedOptions?.[0]?.textContent?.trim()||payload.categoryId;
@@ -4041,13 +4128,13 @@ $("#product-form").addEventListener("submit",async event=>{
       message("#editor-message","Guardado cancelado. No se subieron fotografías ni se modificó el producto.");
       return;
     }
-    if(saveButton)saveButton.textContent=pendingImageCount?"Subiendo fotos…":"Guardando…";
-    message("#editor-message",pendingImageCount?"Subiendo fotografías y guardando producto…":"Guardando producto…");
+    if(saveButton)saveButton.textContent=pendingMediaCount?"Subiendo fotos…":"Guardando…";
+    message("#editor-message",pendingMediaCount?"Subiendo fotografías y guardando producto…":"Guardando producto…");
     payload.images=await uploadAllProductImages();
     const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
     const saveResult=await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
     if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");
-    editingImages.forEach(item=>{item.uploadedThisSession=false;});
+    editingImages.forEach(item=>{item.uploadedThisSession=false;item.transparentUploadedThisSession=false;});
     if(productEditorHistoryOpen){productEditorHistoryOpen=false;history.back();}
     $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
     try{
@@ -4057,6 +4144,7 @@ $("#product-form").addEventListener("submit",async event=>{
       message("#admin-message","Producto guardado, pero no se pudo actualizar la lista. Recargá la página para ver los cambios. "+refreshError.message,true);
     }
   }catch(error){
+    await Promise.allSettled(editingImages.map(item=>discardExistingTransparentVariant(item)));
     message("#editor-message",error.message,true);
   }
   finally{
