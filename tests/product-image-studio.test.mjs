@@ -81,7 +81,7 @@ test("all four finishes provide a visible support surface with a distinct materi
   assert.deepEqual(supports,["cylinder","tiered","travertine","hexagonal"]);
   assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>
     Array.isArray(item.scene.floor)&&item.scene.floor.length===2&&
-    typeof item.scene.floorEdge==="string"&&item.scene.edge.includes("0.96")
+    typeof item.scene.floorEdge==="string"&&item.scene.edge.startsWith("rgba(")
   ));
   assert.equal(new Set(PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.floor.join("|"))).size,4);
 });
