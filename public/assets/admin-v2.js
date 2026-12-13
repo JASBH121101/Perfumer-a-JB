@@ -44,7 +44,7 @@ async function loadProductImageStudioModule(){
 }
 async function removeProductBackground(file) {
   if (!productImageBackgroundRemovalPromise) {
-    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v4").catch(error => {
+    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v5").catch(error => {
       productImageBackgroundRemovalPromise = null;
       throw error;
     });
