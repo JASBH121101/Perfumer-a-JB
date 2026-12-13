@@ -599,6 +599,22 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Detectar alcance de auditoría de dependencias
+        id: qa_scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || false }}
+        run: node scripts/select-qa-scope.mjs
 
       - name: Detectar manifiesto de dependencias
         id: dependencies
@@ -612,19 +628,12 @@ jobs:
             echo "No existe package.json; se omite npm audit."
           fi
 
-      - name: Configurar Node.js 24
-        if: steps.dependencies.outputs.found == 'true'
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
-        with:
-          node-version: 24
-          package-manager-cache: false
-
       - name: Instalar dependencias sin omitir la auditoría
-        if: steps.dependencies.outputs.found == 'true'
+        if: steps.dependencies.outputs.found == 'true' && steps.qa_scope.outputs.run_dependencies == 'true'
         run: npm install --ignore-scripts --no-audit --no-fund
 
       - name: Auditar dependencias instaladas
-        if: steps.dependencies.outputs.found == 'true'
+        if: steps.dependencies.outputs.found == 'true' && steps.qa_scope.outputs.run_dependencies == 'true'
         run: npm audit --audit-level=high
 
 # Run only QA suites affected by changed files; unknown, shared-architecture, workflow, and dependency changes fail safe to full QA.
