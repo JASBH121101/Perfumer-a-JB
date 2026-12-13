@@ -25,13 +25,13 @@ const isDocs = (path) =>
 
 function categoryForTest(path) {
   if (IMAGE_TESTS.includes(path)) return "images";
+  if (/^tests\/(catalog-pdf|pdf-)/u.test(path)) return "pdf";
   if (/^tests\/(catalog-|public-storefront|shopify-catalog|storefront-)/u.test(path)) return "storefront";
   if (/^tests\/admin-/u.test(path)) return "admin";
   if (/^tests\/(inventory-|stock-|supplier-|procurement-|purchase-)/u.test(path)) return "inventory";
   if (/^tests\/(sales-|order-|checkout-|payment-)/u.test(path)) return "sales";
   if (/^tests\/(finance-|expense-|bank-|cash-)/u.test(path)) return "finance";
   if (/^tests\/(auth-|security-|session-)/u.test(path)) return "auth";
-  if (/^tests\/(catalog-pdf|pdf-)/u.test(path)) return "pdf";
   return "unit";
 }
 
@@ -92,6 +92,11 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
 
     if (path.startsWith("public/admin/") || path.startsWith("public/assets/admin-") || path.startsWith("public/assets/admin.")) {
       scopes.admin = true;
+      continue;
+    }
+
+    if (path.startsWith("public/assets/catalog-pdf") || path.startsWith("public/assets/pdf-")) {
+      scopes.pdf = true;
       continue;
     }
 
