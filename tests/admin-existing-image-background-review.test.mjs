@@ -57,5 +57,5 @@ test("transparent photo comparison previews keep the whole bottle visible on mob
 });
 
 test("background-removal processing is cache-busted independently from the saved original photo", () => {
-  assert.ok(admin.includes('import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v2")'));
+  assert.ok(admin.includes('import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v3")'));
 });
