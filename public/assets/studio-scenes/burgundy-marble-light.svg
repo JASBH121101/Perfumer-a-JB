@@ -1,33 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" role="img" aria-label="Escenario Borgoña + mármol claro">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" role="img" aria-label="Fondo liso Borgoña Luxury para frascos claros">
 <defs>
- <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#24030D"/><stop offset=".56" stop-color="#4B071B"/><stop offset="1" stop-color="#090609"/></linearGradient>
- <radialGradient id="halo" cx="50%" cy="43%" r="55%"><stop stop-color="#8F1739" stop-opacity=".94"/><stop offset=".48" stop-color="#8F1739" stop-opacity=".22"/><stop offset="1" stop-color="#24030D" stop-opacity="0"/></radialGradient>
- <linearGradient id="marble" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F7EDE4"/><stop offset=".48" stop-color="#D9C9BE"/><stop offset="1" stop-color="#B5A49B"/></linearGradient>
- <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#D9C9BE"/><stop offset="1" stop-color="#21181B"/></linearGradient>
- <filter id="stoneNoise" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".028 .065" numOctaves="4" seed="17" result="noise"/><feColorMatrix in="noise" type="saturate" values="0" result="mono"/><feComponentTransfer in="mono" result="grain"><feFuncA type="table" tableValues="0 .34"/></feComponentTransfer><feBlend in="SourceGraphic" in2="grain" mode="soft-light"/></filter>
- <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="24"/></filter>
- <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#C9A56D" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#10050A"/><stop offset=".52" stop-color="#5A1025"/><stop offset="1" stop-color="#10050A"/></linearGradient>
+ <radialGradient id="halo" cx="50%" cy="43%" r="57%"><stop stop-color="#C52C5D" stop-opacity=".66"/><stop offset=".42" stop-color="#C52C5D" stop-opacity=".20"/><stop offset="1" stop-color="#10050A" stop-opacity="0"/></radialGradient>
+ <linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#E7B879" stop-opacity="0"/><stop offset=".5" stop-color="#E7B879" stop-opacity=".30"/><stop offset="1" stop-color="#E7B879" stop-opacity="0"/></linearGradient>
+ <radialGradient id="vignette"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".40"/></radialGradient>
 </defs>
 <rect width="900" height="1200" fill="url(#wall)"/>
-<rect width="900" height="1000" fill="url(#halo)"/>
-<ellipse cx="460" cy="545" rx="370" ry="420" fill="#8F1739" opacity=".10" filter="url(#soft)"/>
-<path d="M0 972 C180 958 310 966 450 960 C620 954 760 965 900 959 L900 1200 L0 1200Z" fill="url(#marble)"/>
-<path d="M0 972 C180 958 310 966 450 960 C620 954 760 965 900 959 L900 1200 L0 1200Z" fill="#fff" opacity=".12" filter="url(#stoneNoise)"/>
-<path d="M0 975 C200 962 330 971 455 965 C635 958 760 970 900 964" fill="none" stroke="#C9A56D" stroke-width="3" opacity=".22"/>
-<g fill="none" stroke-linecap="round">
- <path d="M-40 1030 C90 995 146 1082 262 1038 S465 990 590 1048 S790 1092 954 1018" stroke="#B97E7A" stroke-width="3.5" opacity=".62"/>
- <path d="M-20 1035 C100 1005 150 1085 270 1042 S475 1000 605 1052 S800 1097 940 1026" stroke="#fff" stroke-width="1.2" opacity=".35"/>
- <path d="M60 1145 C170 1080 255 1175 380 1137 S640 1088 850 1170" stroke="#C9A56D" stroke-width="2.4" opacity=".48"/>
- <path d="M-20 1190 C140 1125 250 1198 402 1170 S690 1128 922 1195" stroke="#B97E7A" stroke-width="2" opacity=".38"/>
- <path d="M170 982 C195 1015 205 1032 245 1048 M680 972 C650 1002 642 1030 610 1055" stroke="#C9A56D" stroke-width="1.5" opacity=".28"/>
-<g fill="none" stroke-linecap="round">
- <path d="M-30 1058 C70 1045 125 1095 220 1070 S395 1028 488 1060 S672 1125 790 1090 S865 1085 940 1114" stroke="#D6B7A8" stroke-width="1.7" opacity=".58"/>
- <path d="M220 1015 C245 1035 250 1055 280 1070 M625 1063 C600 1080 590 1100 560 1124" stroke="#B98E7D" stroke-width="1.25" opacity=".5"/>
- <path d="M420 1100 C450 1116 465 1134 478 1158 M765 1008 C740 1034 725 1055 700 1072" stroke="#C8A56C" stroke-width="1.3" opacity=".56"/>
- <path d="M80 1180 C145 1145 198 1168 246 1144 M520 1180 C580 1144 660 1155 720 1130" stroke="#E4CFC1" stroke-width="1.1" opacity=".45"/>
-</g>
-</g>
-<path d="M0 975 C200 962 330 971 455 965 C635 958 760 970 900 964" fill="none" stroke="url(#edge)" stroke-width="2"/>
-<rect width="900" height="1200" fill="none" stroke="#fff" stroke-opacity=".035"/>
-<rect width="900" height="1200" fill="#000" opacity=".08"/>
+<rect width="900" height="1200" fill="url(#halo)"/>
+<rect x="0" y="0" width="900" height="1200" fill="url(#side)" opacity=".72"/>
+<rect width="900" height="1200" fill="url(#vignette)"/>
+<ellipse cx="450" cy="1095" rx="210" ry="24" fill="#000" opacity=".12"/>
 </svg>
