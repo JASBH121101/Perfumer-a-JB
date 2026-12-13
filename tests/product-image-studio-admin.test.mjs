@@ -14,7 +14,7 @@ test("product editor offers automatic recommendations and four selectable studio
   assert.match(studio,/champagne-luxury/u);
   assert.match(studio,/charcoal-gold/u);
   assert.match(admin,/recommendProductImageStudioFile/u);
-  assert.match(admin,/data-image-studio-preset/u);
+  assert.match(admin,/data-image-studio-select/u);
   assert.match(admin,/data-image-studio-adjust/u);
   assert.match(admin,/VISTA PREVIA EN CATÁLOGO/u);
   assert.match(admin,/Recomendación automática/u);
