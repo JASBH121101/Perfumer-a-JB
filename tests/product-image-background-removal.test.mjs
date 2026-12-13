@@ -243,11 +243,12 @@ test("refines a confident second-ring matte fringe without touching pixels farth
 
   // One masked background pixel separates this 60%-foreground edge pixel from
   // the opaque bottle body, placing it in the stricter second refinement ring.
-  image.data.set([126, 123, 121, 255], (8 * 17 + 4) * 4);
+  image.data.set([148, 145, 143, 255], (8 * 17 + 4) * 4);
+  image.data.set([126, 123, 121, 255], (8 * 17 + 3) * 4);
   // A similarly contaminated pixel three pixels away must remain untouched.
   image.data.set([169, 167, 165, 255], (8 * 17 + 2) * 4);
 
-  const secondRingOffset = (8 * 17 + 4) * 4;
+  const secondRingOffset = (8 * 17 + 3) * 4;
   const distantOffset = (8 * 17 + 2) * 4;
   const distantBefore = Array.from(image.data.slice(distantOffset, distantOffset + 4));
   const { mask } = buildConnectedBackgroundMask(image, 17, 17, [255, 255, 255]);
