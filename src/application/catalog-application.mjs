@@ -327,39 +327,64 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const allowedCategories = ["delivery", "marketing", "rent", "utilities", "supplies", "packaging", "fees", "transport", "taxes", "other"];
       if (!allowedCategories.includes(category)) throw new TypeError("Seleccioná una categoría de gasto válida");
       const currency = String(input.currency ?? "").trim().toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      const currencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = currencies.find(item => item.code === currency);
       if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const amount = Number(input.amount);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
           Math.abs(Math.round(amount * precision) / precision - amount) > 1e-8) {
-        throw new TypeError("El monto debe ser mayor que cero y válido para " + currency);
+        throw new TypeError("El monto total debe ser mayor que cero y válido para " + currency);
       }
       const expenseDate = String(input.expenseDate ?? "").trim();
-      const parsedExpenseDate = new Date(expenseDate + "T12:00:00Z");
-      if (!/^\d{4}-\d{2}-\d{2}$/u.test(expenseDate) ||
-          !Number.isFinite(parsedExpenseDate.getTime()) ||
-          parsedExpenseDate.toISOString().slice(0, 10) !== expenseDate) {
-        throw new TypeError("La fecha del gasto no es válida");
+      const validDate = value => {
+        const parsed = new Date(value + "T12:00:00Z");
+        return /^\d{4}-\d{2}-\d{2}$/u.test(value) && Number.isFinite(parsed.getTime()) &&
+          parsed.toISOString().slice(0, 10) === value;
+      };
+      if (!validDate(expenseDate)) throw new TypeError("La fecha del gasto no es válida");
+      const scheduled = Object.prototype.hasOwnProperty.call(input, "initialPayment") ||
+        Object.prototype.hasOwnProperty.call(input, "installmentCount");
+      const installmentCount = scheduled ? Number(input.installmentCount ?? 1) : 1;
+      if (!Number.isSafeInteger(installmentCount) || installmentCount < 1 || installmentCount > 50) {
+        throw new TypeError("La cantidad de pagos debe estar entre 1 y 50");
       }
-      const paymentMethod = String(input.paymentMethod ?? "other").trim().toLowerCase();
-      if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) {
+      const legacyPaymentMethod = String(input.paymentMethod ?? "other").trim().toLowerCase();
+      if (!["cash", "transfer", "card", "other"].includes(legacyPaymentMethod)) {
         throw new TypeError("Seleccioná un método de pago válido");
       }
-      const bankAccountId = paymentMethod === "transfer"
-        ? (String(input.bankAccountId ?? "").trim() || null)
-        : null;
-      if (paymentMethod === "transfer" && !bankAccountId) {
-        throw new TypeError("Seleccioná la cuenta bancaria desde la que se pagó el gasto");
+      const initial = scheduled
+        ? (input.initialPayment && typeof input.initialPayment === "object" ? input.initialPayment : { amount: 0 })
+        : { amount, paymentMethod: legacyPaymentMethod, bankAccountId: input.bankAccountId ?? null, paidAt: expenseDate };
+      const initialAmount = Number(initial.amount ?? 0);
+      if (!Number.isFinite(initialAmount) || initialAmount < 0 || initialAmount > amount ||
+          Math.abs(Math.round(initialAmount * precision) / precision - initialAmount) > 1e-8) {
+        throw new TypeError("El primer abono debe ser igual o mayor que cero y no superar el monto total");
       }
-      if (paymentMethod !== "transfer" && input.bankAccountId) {
-        throw new TypeError("Solo los gastos pagados por transferencia pueden asociarse a una cuenta bancaria");
+      const initialPaymentMethod = String(initial.paymentMethod ?? "other").trim().toLowerCase();
+      if (!["cash", "transfer", "card", "other"].includes(initialPaymentMethod)) {
+        throw new TypeError("Seleccioná un método de pago válido para el primer abono");
+      }
+      const initialBankAccountId = initialPaymentMethod === "transfer"
+        ? (String(initial.bankAccountId ?? "").trim() || null)
+        : null;
+      if (initialAmount > 0 && initialPaymentMethod === "transfer" && !initialBankAccountId) {
+        throw new TypeError("Seleccioná la cuenta bancaria desde la que se realizó el primer abono");
+      }
+      if (initialPaymentMethod !== "transfer" && initial.bankAccountId) {
+        throw new TypeError("Solo los abonos por transferencia pueden asociarse a una cuenta bancaria");
+      }
+      const initialPaidAt = String(initial.paidAt ?? expenseDate).trim();
+      if (initialAmount > 0 && !validDate(initialPaidAt)) throw new TypeError("La fecha del primer abono no es válida");
+      if (installmentCount === 1 && initialAmount > 0 &&
+          Math.abs(initialAmount - amount) > 1 / precision) {
+        throw new TypeError("Si elegís un solo pago, el primer abono debe cubrir el monto total");
       }
       const currencySettings = typeof repository.getCurrencySettings === "function"
         ? await repository.getCurrencySettings()
         : DEFAULT_CURRENCY_SETTINGS;
       const baseCurrency = String(currencySettings?.baseCurrency ?? DEFAULT_CURRENCY_SETTINGS.baseCurrency).trim().toUpperCase();
-      const baseCurrencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === baseCurrency);
+      const baseCurrencyDefinition = currencies.find(item => item.code === baseCurrency);
       if (!baseCurrencyDefinition || !["NIO", "USD"].includes(baseCurrency)) {
         throw new TypeError("Configurá una moneda base contable habilitada (NIO o USD)");
       }
@@ -369,11 +394,83 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       const amountMinor = Math.round(amount * precision);
       const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
+      const initialPaymentMinor = Math.round(initialAmount * precision);
+      const initialPaymentBaseAmountMinor = initialPaymentMinor > 0
+        ? convertCurrencyMinor(initialPaymentMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase)
+        : 0;
       const notes = String(input.notes ?? "").trim();
       if (notes.length > 500) throw new TypeError("Las notas admiten hasta 500 caracteres");
       return repository.createOperatingExpense({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        description, category, currency, amountMinor, expenseDate, notes, paymentMethod, bankAccountId,
+        description, category, currency, amountMinor, expenseDate, notes,
+        paymentMethod: scheduled ? (initialPaymentMinor > 0 ? initialPaymentMethod : "other") : legacyPaymentMethod,
+        bankAccountId: scheduled ? null : (legacyPaymentMethod === "transfer" ? initialBankAccountId : null),
+        baseCurrency, baseAmountMinor, exchangeRateToBase,
+        paymentScheduleEnabled: scheduled,
+        installmentCount,
+        initialPayment: initialPaymentMinor > 0 ? {
+          id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+          amountMinor: initialPaymentMinor, paymentMethod: initialPaymentMethod,
+          bankAccountId: initialBankAccountId, paidAt: initialPaidAt,
+          baseCurrency, baseAmountMinor: initialPaymentBaseAmountMinor, exchangeRateToBase,
+        } : null,
+      });
+    },
+
+    async registerOperatingExpensePayment(expenseId, input) {
+      const id = String(expenseId ?? "").trim();
+      if (!id || id.length > 128) throw new TypeError("El identificador del gasto no es válido");
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("El abono debe ser un objeto válido");
+      if (typeof repository.listOperatingExpenses !== "function" ||
+          typeof repository.registerOperatingExpensePayment !== "function") {
+        throw new Error("Operating expense installment ledger is not available in this repository");
+      }
+      const expense = (await repository.listOperatingExpenses({ limit: 300 })).find(item => item.id === id);
+      if (!expense) throw new TypeError("El gasto no existe o no está disponible");
+      if (expense.paymentScheduleEnabled !== true) throw new TypeError("Este gasto histórico no admite nuevos abonos");
+      const remaining = Number(expense.outstanding ?? (expense.amount - Number(expense.paidAmount ?? 0)));
+      if (!(remaining > 0)) throw new TypeError("Este gasto ya está completamente pagado");
+      const paymentCount = Array.isArray(expense.payments) ? expense.payments.length : 0;
+      if (paymentCount >= Number(expense.installmentCount ?? 1)) {
+        throw new TypeError("Ya se registraron todos los pagos acordados");
+      }
+      const currency = String(expense.currency ?? "").toUpperCase();
+      const currencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = currencies.find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("La moneda del gasto ya no está habilitada");
+      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const amount = Number(input.amount);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > remaining + 1 / precision ||
+          Math.abs(Math.round(amount * precision) / precision - amount) > 1e-8) {
+        throw new TypeError("El abono debe ser mayor que cero y no superar el saldo pendiente de " + currency);
+      }
+      if (paymentCount + 1 === Number(expense.installmentCount) &&
+          Math.abs(amount - remaining) > 1 / precision) {
+        throw new TypeError("El último pago debe liquidar el saldo pendiente completo");
+      }
+      const paymentMethod = String(input.paymentMethod ?? "").trim().toLowerCase();
+      if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) {
+        throw new TypeError("Seleccioná un método de pago válido");
+      }
+      const bankAccountId = paymentMethod === "transfer" ? String(input.bankAccountId ?? "").trim() : "";
+      if (paymentMethod === "transfer" && !bankAccountId) throw new TypeError("Seleccioná la cuenta bancaria del abono");
+      if (paymentMethod !== "transfer" && input.bankAccountId) throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
+      const paidAt = String(input.paidAt ?? "").trim();
+      const parsedPaidAt = new Date(paidAt + "T12:00:00Z");
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) || !Number.isFinite(parsedPaidAt.getTime()) ||
+          parsedPaidAt.toISOString().slice(0, 10) !== paidAt) throw new TypeError("La fecha del abono no es válida");
+      const currencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings() : DEFAULT_CURRENCY_SETTINGS;
+      const baseCurrency = String(currencySettings?.baseCurrency ?? DEFAULT_CURRENCY_SETTINGS.baseCurrency).trim().toUpperCase();
+      const baseCurrencyDefinition = currencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition || !["NIO", "USD"].includes(baseCurrency)) throw new TypeError("Configurá una moneda base contable habilitada (NIO o USD)");
+      const exchangeRateToBase = resolveCurrencyExchangeRate(currency, baseCurrency, currencySettings?.usdToNioRate);
+      if (exchangeRateToBase === null) throw new TypeError("Configurá la tasa vigente 1 USD = C$… antes de registrar el abono");
+      const amountMinor = Math.round(amount * precision);
+      const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
+      return repository.registerOperatingExpensePayment(id, {
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        amountMinor, paymentMethod, bankAccountId: bankAccountId || null, paidAt,
         baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
