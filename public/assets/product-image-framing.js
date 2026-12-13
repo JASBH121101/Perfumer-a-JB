@@ -127,12 +127,13 @@ function findCenteredContrastBounds(width, height, data) {
     for (let x = rightStart; x < rightEnd; x += 1) {
       const offset = (y * width + x) * 4;
       for (let channel = 0; channel < 3; channel += 1) channels[channel].push(data[offset + channel]);
-      noiseCount += 3;
     }
     let variance = 0;
+    let noiseCount = 0;
     for (const values of channels) {
       const mean = values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
       variance += values.reduce((sum, value) => sum + (value - mean) ** 2, 0);
+      noiseCount += values.length;
     }
     rowNoise.push(Math.sqrt(variance / Math.max(1, noiseCount)));
     // The full-row median is robust while the centered product occupies less
