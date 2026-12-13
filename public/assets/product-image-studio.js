@@ -16,7 +16,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(196, 129, 105, 0.22)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v1",
+      template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2",
       surfaceYRatio: 0.91,
       maxBottleHeightRatio: 0.86,
       maxBottleWidthRatio: 0.68,
@@ -33,7 +33,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(160, 198, 229, 0.24)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v1",
+      template: "./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2",
       surfaceYRatio: 0.91,
       maxBottleHeightRatio: 0.86,
       maxBottleWidthRatio: 0.68,
@@ -50,7 +50,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(202, 123, 132, 0.23)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v1",
+      template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2",
       surfaceYRatio: 0.91,
       maxBottleHeightRatio: 0.86,
       maxBottleWidthRatio: 0.68,
