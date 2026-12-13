@@ -251,7 +251,7 @@ test("saved product photo accepts a lossless transparent PNG without replacing t
   assert.equal(variantUpload.status, 201, JSON.stringify(await variantUpload.clone().json()));
   const payload = await variantUpload.json();
   assert.equal(payload.image.key, image.key);
-  assert.equal(payload.image.transparentKey, image.key.replace(/\\.[^.]+$/u, ".transparent.png"));
+  assert.equal(payload.image.transparentKey, image.key.replace(/\.[^.]+$/u, ".transparent.png"));
   assert.equal(payload.image.transparentPath, "/media/" + payload.image.transparentKey);
   assert.equal(writes.length, beforeVariantWrites + 1);
   assert.deepEqual((await env.PHOTOS.get(payload.image.transparentKey)).bytes, png);
