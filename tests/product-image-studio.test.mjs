@@ -59,7 +59,7 @@ test("each studio finish has its own photographic set, surface material and pale
   assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>item.scene.top.length===2&&item.scene.front.length===2));
 });
 
-test("automatic recommendation keeps a neutral fallback when subject pixels are unavailable",()=>
+test("automatic recommendation keeps a neutral fallback when subject pixels are unavailable",()=>{
   assert.equal(recommendProductImageStudioPreset(null,0,0).preset,"charcoal-gold");
   const empty={data:new Uint8ClampedArray(32*32*4),width:32,height:32};
   assert.equal(recommendProductImageStudioPreset(empty,32,32).reason,"subject-not-detected");
