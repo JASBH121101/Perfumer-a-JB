@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-flat-luxury-studio-v1").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-flat-luxury-studio-v2").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -136,7 +136,7 @@ async function generateProductImageStudio(item,{variationStep=0}={}){
     item.previewStudio=true;
     item.studioPreviewReady=true;
     item.studioPresetLabel=result.presetLabel;
-    item.studioNote="Vista previa lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". El frasco se conserva y ahora descansa sobre una superficie visible con sombra de contacto.";
+    item.studioNote="Vista previa lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". El frasco se conserva y ahora descansa sobre una fondo limpio de estudio con una sombra suave de apoyo.";
   }catch(error){
     item.studioError=error instanceof Error?error.message:"No se pudo generar la vista previa.";
     item.studioPreviewReady=false;
