@@ -228,10 +228,8 @@ test("reusable flat scene backgrounds align bottle contact shadow near the lower
     assert.equal(preset.scene.surfaceYRatio,0.94);
     assert.equal(preset.scene.maxBottleHeightRatio,0.90);
     assert.equal(preset.scene.maxBottleWidthRatio,0.78);
-    assert.equal(preset.scene.maxBottleHeightRatio,0.86);
-    assert.equal(preset.scene.maxBottleWidthRatio,0.68);
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
-    assert.ok(Math.abs(layout.surfaceY-1092)<1e-9);
+    assert.ok(Math.abs(layout.surfaceY-1128)<1e-9);
   }
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.equal(charcoal.surfaceY,1164);
