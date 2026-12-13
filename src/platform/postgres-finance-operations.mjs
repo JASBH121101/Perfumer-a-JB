@@ -681,7 +681,7 @@ export async function registerOperatingExpensePayment(payment) {
   const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
   const inserted = await this.queryFirst(\`
     WITH locked_expense AS MATERIALIZED (
-      SELECT e.id, e.amount_minor, e.currency_code, e.description
+      SELECT e.id, e.amount_minor, e.currency_code, e.description, e.planned_payment_count
       FROM operating_expenses e
       WHERE e.id = ?
       FOR UPDATE
@@ -707,7 +707,7 @@ export async function registerOperatingExpensePayment(payment) {
       CROSS JOIN next_payment n
       WHERE e.currency_code = ?
         AND ? <= e.amount_minor - t.paid_minor
-        AND n.payment_number <= 100
+        AND n.payment_number <= e.planned_payment_count
       RETURNING id, bank_account_id, currency_code, amount_minor, payment_method
     ),
     bank_movement AS (
