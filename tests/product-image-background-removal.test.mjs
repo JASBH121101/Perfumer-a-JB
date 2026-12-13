@@ -59,7 +59,7 @@ test("rejects malformed pixel buffers", () => {
 });
 
 
-test("creates a reviewable transparent WebP while keeping isolated light product details opaque", async () => {
+test("creates a lossless transparent PNG at source resolution while keeping isolated light product details opaque", async () => {
   const image = rgbaImage(15, 15);
   paintRect(image, 4, 3, 7, 9, [30, 25, 25, 255]);
   paintRect(image, 6, 6, 3, 2, [250, 250, 250, 255]);
@@ -74,7 +74,10 @@ test("creates a reviewable transparent WebP while keeping isolated light product
       };
     },
     toBlob(callback, type) {
-      callback(new Blob([new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50])], { type }));
+      const bytes = type === "image/png"
+        ? new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        : new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+      callback(new Blob([bytes], { type }));
     },
   };
   class PreviewFile {
@@ -95,11 +98,100 @@ test("creates a reviewable transparent WebP while keeping isolated light product
   );
 
   assert.equal(result.eligible, true);
-  assert.equal(result.file.name, "frasco-sin-fondo.webp");
-  assert.equal(result.file.type, "image/webp");
+  assert.equal(result.file.name, "frasco-sin-fondo.png");
+  assert.equal(result.file.type, "image/png");
+  assert.equal(result.width, 15);
+  assert.equal(result.height, 15);
+  assert.equal(result.scaled, false);
+  assert.equal(result.outputFormat, "png");
   assert.ok(processedImage);
   assert.equal(processedImage.data[3], 0, "the border-connected background becomes transparent");
   assert.equal(processedImage.data[(5 * 15 + 5) * 4 + 3], 255, "the bottle body remains opaque");
   assert.equal(processedImage.data[(6 * 15 + 7) * 4 + 3], 255, "an isolated bright label remains opaque");
 });
 
+
+
+test("preserves normal source dimensions instead of reducing product photographs to 1200 px", async () => {
+  const image = rgbaImage(1800, 2000);
+  paintRect(image, 650, 450, 500, 1100, [30, 25, 25, 255]);
+  let canvasSize = null;
+  const canvas = {
+    getContext() {
+      return {
+        drawImage() {},
+        getImageData() { return image; },
+        putImageData() {},
+      };
+    },
+    toBlob(callback, type) {
+      const bytes = type === "image/png"
+        ? new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        : new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+      callback(new Blob([bytes], { type }));
+    },
+  };
+  class PreviewFile {
+    constructor(parts, name, options) {
+      this.name = name;
+      this.type = options.type;
+      this.size = parts.reduce((total, part) => total + part.size, 0);
+    }
+  }
+  const result = await removeProductImageBackground(
+    { type: "image/jpeg", size: 1800, name: "frasco.jpg" },
+    {
+      createBitmap: async () => ({ width: 1800, height: 2000, close() {} }),
+      canvasFactory: (width, height) => { canvasSize = { width, height }; return canvas; },
+      FileConstructor: PreviewFile,
+    },
+  );
+  assert.equal(result.eligible, true);
+  assert.deepEqual(canvasSize, { width: 1800, height: 2000 });
+  assert.equal(result.width, 1800);
+  assert.equal(result.height, 2000);
+  assert.equal(result.scaled, false);
+});
+
+test("falls back to near-lossless WebP when the PNG derivative exceeds the storage limit", async () => {
+  const image = rgbaImage(15, 15);
+  paintRect(image, 4, 3, 7, 9, [30, 25, 25, 255]);
+  const qualities = [];
+  const canvas = {
+    getContext() {
+      return {
+        drawImage() {},
+        getImageData() { return image; },
+        putImageData() {},
+      };
+    },
+    toBlob(callback, type, quality) {
+      if (type === "image/png") {
+        callback(new Blob([new Uint8Array(PRODUCT_BACKGROUND_REMOVAL.maxOutputBytes + 1)], { type }));
+      } else {
+        qualities.push(quality);
+        callback(new Blob([new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50])], { type }));
+      }
+    },
+  };
+  class PreviewFile {
+    constructor(parts, name, options) {
+      this.name = name;
+      this.type = options.type;
+      this.size = parts.reduce((total, part) => total + part.size, 0);
+    }
+  }
+  const result = await removeProductImageBackground(
+    { type: "image/jpeg", size: 128, name: "frasco.jpg" },
+    {
+      createBitmap: async () => ({ width: 15, height: 15, close() {} }),
+      canvasFactory: () => canvas,
+      FileConstructor: PreviewFile,
+    },
+  );
+  assert.equal(result.eligible, true);
+  assert.equal(result.file.name, "frasco-sin-fondo.webp");
+  assert.equal(result.file.type, "image/webp");
+  assert.equal(result.outputFormat, "webp");
+  assert.equal(qualities[0], 0.98);
+});
