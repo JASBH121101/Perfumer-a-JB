@@ -104,14 +104,13 @@ test("studio renderer rejects unknown finishes instead of silently substituting 
 });
 
 
-test("studio finishes use seamless visual support instead of display furniture",()=>{
+test("flat studio finishes use reusable background templates while Carbón keeps its original scene",()=>{
   const supports=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.pedestal);
-  assert.deepEqual(supports,["cylinder","tiered","travertine","hexagonal"]);
-  assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>
-    Array.isArray(item.scene.floor)&&item.scene.floor.length===2&&
-    typeof item.scene.floorEdge==="string"&&item.scene.edge.startsWith("rgba(")
-  ));
-  assert.equal(new Set(PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.floor.join("|"))).size,4);
+  assert.ok(getProductImageStudioPreset("burgundy-luxury").scene.template);
+  assert.ok(getProductImageStudioPreset("blue-night").scene.template);
+  assert.ok(getProductImageStudioPreset("champagne-luxury").scene.template);
+  assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
+  assert.equal(getProductImageStudioPreset("charcoal-gold").scene.pedestal,"hexagonal");
 });
 
 test("mobile studio framing keeps the bottle large and removes visible display furniture",()=>{
@@ -199,9 +198,9 @@ test("pink and light neutral perfume bottles recommend the burgundy light-marble
   assert.equal(result.reason,"light-warm-or-pink-bottle");
 });
 test("all new scene definitions point to bottle-free reusable assets",()=>{
-  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg");
-  assert.equal(getProductImageStudioPreset("burgundy-luxury").scene.template,"./studio-scenes/burgundy-marble-black.svg");
-  assert.equal(getProductImageStudioPreset("blue-night").scene.template,"./studio-scenes/blue-night-marble.svg");
+  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2");
+  assert.equal(getProductImageStudioPreset("burgundy-luxury").scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2");
+  assert.equal(getProductImageStudioPreset("blue-night").scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2");
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
 });
 test("transparent PNG data is recognized without applying light-background removal again",()=>{
@@ -227,6 +226,8 @@ test("reusable flat scene backgrounds align bottle contact shadow near the lower
   for(const presetId of ["burgundy-luxury","blue-night","champagne-luxury"]){
     const preset=getProductImageStudioPreset(presetId);
     assert.equal(preset.scene.surfaceYRatio,0.91);
+    assert.equal(preset.scene.maxBottleHeightRatio,0.86);
+    assert.equal(preset.scene.maxBottleWidthRatio,0.68);
     assert.equal(preset.scene.maxBottleHeightRatio,0.86);
     assert.equal(preset.scene.maxBottleWidthRatio,0.68);
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
