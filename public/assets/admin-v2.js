@@ -136,7 +136,13 @@ async function generateProductImageStudio(item,{variationStep=0}={}){
     item.studioPreviewReady=false;
   }finally{
     item.studioBusy=false;
+    const queuedPreset=item.studioQueuedPreset;
+    delete item.studioQueuedPreset;
     if(editingImages.includes(item))renderImagePreview();
+    if(queuedPreset){
+      item.studioPreset=queuedPreset;
+      void generateProductImageStudio(item,{variationStep:0});
+    }
   }
 }
 function applyProductImageStudio(item){
@@ -4358,6 +4364,19 @@ $("#product-image-gallery").addEventListener("change",event=>{
   const item=editingImages.find(entry=>entry.id===card?.dataset.imageItemId);
   if(!item)return;
   item.studioPreset=select.value==="auto"?(item.studioRecommendedPreset||"charcoal-gold"):select.value;
+  item.studioError="";
+  if(!item.studioCutoutFile){
+    item.studioNote="Preparando el frasco para mostrar el acabado seleccionado…";
+    renderImagePreview();
+    if(!item.studioPreparing&&!item.studioBusy)void prepareProductImageStudio(item);
+    return;
+  }
+  if(item.studioBusy){
+    item.studioQueuedPreset=item.studioPreset;
+    item.studioNote="Aplicando el acabado seleccionado en cuanto termine la vista previa actual…";
+    renderImagePreview();
+    return;
+  }
   void generateProductImageStudio(item,{variationStep:0});
 });
 $("#product-image-gallery").addEventListener("click",event=>{
