@@ -9,6 +9,7 @@ import {
   getProductImageStudioLayout,
   findProductImageStudioSupportBaseline,
 } from "../public/assets/product-image-studio.js";
+import { analyzeExistingProductTransparency } from "../public/assets/product-image-background-removal.js";
 
 function cutoutWithColor(red, green, blue) {
   const width=32,height=32,data=new Uint8ClampedArray(width*height*4);
@@ -114,7 +115,7 @@ test("all four finishes provide a visible support surface with a distinct materi
 });
 
 test("mobile studio framing keeps the bottle large and removes visible display furniture",()=>{
-  const layout=getProductImageStudioLayout(900,1200,300);
+  const layout=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.97);
   assert.ok(layout.platformWidth<=900*0.76);
   assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio,0.82);
@@ -128,16 +129,19 @@ test("mobile studio framing keeps the bottle large and removes visible display f
 });
 
 
-test("all four finishes use identical close framing without visible pedestal geometry",()=>{
+test("the three photo templates share a tabletop baseline while Carbón keeps its original baseline",()=>{
   const reference=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
-  for(const presetId of ["blue-night","champagne-luxury","charcoal-gold"]){
+  for(const presetId of ["blue-night","champagne-luxury"]){
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
     assert.equal(layout.surfaceY,reference.surfaceY);
     assert.equal(layout.platformWidth,reference.platformWidth);
-    assert.equal(layout.radiusY,reference.radiusY);
     assert.equal(layout.faceHeight,0);
     assert.equal(layout.footHeight,0);
   }
+  const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
+  assert.equal(reference.surfaceY,1086);
+  assert.equal(charcoal.surfaceY,1164);
+  assert.equal(charcoal.platformWidth,reference.platformWidth);
 });
 
 test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=>{
@@ -163,8 +167,8 @@ test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=
 test("Borgoña uses the same close framing and physical bottle baseline as every finish",()=>{
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
   assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
-  assert.equal(layout.surfaceY,1164);
-  assert.ok(Math.abs(layout.radiusY-10.8)<1e-9);
+  assert.equal(layout.surfaceY,1086);
+  assert.ok(Math.abs(layout.radiusY-16.8)<1e-9);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
   assert.equal(layout.bottomY,layout.surfaceY);
@@ -183,4 +187,34 @@ test("studio framing normalizes narrow bottles to the Born in Roma visual width 
   assert.ok(drawHeight<=maxHeight);
   assert.ok(drawHeight/height<1);
   assert.equal(drawWidth/drawHeight,narrowBottle.width/narrowBottle.height);
+});
+
+test("pink and light neutral perfume bottles recommend the burgundy light-marble template",()=>{
+  const image=cutoutWithColor(225,160,175);
+  const result=recommendProductImageStudioPreset(image,image.width,image.height);
+  assert.equal(result.preset,"champagne-luxury");
+  assert.equal(result.reason,"light-warm-or-pink-bottle");
+});
+test("all new scene definitions point to bottle-free reusable assets",()=>{
+  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg");
+  assert.equal(getProductImageStudioPreset("burgundy-luxury").scene.template,"./studio-scenes/burgundy-marble-black.svg");
+  assert.equal(getProductImageStudioPreset("blue-night").scene.template,"./studio-scenes/blue-night-marble.svg");
+  assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
+});
+test("transparent PNG data is recognized without applying light-background removal again",()=>{
+  const width=20,height=20,data=new Uint8ClampedArray(width*height*4);
+  for(let y=4;y<16;y++)for(let x=6;x<14;x++){
+    const offset=(y*width+x)*4;
+    data[offset]=220;data[offset+1]=100;data[offset+2]=120;data[offset+3]=255;
+  }
+  const result=analyzeExistingProductTransparency({data},width,height);
+  assert.equal(result.transparent,true);
+  assert.equal(result.reason,"already-transparent");
+  assert.ok(result.transparentRatio>0.01);
+});
+test("opaque photos do not get incorrectly treated as already transparent",()=>{
+  const width=20,height=20,data=new Uint8ClampedArray(width*height*4);
+  for(let i=0;i<width*height;i++)data[i*4+3]=255;
+  const result=analyzeExistingProductTransparency({data},width,height);
+  assert.equal(result.transparent,false);
 });
