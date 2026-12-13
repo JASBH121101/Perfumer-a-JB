@@ -121,8 +121,10 @@ export function getProductImageStudioLayout(width, height, bottleWidth, { preset
     : Math.min(w * 0.88, Math.max(w * 0.76, bottleW * 1.85));
   const surfaceY = h * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio;
   const radiusY = h * (preserveReferenceFinish ? PRODUCT_IMAGE_STUDIO_LAYOUT.topDepthRatio : 0.03);
-  const faceHeight = h * (preserveReferenceFinish ? PRODUCT_IMAGE_STUDIO_LAYOUT.faceHeightRatio : 0.082);
-  const footHeight = h * (preserveReferenceFinish ? PRODUCT_IMAGE_STUDIO_LAYOUT.footHeightRatio : 0.016);
+  // Legacy scene dimensions remain in preset metadata only. The rendered
+  // composition uses a seamless floor, never a visible pedestal or plinth.
+  const faceHeight = 0;
+  const footHeight = 0;
   return {
     platformWidth,
     radiusX: platformWidth / 2,
