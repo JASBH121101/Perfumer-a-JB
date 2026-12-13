@@ -484,10 +484,13 @@
               <option value="taxes">Impuestos</option><option value="other">Otros</option>
             </select></label>
             <label>Moneda<select id="operating-expense-currency" name="currency" required></select></label>
-            <label>Método de pago<select name="paymentMethod" required><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other" selected>Otro / no especificado</option></select></label>
-            <label id="operating-expense-bank-field" class="field-wide" hidden>Cuenta bancaria<select id="operating-expense-bank-account" name="bankAccountId"><option value="">Seleccioná una cuenta</option></select></label>
-            <label>Monto<input name="amount" type="number" min="0.01" max="999999999" step="0.01" required inputmode="decimal"></label>
-            <label>Fecha<input id="operating-expense-date" name="expenseDate" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
+            <label>Método del primer abono<select name="paymentMethod" required><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other" selected>Otro / no especificado</option></select></label>
+            <label id="operating-expense-bank-field" class="field-wide" hidden>Cuenta bancaria del abono<select id="operating-expense-bank-account" name="bankAccountId"><option value="">Seleccioná una cuenta</option></select></label>
+            <label class="field-wide">Monto total acordado<input name="amount" type="number" min="0.01" max="999999999" step="0.01" required inputmode="decimal"></label>
+            <label>Cantidad de pagos<input name="installmentCount" type="number" min="1" max="50" step="1" value="1" required inputmode="numeric"></label>
+            <label>Abono inicial<input name="initialPaymentAmount" type="number" min="0" max="999999999" step="0.01" value="0" required inputmode="decimal"></label>
+            <label>Fecha del gasto<input id="operating-expense-date" name="expenseDate" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
+            <label>Fecha del primer abono<input id="operating-expense-payment-date" name="initialPaymentDate" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
             <label class="field-wide">Nota (opcional)<input name="notes" type="text" maxlength="500"></label>
             <div class="field-wide form-actions"><button class="button button-dark" type="submit">Guardar gasto</button><p id="operating-expense-message" class="form-message" role="status" aria-live="polite"></p></div>
           </form>
