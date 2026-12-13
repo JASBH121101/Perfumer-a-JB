@@ -28,7 +28,7 @@ test("studio workflow compares original and preview and requires an explicit app
 });
 
 test("local studio keeps originals intact and does not call an external image service",()=>{
-  assert.match(admin,/El original quedará conservado en R2/u);
+  assert.match(admin,/la original quedará conservada en R2/u);
   assert.match(admin,/No usa IA externa/u);
   assert.match(admin,/credentials:"omit",cache:"no-store"/u);
   assert.doesNotMatch(studio,/https?:\/\//u);
