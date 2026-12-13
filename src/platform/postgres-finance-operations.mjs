@@ -686,32 +686,30 @@ export async function registerOperatingExpensePayment(expenseId, payment) {
   const timestampValue = this.clock();
   const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
   const result = await this.queryFirst(`
-    WITH expense AS (
-      SELECT id, currency_code, amount_minor, payment_schedule_enabled
-      FROM operating_expenses WHERE id = ? FOR UPDATE
-    ),
-    paid AS (
-      SELECT COALESCE(SUM(amount_minor), 0)::bigint AS amount_minor
-      FROM operating_expense_payments WHERE expense_id = ?
+    WITH eligible_expense AS (
+      UPDATE operating_expenses
+      SET paid_amount_minor = paid_amount_minor + ?,
+          registered_payment_count = registered_payment_count + 1
+      WHERE id = ? AND payment_schedule_enabled = true
+        AND currency_code = ?
+        AND paid_amount_minor + ? <= amount_minor
+        AND registered_payment_count < planned_payment_count
+      RETURNING id, currency_code
     ),
     inserted AS (
       INSERT INTO operating_expense_payments
         (id, expense_id, currency_code, amount_minor, payment_method, bank_account_id,
          base_currency_code, base_amount_minor, exchange_rate_to_base, paid_at, created_at)
       SELECT ?, e.id, e.currency_code, ?, ?, ?, ?, ?, ?, ?, ?
-      FROM expense e CROSS JOIN paid p
-      WHERE e.payment_schedule_enabled = true
-        AND e.currency_code = ?
-        AND p.amount_minor + ? <= e.amount_minor
+      FROM eligible_expense e
       RETURNING id
     )
     SELECT id FROM inserted
   `, [
-    String(expenseId), String(expenseId), String(payment.id), payment.amountMinor,
-    String(payment.paymentMethod), payment.bankAccountId ?? null,
+    payment.amountMinor, String(expenseId), String(payment.currency ?? ""), payment.amountMinor,
+    String(payment.id), payment.amountMinor, String(payment.paymentMethod), payment.bankAccountId ?? null,
     String(payment.baseCurrency), payment.baseAmountMinor, String(payment.exchangeRateToBase),
-    String(payment.paidAt), createdAt, String(payment.currency ?? ""),
-    payment.amountMinor,
+    String(payment.paidAt), createdAt,
   ]);
   if (!result?.id) throw new TypeError("El abono excede el saldo pendiente o el gasto no admite pagos adicionales");
   return (await this.listOperatingExpenses({ limit: 300 })).flatMap(item => item.payments ?? [])
