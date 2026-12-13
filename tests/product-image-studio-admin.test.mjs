@@ -81,7 +81,7 @@ test("studio composition uses a high-resolution output and does not overwrite th
 
 
 test("cutout edge refinement is versioned separately from the approved studio backdrop",()=>{
-  assert.match(admin,/product-image-background-removal\.js\?v=20261213-cutout-fidelity-v3/u);
+  assert.match(admin,/product-image-background-removal\.js\?v=20261213-cutout-fidelity-v4/u);
   assert.match(admin,/product-image-studio\.js\?v=20261213-studio-quality-v2/u);
   assert.match(studio,/imageSmoothingQuality = "high"/u);
 });
