@@ -2,7 +2,7 @@
 
 > **Documento de continuidad para todos los chats y sesiones de trabajo.** Leer esta sección antes de trabajar en MAISON JB. Verificar siempre el estado real del PR, CI y producción; este documento registra la última evidencia confirmada y debe actualizarse tras cada avance importante. No confundir código implementado en una rama, código fusionado y código publicado.
 
-**Última actualización:** 2026-12-12 (UTC)  
+**Última actualización:** 2026-12-13 (UTC)  
 **Proyecto:** MAISON JB — Perfumería JB  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
 **Documento:** `README.md` (raíz del repositorio)  
@@ -10,13 +10,13 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 está implementada en rama aislada; la certificación base pasó y se añadieron controles de aprobación y previsualización final de imágenes, cuya recertificación está en curso.**
+**Estado global: EN CURSO. Fase 1 y la implementación base de Fase 2 están fusionadas y desplegadas. El 2026-12-13 se abrió una ampliación aislada para procesar fotografías históricas ya guardadas, con vista previa individual y aprobación antes de persistir la variante. Esta ampliación aún no está fusionada ni publicada; la recertificación de Fase 2 debe ejecutarse sobre su HEAD final.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero principal + carrusel de productos + tratamiento de fotografías | IMPLEMENTACIÓN EN RAMA · RECERTIFICACIÓN DE AMPLIACIÓN PENDIENTE | Carrusel administrable de hasta 8 productos existentes. Original y variante transparente separada; revisión comparativa y aprobación individual. La confirmación de producto muestra datos e imágenes seleccionadas antes de subir/guardar, incluidos todos los atributos de la plantilla activa (marca, concentración, contenido, público, familia y notas olfativas cuando correspondan). Certificación base #4289 aprobada; la nueva ampliación visual debe certificar el HEAD actualizado antes de fusionar. | |
+| 2 — Hero principal + carrusel de productos + tratamiento de fotografías | BASE FUSIONADA Y DESPLEGADA · AMPLIACIÓN DE FOTOS HISTÓRICAS EN RAMA | PR #304 fusionada con `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`; Pages deployment `918747f2` SUCCESS. Carrusel administrable de hasta 8 productos existentes. El flujo de nuevas cargas conserva original y variante transparente separada con revisión individual. La confirmación del producto muestra datos e imágenes antes de guardar. La ampliación actual añade «Preparar recorte» para fotos guardadas, comparación original/propuesta y persistencia de variante independiente al confirmar. Aún requiere pruebas, certificación sobre HEAD final y revisión antes de fusionar. | |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -1805,3 +1805,17 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **API smoke test:** run `48983865664` aprobado. **Product Image Framing:** run `48983865707` aprobado.
 - Las auditorías usaron una vista previa aislada y sesiones/datos sintéticos; no generaron escrituras en Neon de producción.
 - Guardrails: sin cambios en datos de producción, compras históricas, abonos, inventario, ventas ni Neon.
+
+### Estado de ampliación — fotografías históricas (2026-12-13)
+
+- La base de la Fase 2 sí quedó fusionada y desplegada en producción mediante PR [#304](https://github.com/JASBH121101/Perfumer-a-JB/pull/304), merge SHA `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`. Este estado no implica que las fotografías históricas ya estén recortadas.
+- Rama de ampliación: `feature/maison-jb-existing-photo-review-20261213`.
+- El editor de productos incorpora una acción por imagen guardada: «Preparar recorte». La vista previa se genera localmente en el navegador, compara original y propuesta y permite aprobar o rechazar antes del guardado.
+- Una propuesta no se escribe en R2 al generarse ni al rechazarse. Tras la confirmación final del producto, el Admin envía únicamente el WebP transparente aprobado a una ruta autenticada del Worker; el Worker lo guarda como derivado del mismo ID de foto y nunca reemplaza la imagen principal.
+- Si se cancela el editor después de cargar la variante pero antes de guardar el producto, el Admin elimina exclusivamente ese derivado temporal; la fotografía original permanece intacta.
+- El service worker precarga `product-image-background-removal.js` y la URL del Admin agrega el parámetro `saved-photo-review=20261213-v1` para invalidar la copia anterior.
+- Pruebas agregadas/actualizadas: `tests/worker-photo-upload.test.mjs` y `tests/admin-existing-image-background-review.test.mjs`.
+- Restricción: el algoritmo sigue siendo heurístico (fondo claro y uniforme conectado al borde), no segmentación IA. Si la imagen no resulta elegible, se conserva la original. Se necesita inspección visual real en Born in Roma, especialmente bordes, etiqueta, reflejos y tapa.
+- No se ejecutó procesamiento en lote, no se tocaron precios, existencias, pedidos, Neon ni datos financieros. La escritura R2 solo se activa después de aprobar y confirmar el guardado del producto.
+- Estado de la ampliación en este checkpoint: implementada en rama; pruebas automatizadas y certificación post-merge pendientes. No está desplegada.
+
