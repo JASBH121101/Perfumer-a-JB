@@ -118,14 +118,14 @@ test("mobile studio framing keeps the bottle large and removes visible display f
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.97);
   assert.ok(layout.platformWidth<=900*0.76);
-  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio,0.86);
-  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleWidthRatio,0.68);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio,0.82);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleWidthRatio,0.62);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
   assert.equal(layout.bottomY,layout.surfaceY);
   const bottleHeight=1200*PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
   const bottleTop=layout.surfaceY-bottleHeight;
-  assert.ok(Math.abs(bottleTop-1200*0.11)<1e-9);
+  assert.ok(Math.abs(bottleTop-1200*0.15)<1e-9);
 });
 
 
@@ -141,6 +141,8 @@ test("the three flat studio backgrounds share a lower bottle baseline while Carb
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.ok(Math.abs(reference.surfaceY-1092)<1e-9);
   assert.equal(charcoal.surfaceY,1164);
+  assert.equal(charcoal.maxBottleHeightRatio,0.82);
+  assert.equal(charcoal.maxBottleWidthRatio,0.62);
   assert.equal(charcoal.platformWidth,reference.platformWidth);
 });
 
@@ -168,7 +170,7 @@ test("Borgoña uses the same close framing and physical bottle baseline as every
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
   assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
   assert.ok(Math.abs(layout.surfaceY-1092)<1e-9);
-  assert.ok(Math.abs(layout.radiusY-7.2)<1e-9);
+  assert.ok(Math.abs(layout.radiusY-10.8)<1e-9);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
   assert.equal(layout.bottomY,layout.surfaceY);
@@ -177,13 +179,14 @@ test("Borgoña uses the same close framing and physical bottle baseline as every
 
 test("studio framing normalizes narrow bottles to the Born in Roma visual width without distortion",()=>{
   const width=900,height=1200;
-  const targetWidth=width*PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleWidthRatio;
-  const maxHeight=height*PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
+  const flatLayout=getProductImageStudioLayout(width,height,240,{presetId:"burgundy-luxury"});
+  const targetWidth=width*flatLayout.maxBottleWidthRatio;
+  const maxHeight=height*flatLayout.maxBottleHeightRatio;
   const narrowBottle={width:240,height:570};
   const fit=Math.min(targetWidth/narrowBottle.width,maxHeight/narrowBottle.height);
   const drawWidth=narrowBottle.width*fit;
   const drawHeight=narrowBottle.height*fit;
-  assert.ok(Math.abs(drawHeight/height-0.82)<1e-9);
+  assert.ok(Math.abs(drawHeight/height-0.86)<1e-9);
   assert.ok(drawHeight<=maxHeight);
   assert.ok(drawHeight/height<1);
   assert.equal(drawWidth/drawHeight,narrowBottle.width/narrowBottle.height);
@@ -224,6 +227,8 @@ test("reusable flat scene backgrounds align bottle contact shadow near the lower
   for(const presetId of ["burgundy-luxury","blue-night","champagne-luxury"]){
     const preset=getProductImageStudioPreset(presetId);
     assert.equal(preset.scene.surfaceYRatio,0.91);
+    assert.equal(preset.scene.maxBottleHeightRatio,0.86);
+    assert.equal(preset.scene.maxBottleWidthRatio,0.68);
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
     assert.ok(Math.abs(layout.surfaceY-1092)<1e-9);
   }
