@@ -232,7 +232,7 @@ export function refineConnectedBackgroundEdge(
         ? minimumCosine
         : Math.max(minimumCosine, secondaryMinimumCosine);
       const maximumAlpha = nearMaskDistance === 1 ? 0.985 : secondaryMaximumAlpha;
-      for (let radius = 1; radius <= localReferenceRadius; radius += 1) 
+      for (let radius = 1; radius <= localReferenceRadius; radius += 1) {
         for (let dy = -radius; dy <= radius; dy += 1) {
           for (let dx = -radius; dx <= radius; dx += 1) {
             if (Math.max(Math.abs(dx),Math.abs(dy)) !== radius) continue;
@@ -264,6 +264,7 @@ export function refineConnectedBackgroundEdge(
           }
         }
         if (best && best.score > 0.94) break;
+      }
       }
       if (!best) continue;
 
