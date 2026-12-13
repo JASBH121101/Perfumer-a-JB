@@ -80,7 +80,7 @@ test("Borgoña, Azul Nocturno and Carbón Premium use their approved visual iden
   assert.equal(blue.scene.architecture,"minimal");
   assert.equal(champagne.scene.architecture,"minimal");
   assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2");
-  assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg");
+  assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2");
   assert.equal(champagne.scene.template,"./studio-scenes/burgundy-marble-light.svg");
   assert.equal(charcoal.scene.marble,undefined);
   assert.deepEqual(charcoal.colors,["#08090B","#303136","#101114"]);
