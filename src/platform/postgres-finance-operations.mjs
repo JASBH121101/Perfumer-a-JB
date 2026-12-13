@@ -513,63 +513,259 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
   };
 }
 
-export async function listOperatingExpenses({ from = null, to = null, limit = 100 } = {}) {
+export async function listOperatingExpenses({ from = null, to = null, expenseId = null, limit = 100 } = {}) {
   const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 300) : 100;
   const filters = [], values = [];
   if (from) { filters.push("e.expense_date >= ?"); values.push(from); }
   if (to) { filters.push("e.expense_date <= ?"); values.push(to); }
+  if (expenseId) { filters.push("e.id = ?"); values.push(String(expenseId)); }
   const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
-  const rows = await this.queryAll(`
+  const rows = await this.queryAll(\`
     SELECT e.id, e.description, e.category, e.currency_code, e.amount_minor,
-      e.payment_method, e.base_currency_code, e.base_amount_minor, e.exchange_rate_to_base,
-      e.expense_date, e.notes, e.created_at, c.minor_unit,
-      base_currency.minor_unit AS base_minor_unit
+      COALESCE((
+        SELECT p.payment_method
+        FROM operating_expense_payments p
+        WHERE p.expense_id = e.id
+        ORDER BY p.payment_number ASC
+        LIMIT 1
+      ), e.payment_method) AS payment_method,
+      e.base_currency_code, e.base_amount_minor, e.exchange_rate_to_base,
+      e.expense_date, e.notes, e.created_at, e.planned_payment_count, c.minor_unit,
+      base_currency.minor_unit AS base_minor_unit,
+      COALESCE(payment_totals.paid_minor, 0) AS paid_minor,
+      COALESCE(payment_totals.payment_count, 0) AS payment_count
     FROM operating_expenses e
     JOIN currencies c ON c.code = e.currency_code
     LEFT JOIN currencies base_currency ON base_currency.code = e.base_currency_code
-    ${where}
+    LEFT JOIN LATERAL (
+      SELECT SUM(p.amount_minor)::bigint AS paid_minor, COUNT(*)::integer AS payment_count
+      FROM operating_expense_payments p
+      WHERE p.expense_id = e.id
+    ) payment_totals ON true
+    \${where}
     ORDER BY e.expense_date DESC, e.created_at DESC, e.id DESC
     LIMIT ?
-  `, [...values, safeLimit]);
-  return rows.map(row => ({
-    id: String(row.id), description: String(row.description), category: String(row.category),
-    currency: String(row.currency_code),
+  \`, [...values, safeLimit]);
+  return rows.map(row => {
+    const scale = 10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2);
+    const totalMinor = Number(row.amount_minor);
+    const paidMinor = Number(row.paid_minor ?? 0);
+    return {
+      id: String(row.id), description: String(row.description), category: String(row.category),
+      currency: String(row.currency_code), amount: totalMinor / scale,
+      paid: paidMinor / scale, balance: Math.max(0, totalMinor - paidMinor) / scale,
+      paymentCount: Number(row.payment_count ?? 0),
+      plannedPaymentCount: Number(row.planned_payment_count ?? 1),
+      paymentMethod: String(row.payment_method ?? "other"),
+      baseCurrency: row.base_currency_code == null ? null : String(row.base_currency_code),
+      baseAmount: row.base_amount_minor == null ? null :
+        Number(row.base_amount_minor) / (10 ** (Number.isInteger(row.base_minor_unit) ? row.base_minor_unit : 2)),
+      exchangeRateToBase: row.exchange_rate_to_base == null ? null : Number(row.exchange_rate_to_base),
+      expenseDate: String(row.expense_date), notes: String(row.notes ?? ""),
+      createdAt: String(row.created_at ?? ""),
+    };
+  });
+}
+
+export async function getOperatingExpenseById(expenseId) {
+  const rows = await this.listOperatingExpenses({ expenseId: String(expenseId), limit: 1 });
+  return rows[0] ?? null;
+}
+
+export async function listOperatingExpensePayments(expenseId) {
+  const expense = await this.getOperatingExpenseById(expenseId);
+  if (!expense) return null;
+  const rows = await this.queryAll(\`
+    SELECT p.id, p.payment_number, p.currency_code, p.amount_minor, p.payment_method,
+      p.bank_account_id, p.paid_at, p.base_currency_code, p.base_amount_minor,
+      p.exchange_rate_to_base, p.created_at, c.minor_unit,
+      bc.minor_unit AS base_minor_unit, ba.bank_name, ba.account_alias
+    FROM operating_expense_payments p
+    JOIN currencies c ON c.code = p.currency_code
+    LEFT JOIN currencies bc ON bc.code = p.base_currency_code
+    LEFT JOIN bank_accounts ba ON ba.id = p.bank_account_id
+    WHERE p.expense_id = ?
+    ORDER BY p.payment_number ASC, p.paid_at ASC, p.created_at ASC
+  \`, [String(expenseId)]);
+  const payments = rows.map(row => ({
+    id: String(row.id), paymentNumber: Number(row.payment_number),
     amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
-    paymentMethod: String(row.payment_method ?? "other"),
+    currency: String(row.currency_code), paymentMethod: String(row.payment_method),
+    bankAccountId: row.bank_account_id == null ? null : String(row.bank_account_id),
+    bankAccountLabel: row.bank_name
+      ? String(row.bank_name) + " · " + String(row.account_alias ?? "")
+      : null,
+    paidAt: String(row.paid_at),
     baseCurrency: row.base_currency_code == null ? null : String(row.base_currency_code),
     baseAmount: row.base_amount_minor == null ? null :
       Number(row.base_amount_minor) / (10 ** (Number.isInteger(row.base_minor_unit) ? row.base_minor_unit : 2)),
     exchangeRateToBase: row.exchange_rate_to_base == null ? null : Number(row.exchange_rate_to_base),
-    expenseDate: String(row.expense_date), notes: String(row.notes ?? ""),
     createdAt: String(row.created_at ?? ""),
   }));
+  return { expense, payments };
 }
 
 export async function createOperatingExpense(expense) {
   if (!expense?.id || !expense?.description || !expense?.currency ||
       !Number.isSafeInteger(expense.amountMinor) || expense.amountMinor <= 0 ||
-      !["cash", "transfer", "card", "other"].includes(expense.paymentMethod) ||
-      (expense.paymentMethod === "transfer" && !expense.bankAccountId) ||
-      (expense.paymentMethod !== "transfer" && expense.bankAccountId) ||
+      !Number.isSafeInteger(expense.plannedPaymentCount) || expense.plannedPaymentCount < 1 || expense.plannedPaymentCount > 24 ||
+      !Number.isSafeInteger(expense.initialPaymentMinor) || expense.initialPaymentMinor < 0 ||
+      expense.initialPaymentMinor > expense.amountMinor ||
+      !["cash", "transfer", "card", "other"].includes(expense.initialPaymentMethod) ||
+      (expense.initialPaymentMethod === "transfer" && expense.initialPaymentMinor > 0 && !expense.initialBankAccountId) ||
+      (expense.initialPaymentMethod !== "transfer" && expense.initialBankAccountId) ||
       !expense.baseCurrency || !Number.isSafeInteger(expense.baseAmountMinor) || expense.baseAmountMinor < 0 ||
+      !Number.isSafeInteger(expense.initialPaymentBaseAmountMinor) || expense.initialPaymentBaseAmountMinor < 0 ||
       !Number.isFinite(expense.exchangeRateToBase) || expense.exchangeRateToBase <= 0) {
-    throw new TypeError("A validated operating expense with accounting snapshot is required");
+    throw new TypeError("A validated operating expense with an installment and accounting snapshot is required");
   }
   const timestampValue = this.clock();
   const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
-  await this.queryRun(`
-    INSERT INTO operating_expenses
-      (id, description, category, currency_code, amount_minor, payment_method,
-       base_currency_code, base_amount_minor, exchange_rate_to_base,
-       expense_date, notes, created_at, bank_account_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `, [String(expense.id), String(expense.description), String(expense.category),
-    String(expense.currency), expense.amountMinor, String(expense.paymentMethod),
-    String(expense.baseCurrency), expense.baseAmountMinor, String(expense.exchangeRateToBase),
-    String(expense.expenseDate), String(expense.notes ?? ""), createdAt, expense.bankAccountId ?? null]);
-  return (await this.listOperatingExpenses({ limit: 300 })).find(item => item.id === String(expense.id)) ?? null;
+  await this.queryFirst(\`
+    WITH expense_row AS (
+      INSERT INTO operating_expenses
+        (id, description, category, currency_code, amount_minor, payment_method,
+         base_currency_code, base_amount_minor, exchange_rate_to_base,
+         expense_date, notes, created_at, bank_account_id, planned_payment_count)
+      VALUES (?, ?, ?, ?, ?, 'other', ?, ?, ?, ?, ?, ?, NULL, ?)
+      RETURNING id
+    ),
+    payment_row AS (
+      INSERT INTO operating_expense_payments
+        (id, expense_id, payment_number, currency_code, amount_minor, payment_method,
+         bank_account_id, paid_at, base_currency_code, base_amount_minor,
+         exchange_rate_to_base, created_at)
+      SELECT ?, e.id, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      FROM expense_row e
+      WHERE ? > 0
+      RETURNING id, bank_account_id, currency_code, amount_minor, payment_method
+    ),
+    bank_movement AS (
+      INSERT INTO bank_transactions
+        (id, bank_account_id, currency_code, direction, transaction_type,
+         amount_minor, description, source_type, source_id, created_at)
+      SELECT 'bank-expense-payment-' || p.id, p.bank_account_id, p.currency_code,
+        'outflow', 'operating_expense', p.amount_minor,
+        LEFT('Pago de gasto operativo · ' || ?, 160),
+        'operating_expense', p.id, ?
+      FROM payment_row p
+      WHERE p.payment_method = 'transfer'
+      RETURNING id
+    )
+    SELECT id FROM expense_row
+  \`, [
+    String(expense.id), String(expense.description), String(expense.category),
+    String(expense.currency), expense.amountMinor, String(expense.baseCurrency),
+    expense.baseAmountMinor, String(expense.exchangeRateToBase),
+    String(expense.expenseDate), String(expense.notes ?? ""), createdAt, expense.plannedPaymentCount,
+    String(expense.initialPaymentId), String(expense.currency), expense.initialPaymentMinor,
+    String(expense.initialPaymentMethod), expense.initialBankAccountId ?? null,
+    String(expense.initialPaymentDate), String(expense.baseCurrency),
+    expense.initialPaymentBaseAmountMinor, String(expense.exchangeRateToBase), createdAt,
+    expense.initialPaymentMinor, String(expense.description), createdAt,
+  ]);
+  return this.getOperatingExpenseById(String(expense.id));
 }
 
+export async function registerOperatingExpensePayment(payment) {
+  if (!payment?.id || !payment?.expenseId || !payment?.currency ||
+      !Number.isSafeInteger(payment.amountMinor) || payment.amountMinor <= 0 ||
+      !["cash", "transfer", "card", "other"].includes(payment.paymentMethod) ||
+      (payment.paymentMethod === "transfer" && !payment.bankAccountId) ||
+      (payment.paymentMethod !== "transfer" && payment.bankAccountId) ||
+      !payment.baseCurrency || !Number.isSafeInteger(payment.baseAmountMinor) || payment.baseAmountMinor < 0 ||
+      !Number.isFinite(payment.exchangeRateToBase) || payment.exchangeRateToBase <= 0) {
+    throw new TypeError("A validated operating expense payment with accounting snapshot is required");
+  }
+  const timestampValue = this.clock();
+  const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
+  const inserted = await this.queryFirst(\`
+    WITH locked_expense AS MATERIALIZED (
+      SELECT e.id, e.amount_minor, e.currency_code, e.description
+      FROM operating_expenses e
+      WHERE e.id = ?
+      FOR UPDATE
+    ),
+    paid_total AS MATERIALIZED (
+      SELECT COALESCE(SUM(p.amount_minor), 0)::bigint AS paid_minor
+      FROM locked_expense e
+      LEFT JOIN operating_expense_payments p ON p.expense_id = e.id
+    ),
+    next_payment AS (
+      SELECT (COALESCE(MAX(p.payment_number), 0) + 1)::smallint AS payment_number
+      FROM locked_expense e
+      LEFT JOIN operating_expense_payments p ON p.expense_id = e.id
+    ),
+    payment_row AS (
+      INSERT INTO operating_expense_payments
+        (id, expense_id, payment_number, currency_code, amount_minor, payment_method,
+         bank_account_id, paid_at, base_currency_code, base_amount_minor,
+         exchange_rate_to_base, created_at)
+      SELECT ?, e.id, n.payment_number, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      FROM locked_expense e
+      CROSS JOIN paid_total t
+      CROSS JOIN next_payment n
+      WHERE e.currency_code = ?
+        AND ? <= e.amount_minor - t.paid_minor
+        AND n.payment_number <= 100
+      RETURNING id, bank_account_id, currency_code, amount_minor, payment_method
+    ),
+    bank_movement AS (
+      INSERT INTO bank_transactions
+        (id, bank_account_id, currency_code, direction, transaction_type,
+         amount_minor, description, source_type, source_id, created_at)
+      SELECT 'bank-expense-payment-' || p.id, p.bank_account_id, p.currency_code,
+        'outflow', 'operating_expense', p.amount_minor,
+        LEFT('Abono de gasto operativo · ' || ?, 160),
+        'operating_expense', p.id, ?
+      FROM payment_row p
+      WHERE p.payment_method = 'transfer'
+      RETURNING id
+    )
+    SELECT id FROM payment_row
+  \`, [
+    String(payment.expenseId), String(payment.id), String(payment.currency), payment.amountMinor,
+    String(payment.paymentMethod), payment.bankAccountId ?? null, String(payment.paidAt),
+    String(payment.baseCurrency), payment.baseAmountMinor, String(payment.exchangeRateToBase),
+    createdAt, String(payment.currency), payment.amountMinor, String(payment.expenseId), createdAt,
+  ]);
+  if (!inserted?.id) return null;
+  return this.listOperatingExpensePayments(String(payment.expenseId));
+}
+
+export async function deleteOperatingExpense(expenseId) {
+  const timestampValue = this.clock();
+  const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
+  const row = await this.queryFirst(\`
+    WITH target AS MATERIALIZED (
+      SELECT id, description
+      FROM operating_expenses
+      WHERE id = ?
+      FOR UPDATE
+    ),
+    reversals AS (
+      INSERT INTO bank_transactions
+        (id, bank_account_id, currency_code, direction, transaction_type,
+         amount_minor, description, source_type, source_id, created_at)
+      SELECT 'bank-expense-reversal-' || p.id, p.bank_account_id, p.currency_code,
+        'inflow', 'deposit', p.amount_minor,
+        LEFT('Reverso por eliminación · ' || e.description, 160),
+        'manual', 'expense-delete-reversal-' || p.id, ?
+      FROM operating_expense_payments p
+      JOIN target e ON e.id = p.expense_id
+      WHERE p.payment_method = 'transfer'
+      RETURNING id
+    ),
+    deleted AS (
+      DELETE FROM operating_expenses e
+      WHERE e.id IN (SELECT id FROM target)
+        AND (SELECT COUNT(*) FROM reversals) >= 0
+      RETURNING e.id
+    )
+    SELECT id FROM deleted
+  \`, [String(expenseId), createdAt]);
+  return Boolean(row?.id);
+}
 export async function deleteOperatingExpense(expenseId) {
   const row = await this.queryFirst("DELETE FROM operating_expenses WHERE id = ? RETURNING id", [String(expenseId)]);
   return Boolean(row?.id);
