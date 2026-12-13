@@ -20,8 +20,29 @@ function memoryRepository() {
       return records.filter(item => (!from || item.expenseDate >= from) && (!to || item.expenseDate <= to));
     },
     async createOperatingExpense(expense) {
-      records.unshift(structuredClone(expense));
-      return structuredClone(expense);
+      const payments = expense.initialPayment ? [{
+        id: expense.initialPayment.id, amount: expense.initialPayment.amountMinor / 100,
+        currency: expense.currency, paymentMethod: expense.initialPayment.paymentMethod,
+        bankAccountId: expense.initialPayment.bankAccountId, paidAt: expense.initialPayment.paidAt,
+      }] : [];
+      const amount = expense.amountMinor / 100;
+      const paidAmount = expense.paymentScheduleEnabled ? payments.reduce((sum, item) => sum + item.amount, 0) : amount;
+      const record = { ...structuredClone(expense), amount, paidAmount,
+        outstanding: Math.max(0, amount - paidAmount), payments,
+        paymentScheduleEnabled: expense.paymentScheduleEnabled === true,
+        installmentCount: expense.installmentCount || 1, paidInstallmentCount: payments.length };
+      records.unshift(record);
+      return structuredClone(record);
+    },
+    async registerOperatingExpensePayment(id, payment) {
+      const record = records.find(item => item.id === id);
+      if (!record || payment.amountMinor / 100 > record.outstanding) return null;
+      const item = { ...structuredClone(payment), amount: payment.amountMinor / 100 };
+      record.payments.push(item);
+      record.paidAmount += item.amount;
+      record.outstanding = Math.max(0, record.amount - record.paidAmount);
+      record.paidInstallmentCount = record.payments.length;
+      return structuredClone(item);
     },
     async deleteOperatingExpense(id) {
       const index = records.findIndex(item => item.id === id);
@@ -111,4 +132,45 @@ test("operating expenses can be removed without mutating other ledger entries", 
   assert.equal(await app.deleteOperatingExpense("expense-001"), true);
   assert.equal(await app.deleteOperatingExpense("missing"), false);
   assert.equal(repository.records.length, 0);
+});
+
+test("scheduled operating expenses recognize the total once and track partial payments separately", async () => {
+  const repository = memoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: (() => { let n = 0; return () => "expense-split-" + (++n); })() });
+  const expense = await app.createOperatingExpense({
+    description: "Viniles adhesivos", category: "packaging", currency: "NIO",
+    amount: 2000, expenseDate: "2026-12-13", installmentCount: 2,
+    initialPayment: { amount: 1000, paymentMethod: "cash", paidAt: "2026-12-13" },
+  });
+  assert.equal(expense.amount, 2000);
+  assert.equal(expense.paidAmount, 1000);
+  assert.equal(expense.outstanding, 1000);
+  assert.equal(expense.payments.length, 1);
+  const second = await app.registerOperatingExpensePayment(expense.id, {
+    amount: 1000, paymentMethod: "cash", paidAt: "2026-12-14",
+  });
+  assert.equal(second.amount, 1000);
+  const updated = (await app.listOperatingExpenses()).find(item => item.id === expense.id);
+  assert.equal(updated.paidAmount, 2000);
+  assert.equal(updated.outstanding, 0);
+  assert.equal(updated.payments.length, 2);
+});
+
+test("scheduled operating expenses validate installment counts and bank transfer accounts", async () => {
+  const repository = memoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "expense-validation" });
+  const base = {
+    description: "Viniles adhesivos", category: "packaging", currency: "NIO",
+    amount: 2000, expenseDate: "2026-12-13", installmentCount: 2,
+    initialPayment: { amount: 500, paymentMethod: "transfer", paidAt: "2026-12-13" },
+  };
+  await assert.rejects(() => app.createOperatingExpense({ ...base, installmentCount: 0 }), /cantidad de pagos/u);
+  await assert.rejects(() => app.createOperatingExpense(base), /cuenta bancaria/u);
+  const expense = await app.createOperatingExpense({
+    ...base, initialPayment: { ...base.initialPayment, bankAccountId: "bank-1" },
+  });
+  assert.equal(expense.outstanding, 1500);
+  await assert.rejects(() => app.registerOperatingExpensePayment(expense.id, {
+    amount: 1600, paymentMethod: "cash", paidAt: "2026-12-14",
+  }), /saldo pendiente/u);
 });
