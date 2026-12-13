@@ -1922,3 +1922,11 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - Bottle scale, horizontal placement, and vertical contact offset remain adjustable in the Admin preview before approval.
 - Carbón Premium remains on its original gallery scene; Born in Roma's saved catalog photo is not modified.
 - Admin preview shows the composed image in the public catalog's square image frame before saving.
+
+
+## MAISON JB — visual reference scene picker (2026-12-13)
+
+- The Admin displays the three existing scene templates as image cards: burgundy + light marble, burgundy + black marble, and midnight blue + blue marble.
+- Each card loads the existing bottle-free SVG used by the composition engine; the original bottle cutout is layered over it without changing label, cap, shape, or color.
+- Carbón Premium remains a separate preserved option and is not replaced by one of the three reference scenes.
+- Selecting a card regenerates the preview immediately; applying the result remains an explicit action and the source photo is preserved.

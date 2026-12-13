@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-scene-templates-grounding-v2").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-scene-templates-grounding-v2&visual-templates=20261213-v1").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -678,10 +678,11 @@ function renderImagePreview(){
       const title=document.createElement("h4");
       title.textContent="Fondo de estudio MAISON JB";
       const intro=document.createElement("p");
-      intro.textContent="Eliminá el fondo, elegí un escenario independiente y ajustá el tamaño y la posición. La base del frasco permanece apoyada sobre la superficie.";
+      intro.textContent="Seleccioná una plantilla visual existente. Se coloca el frasco original recortado sobre ese escenario; no se cambian su etiqueta, tapa, forma ni colores.";
       heading.append(title,intro);
       panel.append(heading);
       const selectLabel=document.createElement("label");
+      selectLabel.className="product-image-studio__preset-fallback";
       selectLabel.textContent="Estilo de fondo";
       const select=document.createElement("select");
       select.dataset.imageStudioPreset="true";
@@ -689,17 +690,62 @@ function renderImagePreview(){
       auto.value="auto";
       auto.textContent="Automático · "+(item.studioRecommendedPreset==="blue-night"?"Azul noche":item.studioRecommendedPreset==="champagne-luxury"?"Borgoña + mármol claro":item.studioRecommendedPreset==="burgundy-luxury"?"Borgoña + mármol negro":"Carbón Premium");
       select.append(auto);
-      for(const option of [
+      const sceneOptions=[
         ["champagne-luxury","Borgoña + mármol claro"],
         ["burgundy-luxury","Borgoña + mármol negro"],
         ["blue-night","Azul noche + mármol azul"],
         ["charcoal-gold","Carbón Premium · diseño original"],
-      ]){
+      ];
+      for(const option of sceneOptions){
         const entry=document.createElement("option");entry.value=option[0];entry.textContent=option[1];select.append(entry);
       }
       select.value=item.studioPreset||"auto";
       selectLabel.append(select);
       panel.append(selectLabel);
+
+      // Render the existing scene artwork as selectable cards. The bottle cutout
+      // is composed over these exact SVG assets without altering the bottle.
+      const presetGrid=document.createElement("div");
+      presetGrid.className="product-image-studio__preset-grid";
+      presetGrid.setAttribute("role","group");
+      presetGrid.setAttribute("aria-label","Plantillas visuales MAISON JB");
+      const visualPresets=[
+        {value:"champagne-luxury",label:"Borgoña · mármol claro",detail:"Fondo borgoña y piedra clara",src:"../assets/studio-scenes/burgundy-marble-light.svg"},
+        {value:"burgundy-luxury",label:"Borgoña · mármol negro",detail:"Fondo borgoña y piedra negra",src:"../assets/studio-scenes/burgundy-marble-black.svg"},
+        {value:"blue-night",label:"Azul noche · mármol azul",detail:"Fondo y superficie azul profundo",src:"../assets/studio-scenes/blue-night-marble.svg"},
+        {value:"charcoal-gold",label:"Carbón Premium",detail:"Se conserva el escenario de Bourbon Aroma",src:""},
+      ];
+      for(const preset of visualPresets){
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="product-image-studio__preset-card";
+        button.dataset.imageStudioPresetCard=preset.value;
+        const selected=item.studioPreset===preset.value;
+        button.classList.toggle("is-selected",selected);
+        button.setAttribute("aria-pressed",selected?"true":"false");
+        button.setAttribute("aria-label",preset.label+". "+preset.detail);
+        const thumbnail=document.createElement("span");
+        thumbnail.className="product-image-studio__preset-thumb";
+        if(preset.src){
+          const sceneImage=document.createElement("img");
+          sceneImage.src=preset.src;
+          sceneImage.alt="";
+          sceneImage.loading="lazy";
+          sceneImage.decoding="async";
+          thumbnail.append(sceneImage);
+        }else{
+          thumbnail.classList.add("is-charcoal");
+          thumbnail.setAttribute("aria-hidden","true");
+        }
+        const caption=document.createElement("span");
+        caption.className="product-image-studio__preset-caption";
+        const label=document.createElement("strong");label.textContent=preset.label;
+        const detail=document.createElement("small");detail.textContent=preset.detail;
+        caption.append(label,detail);
+        button.append(thumbnail,caption);
+        presetGrid.append(button);
+      }
+      panel.append(presetGrid);
       const note=document.createElement("p");
       note.className="product-image-studio__note";
       note.textContent=item.studioError||item.studioNote||"Preparando recomendación…";
@@ -4446,7 +4492,27 @@ $("#product-image-gallery").addEventListener("click",event=>{
   const card=event.target.closest("[data-image-item-id]");
   if(!card)return;
   const item=editingImages.find(entry=>entry.id===card.dataset.imageItemId);
-  if(event.target.closest("[data-image-studio-open]")&&item){
+  const presetCard=event.target.closest("[data-image-studio-preset-card]");
+  if(presetCard&&item){
+    const presetId=presetCard.dataset.imageStudioPresetCard;
+    const allowedPresets=new Set(["champagne-luxury","burgundy-luxury","blue-night","charcoal-gold"]);
+    if(!allowedPresets.has(presetId))return;
+    item.studioPreset=presetId;
+    item.studioError="";
+    const select=card.querySelector("[data-image-studio-preset]");
+    if(select)select.value=presetId;
+    if(!item.studioCutoutFile){
+      item.studioNote="Preparando el frasco para aplicarlo sobre la plantilla seleccionada…";
+      renderImagePreview();
+      if(!item.studioPreparing&&!item.studioBusy)void prepareProductImageStudio(item);
+    }else if(item.studioBusy){
+      item.studioQueuedPreset=presetId;
+      item.studioNote="Se aplicará la plantilla seleccionada al terminar la vista previa actual…";
+      renderImagePreview();
+    }else{
+      void generateProductImageStudio(item,{variationStep:0});
+    }
+  }else if(event.target.closest("[data-image-studio-open]")&&item){
     item.studioOpen=!item.studioOpen;
     renderImagePreview();
     if(item.studioOpen&&!item.studioCutoutFile&&!item.studioPreparing)void prepareProductImageStudio(item);
