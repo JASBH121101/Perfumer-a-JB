@@ -158,7 +158,8 @@ try {
   });
 
   const failed = rendered.results.filter(item =>
-    item.bottleContactGapPx === null || item.bottleContactGapPx > 2
+    item.bottleContactGapPx === null || item.bottleContactGapPx > 2 ||
+    item.pedestalBottomY !== item.surfaceY
   );
 
   // Always persist the visual evidence, including failed renders, so QA can
