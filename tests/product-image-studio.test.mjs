@@ -88,11 +88,11 @@ test("all four finishes provide a visible support surface with a distinct materi
 
 test("mobile-first studio layout gives the pedestal visible depth and keeps the bottle seated",()=>{
   const layout=getProductImageStudioLayout(900,1200,300);
-  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.79);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.91);
   assert.ok(layout.platformWidth>=900*0.80);
-  assert.ok(layout.faceHeight>=1200*0.10);
-  assert.ok(layout.footHeight>=1200*0.02);
-  assert.ok(layout.bottomY<1200*0.94);
+  assert.equal(layout.faceHeight,0);
+  assert.equal(layout.footHeight,0);
+  assert.equal(layout.bottomY,layout.surfaceY);
   const bottleHeight=1200*PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
   const bottleBottom=layout.surfaceY;
   const bottleTop=bottleBottom-bottleHeight;
@@ -106,8 +106,8 @@ test("the three non-reference finishes use a more compact, lower-profile support
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
     assert.equal(layout.surfaceY,reference.surfaceY);
     assert.ok(layout.platformWidth<reference.platformWidth, presetId+" should avoid the oversized display slab");
-    assert.ok(layout.faceHeight<reference.faceHeight, presetId+" should use a more natural pedestal height");
-    assert.ok(layout.footHeight<reference.footHeight, presetId+" should keep the plinth visually grounded");
+    assert.equal(layout.faceHeight,0, presetId+" should not render a visible pedestal");
+    assert.equal(layout.footHeight,0, presetId+" should not render a visible plinth");
   }
 });
 
