@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-flat-luxury-studio-v2").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-invictus-reference-framing-v3").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });

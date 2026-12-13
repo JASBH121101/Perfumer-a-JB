@@ -16,10 +16,10 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(196, 129, 105, 0.22)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2",
-      surfaceYRatio: 0.91,
-      maxBottleHeightRatio: 0.86,
-      maxBottleWidthRatio: 0.68,
+      template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-invictus-reference-framing-v3",
+      surfaceYRatio: 0.94,
+      maxBottleHeightRatio: 0.90,
+      maxBottleWidthRatio: 0.78,
       light: "rgba(187,38,78,0.34)",
     },
   },
@@ -33,10 +33,10 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(160, 198, 229, 0.24)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2",
-      surfaceYRatio: 0.91,
-      maxBottleHeightRatio: 0.86,
-      maxBottleWidthRatio: 0.68,
+      template: "./studio-scenes/blue-night-marble.svg?v=20261213-invictus-reference-framing-v3",
+      surfaceYRatio: 0.94,
+      maxBottleHeightRatio: 0.90,
+      maxBottleWidthRatio: 0.78,
       light: "rgba(103,162,218,0.28)",
     },
   },
@@ -50,10 +50,10 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(202, 123, 132, 0.23)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2",
-      surfaceYRatio: 0.91,
-      maxBottleHeightRatio: 0.86,
-      maxBottleWidthRatio: 0.68,
+      template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3",
+      surfaceYRatio: 0.94,
+      maxBottleHeightRatio: 0.90,
+      maxBottleWidthRatio: 0.78,
       light: "rgba(255,224,176,0.24)",
     },
   },
@@ -976,10 +976,10 @@ export async function renderProductImageStudio(file, {
     const verticalOffset = preset.scene.template ? clampNumber(offsetY, -verticalLimit, verticalLimit, 0) : 0;
     const horizontalOffset = clampNumber(offsetX, -horizontalLimit, horizontalLimit, 0);
     const surfaceY = preset.scene.template
-      ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.88, outputHeight * 0.94, surfaceBase)
+      ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.92, outputHeight * 0.96, surfaceBase)
       : Math.min(outputHeight * 0.95, Math.max(outputHeight * 0.84, surfaceBase));
     const baseFit = Math.min(baseBottleWidth / cropWidth, baseBottleHeight / cropHeight);
-    const fitCeiling = Math.min(outputWidth * 0.82 / cropWidth, (surfaceY - outputHeight * 0.04) / cropHeight);
+    const fitCeiling = Math.min(outputWidth * 0.86 / cropWidth, (surfaceY - outputHeight * 0.035) / cropHeight);
     const fit = Math.min(baseFit * requestedScale, fitCeiling);
     const drawWidth = cropWidth * fit;
     const drawHeight = cropHeight * fit;

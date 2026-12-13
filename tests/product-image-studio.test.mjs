@@ -79,9 +79,9 @@ test("Borgoña, Azul Nocturno and Carbón Premium use their approved visual iden
   assert.equal(burgundy.scene.architecture,"minimal");
   assert.equal(blue.scene.architecture,"minimal");
   assert.equal(champagne.scene.architecture,"minimal");
-  assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2");
-  assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2");
-  assert.equal(champagne.scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2");
+  assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(champagne.scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3");
   assert.equal(charcoal.scene.marble,undefined);
   assert.deepEqual(charcoal.colors,["#08090B","#303136","#101114"]);
   assert.equal(charcoal.scene.architecture,"gallery");
@@ -138,7 +138,7 @@ test("the three flat studio backgrounds share a lower bottle baseline while Carb
     assert.equal(layout.footHeight,0);
   }
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
-  assert.ok(Math.abs(reference.surfaceY-1092)<1e-9);
+  assert.ok(Math.abs(reference.surfaceY-1128)<1e-9);
   assert.equal(charcoal.surfaceY,1164);
   assert.equal(charcoal.maxBottleHeightRatio,0.82);
   assert.equal(charcoal.maxBottleWidthRatio,0.62);
@@ -168,7 +168,7 @@ test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=
 test("Borgoña uses the same close framing and physical bottle baseline as every finish",()=>{
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
   assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
-  assert.ok(Math.abs(layout.surfaceY-1092)<1e-9);
+  assert.ok(Math.abs(layout.surfaceY-1128)<1e-9);
   assert.ok(Math.abs(layout.radiusY-10.8)<1e-9);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
@@ -185,7 +185,7 @@ test("studio framing normalizes narrow bottles to the Born in Roma visual width 
   const fit=Math.min(targetWidth/narrowBottle.width,maxHeight/narrowBottle.height);
   const drawWidth=narrowBottle.width*fit;
   const drawHeight=narrowBottle.height*fit;
-  assert.ok(Math.abs(drawHeight/height-0.86)<1e-9);
+  assert.ok(Math.abs(drawHeight/height-0.90)<1e-9);
   assert.ok(drawHeight<=maxHeight);
   assert.ok(drawHeight/height<1);
   assert.ok(Math.abs(drawWidth/drawHeight-narrowBottle.width/narrowBottle.height)<1e-12);
@@ -198,9 +198,9 @@ test("pink and light neutral perfume bottles recommend the burgundy light-marble
   assert.equal(result.reason,"light-warm-or-pink-bottle");
 });
 test("all new scene definitions point to bottle-free reusable assets",()=>{
-  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2");
-  assert.equal(getProductImageStudioPreset("burgundy-luxury").scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2");
-  assert.equal(getProductImageStudioPreset("blue-night").scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2");
+  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(getProductImageStudioPreset("burgundy-luxury").scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(getProductImageStudioPreset("blue-night").scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-invictus-reference-framing-v3");
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
 });
 test("transparent PNG data is recognized without applying light-background removal again",()=>{
@@ -225,20 +225,18 @@ test("opaque photos do not get incorrectly treated as already transparent",()=>{
 test("reusable flat scene backgrounds align bottle contact shadow near the lower frame",()=>{
   for(const presetId of ["burgundy-luxury","blue-night","champagne-luxury"]){
     const preset=getProductImageStudioPreset(presetId);
-    assert.equal(preset.scene.surfaceYRatio,0.91);
-    assert.equal(preset.scene.maxBottleHeightRatio,0.86);
-    assert.equal(preset.scene.maxBottleWidthRatio,0.68);
-    assert.equal(preset.scene.maxBottleHeightRatio,0.86);
-    assert.equal(preset.scene.maxBottleWidthRatio,0.68);
+    assert.equal(preset.scene.surfaceYRatio,0.94);
+    assert.equal(preset.scene.maxBottleHeightRatio,0.90);
+    assert.equal(preset.scene.maxBottleWidthRatio,0.78);
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
-    assert.ok(Math.abs(layout.surfaceY-1092)<1e-9);
+    assert.ok(Math.abs(layout.surfaceY-1128)<1e-9);
   }
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.equal(charcoal.surfaceY,1164);
 });
 
 test("flat burgundy background is reusable and Carbón Premium remains the original Bourbon Aroma scene",()=>{
-  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2");
+  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3");
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.architecture,"gallery");
 });
