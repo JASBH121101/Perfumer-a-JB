@@ -140,7 +140,6 @@ try {
       sheetContext.fillStyle = "#D4AF37";
       sheetContext.font = "bold 14px sans-serif";
       sheetContext.fillText(item.label + " · " + item.tone, x + 8, y + 416);
-      delete item.dataUrl;
     }
     return { results, contactSheet: sheet.toDataURL("image/png") };
   });
