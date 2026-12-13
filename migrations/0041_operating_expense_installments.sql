@@ -1,5 +1,5 @@
 -- MAISON JB — dated partial payments for operating expenses.
--- Existing expense totals remain the accounting expense; payments track cash actually disbursed.
+-- Existing expense totals remain the accounting expense. Payments track cash actually disbursed.
 -- Historical records are represented as one fully paid legacy installment. Existing bank ledger
 -- entries are intentionally left untouched; only new transfer payments create bank movements.
 ALTER TABLE operating_expenses
@@ -9,7 +9,7 @@ ALTER TABLE operating_expenses
 CREATE TABLE operating_expense_payments (
   id text PRIMARY KEY,
   expense_id text NOT NULL REFERENCES operating_expenses(id) ON DELETE CASCADE,
-  payment_number smallint NOT NULL CHECK (payment_number BETWEEN 1 AND 100),
+  payment_number smallint NOT NULL CHECK (payment_number BETWEEN 1 AND 24),
   currency_code text NOT NULL REFERENCES currencies(code),
   amount_minor bigint NOT NULL CHECK (amount_minor > 0),
   payment_method text NOT NULL CHECK (payment_method IN ('cash', 'transfer', 'card', 'other')),
