@@ -32,12 +32,14 @@ test("studio preset catalog exposes the MAISON JB luxury finishes",()=>{
   assert.equal(getProductImageStudioPreset("missing"),null);
 });
 
-test("automatic recommendation selects a cool blue background for blue bottles",()=>{
+test("automatic recommendation selects blue ambience from the bottle body",()=>{
   const image=cutoutWithColor(75,126,210);
   const result=recommendProductImageStudioPreset(image,image.width,image.height);
   assert.equal(result.preset,"blue-night");
   assert.equal(result.reason,"cool-blue-bottle");
   assert.ok(result.sampleCount>0);
+  assert.match(result.ambienceColor,/^#[0-9A-F]{6}$/u);
+  assert.ok(result.dominantHue>=210&&result.dominantHue<=230);
 });
 
 test("automatic recommendation selects champagne for light neutral bottles",()=>{
@@ -51,14 +53,15 @@ test("automatic recommendation keeps dark neutral bottles on the approved charco
   const image=cutoutWithColor(34,28,38);
   const result=recommendProductImageStudioPreset(image,image.width,image.height);
   assert.equal(result.preset,"charcoal-gold");
-  assert.equal(result.reason,"balanced-contrast");
+  assert.equal(result.reason,"dark-bottle");
 });
 
-test("automatic recommendation selects burgundy only for warm red and wine-toned bottles",()=>{
+test("automatic recommendation selects a deeper burgundy ambience for wine-toned bottles",()=>{
   const image=cutoutWithColor(132,30,58);
   const result=recommendProductImageStudioPreset(image,image.width,image.height);
   assert.equal(result.preset,"burgundy-luxury");
   assert.equal(result.reason,"warm-red-or-wine-bottle");
+  assert.match(result.ambienceColor,/^#[0-9A-F]{6}$/u);
 });
 
 test("studio finishes preserve distinct palettes, flat templates and the original Carbón Premium scene",()=>{
@@ -90,6 +93,31 @@ test("Borgoña, Azul Nocturno and Carbón Premium use their approved visual iden
   assert.ok(champagne.description.includes("sin mesas"));
 });
 
+
+test("automatic color detection ignores a gold cap when the bottle body is blue",()=>{
+  const width=60,height=100,data=new Uint8ClampedArray(width*height*4);
+  for(let y=5;y<28;y++)for(let x=18;x<42;x++){
+    const offset=(y*width+x)*4;
+    data[offset]=218;data[offset+1]=172;data[offset+2]=65;data[offset+3]=255;
+  }
+  for(let y=28;y<94;y++)for(let x=14;x<46;x++){
+    const offset=(y*width+x)*4;
+    data[offset]=64;data[offset+1]=118;data[offset+2]=194;data[offset+3]=190;
+  }
+  const result=recommendProductImageStudioPreset({data},width,height);
+  assert.equal(result.preset,"blue-night");
+  assert.equal(result.reason,"cool-blue-bottle");
+  assert.ok(result.dominantHue>=205&&result.dominantHue<=230);
+});
+
+test("amber perfume bottles use a warm champagne ambience",()=>{
+  const image=cutoutWithColor(204,137,65);
+  const result=recommendProductImageStudioPreset(image,image.width,image.height);
+  assert.equal(result.preset,"champagne-luxury");
+  assert.equal(result.reason,"amber-or-warm-golden-bottle");
+  assert.match(result.ambienceColor,/^#[0-9A-F]{6}$/u);
+});
+
 test("automatic recommendation keeps a neutral fallback when subject pixels are unavailable",()=>{
   assert.equal(recommendProductImageStudioPreset(null,0,0).preset,"charcoal-gold");
   const empty={data:new Uint8ClampedArray(32*32*4),width:32,height:32};
@@ -113,7 +141,7 @@ test("flat studio finishes use reusable background templates while Carbón keeps
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.pedestal,"hexagonal");
 });
 
-test("mobile studio framing keeps the bottle large and removes visible display furniture",()=>{
+test("Carbón Premium preserves its original conservative framing",()=>{
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.97);
   assert.ok(layout.platformWidth<=900*0.76);
@@ -128,17 +156,19 @@ test("mobile studio framing keeps the bottle large and removes visible display f
 });
 
 
-test("the three flat studio backgrounds share a lower bottle baseline while Carbón keeps its original baseline",()=>{
-  const reference=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
-  for(const presetId of ["blue-night","champagne-luxury"]){
+test("Invictus-style flat scenes fill nearly the full frame while Carbón retains its original scale",()=>{
+  const reference=getProductImageStudioLayout(900,1200,300,{presetId:"blue-night"});
+  for(const presetId of ["burgundy-luxury","champagne-luxury"]){
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
     assert.equal(layout.surfaceY,reference.surfaceY);
+    assert.equal(layout.maxBottleHeightRatio,0.93);
+    assert.equal(layout.maxBottleWidthRatio,0.82);
     assert.equal(layout.platformWidth,reference.platformWidth);
     assert.equal(layout.faceHeight,0);
     assert.equal(layout.footHeight,0);
   }
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
-  assert.ok(Math.abs(reference.surfaceY-1092)<1e-9);
+  assert.equal(reference.surfaceY,1164);
   assert.equal(charcoal.surfaceY,1164);
   assert.equal(charcoal.maxBottleHeightRatio,0.82);
   assert.equal(charcoal.maxBottleWidthRatio,0.62);
@@ -168,7 +198,7 @@ test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=
 test("Borgoña uses the same close framing and physical bottle baseline as every finish",()=>{
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
   assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
-  assert.ok(Math.abs(layout.surfaceY-1092)<1e-9);
+  assert.equal(layout.surfaceY,1164);
   assert.ok(Math.abs(layout.radiusY-10.8)<1e-9);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
@@ -185,7 +215,7 @@ test("studio framing normalizes narrow bottles to the Born in Roma visual width 
   const fit=Math.min(targetWidth/narrowBottle.width,maxHeight/narrowBottle.height);
   const drawWidth=narrowBottle.width*fit;
   const drawHeight=narrowBottle.height*fit;
-  assert.ok(Math.abs(drawHeight/height-0.86)<1e-9);
+  assert.ok(Math.abs(drawHeight/height-0.93)<1e-9);
   assert.ok(drawHeight<=maxHeight);
   assert.ok(drawHeight/height<1);
   assert.ok(Math.abs(drawWidth/drawHeight-narrowBottle.width/narrowBottle.height)<1e-12);
@@ -231,7 +261,7 @@ test("reusable flat scene backgrounds align bottle contact shadow near the lower
     assert.equal(preset.scene.maxBottleHeightRatio,0.86);
     assert.equal(preset.scene.maxBottleWidthRatio,0.68);
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
-    assert.ok(Math.abs(layout.surfaceY-1092)<1e-9);
+    assert.equal(layout.surfaceY,1164);
   }
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.equal(charcoal.surfaceY,1164);
