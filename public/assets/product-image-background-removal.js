@@ -181,6 +181,24 @@ export async function removeProductImageBackground(file, {
     context.imageSmoothingQuality = "high";
     context.drawImage(bitmap, 0, 0, width, height);
     const imageData = context.getImageData(0, 0, width, height);
+    const pixelData = imageData.data;
+    let transparentPixels = 0;
+    let opaquePixels = 0;
+    const pixelCount = width * height;
+    for (let index = 0; index < pixelCount; index += 1) {
+      const alpha = pixelData[index * 4 + 3];
+      if (alpha <= 12) transparentPixels += 1;
+      else if (alpha >= 220) opaquePixels += 1;
+    }
+    const transparentRatio = transparentPixels / Math.max(1, pixelCount);
+    const opaqueRatio = opaquePixels / Math.max(1, pixelCount);
+    if (transparentRatio >= 0.01 && opaqueRatio >= 0.03) {
+      return {
+        eligible: true, reason: "already-transparent", file,
+        width, height, coverage: transparentRatio,
+        sourceSize: file.size, outputSize: file.size,
+      };
+    }
     const analysis = analyzeLightBackground(imageData, width, height);
     if (!analysis.eligible) return analysis;
 
