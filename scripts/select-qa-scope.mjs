@@ -239,6 +239,7 @@ function writeOutputs(result) {
     run_performance: result.runPerformance,
     run_live: result.runLive,
     run_project_audit: result.runProjectAudit,
+    run_dependencies: result.full,
     run_worker: result.runWorker,
     run_pdf: result.runPdf,
     run_remote: result.runRemote,
