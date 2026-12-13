@@ -663,6 +663,7 @@ export async function createOperatingExpense(expense) {
     String(expense.expenseDate), String(expense.notes ?? ""), createdAt,
     scheduled ? null : (expense.bankAccountId ?? null),
     scheduled ? installmentCount : 1, scheduled,
+    scheduled ? (initial?.amountMinor ?? 0) : 0, scheduled && initial ? 1 : 0,
     String(initial?.id ?? "no-initial-payment-" + expense.id),
     String(expense.currency), initial?.amountMinor ?? 0, String(initial?.paymentMethod ?? "other"),
     initial?.bankAccountId ?? null, String(initial?.baseCurrency ?? expense.baseCurrency),
