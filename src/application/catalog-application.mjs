@@ -404,6 +404,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         initialPaymentId: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
         description, category, currency, amountMinor, expenseDate, notes,
         plannedPaymentCount, initialPaymentMinor, initialPaymentMethod, initialBankAccountId, initialPaymentDate,
+        paymentMethod: initialPaymentMethod, bankAccountId: initialBankAccountId,
         baseCurrency, baseAmountMinor, exchangeRateToBase, initialPaymentBaseAmountMinor,
       });
     },
@@ -477,11 +478,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         throw new TypeError("Configurá la tasa vigente 1 USD = C$… antes de registrar abonos en una moneda distinta a la base contable");
       }
       const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
-      return repository.registerOperatingExpensePayment({
+      const result = await repository.registerOperatingExpensePayment({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
         expenseId: id, currency, amountMinor, paymentMethod, bankAccountId, paidAt,
         baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
+      if (!result) throw new OperatingExpensePaymentConflictError();
+      return result;
     },
 
     async deleteOperatingExpense(expenseId) {
