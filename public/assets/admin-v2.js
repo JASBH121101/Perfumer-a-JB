@@ -171,16 +171,24 @@ async function api(path, options = {}) {
   const endpoint = new URL(route, API_ROOT);
   const token = readAdminSessionToken();
   const pathRequiresAccess = /^\/api\/(?:auth\/(?:setup|login|logout|me|remember|passkeys(?:\/|$))|admin\/)/u.test(String(path));
-  const response = await fetch(endpoint, {
-    ...options,
-    credentials: pathRequiresAccess ? "include" : "omit",
-    headers: {
-      Accept:"application/json",
-      ...(options.body ? {"Content-Type":"application/json"} : {}),
-      ...(token ? {Authorization:"Bearer " + token} : {}),
-      ...(options.headers || {}),
-    },
-  });
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      ...options,
+      credentials: pathRequiresAccess ? "include" : "omit",
+      headers: {
+        Accept:"application/json",
+        ...(options.body ? {"Content-Type":"application/json"} : {}),
+        ...(token ? {Authorization:"Bearer " + token} : {}),
+        ...(options.headers || {}),
+      },
+    });
+  } catch (error) {
+    if (error instanceof TypeError && /fetch|network|load failed/iu.test(error.message)) {
+      throw new Error("No se pudo confirmar la conexión con el servicio de MAISON JB. Verificá la conexión y revisá el producto antes de repetir el guardado.");
+    }
+    throw error;
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401) clearAdminSessionToken();
@@ -308,8 +316,8 @@ async function prepareExistingProductImage(item){
   try{
     const source=imageItemOriginalSource(item);
     if(!source)throw new Error("No se pudo localizar la fotografía guardada.");
-    const token=readAdminSessionToken();
-    const response=await fetch(source,{credentials:"include",cache:"no-store",headers:token?{Authorization:"Bearer "+token}:{}});
+    // Product media is public; omit credentials and custom headers to avoid an unnecessary CORS preflight.
+    const response=await fetch(source,{credentials:"omit",cache:"no-store"});
     if(!response.ok)throw new Error("No se pudo leer la fotografía guardada (HTTP "+response.status+").");
     const blob=await response.blob();
     const mime=String(blob.type||item.image?.contentType||"").toLowerCase();
@@ -326,7 +334,9 @@ async function prepareExistingProductImage(item){
     item.previewTransparent=false;
     item.backgroundRemovalNote="Propuesta lista · compará el frasco con la fotografía original antes de aprobar";
   }catch(error){
-    item.backgroundRemovalNote=error instanceof Error?error.message:"No se pudo preparar el recorte; se conserva la original.";
+    item.backgroundRemovalNote=error instanceof TypeError&&/fetch|network|load failed/iu.test(error.message)
+      ?"No se pudo descargar la fotografía desde el almacenamiento. El original se conserva; revisá la conexión e intentá de nuevo."
+      :error instanceof Error?error.message:"No se pudo preparar el recorte; se conserva la original.";
     message("#editor-message",item.backgroundRemovalNote,true);
   }finally{
     if(editingImages.includes(item)){

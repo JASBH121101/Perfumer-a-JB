@@ -3725,3 +3725,50 @@
   .admin-body .admin-product-review-image__stage img{padding:5px}
   .admin-body .admin-product-review-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* MAISON JB — product editor Dark Luxury and mobile photo controls repair. */
+.admin-body #product-editor .olfactory-profile{
+  border-color:#493740!important;
+  background:#1E1E1E!important;
+  color:#F3EEE9!important;
+}
+.admin-body #product-editor .olfactory-profile-heading{border-bottom-color:#493740!important;}
+.admin-body #product-editor .olfactory-profile-heading .eyebrow{color:#D4AF37!important;}
+.admin-body #product-editor .olfactory-profile-heading h3,
+.admin-body #product-editor .olfactory-profile-fields label{color:#F3EEE9!important;}
+.admin-body #product-editor .olfactory-profile-fields{
+  border-color:#493740!important;
+  background:#30242A!important;
+  color:#F3EEE9!important;
+}
+.admin-body #product-editor .olfactory-profile-fields input,
+.admin-body #product-editor .olfactory-profile-fields textarea{
+  border-color:#493740!important;
+  background:#1E1E1E!important;
+  color:#F3EEE9!important;
+}
+.admin-body #product-editor .olfactory-profile-fields input::placeholder,
+.admin-body #product-editor .olfactory-profile-fields textarea::placeholder{color:#BDB2B7!important;}
+.admin-body #product-editor .product-form-actions{
+  border-top-color:#493740!important;
+  background:#1E1E1E!important;
+}
+.admin-body #product-editor .product-image-card figcaption{color:#BDB2B7!important;}
+@media(max-width:650px){
+  .admin-body #product-editor .product-image-gallery{grid-template-columns:minmax(0,1fr);gap:10px;}
+  .admin-body #product-editor .product-image-card{width:100%;padding:9px;gap:8px;}
+  .admin-body #product-editor .product-image-card-visual{width:100%;min-height:190px;aspect-ratio:4/5;}
+  .admin-body #product-editor .product-image-controls{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-width:0;
+  }
+  .admin-body #product-editor .product-image-controls button{
+    width:100%;min-width:0;min-height:44px;margin:0;padding:9px 10px;
+    font-size:13px;line-height:1.2;white-space:normal;overflow-wrap:normal;word-break:normal;
+  }
+  .admin-body #product-editor .product-image-controls button[data-move-image]{font-size:16px;}
+  .admin-body #product-editor .product-image-controls button[data-generate-transparent],
+  .admin-body #product-editor .product-image-controls button[data-preview-transparent],
+  .admin-body #product-editor .product-image-controls button[data-use-transparent],
+  .admin-body #product-editor .product-image-controls button[data-remove-image]{grid-column:1/-1;}
+}
