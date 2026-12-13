@@ -127,7 +127,6 @@ function findCenteredContrastBounds(width, height, data) {
     for (let x = rightStart; x < rightEnd; x += 1) {
       const offset = (y * width + x) * 4;
       for (let channel = 0; channel < 3; channel += 1) channels[channel].push(data[offset + channel]);
-      noiseSum += data[offset] ** 2 + data[offset + 1] ** 2 + data[offset + 2] ** 2;
       noiseCount += 3;
     }
     let variance = 0;
