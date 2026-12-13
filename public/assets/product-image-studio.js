@@ -16,7 +16,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(196, 129, 105, 0.22)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-invictus-reference-framing-v3",
+      template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-shared-surface-v4",
       surfaceYRatio: 0.94,
       maxBottleHeightRatio: 0.90,
       maxBottleWidthRatio: 0.78,
@@ -33,7 +33,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(160, 198, 229, 0.24)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/blue-night-marble.svg?v=20261213-invictus-reference-framing-v3",
+      template: "./studio-scenes/blue-night-marble.svg?v=20261213-shared-surface-v4",
       surfaceYRatio: 0.94,
       maxBottleHeightRatio: 0.90,
       maxBottleWidthRatio: 0.78,
@@ -50,7 +50,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(202, 123, 132, 0.23)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3",
+      template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-shared-surface-v4",
       surfaceYRatio: 0.94,
       maxBottleHeightRatio: 0.90,
       maxBottleWidthRatio: 0.78,
@@ -879,8 +879,6 @@ function drawStudioTemplate(context, template, preset, width, height, offsetY = 
   if (!image) throw new Error("La plantilla fotográfica no está disponible.");
   context.fillStyle = preset.colors[0];
   context.fillRect(0, 0, width, height);
-  context.fillStyle = preset.scene.marble?.face?.[1] || preset.colors[2];
-  context.fillRect(0, height * 0.94, width, height * 0.06);
   context.drawImage(image, 0, offsetY, width, height);
 }
 
