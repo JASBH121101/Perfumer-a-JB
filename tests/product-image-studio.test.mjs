@@ -50,6 +50,15 @@ test("automatic recommendation selects burgundy for dark bottles",()=>{
   assert.equal(result.reason,"dark-or-warm-bottle");
 });
 
+test("each studio finish has its own photographic set, surface material and palette",()=>{
+  const geometries=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.pedestal);
+  const architectures=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.architecture);
+  assert.equal(new Set(geometries).size,4);
+  assert.equal(new Set(architectures).size,4);
+  assert.equal(new Set(PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.colors.join("|"))).size,4);
+  assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>item.scene.top.length===2&&item.scene.front.length===2));
+});
+
 test("automatic recommendation keeps a neutral fallback when subject pixels are unavailable",()=>{
   assert.equal(recommendProductImageStudioPreset(null,0,0).preset,"charcoal-gold");
   const empty={data:new Uint8ClampedArray(32*32*4),width:32,height:32};
