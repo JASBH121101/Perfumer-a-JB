@@ -678,7 +678,7 @@ function renderImagePreview(){
       const title=document.createElement("h4");
       title.textContent="Fondo de estudio MAISON JB";
       const intro=document.createElement("p");
-      intro.textContent="Eliminá el fondo, elegí uno de los tres fondos lisos de estudio o Carbón Premium y ajustá el tamaño y la posición. Sin mesas ni objetos."
+      intro.textContent="Eliminá el fondo, elegí uno de los tres fondos lisos de estudio o Carbón Premium y ajustá el tamaño y la posición, sin mesas ni objetos."
       heading.append(title,intro);
       panel.append(heading);
       const selectLabel=document.createElement("label");
