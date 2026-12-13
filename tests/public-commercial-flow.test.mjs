@@ -12,8 +12,8 @@ test("Block 6 runs the public commercial browser audit on pull requests and main
   assert.notEqual(start, -1, "The full QA workflow must include the public commercial audit");
   const next = workflow.indexOf("\n      - name:", start + marker.length);
   const block = workflow.slice(start, next < 0 ? workflow.length : next);
-  assert.match(block, /github\.event_name == 'pull_request'/u);
-  assert.match(block, /github\.ref == 'refs\/heads\/main'/u);
+  assert.match(block, /steps\.qa_scope\.outputs\.run_storefront == 'true'/u);
+  assert.doesNotMatch(block, /steps\.qa_scope\.outputs\.run_admin == 'true'/u);
   assert.match(block, /scripts\/audit-public-commercial-flow\.mjs/u);
   assert.match(block, /public-commercial-flow\.json/u);
 });
