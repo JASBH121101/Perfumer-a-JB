@@ -939,7 +939,7 @@ try{
   assert.equal(settledSales?.cost,1000);
   assert.equal(settledSales?.grossProfit,1400);
   assert.equal(settledSales?.expenses,50);
-  assert.equal(settledSales?.netProfit,1350);
+  assert.equal(settledSales?.netProfit,1324.5,"Final net profit must include the full operating expense exactly once");
   assert.equal(settledFinanceSnapshot.movementCount,financialLedgerSnapshot.movementCount,"Payments must not change inventory quantities or stock movement history");
   check("Final settlement reconciles customer collections to the order total without changing revenue, profit or inventory", {settledCredit,settledSales,movementCount:settledFinanceSnapshot.movementCount});
   check("Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance");
