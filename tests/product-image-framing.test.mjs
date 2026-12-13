@@ -160,6 +160,38 @@ test("browser analysis downsamples safely and always closes the bitmap", async (
   assert.equal(bitmap.closed, true);
 });
 
+
+test("normalizes a centered bottle on a smooth colored studio gradient without cropping it", () => {
+  const width = 192, height = 256;
+  const data = rgbaImage(width, height, [12, 24, 36, 255]);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const dx = (x - width / 2) / width;
+      const dy = (y - height * 0.43) / height;
+      const glow = Math.max(0, 1 - Math.sqrt(dx * dx * 2 + dy * dy * 1.5));
+      const offset = (y * width + x) * 4;
+      data[offset] = Math.round(10 + glow * 34);
+      data[offset + 1] = Math.round(18 + glow * 48);
+      data[offset + 2] = Math.round(28 + glow * 62);
+    }
+  }
+  paintRect(data, width, 65, 14, 127, 62, [196, 151, 65, 255]);
+  paintRect(data, width, 59, 58, 133, 231, [91, 151, 213, 255]);
+  paintRect(data, width, 62, 62, 130, 224, [154, 199, 240, 255]);
+  const analysis = analyzeProductImagePixels({ width, height, data });
+  assert.equal(analysis.backgroundType, "complex-centered-subject");
+  assert.equal(analysis.canAutoFrame, true);
+  assert.equal(analysis.reason, "centered-subject-contrast");
+  const frame = calculateProductImageFrame({
+    analysis, sourceWidth: 900, sourceHeight: 1200, frameAspectRatio: 0.75,
+  });
+  assert.equal(frame.mode, "subject");
+  assert.ok(frame.zoom > 1.05);
+  assert.ok(frame.zoom < 1.3);
+  assert.ok(Number.isFinite(frame.leftPercent));
+  assert.ok(Number.isFinite(frame.topPercent));
+});
+
 test("analysis failures fall back to contain instead of inventing a crop", async () => {
   const missing = await analyzeProductImage(null, { createBitmap: null });
   assert.equal(missing.strategy, "contain");
