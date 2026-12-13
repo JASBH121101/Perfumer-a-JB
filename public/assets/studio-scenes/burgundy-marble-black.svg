@@ -20,8 +20,13 @@
  <path d="M60 1145 C170 1080 255 1175 380 1137 S640 1088 850 1170" stroke="#F0C879" stroke-width="2.4" opacity=".48"/>
  <path d="M-20 1190 C140 1125 250 1198 402 1170 S690 1128 922 1195" stroke="#D1A34F" stroke-width="2" opacity=".38"/>
  <path d="M170 982 C195 1015 205 1032 245 1048 M680 972 C650 1002 642 1030 610 1055" stroke="#F0C879" stroke-width="1.5" opacity=".28"/>
+<g fill="none" stroke-linecap="round">
+ <path d="M-30 1058 C70 1045 125 1095 220 1070 S395 1028 488 1060 S672 1125 790 1090 S865 1085 940 1114" stroke="#E0B45D" stroke-width="2.3" opacity=".78"/>
+ <path d="M220 1015 C245 1035 250 1055 280 1070 M625 1063 C600 1080 590 1100 560 1124" stroke="#F0D18A" stroke-width="1.2" opacity=".68"/>
+ <path d="M420 1100 C450 1116 465 1134 478 1158 M765 1008 C740 1034 725 1055 700 1072" stroke="#B98B38" stroke-width="1.8" opacity=".7"/>
+ <path d="M80 1180 C145 1145 198 1168 246 1144 M520 1180 C580 1144 660 1155 720 1130" stroke="#D9B66B" stroke-width="1.1" opacity=".55"/>
 </g>
-<path d="M0 892 C200 882 330 891 455 885 C635 878 760 890 900 884" fill="none" stroke="url(#edge)" stroke-width="2"/>
+<path d="M0 975 C200 962 330 971 455 965 C635 958 760 970 900 964" fill="none" stroke="url(#edge)" stroke-width="2"/>
 <rect width="900" height="1200" fill="none" stroke="#fff" stroke-opacity=".035"/>
 <rect width="900" height="1200" fill="#000" opacity=".08"/>
 </svg>
