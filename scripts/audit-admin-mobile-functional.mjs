@@ -603,8 +603,13 @@ try{
   assert.equal((await cashOrderRow.locator("td").nth(2).innerText()).trim(),"2");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"3");
   await openOperationView("sales","summary");
-  assert.ok((await page.locator("#sales-summary-cards").innerText()).includes("650"),"Net profit must use discounted revenue less cost and expense");
-  check("Cash cart records the discounted order total, costs, expenses and stock deduction once");
+  const salesSummaryText=await page.locator("#sales-summary-cards").innerText();
+  // The synthetic two-installment expense above is recognized once at its
+  // full agreed amount (C$25.50), independently from its two cash payments.
+  // Net profit: discounted revenue 1,200 - product cost 500 - sale expense 50
+  // - operating expense 25.50 = C$624.50.
+  assert.match(salesSummaryText,/624[,.]50/u,"Net profit must subtract the full operating expense once after the order discount, product cost and selling expense");
+  check("Cash cart and installment ledger preserve discounted revenue, product costs, selling expenses and the full operating expense exactly once");
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
   // Create an isolated synthetic customer; customer registration stays separate from credit-sale creation.
