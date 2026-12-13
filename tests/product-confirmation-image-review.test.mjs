@@ -39,3 +39,23 @@ test("photo approval and final review remain responsive on the Admin dark surfac
   assert.match(styles, /@media\(max-width:520px\)/u);
   assert.match(styles, /#111114/u);
 });
+
+
+test("existing stored product photos can be processed, reviewed and approved without re-uploading the original", () => {
+  assert.match(admin, /async function prepareExistingProductImage\(item\)/u);
+  assert.match(admin, /existingPhotoOriginalSource\(item\)/u);
+  assert.match(admin, /data-prepare-transparent/u);
+  assert.match(admin, /item\.kind===\"existing\"&&!item\.image\?\.transparentPath/u);
+  assert.match(admin, /const approvedExisting=editingImages\.filter\(item=>item\.kind===\"existing\"&&item\.useTransparentBackground&&item\.transparentFile&&!item\.image\?\.transparentPath\)/u);
+  assert.match(admin, /admin\/photos\/\"\+encodeURIComponent\(item\.image\.key\)\+\"\/transparent/u);
+  assert.match(admin, /discardExistingTransparentVariant/u);
+});
+
+test("the Admin uploads an existing-photo derivative only after explicit approval", () => {
+  const upload = admin.indexOf("async function uploadExistingTransparentVariant(item)");
+  const review = admin.indexOf("if(!await confirmAdminRecordReview(");
+  const productUpload = admin.indexOf("const approvedExisting=editingImages.filter");
+  assert.ok(upload >= 0 && review >= 0 && productUpload > review);
+  assert.match(admin, /item\.useTransparentBackground=!item\.useTransparentBackground/u);
+  assert.match(admin, /item\.transparentUploadedThisSession=true/u);
+});
