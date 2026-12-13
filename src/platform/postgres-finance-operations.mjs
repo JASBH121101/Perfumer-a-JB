@@ -694,6 +694,8 @@ export async function registerOperatingExpensePayment(expenseId, payment) {
         AND currency_code = ?
         AND paid_amount_minor + ? <= amount_minor
         AND registered_payment_count < planned_payment_count
+        AND (registered_payment_count + 1 < planned_payment_count
+          OR paid_amount_minor + ? = amount_minor)
       RETURNING id, currency_code
     ),
     inserted AS (
@@ -706,7 +708,7 @@ export async function registerOperatingExpensePayment(expenseId, payment) {
     )
     SELECT id FROM inserted
   `, [
-    payment.amountMinor, String(expenseId), String(payment.currency ?? ""), payment.amountMinor,
+    payment.amountMinor, String(expenseId), String(payment.currency ?? ""), payment.amountMinor, payment.amountMinor,
     String(payment.id), payment.amountMinor, String(payment.paymentMethod), payment.bankAccountId ?? null,
     String(payment.baseCurrency), payment.baseAmountMinor, String(payment.exchangeRateToBase),
     String(payment.paidAt), createdAt,
