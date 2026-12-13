@@ -4,8 +4,25 @@ import { createCatalogApplication } from "../src/application/catalog-application
 
 function memoryRepository() {
   const records = [];
+  const payments = new Map();
+  const scaleFor = code => code === "NIO" || code === "USD" ? 100 : 100;
+  const hydrate = record => {
+    if (!record) return null;
+    const items = payments.get(record.id) || [];
+    const paidMinor = items.reduce((sum, item) => sum + item.amountMinor, 0);
+    const scale = scaleFor(record.currency);
+    return {
+      ...structuredClone(record),
+      amount: record.amountMinor / scale,
+      paid: paidMinor / scale,
+      balance: Math.max(0, record.amountMinor - paidMinor) / scale,
+      paymentCount: items.length,
+      plannedPaymentCount: record.plannedPaymentCount || 1,
+    };
+  };
   return {
     records,
+    payments,
     async listProducts() { return []; },
     async listCategories() { return []; },
     async listFieldDefinitions() { return []; },
@@ -17,16 +34,44 @@ function memoryRepository() {
     async getCurrencySettings() { return { baseCurrency: "NIO", usdToNioRate: 36.5 }; },
     async getFinancialReconciliation(range) { return { baseCurrency: "NIO", range }; },
     async listOperatingExpenses({ from = null, to = null } = {}) {
-      return records.filter(item => (!from || item.expenseDate >= from) && (!to || item.expenseDate <= to));
+      return records.filter(item => (!from || item.expenseDate >= from) && (!to || item.expenseDate <= to)).map(hydrate);
     },
     async createOperatingExpense(expense) {
       records.unshift(structuredClone(expense));
-      return structuredClone(expense);
+      const initial = Number(expense.initialPaymentMinor || 0);
+      payments.set(expense.id, initial > 0 ? [{
+        id: expense.initialPaymentId, paymentNumber: 1, amountMinor: initial,
+        currency: expense.currency, paymentMethod: expense.initialPaymentMethod,
+        bankAccountId: expense.initialBankAccountId, paidAt: expense.initialPaymentDate,
+      }] : []);
+      return hydrate(expense);
+    },
+    async getOperatingExpenseById(id) {
+      return hydrate(records.find(item => item.id === id));
+    },
+    async listOperatingExpensePayments(id) {
+      const expense = hydrate(records.find(item => item.id === id));
+      if (!expense) return null;
+      return { expense, payments: structuredClone(payments.get(id) || []) };
+    },
+    async registerOperatingExpensePayment(payment) {
+      const record = records.find(item => item.id === payment.expenseId);
+      if (!record) return null;
+      const rows = payments.get(payment.expenseId) || [];
+      const paid = rows.reduce((sum, item) => sum + item.amountMinor, 0);
+      if (payment.amountMinor > record.amountMinor - paid) return null;
+      rows.push({
+        ...structuredClone(payment),
+        paymentNumber: rows.length + 1,
+      });
+      payments.set(payment.expenseId, rows);
+      return { expense: hydrate(record), payments: structuredClone(rows) };
     },
     async deleteOperatingExpense(id) {
       const index = records.findIndex(item => item.id === id);
       if (index < 0) return false;
       records.splice(index, 1);
+      payments.delete(id);
       return true;
     },
     async getSalesSummary(range) { return range; },
@@ -111,4 +156,67 @@ test("operating expenses can be removed without mutating other ledger entries", 
   assert.equal(await app.deleteOperatingExpense("expense-001"), true);
   assert.equal(await app.deleteOperatingExpense("missing"), false);
   assert.equal(repository.records.length, 0);
+});
+
+
+test("operating expenses support a planned two-payment purchase with an initial transfer", async () => {
+  const repository = memoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: (() => { let n=0; return () => "installment-" + (++n); })() });
+  const expense = await app.createOperatingExpense({
+    description: "Viniles adhesivos", category: "packaging", currency: "NIO",
+    amount: 2000, plannedPaymentCount: 2, initialPayment: 1000,
+    initialPaymentMethod: "transfer", initialBankAccountId: "bank-lafise",
+    expenseDate: "2026-12-13", initialPaymentDate: "2026-12-13",
+  });
+  assert.equal(expense.amountMinor, 200000);
+  assert.equal(expense.plannedPaymentCount, 2);
+  assert.equal(expense.paid, 1000);
+  assert.equal(expense.balance, 1000);
+  assert.equal(expense.paymentCount, 1);
+  assert.equal(expense.paymentMethod, "transfer");
+  assert.equal(repository.payments.get(expense.id)[0].bankAccountId, "bank-lafise");
+  assert.equal(repository.records.length, 1);
+});
+
+test("operating expense subsequent payments close the balance without duplicating the expense", async () => {
+  const repository = memoryRepository();
+  const ids = ["expense-partial", "expense-payment-1", "expense-payment-2"];
+  const app = createCatalogApplication({ repository, idFactory: () => ids.shift() || "extra-id" });
+  const expense = await app.createOperatingExpense({
+    description: "Viniles adhesivos", category: "packaging", currency: "NIO",
+    amount: 2000, plannedPaymentCount: 2, initialPayment: 1000,
+    initialPaymentMethod: "transfer", initialBankAccountId: "bank-lafise",
+    expenseDate: "2026-12-13",
+  });
+  const second = await app.registerOperatingExpensePayment(expense.id, {
+    amount: 1000, paymentMethod: "transfer", bankAccountId: "bank-lafise", paidAt: "2026-12-16",
+  });
+  assert.equal(second.expense.amount, 2000);
+  assert.equal(second.expense.paid, 2000);
+  assert.equal(second.expense.balance, 0);
+  assert.equal(second.expense.paymentCount, 2);
+  assert.equal(second.payments[1].paymentNumber, 2);
+  assert.equal(repository.records.length, 1, "One expense must remain in the ledger, not one row per installment");
+});
+
+test("operating expense payments reject overpayment and transfers without a bank account", async () => {
+  const repository = memoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "expense-validation" });
+  const expense = await app.createOperatingExpense({
+    description: "Viniles adhesivos", category: "packaging", currency: "NIO",
+    amount: 2000, plannedPaymentCount: 2, initialPayment: 1000,
+    initialPaymentMethod: "cash", expenseDate: "2026-12-13",
+  });
+  await assert.rejects(() => app.registerOperatingExpensePayment(expense.id, {
+    amount: 1001, paymentMethod: "cash", paidAt: "2026-12-14",
+  }), /superar el saldo pendiente/u);
+  await assert.rejects(() => app.registerOperatingExpensePayment(expense.id, {
+    amount: 500, paymentMethod: "transfer", paidAt: "2026-12-14",
+  }), /cuenta bancaria/u);
+  await assert.rejects(() => app.registerOperatingExpensePayment(expense.id, {
+    amount: 500, paymentMethod: "cash", paidAt: "2026-02-30",
+  }), /fecha del abono/u);
+  const details = await app.listOperatingExpensePayments(expense.id);
+  assert.equal(details.payments.length, 1);
+  assert.equal(details.expense.balance, 1000);
 });
