@@ -758,12 +758,16 @@ function renderImagePreview(){
         const catalogHeading=document.createElement("figcaption");
         catalogHeading.textContent="VISTA PREVIA EN CATÁLOGO";
         const catalogStage=document.createElement("div");
-        catalogStage.className="product-image-studio__catalog-stage";
+        catalogStage.className="product-visual has-image product-image-studio__catalog-stage";
+        const catalogFrame=document.createElement("picture");
+        catalogFrame.className="product-image-frame";
         const catalogImage=document.createElement("img");
         catalogImage.src=item.studioPreviewUrl;
         catalogImage.alt="Vista previa final de la fotografía en el catálogo público";
-        catalogImage.loading="lazy";
-        catalogStage.append(catalogImage);
+        catalogImage.width=1000;catalogImage.height=1000;
+        catalogImage.loading="lazy";catalogImage.decoding="async";
+        catalogFrame.append(catalogImage);
+        catalogStage.append(catalogFrame);
         catalogPreview.append(catalogHeading,catalogStage);
         panel.append(catalogPreview);
       }
