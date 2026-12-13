@@ -629,7 +629,9 @@ test("Admin exposes the carousel toggle and product add/remove operations withou
 });
 
 test("new product photo uploads preserve source and send only an explicitly approved transparent derivative", () => {
-  assert.match(adminJs, /form\.append\("original", file, file\.name\)/u);
+  assert.match(adminJs, /const originalForStorage=item\.studioApplied&&item\.studioOriginalFile/u);
+  assert.match(adminJs, /form\.append\("original", originalForStorage, originalForStorage\.name\)/u);
+  assert.match(adminJs, /if\(optimized\.file!==originalForStorage\)/u);
   assert.match(adminJs, /if\(item\.useTransparentBackground&&item\.transparentFile\)[\s\S]*?form\.append\("transparent"/u);
   assert.match(adminJs, /item\.useTransparentBackground=!item\.useTransparentBackground/u);
   assert.match(worker, /originalKey \? \{ originalKey, originalPath/u);
