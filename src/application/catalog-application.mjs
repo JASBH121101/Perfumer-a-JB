@@ -408,7 +408,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         baseCurrency, baseAmountMinor, exchangeRateToBase,
         paymentScheduleEnabled: scheduled,
         installmentCount,
-        initialPayment: initialPaymentMinor > 0 ? {
+        initialPayment: scheduled && initialPaymentMinor > 0 ? {
           id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
           amountMinor: initialPaymentMinor, paymentMethod: initialPaymentMethod,
           bankAccountId: initialBankAccountId, paidAt: initialPaidAt,
