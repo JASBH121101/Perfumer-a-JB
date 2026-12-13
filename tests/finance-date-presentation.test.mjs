@@ -23,6 +23,6 @@ test("finance rate audit displays Spanish event names and Nicaragua-localized da
 test("admin loads the segmented date helper and refreshed PWA assets", () => {
   assert.match(adminScript, /admin-date-format\.js\?v=20261204-date-segments-v1/u);
   assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261213-studio-background-selector-v1/u);
-  assert.match(adminHtml, /admin-v2\.js\?v=20261213-studio-background-selector-v1&saved-photo-review=20261213-v3/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v87/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=20261213-studio-support-visibility-v2&saved-photo-review=20261213-v4/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v88/u);
 });

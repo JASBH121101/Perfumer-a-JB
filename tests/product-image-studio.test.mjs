@@ -5,6 +5,8 @@ import {
   getProductImageStudioPreset,
   recommendProductImageStudioPreset,
   renderProductImageStudio,
+  PRODUCT_IMAGE_STUDIO_LAYOUT,
+  getProductImageStudioLayout,
 } from "../public/assets/product-image-studio.js";
 
 function cutoutWithColor(red, green, blue) {
@@ -70,4 +72,28 @@ test("studio renderer rejects unknown finishes instead of silently substituting 
     renderProductImageStudio(new Blob(["photo"],{type:"image/webp"}),{preset:"not-a-preset"}),
     /Seleccioná un fondo de estudio MAISON JB válido/u,
   );
+});
+
+
+test("all four finishes provide a visible support surface with a distinct material",()=>{
+  const supports=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.pedestal);
+  assert.deepEqual(supports,["cylinder","tiered","travertine","hexagonal"]);
+  assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>
+    Array.isArray(item.scene.floor)&&item.scene.floor.length===2&&
+    typeof item.scene.floorEdge==="string"&&item.scene.edge.includes("0.96")
+  ));
+  assert.equal(new Set(PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.floor.join("|"))).size,4);
+});
+
+test("mobile-first studio layout gives the pedestal visible depth and keeps the bottle seated",()=>{
+  const layout=getProductImageStudioLayout(900,1200,300);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.79);
+  assert.ok(layout.platformWidth>=900*0.80);
+  assert.ok(layout.faceHeight>=1200*0.10);
+  assert.ok(layout.footHeight>=1200*0.02);
+  assert.ok(layout.bottomY<1200*0.94);
+  const bottleHeight=1200*PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
+  const bottleBottom=layout.surfaceY;
+  const bottleTop=bottleBottom-bottleHeight;
+  assert.ok(bottleTop>0&&bottleBottom===layout.surfaceY);
 });
