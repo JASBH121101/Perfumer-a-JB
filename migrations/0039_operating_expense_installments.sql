@@ -31,6 +31,10 @@ CREATE INDEX idx_operating_expense_payments_expense_date
 CREATE INDEX idx_operating_expense_payments_bank_account
   ON operating_expense_payments(bank_account_id, paid_at DESC)
   WHERE bank_account_id IS NOT NULL;
+CREATE INDEX idx_operating_expense_payments_currency
+  ON operating_expense_payments(currency_code);
+CREATE INDEX idx_operating_expense_payments_base_currency
+  ON operating_expense_payments(base_currency_code);
 
 -- The old trigger debited the entire expense as soon as it was created.
 -- New scheduled expenses debit only the amount of each recorded installment.
