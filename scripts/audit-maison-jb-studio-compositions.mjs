@@ -81,7 +81,11 @@ try {
         const context = canvas.getContext("2d", { willReadFrequently: true });
         context.drawImage(bitmap, 0, 0);
         bitmap.close();
-        const layout = studio.getProductImageStudioLayout(900, 1200, 170 / 760 * (1200 * studio.PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio));
+        const layout = studio.getProductImageStudioLayout(
+          900, 1200,
+          170 / 760 * (1200 * studio.PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio),
+          { presetId: preset.id },
+        );
         const pixels = context.getImageData(0, 0, 900, 1200).data;
         const pixel = (x, y) => {
           const offset = (Math.round(y) * 900 + Math.round(x)) * 4;
@@ -104,6 +108,14 @@ try {
         const centerSupport = pixel(450, sampleY);
         const centerFloor = pixel(450, floorY);
         const centerDelta = Number(difference(centerSupport, centerFloor).toFixed(1));
+        const expectedBody = tone.body[1].match(/[a-f0-9]{2}/giu).map(value => Number.parseInt(value, 16));
+        let bottleContactGapPx = null;
+        for (let offset = 1; offset <= 24; offset += 1) {
+          if (difference(pixel(450, layout.surfaceY - offset), expectedBody) < 96) {
+            bottleContactGapPx = offset - 1;
+            break;
+          }
+        }
         const dataUrl = canvas.toDataURL("image/png");
         results.push({
           id: tone.id + "-" + preset.id,
@@ -116,6 +128,7 @@ try {
           faceHeight: layout.faceHeight,
           supportSamples,
           centerDelta,
+          bottleContactGapPx,
           dataUrl,
         });
       }
@@ -146,7 +159,9 @@ try {
 
   const failed = rendered.results.filter(item => {
     const sideSupport = item.supportSamples.filter(sample => sample.delta >= 18).length;
-    return sideSupport < 2 || item.centerDelta < 18 || item.pedestalBottomY >= 1200 * 0.94;
+    const bottleFloats = item.preset !== "burgundy-luxury" &&
+    (item.bottleContactGapPx === null || item.bottleContactGapPx > 2);
+  return sideSupport < 2 || item.centerDelta < 18 || item.pedestalBottomY >= 1200 * 0.94 || bottleFloats;
   });
   if (failed.length) {
     throw new Error("La superficie no se distingue del suelo en estas composiciones: " +
@@ -168,12 +183,13 @@ try {
     bottleToneCount: 2,
     renderCount: rendered.results.length,
     allSupportsVisiblySeparatedFromFloor: true,
+    allNonReferenceFinishesHaveDirectBottleContact: true,
     results: rendered.results.map(({ dataUrl, ...item }) => item),
     contactSheet: path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"),
   };
   await mkdir(path.dirname(path.resolve(outputPath)), { recursive: true });
   await writeFile(path.resolve(outputPath), JSON.stringify(report, null, 2) + "\n");
-  console.log(JSON.stringify({ renderCount: report.renderCount, contactSheet: report.contactSheet, checks: report.results.map(item => ({ id: item.id, sideDeltas: item.supportSamples.map(sample => sample.delta), centerDelta: item.centerDelta })) }, null, 2));
+  console.log(JSON.stringify({ renderCount: report.renderCount, contactSheet: report.contactSheet, checks: report.results.map(item => ({ id: item.id, sideDeltas: item.supportSamples.map(sample => sample.delta), centerDelta: item.centerDelta, bottleContactGapPx: item.bottleContactGapPx })) }, null, 2));
 } finally {
   await browser.close();
 }
