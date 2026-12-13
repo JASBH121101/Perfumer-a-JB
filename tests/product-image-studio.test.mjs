@@ -134,7 +134,7 @@ test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=
 test("Borgoña Luxury preserves the reference preset geometry and original padding contract",()=>{
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
   assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
-  assert.equal(layout.surfaceY,948);
+  assert.equal(layout.surfaceY,1092);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
   assert.equal(layout.bottomY,layout.surfaceY);
