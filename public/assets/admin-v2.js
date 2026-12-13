@@ -3211,7 +3211,7 @@ async function openOperatingExpensePayments(expenseId) {
   const form=$("#operating-expense-payment-form");
   const submit=$("#operating-expense-payment-submit");
   const amount=$("#operating-expense-payment-amount");
-  const method=$("#operating-expense-payment-method");
+  const method=$("#operating-expense-payment-entry-method");
   const date=$("#operating-expense-payment-date");
   if(form)form.hidden=balance<=0.0000001;
   if(amount){
@@ -3221,6 +3221,8 @@ async function openOperatingExpensePayments(expenseId) {
   }
   if(method)method.value="other";
   if(date)setDayFirstDateInputValue(date,currentLocalDate());
+  dialog.dataset.currency=expense.currency;
+  if(method)method.dispatchEvent(new Event("change",{bubbles:true}));
   const paymentMessage=$("#operating-expense-payment-message");
   if(paymentMessage)paymentMessage.textContent="";
   if(submit)submit.disabled=false;
@@ -3365,6 +3367,8 @@ function initializeOperatingExpenses() {
       if(!result?.success||!Array.isArray(result.payments)||!result.expense){
         throw new Error("La API no confirmó el abono del gasto.");
       }
+      paymentForm.reset();
+      setDayFirstDateInputValue(date,currentLocalDate());
       operatingExpensesLoaded=false;
       await refreshOperatingExpenses();
       await refreshDashboardFinanceSummary().catch(()=>{});
