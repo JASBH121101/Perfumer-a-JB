@@ -111,16 +111,9 @@ export function getProductImageStudioLayout(width, height, bottleWidth, { preset
   const w = Math.max(1, Number(width) || 1);
   const h = Math.max(1, Number(height) || 1);
   const bottleW = Math.max(1, Number(bottleWidth) || 1);
-  const preserveReferenceFinish = presetId === "burgundy-luxury";
-  const platformWidth = preserveReferenceFinish
-    ? Math.min(
-      w * 0.94,
-      Math.max(w * PRODUCT_IMAGE_STUDIO_LAYOUT.minPlatformWidthRatio,
-        bottleW * PRODUCT_IMAGE_STUDIO_LAYOUT.platformBottleWidthRatio),
-    )
-    : Math.min(w * 0.88, Math.max(w * 0.76, bottleW * 1.85));
+  const platformWidth = Math.min(w * 0.88, Math.max(w * 0.76, bottleW * 1.85));
   const surfaceY = h * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio;
-  const radiusY = h * (preserveReferenceFinish ? PRODUCT_IMAGE_STUDIO_LAYOUT.topDepthRatio : 0.03);
+  const radiusY = h * 0.009;
   // Legacy scene dimensions remain in preset metadata only. The rendered
   // composition uses a seamless floor, never a visible pedestal or plinth.
   const faceHeight = 0;
@@ -750,8 +743,7 @@ export async function renderProductImageStudio(file, {
     sourceContext.drawImage(bitmap, 0, 0, sourceWidth, sourceHeight);
     const pixels = sourceContext.getImageData(0, 0, sourceWidth, sourceHeight).data;
 
-    const preserveReferenceFinish = preset.id === "burgundy-luxury";
-    const alphaBoundsThreshold = preserveReferenceFinish ? 24 : 72;
+    const alphaBoundsThreshold = 72;
     let left = sourceWidth, top = sourceHeight, right = -1, bottom = -1;
     for (let y = 0; y < sourceHeight; y += 1) {
       for (let x = 0; x < sourceWidth; x += 1) {
@@ -765,17 +757,15 @@ export async function renderProductImageStudio(file, {
     const boxHeight = bottom - top + 1;
     const paddingX = Math.round(boxWidth * 0.025);
     const paddingY = Math.round(boxHeight * 0.018);
-    const supportBaseline = preserveReferenceFinish
-      ? bottom
-      : findProductImageStudioSupportBaseline(
-        { data: pixels }, sourceWidth, sourceHeight, { left, top, right, bottom },
-      );
+    const supportBaseline = findProductImageStudioSupportBaseline(
+      { data: pixels }, sourceWidth, sourceHeight, { left, top, right, bottom },
+    );
     left = Math.max(0, left - paddingX);
     top = Math.max(0, top - paddingY);
     right = Math.min(sourceWidth - 1, right + paddingX);
-    // The reference finish retains its proven crop. Other finishes anchor the
-    // strongest continuous bottle base directly to the pedestal surface.
-    bottom = Math.min(sourceHeight - 1, supportBaseline + (preserveReferenceFinish ? paddingY : 0));
+    // Every finish crops to the same physical bottle baseline. No finish gets
+    // extra transparent padding beneath the glass, which would make it look smaller.
+    bottom = Math.min(sourceHeight - 1, supportBaseline);
 
     const canvas = canvasFactory(outputWidth, outputHeight);
     const context = canvas?.getContext?.("2d", { alpha: false });
@@ -803,23 +793,23 @@ export async function renderProductImageStudio(file, {
     const drawY = platform.surfaceY - drawHeight;
 
     // A restrained mirrored detail and tight contact shadow visually anchor
-    // the bottle to the platform without tinting or retouching its pixels.
+    // the bottle to the seamless floor without tinting or retouching its pixels.
     drawBottleSurfaceReflection(
       context,
       sourceCanvas,
       { left, top, width: cropWidth, height: cropHeight },
       { centerX: outputWidth / 2, x: drawX, y: drawY, width: drawWidth, height: drawHeight },
       platform,
-      preserveReferenceFinish ? 0.075 : 0.032,
+      0.032,
     );
     drawBottleContactShadow(context, outputWidth, platform, drawWidth, {
-      tight: !preserveReferenceFinish,
+      tight: true,
     });
 
     context.save();
-    context.shadowColor = preserveReferenceFinish ? "rgba(0,0,0,0.62)" : "rgba(0,0,0,0.38)";
-    context.shadowBlur = outputWidth * (preserveReferenceFinish ? 0.022 : 0.008);
-    context.shadowOffsetY = outputHeight * (preserveReferenceFinish ? 0.004 : 0.001);
+    context.shadowColor = "rgba(0,0,0,0.38)";
+    context.shadowBlur = outputWidth * 0.008;
+    context.shadowOffsetY = outputHeight * 0.001;
     context.drawImage(sourceCanvas, left, top, cropWidth, cropHeight, drawX, drawY, drawWidth, drawHeight);
     context.restore();
 
