@@ -174,6 +174,11 @@ test("Financial and inventory reconciliation audit stays isolated from productio
   assert.match(audit, /restricted to isolated local preview/u);
 });
 
+test("Browser audit permits only authenticated operating expense installment writes", () => {
+  assert.ok(audit.includes('const expensePaymentWrites=expenseWrites.filter(item=>/^\\/api\\/admin\\/operating-expenses\\/[^/]+\\/payments$/u.test(item.path));'));
+  assert.ok(audit.includes('assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
+});
+
 test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
