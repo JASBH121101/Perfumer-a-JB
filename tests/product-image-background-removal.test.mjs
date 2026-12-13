@@ -251,7 +251,10 @@ test("refines a confident second-ring matte fringe without touching pixels farth
   const secondRingOffset = (8 * 17 + 3) * 4;
   const distantOffset = (8 * 17 + 2) * 4;
   const distantBefore = Array.from(image.data.slice(distantOffset, distantOffset + 4));
-  const { mask } = buildConnectedBackgroundMask(image, 17, 17, [255, 255, 255]);
+  // Isolate the edge-distance rule from the flood-fill fixture: one matte
+  // sample lies three columns away from the distant pixel under test.
+  const mask = new Uint8Array(17 * 17);
+  mask[8 * 17 + 5] = 1;
   const result = refineConnectedBackgroundEdge(image, 17, 17, mask, [255, 255, 255]);
 
   assert.ok(result.refinedPixels > 0);
