@@ -186,8 +186,26 @@ try{
   await openOperationView("expenses","history");
   await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto operativo en dos abonos"),null,{timeout:8000});
   const expenseList=page.locator("#operating-expenses-list");
-  assert.match(await expenseList.innerText(),/25\.50|25,50/u);
-  assert.match(await expenseList.innerText(),/Abonos:\s*1\/2/u);
+  const expenseApiDiagnostics=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const response=await fetch("/api/admin/operating-expenses",{headers:token?{Authorization:"Bearer "+token}:{}});
+    const payload=await response.json().catch(()=>({}));
+    return {
+      status:response.status,
+      expenses:(Array.isArray(payload.expenses)?payload.expenses:[]).map(expense=>({
+        description:expense.description,
+        paymentScheduleEnabled:expense.paymentScheduleEnabled,
+        installmentCount:expense.installmentCount,
+        paidAmount:expense.paidAmount,
+        outstanding:expense.outstanding,
+        paidInstallmentCount:expense.paidInstallmentCount,
+        payments:Array.isArray(expense.payments)?expense.payments.length:null
+      }))
+    };
+  });
+  process.stdout.write("OPERATING_EXPENSE_API_DIAGNOSTICS "+JSON.stringify(expenseApiDiagnostics)+"\\n");
+  assert.match(await expenseList.innerText(),/25\\.50|25,50/u);
+  assert.match(await expenseList.innerText(),/Abonos:\\s*1\\/2/u);
   await expenseList.locator('[data-open-operating-expense-payment]').click();
   const installmentDialog=page.locator("#operating-expense-payment-dialog");
   await installmentDialog.waitFor({state:"visible"});
