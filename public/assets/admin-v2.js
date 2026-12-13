@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-flat-luxury-studio-v2").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-invictus-auto-color-v1").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -129,6 +129,7 @@ async function generateProductImageStudio(item,{variationStep=0}={}){
       scalePercent:item.studioScalePercent??100,
       offsetX:item.studioOffsetX??0,
       offsetY:item.studioOffsetY??0,
+      ambienceColor:item.studioRecommendation?.ambienceColor??null,
     });
     if(item.studioPreviewUrl&&item.studioPreviewUrl!==item.previewUrl)URL.revokeObjectURL(item.studioPreviewUrl);
     item.studioFile=result.file;
