@@ -62,19 +62,22 @@ async function createUploadContext() {
   });
   const writes = [];
   const deletes = [];
+  const objects = new Map();
   const photos = {
+    async get(key) {
+      return objects.has(key) ? objects.get(key) : null;
+    },
     async put(key, value, options) {
-      writes.push({
-        key,
-        bytes: new Uint8Array(value),
-        options,
-      });
+      const bytes = new Uint8Array(value);
+      writes.push({ key, bytes, options });
+      objects.set(key, { key, bytes, options });
     },
     async delete(key) {
       deletes.push(key);
+      objects.delete(key);
     },
   };
-  return { env: { DB: database, PHOTOS: photos }, writes, deletes };
+  return { env: { DB: database, PHOTOS: photos }, writes, deletes, objects };
 }
 
 function photoVariantsForm() {
@@ -184,4 +187,70 @@ test("authenticated photo upload rejects unsupported content before any R2 write
   assert.equal(response.status, 415);
   assert.equal((await response.json()).error, "invalid_photo_content");
   assert.equal(writes.length, 0);
+});
+
+
+function transparentVariantRequest(sourceKey, bytes = new Uint8Array([
+  0x52,0x49,0x46,0x46,0x04,0x00,0x00,0x00,0x57,0x45,0x42,0x50,
+]), type = "image/webp") {
+  const form = new FormData();
+  form.append("file", new Blob([bytes], { type }), "product-transparent.webp");
+  return new Request(origin + "/api/admin/photos/" + encodeURIComponent(sourceKey) + "/transparent", {
+    method: "POST",
+    headers: { Origin: origin, Authorization: "Bearer " + sessionToken },
+    body: form,
+  });
+}
+
+test("approved transparent variant can be attached to an existing stored photo without replacing its original", async () => {
+  const { env, writes, objects } = await createUploadContext();
+  const sourceKey = "products/12345678-1234-4234-8234-123456789abc.webp";
+  const originalBytes = new Uint8Array([0x52,0x49,0x46,0x46,0x04,0x00,0x00,0x00,0x57,0x45,0x42,0x50]);
+  objects.set(sourceKey, { key: sourceKey, bytes: originalBytes });
+  const response = await worker.fetch(transparentVariantRequest(sourceKey), env);
+
+  assert.equal(response.status, 201, JSON.stringify(await response.clone().json()));
+  const payload = await response.json();
+  const expectedKey = "products/12345678-1234-4234-8234-123456789abc.transparent.webp";
+  assert.equal(payload.image.key, expectedKey);
+  assert.equal(payload.image.path, "/media/" + expectedKey);
+  assert.equal(payload.image.contentType, "image/webp");
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].key, expectedKey);
+  assert.equal(writes[0].options.customMetadata.variant, "transparent");
+  assert.equal(writes[0].options.customMetadata.sourceKey, sourceKey);
+  assert.deepEqual(objects.get(sourceKey).bytes, originalBytes);
+});
+
+test("transparent variant endpoint refuses missing originals, overwrites and non-WebP candidates", async () => {
+  const { env, writes, objects } = await createUploadContext();
+  const sourceKey = "products/12345678-1234-4234-8234-123456789abc.webp";
+  assert.equal((await worker.fetch(transparentVariantRequest(sourceKey), env)).status, 404);
+
+  objects.set(sourceKey, { key: sourceKey, bytes: new Uint8Array([1]) });
+  objects.set("products/12345678-1234-4234-8234-123456789abc.transparent.webp", { key: "already-there" });
+  assert.equal((await worker.fetch(transparentVariantRequest(sourceKey), env)).status, 409);
+
+  objects.delete("products/12345678-1234-4234-8234-123456789abc.transparent.webp");
+  const jpeg = new Uint8Array([0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46]);
+  const invalid = await worker.fetch(transparentVariantRequest(sourceKey, jpeg, "image/jpeg"), env);
+  assert.equal(invalid.status, 415);
+  assert.equal(writes.length, 0);
+});
+
+test("transparent variant can be discarded without deleting the original image", async () => {
+  const { env, deletes, objects } = await createUploadContext();
+  const sourceKey = "products/12345678-1234-4234-8234-123456789abc.webp";
+  const transparentKey = "products/12345678-1234-4234-8234-123456789abc.transparent.webp";
+  objects.set(sourceKey, { key: sourceKey });
+  objects.set(transparentKey, { key: transparentKey });
+  const response = await worker.fetch(new Request(
+    origin + "/api/admin/photos/" + encodeURIComponent(sourceKey) + "/transparent",
+    { method: "DELETE", headers: { Origin: origin, Authorization: "Bearer " + sessionToken } },
+  ), env);
+
+  assert.equal(response.status, 200, JSON.stringify(await response.clone().json()));
+  assert.deepEqual(deletes, [transparentKey]);
+  assert.equal(objects.has(sourceKey), true);
+  assert.equal(objects.has(transparentKey), false);
 });
