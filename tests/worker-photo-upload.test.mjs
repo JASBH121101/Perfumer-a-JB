@@ -62,16 +62,19 @@ async function createUploadContext() {
   });
   const writes = [];
   const deletes = [];
+  const objects = new Map();
   const photos = {
     async put(key, value, options) {
-      writes.push({
-        key,
-        bytes: new Uint8Array(value),
-        options,
-      });
+      const object = { key, bytes: new Uint8Array(value), options };
+      objects.set(key, object);
+      writes.push(object);
+    },
+    async get(key) {
+      return objects.get(key) || null;
     },
     async delete(key) {
       deletes.push(key);
+      objects.delete(key);
     },
   };
   return { env: { DB: database, PHOTOS: photos }, writes, deletes };
@@ -102,6 +105,17 @@ function uploadRequest(form) {
       Authorization: "Bearer " + sessionToken,
     },
     body: form,
+  });
+}
+
+function existingPhotoVariantRequest(key, form, method = "POST") {
+  return new Request(origin + "/api/admin/photos/" + encodeURIComponent(key) + "/transparent", {
+    method,
+    headers: {
+      Origin: origin,
+      Authorization: "Bearer " + sessionToken,
+    },
+    ...(form ? { body: form } : {}),
   });
 }
 
@@ -164,6 +178,41 @@ test("photo deletion removes the optimized image and its matching original and t
 
   assert.equal(response.status, 200, JSON.stringify(await response.clone().json()));
   assert.deepEqual([...deletes].sort(), [image.key, image.originalKey, image.transparentKey].sort());
+});
+
+test("saved product photo accepts a reviewed transparent WebP variant without replacing the source", async () => {
+  const { env, writes, deletes } = await createUploadContext();
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  const originalUpload = await worker.fetch(uploadRequest(photoForm(jpeg, "image/jpeg", "born-in-roma.jpg")), env);
+  assert.equal(originalUpload.status, 201, JSON.stringify(await originalUpload.clone().json()));
+  const { image } = await originalUpload.json();
+  const beforeVariantWrites = writes.length;
+  const transparent = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+  const variantUpload = await worker.fetch(
+    existingPhotoVariantRequest(image.key, photoForm(transparent, "image/webp", "born-in-roma-transparent.webp")),
+    env,
+  );
+  assert.equal(variantUpload.status, 201, JSON.stringify(await variantUpload.clone().json()));
+  const payload = await variantUpload.json();
+  assert.equal(payload.image.key, image.key);
+  assert.equal(payload.image.transparentKey, image.key.replace(/\.[^.]+$/u, ".transparent.webp"));
+  assert.equal(payload.image.transparentPath, "/media/" + payload.image.transparentKey);
+  assert.equal(writes.length, beforeVariantWrites + 1);
+  assert.ok(env.PHOTOS && await env.PHOTOS.get(image.key), "the original photo object must remain stored");
+  assert.equal((await env.PHOTOS.get(payload.image.transparentKey)).options.customMetadata.variant, "transparent");
+
+  const duplicate = await worker.fetch(
+    existingPhotoVariantRequest(image.key, photoForm(transparent, "image/webp", "duplicate.webp")),
+    env,
+  );
+  assert.equal(duplicate.status, 409);
+  assert.equal(writes.length, beforeVariantWrites + 1);
+
+  const removal = await worker.fetch(existingPhotoVariantRequest(image.key, null, "DELETE"), env);
+  assert.equal(removal.status, 200, JSON.stringify(await removal.clone().json()));
+  assert.ok(await env.PHOTOS.get(image.key), "removing a draft derivative must not delete the source image");
+  assert.equal(await env.PHOTOS.get(payload.image.transparentKey), null);
+  assert.equal(deletes.length, 1);
 });
 
 test("authenticated photo upload rejects MIME spoofing before any R2 write", async () => {

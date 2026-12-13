@@ -12,6 +12,7 @@ const STATIC_ASSETS=[
   "/assets/catalog-options.js",
   "/assets/product-image-framing.js",
   "/assets/product-image-framing-ui.js",
+  "/assets/product-image-background-removal.js",
   "/assets/jb-analytics-admin.js",
   "/assets/admin-session.js",
   "/assets/admin-date-format.js",
@@ -43,7 +44,7 @@ const STATIC_ASSETS=[
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
-    // Refresh Admin navigation, product photo approval, procurement and inventory assets before precaching the shell.
+    // Refresh Admin navigation, saved-photo background review, procurement and inventory assets before precaching the shell.
     await cache.delete("/assets/admin-mobile-pwa.css");
     await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");

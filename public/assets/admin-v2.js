@@ -284,16 +284,84 @@ function imageItemSource(item){
   if(!path)return "";
   try{return new URL(path,API_ROOT.origin).href;}catch{return "";}
 }
+function imageItemOriginalSource(item){
+  if(item.kind==="new")return item.previewUrl||"";
+  const path=String(typeof item==="string"?item:(item.image?.originalPath||item.image?.path||item.path)||"");
+  if(!path)return "";
+  try{return new URL(path,API_ROOT.origin).href;}catch{return "";}
+}
+function productImageStorageKey(item){
+  const path=String(item.image?.key||item.image?.path||item.path||"");
+  if(!path)return "";
+  try{
+    const parsed=new URL(path,API_ROOT.origin);
+    const mediaPrefix="/media/";
+    if(parsed.pathname.startsWith(mediaPrefix))return decodeURIComponent(parsed.pathname.slice(mediaPrefix.length));
+  }catch{}
+  return path.replace(/^\/+/, "");
+}
+async function prepareExistingProductImage(item){
+  if(item.kind!=="existing"||item.image?.transparentPath||item.transparentPreviewUrl)return;
+  item.uploadState="processing-background";
+  item.backgroundRemovalNote="Analizando la fotografía guardada…";
+  renderImagePreview();
+  try{
+    const source=imageItemOriginalSource(item);
+    if(!source)throw new Error("No se pudo localizar la fotografía guardada.");
+    const token=readAdminSessionToken();
+    const response=await fetch(source,{credentials:"include",cache:"no-store",headers:token?{Authorization:"Bearer "+token}:{}});
+    if(!response.ok)throw new Error("No se pudo leer la fotografía guardada (HTTP "+response.status+").");
+    const blob=await response.blob();
+    const mime=String(blob.type||item.image?.contentType||"").toLowerCase();
+    if(!["image/jpeg","image/png","image/webp","image/avif"].includes(mime)||blob.size<1||blob.size>5*1024*1024){
+      throw new Error("La fotografía guardada debe ser JPG, PNG, WebP o AVIF y pesar como máximo 5 MB.");
+    }
+    const originalName=String(item.image?.alt||item.name||"fotografia-producto").replace(/[^a-z0-9._-]+/giu,"-");
+    const file=new File([blob],originalName.includes(".")?originalName:originalName+".webp",{type:mime});
+    const candidate=await removeProductBackground(file);
+    if(!candidate?.eligible||!candidate.file)throw new Error("El fondo no es suficientemente uniforme para proponer un recorte seguro. Se conserva la fotografía original.");
+    item.transparentFile=candidate.file;
+    item.transparentPreviewUrl=URL.createObjectURL(candidate.file);
+    item.useTransparentBackground=false;
+    item.previewTransparent=false;
+    item.backgroundRemovalNote="Propuesta lista · compará el frasco con la fotografía original antes de aprobar";
+  }catch(error){
+    item.backgroundRemovalNote=error instanceof Error?error.message:"No se pudo preparar el recorte; se conserva la original.";
+    message("#editor-message",item.backgroundRemovalNote,true);
+  }finally{
+    if(editingImages.includes(item)){
+      item.uploadState="ready";
+      renderImagePreview();
+    }
+  }
+}
+async function uploadExistingTransparentVariant(item){
+  if(item.kind!=="existing"||!item.transparentFile||!item.useTransparentBackground||item.image?.transparentPath)return item.image;
+  const key=productImageStorageKey(item);
+  if(!/^products\/[a-f0-9-]{36}\.(?:jpg|png|webp|avif)$/iu.test(key)){
+    throw new Error("No se pudo identificar de forma segura la fotografía guardada para asociar su transparencia.");
+  }
+  const form=new FormData();
+  form.append("file",item.transparentFile,item.transparentFile.name);
+  const endpoint=new URL("admin/photos/"+encodeURIComponent(key)+"/transparent",API_ROOT);
+  const token=readAdminSessionToken();
+  const response=await fetch(endpoint.href,{method:"POST",body:form,credentials:"include",headers:token?{Authorization:"Bearer "+token}:{}});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result?.image?.transparentPath){
+    throw new Error(result.message||"No se pudo guardar la variante transparente de la fotografía existente.");
+  }
+  item.image={...item.image,...result.image};
+  item.transparentUploadedThisSession=true;
+  return item.image;
+}
 function productImageReviewMarkup(items){
   const list=Array.isArray(items)?items:[];
   if(!list.length)return '<section class="admin-product-review-images" aria-label="Fotografías del producto"><p class="muted">Este producto no tiene fotografías.</p></section>';
   const cards=list.map((item,index)=>{
-    const approved=item.kind==="new"&&item.useTransparentBackground===true&&Boolean(item.transparentPreviewUrl);
-    const source=item.kind==="new"
-      ? (approved?item.transparentPreviewUrl:(item.previewUrl||""))
-      : imageItemSource(item);
+    const approved=item.useTransparentBackground===true&&Boolean(item.transparentPreviewUrl&&item.transparentFile);
+    const source=approved?item.transparentPreviewUrl:item.kind==="new"?(item.previewUrl||""):imageItemSource(item);
     const name=String(item.name||item.file?.name||item.image?.alt||("Fotografía "+(index+1)));
-    const variant=approved?"Recorte aprobado":item.kind==="new"&&item.transparentPreviewUrl
+    const variant=approved?"Recorte aprobado":item.transparentPreviewUrl
       ?"Original seleccionado":item.image?.transparentPath?"Transparencia guardada":"Original seleccionado";
     const visual=source
       ? '<img data-product-review-image src="'+escapeHtml(source)+'" alt="'+escapeHtml("Vista final de "+name)+'" loading="lazy">'
@@ -342,19 +410,19 @@ function renderImagePreview(){
     const visual=document.createElement("div");
     visual.className="product-image-card-visual";
     const image=document.createElement("img");
-    image.src=item.kind==="new"&&item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
+    image.src=item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
       ? item.transparentPreviewUrl : imageItemSource(item);
     image.alt="Fotografía "+(index+1)+" del producto";
     image.loading="lazy";
     image.dataset.productImageFrame="";
     image.onerror=()=>{image.classList.add("is-broken");};
     let comparison=null;
-    if(item.kind==="new"&&item.transparentPreviewUrl){
+    if(item.transparentPreviewUrl){
       comparison=document.createElement("div");
       comparison.className="product-image-comparison";
       comparison.setAttribute("aria-label","Comparación de fotografía original y recorte propuesto");
       for(const option of [
-        {label:"ORIGINAL",src:item.previewUrl,alt:"Fotografía original"},
+        {label:"ORIGINAL",src:imageItemOriginalSource(item),alt:"Fotografía original"},
         {label:"RECORTE PROPUESTO",src:item.transparentPreviewUrl,alt:"Propuesta con fondo transparente"}
       ]){
         const panel=document.createElement("figure");
@@ -410,7 +478,15 @@ function renderImagePreview(){
       button.dataset.moveImage=String(offset);button.title=offset<0?"Mover antes":"Mover después";
       controls.append(button);
     }
-    if(item.kind==="new"&&item.transparentPreviewUrl){
+    if(item.kind==="existing"&&!item.image?.transparentPath&&!item.transparentPreviewUrl){
+      const generate=document.createElement("button");
+      generate.type="button";
+      generate.textContent=item.uploadState==="processing-background"?"Analizando…":"Preparar recorte";
+      generate.dataset.generateTransparent="true";
+      generate.disabled=item.uploadState==="processing-background";
+      controls.append(generate);
+    }
+    if(item.transparentPreviewUrl){
       const preview=document.createElement("button");
       preview.type="button";
       preview.textContent=item.previewTransparent?"Ver original":"Ver recorte";
@@ -437,6 +513,11 @@ function renderImagePreview(){
   updateImageUploadSummary();
 }
 function deleteNewSessionImage(item){
+  if(item.kind==="existing"&&item.transparentUploadedThisSession&&item.image?.key){
+    void api("/api/admin/photos/"+encodeURIComponent(item.image.key)+"/transparent",{method:"DELETE"}).catch(()=>null);
+    item.transparentUploadedThisSession=false;
+    return;
+  }
   if(item.uploadedThisSession&&item.image?.key){
     const params=new URLSearchParams();
     if(item.image.originalKey)params.set("originalKey",item.image.originalKey);
@@ -520,6 +601,9 @@ async function uploadAllProductImages(){
   if(pending.length)await Promise.all(pending.map(item=>enqueueImageUpload(item,{retry:true})));
   const failed=editingImages.filter(item=>item.kind==="new"&&item.file);
   if(failed.length)throw new Error(failed.length+" fotografía(s) no se pudieron subir. Revisá el porcentaje y usá Reintentar subidas.");
+  for(const item of editingImages.filter(entry=>entry.kind==="existing"&&entry.useTransparentBackground&&entry.transparentFile&&!entry.image?.transparentPath)){
+    await uploadExistingTransparentVariant(item);
+  }
   return editingImages.filter(item=>item.kind==="existing"&&item.image?.path).map(item=>item.image);
 }
 async function discardNewProductImages(){
@@ -3937,7 +4021,9 @@ $("#product-image-gallery").addEventListener("click",event=>{
   const card=event.target.closest("[data-image-item-id]");
   if(!card)return;
   const item=editingImages.find(entry=>entry.id===card.dataset.imageItemId);
-  if(event.target.closest("[data-preview-transparent]")&&item?.transparentPreviewUrl){
+  if(event.target.closest("[data-generate-transparent]")&&item?.kind==="existing"){
+    void prepareExistingProductImage(item);
+  }else if(event.target.closest("[data-preview-transparent]")&&item?.transparentPreviewUrl){
     item.previewTransparent=!item.previewTransparent;
     renderImagePreview();
   }else if(event.target.closest("[data-use-transparent]")&&item?.transparentFile){
@@ -4047,7 +4133,7 @@ $("#product-form").addEventListener("submit",async event=>{
     const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
     const saveResult=await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
     if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");
-    editingImages.forEach(item=>{item.uploadedThisSession=false;});
+    editingImages.forEach(item=>{item.uploadedThisSession=false;item.transparentUploadedThisSession=false;if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);});
     if(productEditorHistoryOpen){productEditorHistoryOpen=false;history.back();}
     $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
     try{
