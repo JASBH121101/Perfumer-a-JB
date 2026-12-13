@@ -45,9 +45,9 @@ test("existing stored product photos can be processed, reviewed and approved wit
   assert.match(admin, /async function prepareExistingProductImage\(item\)/u);
   assert.match(admin, /existingPhotoOriginalSource\(item\)/u);
   assert.match(admin, /data-prepare-transparent/u);
-  assert.match(admin, /item\.kind===\"existing\"&&!item\.image\?\.transparentPath/u);
+  assert.ok(admin.includes('item.kind==="existing"&&!item.image?.transparentPath'));
   assert.match(admin, /const approvedExisting=editingImages\.filter\(item=>item\.kind===\"existing\"&&item\.useTransparentBackground&&item\.transparentFile&&!item\.image\?\.transparentPath\)/u);
-  assert.match(admin, /admin\/photos\/\"\+encodeURIComponent\(item\.image\.key\)\+\"\/transparent/u);
+  assert.ok(admin.includes('new URL("admin/photos/"+encodeURIComponent(item.image.key)+"/transparent",API_ROOT)'));
   assert.match(admin, /discardExistingTransparentVariant/u);
 });
 
