@@ -237,6 +237,32 @@ test("decontaminates a white matte from semi-transparent bottle edges before stu
     "opaque interior pixels must remain unchanged");
 });
 
+test("refines a confident second-ring matte fringe without touching pixels farther from the silhouette", () => {
+  const image = rgbaImage(17, 17);
+  paintRect(image, 6, 3, 7, 11, [40, 35, 30, 255]);
+
+  // One masked background pixel separates this 60%-foreground edge pixel from
+  // the opaque bottle body, placing it in the stricter second refinement ring.
+  image.data.set([126, 123, 121, 255], (8 * 17 + 4) * 4);
+  // A similarly contaminated pixel three pixels away must remain untouched.
+  image.data.set([169, 167, 165, 255], (8 * 17 + 2) * 4);
+
+  const secondRingOffset = (8 * 17 + 4) * 4;
+  const distantOffset = (8 * 17 + 2) * 4;
+  const distantBefore = Array.from(image.data.slice(distantOffset, distantOffset + 4));
+  const { mask } = buildConnectedBackgroundMask(image, 17, 17, [255, 255, 255]);
+  const result = refineConnectedBackgroundEdge(image, 17, 17, mask, [255, 255, 255]);
+
+  assert.ok(result.refinedPixels > 0);
+  assert.ok(image.data[secondRingOffset + 3] >= 140 && image.data[secondRingOffset + 3] <= 170,
+    "the second-ring pixel should recover a partial alpha rather than a hard edge");
+  assert.ok(Math.abs(image.data[secondRingOffset] - 40) <= 2);
+  assert.ok(Math.abs(image.data[secondRingOffset + 1] - 35) <= 2);
+  assert.ok(Math.abs(image.data[secondRingOffset + 2] - 30) <= 2);
+  assert.deepEqual(Array.from(image.data.slice(distantOffset, distantOffset + 4)), distantBefore,
+    "pixels outside the two-pixel silhouette band remain unchanged");
+});
+
 test("does not decontaminate interior light details that are not connected to the cutout edge", () => {
   const image = rgbaImage(18, 18);
   paintRect(image,5,4,8,10,[35,30,28,255]);
