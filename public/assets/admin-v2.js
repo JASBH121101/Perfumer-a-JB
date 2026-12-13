@@ -746,6 +746,7 @@ function renderImagePreview(){
         range.type="range";range.min=String(control.min);range.max=String(control.max);
         range.step=String(control.step);range.value=String(control.value);
         range.dataset.imageStudioAdjust=control.key;
+        if(control.key==="y"&&item.studioPreset==="charcoal-gold")range.disabled=true;
         range.setAttribute("aria-label",control.label);
         field.append(caption,value,range);
         adjustment.append(field);
