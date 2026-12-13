@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-studio-quality-v1").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-studio-quality-v2").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -44,7 +44,7 @@ async function loadProductImageStudioModule(){
 }
 async function removeProductBackground(file) {
   if (!productImageBackgroundRemovalPromise) {
-    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v2").catch(error => {
+    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v3").catch(error => {
       productImageBackgroundRemovalPromise = null;
       throw error;
     });
