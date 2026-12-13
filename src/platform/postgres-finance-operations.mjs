@@ -189,12 +189,20 @@ export async function closeCashRegisterSession({ id, closingBalances, note = "" 
       JOIN purchase_orders po ON po.id = pp.order_id
       WHERE pp.payment_method = 'cash'
       UNION ALL
+      SELECT 'outflow', ep.currency_code, ep.amount_minor
+      FROM closed c
+      JOIN operating_expense_payments ep
+        ON ep.created_at::timestamptz > c.opened_at
+       AND ep.created_at::timestamptz <= c.closed_at
+      WHERE ep.payment_method = 'cash'
+      UNION ALL
       SELECT 'outflow', e.currency_code, e.amount_minor
       FROM closed c
       JOIN operating_expenses e
         ON e.created_at::timestamptz > c.opened_at
        AND e.created_at::timestamptz <= c.closed_at
-      WHERE e.payment_method = 'cash'
+      WHERE e.payment_schedule_enabled = false
+        AND e.payment_method = 'cash'
       UNION ALL
       SELECT m.direction, m.currency_code, m.amount_minor
       FROM closed c
