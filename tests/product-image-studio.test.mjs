@@ -81,13 +81,13 @@ test("Borgoña, Azul Nocturno y Champagne use distinct low-profile marble surfac
   assert.equal(champagne.scene.architecture,"minimal");
   assert.equal(burgundy.scene.marble.material,"black-burgundy-marble");
   assert.equal(blue.scene.marble.material,"midnight-blue-marble");
-  assert.equal(champagne.scene.marble.material,"warm-champagne-marble");
+  assert.equal(champagne.scene.marble.material,"ivory-rose-marble");
   assert.equal(charcoal.scene.marble,undefined);
   assert.deepEqual(charcoal.colors,["#08090B","#303136","#101114"]);
   assert.equal(charcoal.scene.architecture,"gallery");
   assert.deepEqual(burgundy.scene.marble.base,["#21131B","#09080C"]);
   assert.deepEqual(blue.scene.marble.base,["#1C2B3B","#080F1A"]);
-  assert.deepEqual(champagne.scene.marble.base,["#9B886B","#5B4A37"]);
+  assert.deepEqual(champagne.scene.marble.base,["#F1E7DF","#CDBBB1"]);
 });
 
 test("automatic recommendation keeps a neutral fallback when subject pixels are unavailable",()=>{
