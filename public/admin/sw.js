@@ -53,6 +53,7 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");
     await cache.delete("/assets/product-image-studio.js");
+    await cache.delete("/assets/product-image-background-removal.js");
     await cache.delete("/assets/inventory-metrics.js");
     await cache.addAll(STATIC_ASSETS);
     await self.skipWaiting();
