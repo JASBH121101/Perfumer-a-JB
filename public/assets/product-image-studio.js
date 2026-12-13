@@ -8,8 +8,8 @@
 export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
   {
     id: "burgundy-luxury",
-    label: "Borgoña + mármol negro",
-    description: "Escenario fotográfico independiente: fondo borgoña y superficie de mármol negro con vetas doradas.",
+    label: "Borgoña Luxury",
+    description: "Fondo borgoña profundo, halo cálido y luz lateral suave; sin mesas ni objetos.",
     colors: ["#080609", "#2A0B18", "#08070A"],
     glow: "rgba(137, 24, 55, 0.46)",
     stone: ["#35202A", "#10090F"],
@@ -17,7 +17,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/burgundy-marble-black.svg",
-      surfaceYRatio: 0.805,
+      surfaceYRatio: 0.91,
       pedestal: "cylinder",
       top: ["#51414C", "#2B2330"],
       front: ["#332833", "#17131C"],
@@ -38,8 +38,8 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
   },
   {
     id: "blue-night",
-    label: "Azul noche + mármol azul",
-    description: "Escenario fotográfico independiente: fondo azul noche y superficie de mármol azul con vetas plateadas.",
+    label: "Azul Nocturno",
+    description: "Fondo azul noche con halo frío y reflejos laterales discretos; sin mesas ni objetos.",
     colors: ["#06101C", "#102A45", "#070D16"],
     glow: "rgba(72, 133, 195, 0.48)",
     stone: ["#304357", "#101B28"],
@@ -47,7 +47,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/blue-night-marble.svg",
-      surfaceYRatio: 0.805,
+      surfaceYRatio: 0.91,
       pedestal: "tiered",
       top: ["#536F89", "#30465D"],
       front: ["#2C4055", "#162637"],
@@ -68,8 +68,8 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
   },
   {
     id: "champagne-luxury",
-    label: "Borgoña + mármol claro",
-    description: "Escenario fotográfico independiente: fondo borgoña y superficie de mármol claro con vetas rosadas y doradas.",
+    label: "Borgoña Luxury · frascos claros",
+    description: "Fondo borgoña suave con halo rosado y luz champagne; sin mesas ni objetos.",
     colors: ["#25030E", "#50091F", "#100308"],
     glow: "rgba(174, 22, 59, 0.48)",
     stone: ["#F0E5DC", "#B9A49A"],
@@ -77,7 +77,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/burgundy-marble-light.svg",
-      surfaceYRatio: 0.805,
+      surfaceYRatio: 0.91,
       pedestal: "travertine",
       top: ["#D4C2A2", "#A98F68"],
       front: ["#A68E6C", "#6F5B41"],
@@ -98,7 +98,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
   },
   {
     id: "charcoal-gold",
-    label: "Carbón Premium",
+    label: "Carbón Premium · original",
     description: "Galería grafito con pedestal hexagonal de basalto, superficie marcada y filo dorado.",
     colors: ["#08090B", "#303136", "#101114"],
     glow: "rgba(151, 151, 161, 0.36)",
@@ -136,8 +136,8 @@ export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
   // Normalize every bottle to a shared visual scale instead of filling almost
   // the entire canvas. The width ceiling protects broad silhouettes; aspect
   // ratio is always preserved and the physical support baseline stays fixed.
-  maxBottleHeightRatio: 0.82,
-  maxBottleWidthRatio: 0.62,
+  maxBottleHeightRatio: 0.86,
+  maxBottleWidthRatio: 0.68,
   minScalePercent: 70,
   maxScalePercent: 120,
   maxHorizontalOffsetRatio: 0.10,
@@ -1010,7 +1010,7 @@ export async function renderProductImageStudio(file, {
     const verticalOffset = preset.scene.template ? clampNumber(offsetY, -verticalLimit, verticalLimit, 0) : 0;
     const horizontalOffset = clampNumber(offsetX, -horizontalLimit, horizontalLimit, 0);
     const surfaceY = preset.scene.template
-      ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.78, outputHeight * 0.84, surfaceBase)
+      ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.88, outputHeight * 0.94, surfaceBase)
       : Math.min(outputHeight * 0.95, Math.max(outputHeight * 0.84, surfaceBase));
     const baseFit = Math.min(baseBottleWidth / cropWidth, baseBottleHeight / cropHeight);
     const fitCeiling = Math.min(outputWidth * 0.82 / cropWidth, (surfaceY - outputHeight * 0.04) / cropHeight);
@@ -1023,7 +1023,7 @@ export async function renderProductImageStudio(file, {
       centerX: drawX + drawWidth / 2,
       surfaceY,
       radiusX: preset.scene.template ? Math.max(drawWidth * 0.58, outputWidth * 0.20) : drawWidth * 0.58,
-      radiusY: preset.scene.template ? Math.max(7, outputHeight * 0.014) : Math.max(5, outputHeight * 0.009),
+      radiusY: preset.scene.template ? Math.max(5, outputHeight * 0.006) : Math.max(5, outputHeight * 0.009),
       faceHeight: 0,
       footHeight: 0,
       bottomY: surfaceY,
@@ -1038,7 +1038,7 @@ export async function renderProductImageStudio(file, {
       { left, top, width: cropWidth, height: cropHeight },
       { centerX: platform.centerX, x: drawX, y: drawY, width: drawWidth, height: drawHeight },
       platform,
-      preset.scene.template ? 0.075 : 0.032,
+      0.018,
     );
     drawBottleContactShadow(context, outputWidth, platform, drawWidth, {
       tight: true,
