@@ -234,6 +234,9 @@ export function recommendProductImageStudioPreset(imageData, width, height) {
   if (b > r * 1.13 && b > g * 1.07) {
     preset = "blue-night";
     reason = "cool-blue-bottle";
+  } else if (brightness > 174 && r > g * 1.02 && r > b * 1.04 && saturation > 0.10) {
+    preset = "champagne-luxury";
+    reason = "light-warm-or-pink-bottle";
   } else if (brightness > 174 && saturation < 0.32) {
     preset = "champagne-luxury";
     reason = "light-or-neutral-bottle";
@@ -889,7 +892,9 @@ async function loadStudioTemplateBitmap(preset, createBitmap) {
     STUDIO_TEMPLATE_BLOBS.set(path, blobPromise);
   }
   const blob = await blobPromise;
-  if (typeof createBitmap === "function") return createBitmap(blob);
+  if (typeof createBitmap === "function") {
+    try { return await createBitmap(blob); } catch { /* use the HTMLImageElement fallback for SVG decoders */ }
+  }
   if (typeof Image === "undefined") throw new Error("Este navegador no permite cargar la plantilla fotográfica.");
   const url = URL.createObjectURL(blob);
   try {
@@ -1023,7 +1028,7 @@ export async function renderProductImageStudio(file, {
       context,
       sourceCanvas,
       { left, top, width: cropWidth, height: cropHeight },
-      { centerX: outputWidth / 2, x: drawX, y: drawY, width: drawWidth, height: drawHeight },
+      { centerX: platform.centerX, x: drawX, y: drawY, width: drawWidth, height: drawHeight },
       platform,
       preset.scene.template ? 0.075 : 0.032,
     );
