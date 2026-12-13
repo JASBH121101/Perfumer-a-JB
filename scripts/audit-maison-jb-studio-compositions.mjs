@@ -36,14 +36,14 @@ try {
       const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) return { preset: preset.id, type: "flat-gradient", valid: false, status: response.status };
       const source = await response.text();
-      const hasLinearGradient = /<linearGradient\\b/u.test(source);
-      const hasRadialHalo = /<radialGradient\\b/u.test(source);
+      const hasLinearGradient = /<linearGradient\b/u.test(source);
+      const hasRadialHalo = /<radialGradient\b/u.test(source);
       const hasSharedSurfaceProfile = source.includes(
         "M0 972 C180 958 310 966 450 960 C620 954 760 965 900 959 L900 1200 L0 1200Z"
       );
       const hasSubtleSurfaceVeins = /stroke-linecap="round"/u.test(source) &&
-        /opacity="\\.1[3-9]|\\.2[0-9]"/u.test(source);
-      const hasNoRaisedFurniture = !/<(?:polygon|polyline)\\b/iu.test(source);
+        /opacity="\.1[3-9]|\.2[0-9]"/u.test(source);
+      const hasNoRaisedFurniture = !/<(?:polygon|polyline)\b/iu.test(source);
       return {
         preset: preset.id,
         type: "flat-gradient-with-surface",
@@ -54,7 +54,8 @@ try {
         hasSharedSurfaceProfile,
         hasSubtleSurfaceVeins,
         hasNoRaisedFurniture,
-      };    }
+      };
+    }
 
     async function fixtureFile(tone) {
       const canvas = document.createElement("canvas");
