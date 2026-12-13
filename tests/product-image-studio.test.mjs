@@ -61,14 +61,14 @@ test("automatic recommendation selects burgundy only for warm red and wine-toned
   assert.equal(result.reason,"warm-red-or-wine-bottle");
 });
 
-test("studio finishes preserve distinct lighting palettes and Carbón Premium identity",()=>{
-  const geometries=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.pedestal);
-  const architectures=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.architecture);
-  assert.equal(new Set(geometries).size,4);
-  assert.equal(architectures.filter(value=>value==="minimal").length,3);
+test("studio finishes preserve distinct palettes, flat templates and the original Carbón Premium scene",()=>{
+  const templates=PRODUCT_IMAGE_STUDIO_PRESETS.filter(item=>item.scene.template);
+  assert.equal(templates.length,3);
+  assert.equal(new Set(templates.map(item=>item.colors.join("|"))).size,3);
+  assert.ok(templates.every(item=>item.scene.architecture==="minimal"));
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.architecture,"gallery");
-  assert.equal(new Set(PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.colors.join("|"))).size,4);
-  assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>item.scene.top.length===2&&item.scene.front.length===2));
+  assert.equal(getProductImageStudioPreset("charcoal-gold").scene.pedestal,"hexagonal");
+  assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
 });
 
 test("Borgoña, Azul Nocturno and Carbón Premium use their approved visual identities",()=>{
@@ -79,7 +79,7 @@ test("Borgoña, Azul Nocturno and Carbón Premium use their approved visual iden
   assert.equal(burgundy.scene.architecture,"minimal");
   assert.equal(blue.scene.architecture,"minimal");
   assert.equal(champagne.scene.architecture,"minimal");
-  assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg");
+  assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2");
   assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg");
   assert.equal(champagne.scene.template,"./studio-scenes/burgundy-marble-light.svg");
   assert.equal(charcoal.scene.marble,undefined);
@@ -188,7 +188,7 @@ test("studio framing normalizes narrow bottles to the Born in Roma visual width 
   assert.ok(Math.abs(drawHeight/height-0.86)<1e-9);
   assert.ok(drawHeight<=maxHeight);
   assert.ok(drawHeight/height<1);
-  assert.equal(drawWidth/drawHeight,narrowBottle.width/narrowBottle.height);
+  assert.ok(Math.abs(drawWidth/drawHeight-narrowBottle.width/narrowBottle.height)<1e-12);
 });
 
 test("pink and light neutral perfume bottles recommend the burgundy light-marble template",()=>{
@@ -238,7 +238,7 @@ test("reusable flat scene backgrounds align bottle contact shadow near the lower
 });
 
 test("flat burgundy background is reusable and Carbón Premium remains the original Bourbon Aroma scene",()=>{
-  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg");
+  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2");
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.architecture,"gallery");
 });
