@@ -253,7 +253,7 @@ test("three MAISON JB finishes share the same restrained tabletop silhouette wit
     assert.ok(svg.includes('opacity=".16"'),"The top edge stays discreet");
     assert.doesNotMatch(svg,/ellipse cx="450" cy="1128"/u,"The isolated ground ellipse is replaced by a continuous surface");
   }
-  const gradients=svgs.map(svg=>svg.match(/<linearGradient id="surfacePlane"[^>]*>[\\s\\S]*?<\\/linearGradient>/u)?.[0]);
+  const gradients=svgs.map(svg=>{const start=svg.indexOf('<linearGradient id="surfacePlane"');const end=svg.indexOf("</linearGradient>",start);return start>=0&&end>=0?svg.slice(start,end+"</linearGradient>".length):null;});
   assert.ok(gradients.every(Boolean));
   assert.equal(new Set(gradients).size,3,"The geometry is shared while surface colors vary");
 });
