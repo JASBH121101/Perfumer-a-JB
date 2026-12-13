@@ -1899,3 +1899,18 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - Se actualizan la etiqueta del selector Borgoña y las versiones del módulo/Admin/PWA para evitar caché anterior.
 - Se amplían las pruebas unitarias y la auditoría de composiciones a frascos claros, oscuros neutros, azules y borgoña.
 - **Pendiente:** ejecutar suite completa, JB Expert QA, Product Image Framing y revisar capturas de los cuatro escenarios. No declarar aceptado visualmente hasta revisar esas evidencias. No se realizaron operaciones en Neon/R2 ni se modificó `main`.
+
+
+### CHECKPOINT — PLANTILLAS REUTILIZABLES DEL ESTUDIO FOTOGRÁFICO — 2026-12-13
+
+**Estado: IMPLEMENTACIÓN EN RAMA · PENDIENTE QA, REVISIÓN VISUAL, MERGE Y DEPLOY.**
+
+- Rama: `feature/maison-jb-scene-templates-20261213`.
+- Se agregan tres escenarios de fondo independientes y sin frascos: Borgoña + mármol claro (nuevo), Borgoña + mármol negro y Azul noche + mármol azul.
+- Carbón Premium conserva su renderizador y parámetros originales; Born in Roma mantiene su fotografía sin cambios.
+- El frasco recortado se superpone a la plantilla, se adapta automáticamente y apoya su base sobre la superficie. La sombra y el reflejo siguen la posición real del frasco.
+- El editor permite ajustar escala (70–120 %), posición horizontal y altura de apoyo; incluye una vista previa cuadrada del catálogo con la misma imagen que se guardará.
+- Se reconoce una imagen PNG/WebP que ya tiene transparencia y se evita intentar quitar su fondo otra vez.
+- La imagen original se conserva; aprobar el escenario produce una fotografía nueva que sigue el flujo de guardado actual.
+- El PWA precarga las tres plantillas para que el editor pueda recuperarlas también en una sesión offline si ya quedaron almacenadas.
+- Pendiente: suite completa, JB Expert QA, revisión real en Chromium/móvil con fotos de diferentes proporciones, merge a `main` y despliegue de producción.
