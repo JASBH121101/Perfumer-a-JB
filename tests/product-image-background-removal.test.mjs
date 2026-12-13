@@ -58,6 +58,25 @@ test("removes only the bright background connected to the image border", () => {
 test("rejects malformed pixel buffers", () => {
   assert.throws(() => buildConnectedBackgroundMask({ data: [] }, 4, 4, [255, 255, 255]), /valid RGBA/u);
 });
+test("preserves bright reflective details that touch the outside matte only diagonally", () => {
+  const image = rgbaImage(9, 9);
+  paintRect(image, 1, 1, 5, 5, [32, 32, 34, 255]);
+  // A thin chain of silver highlights is only diagonally connected to the
+  // outer light matte. Four-neighbour connectivity must keep it as product.
+  for (const [x, y] of [[1, 1], [2, 2], [3, 3]]) {
+    image.data.set([245, 245, 243, 255], (y * 9 + x) * 4);
+  }
+  // Block cardinal paths from the diagonal chain to the image perimeter.
+  image.data.set([32, 32, 34, 255], (0 * 9 + 1) * 4);
+  image.data.set([32, 32, 34, 255], (1 * 9 + 0) * 4);
+
+  const { mask } = buildConnectedBackgroundMask(image, 9, 9, [255, 255, 255]);
+  assert.equal(mask[0], 1, "outer background remains removable");
+  assert.equal(mask[1 * 9 + 1], 0, "the first metallic reflection remains opaque");
+  assert.equal(mask[2 * 9 + 2], 0, "the diagonal highlight chain remains opaque");
+  assert.equal(mask[3 * 9 + 3], 0, "the interior bright detail remains opaque");
+});
+
 
 
 test("creates a lossless transparent PNG at source resolution while keeping isolated light product details opaque", async () => {
@@ -194,7 +213,7 @@ test("falls back to near-lossless WebP when the PNG derivative exceeds the stora
   assert.equal(result.file.name, "frasco-sin-fondo.webp");
   assert.equal(result.file.type, "image/webp");
   assert.equal(result.outputFormat, "webp");
-  assert.equal(qualities[0], 0.98);
+  assert.equal(qualities[0], 1, "WebP fallback starts at maximum encoder quality");
 });
 
 
