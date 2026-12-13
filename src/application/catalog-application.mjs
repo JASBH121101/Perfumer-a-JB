@@ -343,8 +343,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           parsed.toISOString().slice(0, 10) === value;
       };
       if (!validDate(expenseDate)) throw new TypeError("La fecha del gasto no es válida");
-      const scheduled = Object.prototype.hasOwnProperty.call(input, "initialPayment") ||
-        Object.prototype.hasOwnProperty.call(input, "installmentCount");
+      // All newly created expenses use the installment ledger; historical rows remain legacy.
+      const scheduled = true;
       const installmentCount = scheduled ? Number(input.installmentCount ?? 1) : 1;
       if (!Number.isSafeInteger(installmentCount) || installmentCount < 1 || installmentCount > 50) {
         throw new TypeError("La cantidad de pagos debe estar entre 1 y 50");
