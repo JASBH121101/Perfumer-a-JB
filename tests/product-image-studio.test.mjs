@@ -127,6 +127,7 @@ test("mobile studio framing keeps the bottle large and removes visible display f
   const bottleTop=layout.surfaceY-bottleHeight;
   assert.ok(Math.abs(bottleTop-1200*0.01)<1e-9);
   assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.topClearanceRatio,0.008);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.sourceTopPaddingRatio,0.006);
 });
 
 
