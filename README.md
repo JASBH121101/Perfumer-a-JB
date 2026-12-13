@@ -1805,3 +1805,12 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **API smoke test:** run `48983865664` aprobado. **Product Image Framing:** run `48983865707` aprobado.
 - Las auditorías usaron una vista previa aislada y sesiones/datos sintéticos; no generaron escrituras en Neon de producción.
 - Guardrails: sin cambios en datos de producción, compras históricas, abonos, inventario, ventas ni Neon.
+
+## MAISON JB — extensión de fase 2: fotografías ya almacenadas (12 dic 2026)
+
+- Se cierra la brecha del editor: ahora las fotografías existentes pueden leerse desde su ruta R2, analizarse localmente y generar una propuesta transparente sin volver a seleccionarlas desde el dispositivo.
+- El recorte se presenta junto al original sobre la superficie Dark Luxury; la aceptación/rechazo es individual y explícita. El original no se sobrescribe.
+- Al confirmar el producto, el Admin carga una variante WebP hermana `<uuid>.transparent.webp`; el Worker valida sesión, origen, clave fuente, existencia del original y firma del WebP, y no permite sobrescribir una variante ya existente.
+- Si falla el guardado o se cancela el flujo después de una carga, se elimina únicamente el derivado no confirmado. No se eliminan ni modifican el original, precio, costo, stock, pedidos ni otros datos comerciales.
+- La extensión no procesa imágenes de forma automática en lote. Cada propuesta necesita revisión visual. El algoritmo sigue siendo heurístico y puede afectar vidrio, líquido, reflejos, bordes y etiquetas claras.
+- Diseño técnico y limitaciones: [Procesamiento de fotografías ya almacenadas](docs/MAISON-JB-EXISTING-PHOTO-BACKGROUND-PROCESSING.md).
