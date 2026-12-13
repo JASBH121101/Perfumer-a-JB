@@ -9,61 +9,85 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
   {
     id: "burgundy-luxury",
     label: "Borgoña Luxury",
-    description: "Arco borgoña, pedestal cilíndrico de mármol negro con tapa visible y veta dorada.",
-    colors: ["#07070A", "#32101D", "#0C090E"],
-    glow: "rgba(139, 25, 58, 0.56)",
-    stone: ["#28212A", "#09090D"],
-    accent: "rgba(224, 177, 78, 0.34)",
+    description: "Mármol negro-vino de veta borgoña fina y dorada, con fondo vino profundo e iluminación cálida discreta.",
+    colors: ["#080609", "#2A0B18", "#08070A"],
+    glow: "rgba(137, 24, 55, 0.46)",
+    stone: ["#35202A", "#10090F"],
+    accent: "rgba(196, 129, 105, 0.22)",
     scene: {
-      architecture: "arched",
+      architecture: "minimal",
       pedestal: "cylinder",
       top: ["#51414C", "#2B2330"],
       front: ["#332833", "#17131C"],
-      floor: ["#24141F", "#08090C"],
-      floorEdge: "rgba(212,175,55,0.28)",
-      edge: "rgba(244,205,108,0.96)",
-      texture: "rgba(229,187,94,0.50)",
+      floor: ["#21131B", "#09080C"],
+      floorEdge: "rgba(212,175,55,0.20)",
+      edge: "rgba(196,145,111,0.72)",
+      texture: "rgba(190,115,105,0.28)",
       light: "rgba(187,38,78,0.34)",
+      marble: {
+        material: "black-burgundy-marble",
+        base: ["#21131B", "#09080C"],
+        cloud: "rgba(117,35,61,0.14)",
+        veins: ["rgba(133,37,65,0.48)", "rgba(205,158,111,0.32)"],
+        veinHighlight: "rgba(255,220,177,0.16)",
+        face: ["#24131D", "#09070B"],
+      },
     },
   },
   {
     id: "blue-night",
     label: "Azul Nocturno",
-    description: "Paneles azul noche y pedestal escalonado de piedra azul con cantos plateados.",
-    colors: ["#07111C", "#294865", "#0A1420"],
-    glow: "rgba(92, 158, 216, 0.68)",
+    description: "Mármol azul noche con vetas minerales plateadas, fondo azul profundo y luz fría controlada.",
+    colors: ["#06101C", "#102A45", "#070D16"],
+    glow: "rgba(72, 133, 195, 0.48)",
     stone: ["#304357", "#101B28"],
-    accent: "rgba(192, 220, 244, 0.40)",
+    accent: "rgba(160, 198, 229, 0.24)",
     scene: {
-      architecture: "blue-panels",
+      architecture: "minimal",
       pedestal: "tiered",
       top: ["#536F89", "#30465D"],
       front: ["#2C4055", "#162637"],
       floor: ["#142334", "#060D16"],
       floorEdge: "rgba(190,218,238,0.18)",
-      edge: "rgba(198,225,248,0.76)",
-      texture: "rgba(181,213,242,0.34)",
-      light: "rgba(145,193,231,0.27)",
+      edge: "rgba(171,205,232,0.68)",
+      texture: "rgba(181,213,242,0.26)",
+      light: "rgba(103,162,218,0.28)",
+      marble: {
+        material: "midnight-blue-marble",
+        base: ["#1C2B3B", "#080F1A"],
+        cloud: "rgba(71,125,176,0.18)",
+        veins: ["rgba(180,211,239,0.52)", "rgba(102,153,202,0.38)"],
+        veinHighlight: "rgba(230,242,255,0.20)",
+        face: ["#1B2B3C", "#080D15"],
+      },
     },
   },
   {
     id: "champagne-luxury",
     label: "Champagne Luxury",
-    description: "Galería cálida con pedestal macizo de travertino, veta mineral y luz champagne.",
-    colors: ["#241B12", "#695137", "#17120D"],
-    glow: "rgba(225, 177, 109, 0.62)",
-    stone: ["#CCB791", "#8B7452"],
-    accent: "rgba(251, 224, 176, 0.48)",
+    description: "Mármol champagne beige con vetas minerales claras y dorado tenue, sobre un fondo cálido y sobrio.",
+    colors: ["#15110D", "#403020", "#100C09"],
+    glow: "rgba(201, 151, 91, 0.42)",
+    stone: ["#A98D68", "#57452F"],
+    accent: "rgba(238, 208, 159, 0.28)",
     scene: {
-      architecture: "warm-gallery",
+      architecture: "minimal",
       pedestal: "travertine",
       top: ["#D4C2A2", "#A98F68"],
       front: ["#A68E6C", "#6F5B41"],
       floor: ["#514332", "#21180F"],
-      floorEdge: "rgba(249,226,186,0.18)",
-      edge: "rgba(231,211,174,0.78)",
-      texture: "rgba(111,84,52,0.36)",
-      light: "rgba(255,230,185,0.25)",
+      floorEdge: "rgba(249,226,186,0.16)",
+      edge: "rgba(225,197,151,0.66)",
+      texture: "rgba(111,84,52,0.28)",
+      light: "rgba(255,224,176,0.24)",
+      marble: {
+        material: "warm-champagne-marble",
+        base: ["#9B886B", "#5B4A37"],
+        cloud: "rgba(235,211,173,0.20)",
+        veins: ["rgba(244,224,188,0.62)", "rgba(186,145,91,0.48)"],
+        veinHighlight: "rgba(255,245,221,0.24)",
+        face: ["#766047", "#372A1F"],
+      },
     },
   },
   {
@@ -198,12 +222,12 @@ export function recommendProductImageStudioPreset(imageData, width, height) {
   if (b > r * 1.13 && b > g * 1.07) {
     preset = "blue-night";
     reason = "cool-blue-bottle";
-  } else if (brightness > 174 && saturation < 0.28) {
+  } else if (brightness > 174 && saturation < 0.32) {
     preset = "champagne-luxury";
     reason = "light-or-neutral-bottle";
-  } else if (brightness < 92 || (r > g * 1.16 && b > g * 1.08)) {
+  } else if (brightness < 160 && r > g * 1.18 && r > b * 1.06 && saturation > 0.28) {
     preset = "burgundy-luxury";
-    reason = "dark-or-warm-bottle";
+    reason = "warm-red-or-wine-bottle";
   }
 
   return {
@@ -284,6 +308,8 @@ function drawArchitecturalBackdrop(context, width, height, preset, variation) {
     context.strokeStyle = "rgba(255,232,190,0.12)";
     context.lineWidth = 1;
     context.stroke();
+  } else if (scene.architecture === "minimal") {
+    // The product remains the only visual focal point; the glow does the work.
   } else {
     for (let line = 0; line < 5; line += 1) {
       const offset = width * (0.13 + line * 0.16);
@@ -348,7 +374,129 @@ function tracePolygon(context, points) {
   context.closePath();
 }
 
-function drawStudioFloor(context, width, height, preset) {
+function drawMarbleStudioFloor(context, width, height, preset, variation = 0) {
+  const marble = preset.scene.marble;
+  const horizonY = height * 0.895;
+  const surfaceY = height * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio;
+  const random = makeRandom((variation + 19) * 3266489917 ^ preset.id.length * 2246822519);
+
+  context.save();
+  context.beginPath();
+  context.rect(0, horizonY, width, height - horizonY);
+  context.clip();
+
+  const surface = context.createLinearGradient(0, horizonY, 0, surfaceY);
+  surface.addColorStop(0, marble.base[0]);
+  surface.addColorStop(1, marble.base[1]);
+  context.fillStyle = surface;
+  context.fillRect(0, horizonY, width, surfaceY - horizonY);
+
+  // Soft mineral clouds keep the stone from looking like a flat color block.
+  for (let cloudIndex = 0; cloudIndex < 9; cloudIndex += 1) {
+    const x = width * (0.04 + random() * 0.92);
+    const y = horizonY + (surfaceY - horizonY) * (0.12 + random() * 0.78);
+    const radius = width * (0.08 + random() * 0.18);
+    const cloud = context.createRadialGradient(x, y, 1, x, y, radius);
+    cloud.addColorStop(0, marble.cloud);
+    cloud.addColorStop(1, "rgba(0,0,0,0)");
+    context.fillStyle = cloud;
+    context.fillRect(x - radius, horizonY, radius * 2, surfaceY - horizonY);
+  }
+
+  // Natural-looking diagonal mineral veins, restrained so the slab never
+  // competes with the bottle. Each vein gets a soft body and a fine highlight.
+  for (let veinIndex = 0; veinIndex < 7; veinIndex += 1) {
+    const startX = width * (0.02 + random() * 0.96);
+    const endX = Math.max(width * -0.06, Math.min(width * 1.06,
+      startX + (random() - 0.5) * width * 0.62));
+    const startY = horizonY + (surfaceY - horizonY) * (0.05 + random() * 0.18);
+    const endY = horizonY + (surfaceY - horizonY) * (0.74 + random() * 0.24);
+    const bend = (random() - 0.5) * width * 0.12;
+    const middleY = startY + (endY - startY) * (0.44 + random() * 0.12);
+
+    const drawVein = (stroke, lineWidth, offset = 0) => {
+      context.beginPath();
+      context.moveTo(startX + offset, startY);
+      context.bezierCurveTo(
+        startX + bend + offset, middleY - (surfaceY - horizonY) * 0.16,
+        endX - bend * 0.48 + offset, middleY + (surfaceY - horizonY) * 0.18,
+        endX + offset, endY,
+      );
+      context.strokeStyle = stroke;
+      context.lineWidth = lineWidth;
+      context.lineCap = "round";
+      context.stroke();
+    };
+
+    drawVein(marble.veins[veinIndex % marble.veins.length], 1.4 + random() * 1.15);
+    drawVein(marble.veinHighlight, 0.55 + random() * 0.45, 1.1);
+
+    // A few fine branches give the marble a natural, irregular mineral grain.
+    if (veinIndex % 2 === 0) {
+      const branchX = startX * 0.46 + endX * 0.54;
+      const branchY = startY * 0.46 + endY * 0.54;
+      context.beginPath();
+      context.moveTo(branchX, branchY);
+      context.quadraticCurveTo(
+        branchX + bend * 0.9,
+        branchY + (surfaceY - horizonY) * 0.09,
+        Math.max(0, Math.min(width, branchX + bend * 1.8)),
+        Math.min(surfaceY, branchY + (surfaceY - horizonY) * 0.30),
+      );
+      context.strokeStyle = marble.veins[(veinIndex + 1) % marble.veins.length];
+      context.lineWidth = 0.85;
+      context.stroke();
+    }
+  }
+
+  context.restore();
+
+  // A narrow front edge makes the surface read as a real, low stone slab.
+  const face = context.createLinearGradient(0, surfaceY, 0, height);
+  face.addColorStop(0, marble.face[0]);
+  face.addColorStop(1, marble.face[1]);
+  context.fillStyle = face;
+  context.fillRect(0, surfaceY, width, height - surfaceY);
+
+  context.beginPath();
+  context.moveTo(0, surfaceY);
+  context.lineTo(width, surfaceY);
+  context.strokeStyle = preset.scene.edge;
+  context.globalAlpha = 0.62;
+  context.lineWidth = Math.max(1, width * 0.0018);
+  context.stroke();
+  context.globalAlpha = 1;
+
+  const frontVein = context.createLinearGradient(0, surfaceY, width, height);
+  frontVein.addColorStop(0, "rgba(255,255,255,0)");
+  frontVein.addColorStop(0.46, marble.veins[0]);
+  frontVein.addColorStop(1, "rgba(255,255,255,0)");
+  context.beginPath();
+  context.moveTo(width * 0.08, surfaceY + (height - surfaceY) * 0.62);
+  context.bezierCurveTo(
+    width * 0.34, surfaceY + (height - surfaceY) * 0.10,
+    width * 0.60, surfaceY + (height - surfaceY) * 0.92,
+    width * 0.92, surfaceY + (height - surfaceY) * 0.34,
+  );
+  context.strokeStyle = frontVein;
+  context.lineWidth = Math.max(1, width * 0.002);
+  context.stroke();
+
+  const topEdge = context.createLinearGradient(0, 0, width, 0);
+  topEdge.addColorStop(0, "rgba(255,255,255,0)");
+  topEdge.addColorStop(0.5, preset.scene.floorEdge);
+  topEdge.addColorStop(1, "rgba(255,255,255,0)");
+  context.fillStyle = topEdge;
+  context.fillRect(0, horizonY, width, Math.max(1, height * 0.002));
+}
+
+function drawStudioFloor(context, width, height, preset, variation = 0) {
+  // Carbón Premium intentionally keeps its approved original floor untouched.
+  if (preset.scene.marble) {
+    drawMarbleStudioFloor(context, width, height, preset, variation);
+    return;
+  }
+
   const horizonY = height * 0.895;
   const floor = context.createLinearGradient(0, horizonY, 0, height);
   floor.addColorStop(0, preset.scene.floor[0]);
@@ -782,7 +930,7 @@ export async function renderProductImageStudio(file, {
     const drawWidth = cropWidth * fit;
     const drawHeight = cropHeight * fit;
     const drawX = (outputWidth - drawWidth) / 2;
-    drawStudioFloor(context, outputWidth, outputHeight, preset);
+    drawStudioFloor(context, outputWidth, outputHeight, preset, variation);
     // All finishes share one close product framing. No visible pedestal or
     // display furniture: only a seamless studio floor and a soft contact shadow.
     const platform = {
