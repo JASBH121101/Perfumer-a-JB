@@ -71,10 +71,22 @@ test("Shared architecture, workflow, and dependency changes fail safe to full QA
 });
 
 test("A directly changed isolated unit test does not trigger browser audits", () => {
-  const result = classifyChangedFiles(["tests/catalog-pdf.test.mjs"], { availableTests });
+  const result = classifyChangedFiles(["tests/isolated-helper.test.mjs"], {
+    availableTests: [...availableTests, "tests/isolated-helper.test.mjs"],
+  });
   assert.equal(result.full, false);
   assert.equal(result.runBrowser, false);
-  assert.deepEqual(result.tests, ["tests/catalog-pdf.test.mjs"]);
+  assert.deepEqual(result.tests, ["tests/isolated-helper.test.mjs"]);
+});
+
+test("PDF tests trigger the PDF suite without Admin or storefront browser audits", () => {
+  const result = classifyChangedFiles(["tests/catalog-pdf.test.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.equal(result.pdf, true);
+  assert.equal(result.runPdf, true);
+  assert.equal(result.runBrowser, false);
+  assert.ok(result.tests.includes("tests/catalog-pdf.test.mjs"));
+  assert.ok(!result.tests.includes("tests/admin-form.test.mjs"));
 });
 
 test("Documentation-only changes do not trigger functional QA", () => {
