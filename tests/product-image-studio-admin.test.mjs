@@ -40,7 +40,10 @@ test("Admin PWA ships the studio module and invalidates the previous shell cache
   assert.match(worker,/perfumeria-jb-admin-shell-v88/u);
   assert.match(admin,/product-image-studio\.js\?v=20261213-maison-jb-support-visibility-v3/u);
   assert.match(studio,/drawStudioPedestal/u);
-  assert.match(studio,/drawBottleSurfaceReflection/u);\n  assert.match(studio,/drawStudioFloor/u);\n  assert.match(studio,/PRODUCT_IMAGE_STUDIO_LAYOUT/u);\n  assert.match(admin,/superficie visible con sombra de contacto/u);
+  assert.match(studio,/drawBottleSurfaceReflection/u);
+  assert.match(studio,/drawStudioFloor/u);
+  assert.match(studio,/PRODUCT_IMAGE_STUDIO_LAYOUT/u);
+  assert.match(admin,/superficie visible con sombra de contacto/u);
   assert.match(worker,/"\/assets\/product-image-studio\.js"/u);
   assert.match(styles,/\.product-image-studio__comparison/u);
   assert.match(styles,/@media\(max-width:650px\)[\s\S]*?product-image-studio__actions/u);
