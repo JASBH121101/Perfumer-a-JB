@@ -118,14 +118,14 @@ test("mobile studio framing keeps the bottle large and removes visible display f
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.97);
   assert.ok(layout.platformWidth<=900*0.76);
-  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio,0.82);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio,0.96);
   assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleWidthRatio,0.62);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
   assert.equal(layout.bottomY,layout.surfaceY);
   const bottleHeight=1200*PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
   const bottleTop=layout.surfaceY-bottleHeight;
-  assert.ok(Math.abs(bottleTop-1200*0.15)<1e-9);
+  assert.ok(Math.abs(bottleTop-1200*0.01)<1e-9);
 });
 
 
@@ -183,7 +183,7 @@ test("studio framing normalizes narrow bottles to the Born in Roma visual width 
   const fit=Math.min(targetWidth/narrowBottle.width,maxHeight/narrowBottle.height);
   const drawWidth=narrowBottle.width*fit;
   const drawHeight=narrowBottle.height*fit;
-  assert.ok(Math.abs(drawHeight/height-0.82)<1e-9);
+  assert.ok(Math.abs(drawHeight/height-0.96)<1e-9);
   assert.ok(drawHeight<=maxHeight);
   assert.ok(drawHeight/height<1);
   assert.equal(drawWidth/drawHeight,narrowBottle.width/narrowBottle.height);
