@@ -8,7 +8,7 @@ const styles=readFileSync(new URL("../public/assets/admin-mobile-pwa.css",import
 const worker=readFileSync(new URL("../public/admin/sw.js",import.meta.url),"utf8");
 const studio=readFileSync(new URL("../public/assets/product-image-studio.js",import.meta.url),"utf8");
 
-test("product editor offers automatic recommendations and four selectable studio presets",()=>{
+test("product editor offers automatic recommendations and three flat studio templates and the original charcoal scene",()=>{
   assert.match(studio,/burgundy-luxury/u);
   assert.match(studio,/blue-night/u);
   assert.match(studio,/champagne-luxury/u);
@@ -38,21 +38,23 @@ test("local studio keeps originals intact and does not call an external image se
 
 test("Admin PWA ships the studio module and invalidates the previous shell cache",()=>{
   assert.match(html,/admin-mobile-pwa\.css\?v=20261213-studio-template-grounding-v2/u);
-  assert.match(html,/admin-v2\.js\?v=20261213-scene-templates-grounding-v2&saved-photo-review=20261213-v5/u);
-  assert.match(worker,/perfumeria-jb-admin-shell-v94/u);
-  assert.match(admin,/product-image-studio\.js\?v=20261213-scene-templates-grounding-v2/u);
-  assert.match(studio,/drawStudioPedestal/u);
+  assert.match(html,/admin-v2\.js\?v=20261213-flat-luxury-studio-v2&saved-photo-review=20261213-v5/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v95/u);
+  assert.match(admin,/product-image-studio\.js\?v=20261213-flat-luxury-studio-v2/u);
+  assert.match(studio,/drawStudioTemplate/u);
   assert.match(studio,/drawBottleSurfaceReflection/u);
-  assert.match(studio,/drawStudioFloor/u);
-  assert.match(studio,/drawMarbleStudioFloor/u);
-  assert.match(studio,/black-burgundy-marble/u);
-  assert.match(studio,/midnight-blue-marble/u);
-  assert.match(studio,/ivory-rose-marble/u);
+  assert.match(studio,/drawBottleContactShadow/u);
+  assert.match(studio,/maxBottleHeightRatio: 0.86/u);
+  assert.match(studio,/maxBottleWidthRatio: 0.68/u);
+  assert.doesNotMatch(studio,/black-burgundy-marble|midnight-blue-marble|ivory-rose-marble/u);
   assert.ok(studio.includes("studio-scenes/burgundy-marble-light.svg"));
   assert.ok(studio.includes("studio-scenes/burgundy-marble-black.svg"));
   assert.ok(studio.includes("studio-scenes/blue-night-marble.svg"));
   assert.match(studio,/PRODUCT_IMAGE_STUDIO_LAYOUT/u);
-  assert.match(admin,/superficie visible con sombra de contacto/u);
+  assert.match(admin,/fondo limpio de estudio con una sombra suave de apoyo/u);
+  assert.match(admin,/sin mesas ni objetos/u);
+  assert.match(admin,/Borgoña Luxury · frascos claros/u);
+  assert.match(admin,/Azul Nocturno/u);
   assert.match(worker,/"\/assets\/product-image-studio\.js"/u);
   assert.match(styles,/\.product-image-studio__comparison/u);
   assert.match(styles,/\.product-image-studio__adjustments/u);

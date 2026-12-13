@@ -21,7 +21,7 @@ try {
   if (!response?.ok()) throw new Error("No se pudo abrir la preview local para la auditoría de escenarios.");
 
   const rendered = await page.evaluate(async () => {
-    const studio = await import("/assets/product-image-studio.js?visual-audit=20261213-v1");
+    const studio = await import("/assets/product-image-studio.js?visual-audit=20261213-flat-studio-v2");
     const presets = studio.PRODUCT_IMAGE_STUDIO_PRESETS;
     const tones = [
       { id: "frasco-claro", body: ["#F2E5DD", "#D5B9AE"], cap: "#C7C7C7", accent: "#382E31" },
@@ -29,6 +29,25 @@ try {
       { id: "frasco-azul", body: ["#4F92D7", "#123B72"], cap: "#D4AF37", accent: "#D4AF37" },
       { id: "frasco-borgoña", body: ["#5A122A", "#9D244A"], cap: "#D4AF37", accent: "#D4AF37" },
     ];
+
+    async function inspectTemplate(preset) {
+      if (!preset.scene.template) return { preset: preset.id, type: "original-charcoal", valid: true };
+      const url = new URL(preset.scene.template, location.origin + "/assets/product-image-studio.js");
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) return { preset: preset.id, type: "flat-gradient", valid: false, status: response.status };
+      const source = await response.text();
+      const hasLinearGradient = /<linearGradient\b/u.test(source);
+      const hasRadialHalo = /<radialGradient\b/u.test(source);
+      const hasNoFurnitureGeometry = !/<(?:path|polygon|polyline)\b/iu.test(source);
+      return {
+        preset: preset.id,
+        type: "flat-gradient",
+        valid: hasLinearGradient && hasRadialHalo && hasNoFurnitureGeometry,
+        hasLinearGradient,
+        hasRadialHalo,
+        hasNoFurnitureGeometry,
+      };
+    }
 
     async function fixtureFile(tone) {
       const canvas = document.createElement("canvas");
@@ -66,6 +85,7 @@ try {
       return new File([blob], tone.id + ".png", { type: "image/png" });
     }
 
+    const templateChecks = await Promise.all(presets.map(inspectTemplate));
     const results = [];
     for (const tone of tones) {
       const file = await fixtureFile(tone);
@@ -83,55 +103,41 @@ try {
         const context = canvas.getContext("2d", { willReadFrequently: true });
         context.drawImage(bitmap, 0, 0);
         bitmap.close();
-        const layout = studio.getProductImageStudioLayout(
-          900, 1200,
-          170 / 760 * (1200 * studio.PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio),
-          { presetId: preset.id },
-        );
+
+        const layout = studio.getProductImageStudioLayout(900, 1200, 170, { presetId: preset.id });
         const pixels = context.getImageData(0, 0, 900, 1200).data;
         const pixel = (x, y) => {
-          const offset = (Math.round(y) * 900 + Math.round(x)) * 4;
+          const offset = (Math.max(0, Math.min(1199, Math.round(y))) * 900 + Math.max(0, Math.min(899, Math.round(x)))) * 4;
           return [pixels[offset], pixels[offset + 1], pixels[offset + 2]];
         };
         const difference = (a, b) => Math.sqrt(
           (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
         );
-        const sampleY = layout.surfaceY + layout.faceHeight * 0.52;
-        const floorY = 1200 * 0.965;
-        const supportSamples = [0.27, 0.73].map(ratio => {
-          const x = 900 * ratio;
-          return {
-            x,
-            support: pixel(x, sampleY),
-            floor: pixel(x, floorY),
-            delta: Number(difference(pixel(x, sampleY), pixel(x, floorY)).toFixed(1)),
-          };
-        });
-        const centerSupport = pixel(450, sampleY);
-        const centerFloor = pixel(450, floorY);
-        const centerDelta = Number(difference(centerSupport, centerFloor).toFixed(1));
         const expectedBody = tone.body[1].match(/[a-f0-9]{2}/giu).map(value => Number.parseInt(value, 16));
         let bottleContactGapPx = null;
-        for (let offset = 1; offset <= 24; offset += 1) {
-          if (difference(pixel(450, layout.surfaceY - offset), expectedBody) < 96) {
-            bottleContactGapPx = offset - 1;
-            break;
+        if (preset.scene.template) {
+          for (let offset = 1; offset <= 24; offset += 1) {
+            if (difference(pixel(450, layout.surfaceY - offset), expectedBody) < 96) {
+              bottleContactGapPx = offset - 1;
+              break;
+            }
           }
         }
+        const topBackground = pixel(450, 34);
+        const sideBackground = pixel(35, 590);
+        const bottomBackground = pixel(450, 1160);
         const dataUrl = canvas.toDataURL("image/png");
         results.push({
           id: tone.id + "-" + preset.id,
           tone: tone.id,
           preset: preset.id,
           label: preset.label,
-          pedestal: preset.scene.pedestal,
-          marbleMaterial: preset.scene.marble?.material || "approved-charcoal-floor",
+          backgroundType: preset.scene.template ? "flat-gradient" : "original-charcoal",
           surfaceY: layout.surfaceY,
-          pedestalBottomY: layout.bottomY,
-          faceHeight: layout.faceHeight,
-          supportSamples,
-          centerDelta,
+          maxBottleHeightRatio: layout.maxBottleHeightRatio,
+          maxBottleWidthRatio: layout.maxBottleWidthRatio,
           bottleContactGapPx,
+          backgroundSamples: { topBackground, sideBackground, bottomBackground },
           dataUrl,
         });
       }
@@ -159,30 +165,25 @@ try {
     }
     return {
       results,
+      templateChecks,
       contactSheet: sheet.toDataURL("image/png"),
       bottleToneCount: tones.length,
       charcoalBaselineY: 1200 * studio.PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,
     };
   });
 
-  // The three reusable scene templates must seat the bottle directly on
-  // their tabletop. Carbón Premium is intentionally preserved as-is: its
-  // approved original framing uses a separate, lower contact baseline, so
-  // certify that baseline rather than forcing it into the new template geometry.
+  const flatTemplateChecks = rendered.templateChecks.filter(item => item.type === "flat-gradient");
+  const flatTemplatesValid = flatTemplateChecks.length === 3 && flatTemplateChecks.every(item => item.valid);
   const charcoalResults = rendered.results.filter(item => item.preset === "charcoal-gold");
   const charcoalBaselinePreserved = charcoalResults.length === rendered.bottleToneCount &&
-    charcoalResults.every(item =>
-      item.surfaceY === rendered.charcoalBaselineY &&
-      item.pedestalBottomY === rendered.charcoalBaselineY
-    );
-  const failed = rendered.results.filter(item => item.preset === "charcoal-gold"
-    ? !charcoalBaselinePreserved
-    : item.bottleContactGapPx === null || item.bottleContactGapPx > 2 ||
-      item.pedestalBottomY !== item.surfaceY
+    charcoalResults.every(item => item.surfaceY === rendered.charcoalBaselineY);
+  const failed = rendered.results.filter(item => item.preset !== "charcoal-gold"
+    ? item.backgroundType !== "flat-gradient" || item.bottleContactGapPx === null || item.bottleContactGapPx > 2
+    : item.surfaceY !== rendered.charcoalBaselineY
   );
+  if (!flatTemplatesValid) failed.push({ id: "flat-template-assets-invalid" });
+  if (!charcoalBaselinePreserved) failed.push({ id: "charcoal-premium-baseline-changed" });
 
-  // Always persist the visual evidence, including failed renders, so QA can
-  // review the exact composition that needs correction instead of losing it.
   await mkdir(screenshotsDir, { recursive: true });
   for (const item of rendered.results) {
     const base64 = item.dataUrl.split(",")[1];
@@ -190,22 +191,21 @@ try {
   }
   const contactSheetBase64 = rendered.contactSheet.split(",")[1];
   await writeFile(path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"), Buffer.from(contactSheetBase64, "base64"));
-  const supportChecksPassed = rendered.results.every(item =>
-    item.pedestalBottomY === item.surfaceY
-  );
-  const contactChecksPassed = rendered.results
-    .filter(item => item.preset !== "charcoal-gold")
-    .every(item => item.bottleContactGapPx !== null && item.bottleContactGapPx <= 2);
+
   const report = {
     targetUrl,
     browser: "Chromium",
     presetCount: 4,
+    flatTemplateCount: flatTemplateChecks.length,
     bottleToneCount: rendered.bottleToneCount,
     renderCount: rendered.results.length,
-    allFinishesUseSeamlessFloorWithoutPedestal: supportChecksPassed,
-    allReusableTemplateFinishesHaveDirectBottleContact: contactChecksPassed,
+    allFlatTemplatesHaveNoFurnitureGeometry: flatTemplatesValid,
+    allFlatTemplateBottlesHaveDirectSoftContact: rendered.results
+      .filter(item => item.preset !== "charcoal-gold")
+      .every(item => item.bottleContactGapPx !== null && item.bottleContactGapPx <= 2),
     charcoalPremiumOriginalBaselinePreserved: charcoalBaselinePreserved,
     failedScenarios: failed.map(item => item.id),
+    templateChecks: rendered.templateChecks,
     results: rendered.results.map(({ dataUrl, ...item }) => item),
     contactSheet: path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"),
   };
@@ -213,19 +213,20 @@ try {
   await writeFile(path.resolve(outputPath), JSON.stringify(report, null, 2) + "\n");
   console.log(JSON.stringify({
     renderCount: report.renderCount,
+    flatTemplateCount: report.flatTemplateCount,
     contactSheet: report.contactSheet,
     failedScenarios: report.failedScenarios,
     checks: report.results.map(item => ({
       id: item.id,
+      backgroundType: item.backgroundType,
       bottleContactGapPx: item.bottleContactGapPx,
       surfaceY: item.surfaceY,
-      pedestalBottomY: item.pedestalBottomY,
+      maxBottleHeightRatio: item.maxBottleHeightRatio,
     })),
   }, null, 2));
   if (failed.length) {
-    throw new Error("La auditoría visual encontró escenarios que necesitan corrección: " +
-      failed.map(item => item.id + " (lados " + item.supportSamples.map(sample => sample.delta).join("/") +
-        ", centro " + item.centerDelta + ", contacto " + item.bottleContactGapPx + "px)").join("; "));
+    throw new Error("La auditoría visual encontró escenarios de Luxury Studio que necesitan corrección: " +
+      failed.map(item => item.id).join("; "));
   }
 } finally {
   await browser.close();

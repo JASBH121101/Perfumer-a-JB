@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-scene-templates-grounding-v2").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-flat-luxury-studio-v2").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -136,7 +136,7 @@ async function generateProductImageStudio(item,{variationStep=0}={}){
     item.previewStudio=true;
     item.studioPreviewReady=true;
     item.studioPresetLabel=result.presetLabel;
-    item.studioNote="Vista previa lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". El frasco se conserva y ahora descansa sobre una superficie visible con sombra de contacto.";
+    item.studioNote="Vista previa lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". El frasco se conserva y ahora descansa sobre un fondo limpio de estudio con una sombra suave de apoyo.";
   }catch(error){
     item.studioError=error instanceof Error?error.message:"No se pudo generar la vista previa.";
     item.studioPreviewReady=false;
@@ -678,7 +678,7 @@ function renderImagePreview(){
       const title=document.createElement("h4");
       title.textContent="Fondo de estudio MAISON JB";
       const intro=document.createElement("p");
-      intro.textContent="Eliminá el fondo, elegí un escenario independiente y ajustá el tamaño y la posición. La base del frasco permanece apoyada sobre la superficie.";
+      intro.textContent="Eliminá el fondo, elegí uno de los tres fondos lisos de estudio o Carbón Premium y ajustá el tamaño y la posición, sin mesas ni objetos."
       heading.append(title,intro);
       panel.append(heading);
       const selectLabel=document.createElement("label");
@@ -687,13 +687,13 @@ function renderImagePreview(){
       select.dataset.imageStudioPreset="true";
       const auto=document.createElement("option");
       auto.value="auto";
-      auto.textContent="Automático · "+(item.studioRecommendedPreset==="blue-night"?"Azul noche":item.studioRecommendedPreset==="champagne-luxury"?"Borgoña + mármol claro":item.studioRecommendedPreset==="burgundy-luxury"?"Borgoña + mármol negro":"Carbón Premium");
+      auto.textContent="Automático · "+(item.studioRecommendedPreset==="blue-night"?"Azul Nocturno":item.studioRecommendedPreset==="champagne-luxury"?"Borgoña Luxury · frascos claros":item.studioRecommendedPreset==="burgundy-luxury"?"Borgoña Luxury":"Carbón Premium");
       select.append(auto);
       for(const option of [
-        ["champagne-luxury","Borgoña + mármol claro"],
-        ["burgundy-luxury","Borgoña + mármol negro"],
-        ["blue-night","Azul noche + mármol azul"],
-        ["charcoal-gold","Carbón Premium · diseño original"],
+        ["champagne-luxury","Borgoña Luxury · frascos claros"],
+        ["burgundy-luxury","Borgoña Luxury"],
+        ["blue-night","Azul Nocturno"],
+        ["charcoal-gold","Carbón Premium · escenario original"],
       ]){
         const entry=document.createElement("option");entry.value=option[0];entry.textContent=option[1];select.append(entry);
       }
