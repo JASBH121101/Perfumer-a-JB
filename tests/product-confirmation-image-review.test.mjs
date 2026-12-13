@@ -53,9 +53,12 @@ test("existing stored product photos can be processed, reviewed and approved wit
 
 test("the Admin uploads an existing-photo derivative only after explicit approval", () => {
   const upload = admin.indexOf("async function uploadExistingTransparentVariant(item)");
-  const review = admin.indexOf("if(!await confirmAdminRecordReview(");
-  const productUpload = admin.indexOf("const approvedExisting=editingImages.filter");
-  assert.ok(upload >= 0 && review >= 0 && productUpload > review);
+  const review = admin.indexOf("if(!await confirmAdminRecordReview(", admin.indexOf('$("#product-form").addEventListener("submit"'));
+  const confirmedSave = admin.indexOf("payload.images=await uploadAllProductImages()");
+  const batchUpload = admin.indexOf("async function uploadAllProductImages()");
+  const derivativeUpload = admin.indexOf("await uploadExistingTransparentVariant(item)", batchUpload);
+  assert.ok(upload >= 0 && review >= 0 && confirmedSave > review);
+  assert.ok(batchUpload >= 0 && derivativeUpload > batchUpload);
   assert.match(admin, /item\.useTransparentBackground=!item\.useTransparentBackground/u);
   assert.match(admin, /item\.transparentUploadedThisSession=true/u);
 });
