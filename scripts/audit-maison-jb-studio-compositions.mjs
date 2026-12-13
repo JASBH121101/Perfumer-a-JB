@@ -46,7 +46,7 @@ try {
       const hasNoRaisedFurniture = !/<(?:polygon|polyline)\b/iu.test(source);
       return {
         preset: preset.id,
-        type: "flat-gradient-with-surface",
+        type: "flat-gradient",
         valid: hasLinearGradient && hasRadialHalo && hasSharedSurfaceProfile &&
           hasSubtleSurfaceVeins && hasNoRaisedFurniture,
         hasLinearGradient,
