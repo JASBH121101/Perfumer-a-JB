@@ -136,8 +136,8 @@ export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
   // Normalize every bottle to a shared visual scale instead of filling almost
   // the entire canvas. The width ceiling protects broad silhouettes; aspect
   // ratio is always preserved and the physical support baseline stays fixed.
-  maxBottleHeightRatio: 0.82,
-  maxBottleWidthRatio: 0.62,
+  maxBottleHeightRatio: 0.86,
+  maxBottleWidthRatio: 0.68,
   minScalePercent: 70,
   maxScalePercent: 120,
   maxHorizontalOffsetRatio: 0.10,
@@ -1013,7 +1013,7 @@ export async function renderProductImageStudio(file, {
       ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.86, outputHeight * 0.90, surfaceBase)
       : Math.min(outputHeight * 0.95, Math.max(outputHeight * 0.84, surfaceBase));
     const baseFit = Math.min(baseBottleWidth / cropWidth, baseBottleHeight / cropHeight);
-    const fitCeiling = Math.min(outputWidth * 0.82 / cropWidth, (surfaceY - outputHeight * 0.04) / cropHeight);
+    const fitCeiling = Math.min(outputWidth * 0.82 / cropWidth, (surfaceY - outputHeight * 0.025) / cropHeight);
     const fit = Math.min(baseFit * requestedScale, fitCeiling);
     const drawWidth = cropWidth * fit;
     const drawHeight = cropHeight * fit;
