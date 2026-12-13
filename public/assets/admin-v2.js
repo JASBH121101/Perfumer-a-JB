@@ -548,8 +548,8 @@ function renderImagePreview(){
     const visual=document.createElement("div");
     visual.className="product-image-card-visual";
     const image=document.createElement("img");
-    image.src=item.studioPreviewUrl&&(item.previewStudio||item.studioApplied)
-      ?item.studioPreviewUrl
+    image.src=item.studioPreviewUrl
+      ?(item.previewStudio?item.studioPreviewUrl:(item.studioSourcePreviewUrl||imageItemSource(item)))
       :item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
         ?item.transparentPreviewUrl:imageItemSource(item);
     image.alt="Fotografía "+(index+1)+" del producto";
@@ -4274,7 +4274,7 @@ $("#product-image-gallery").addEventListener("click",event=>{
     applyProductImageStudio(item);
   }else if(event.target.closest("[data-image-studio-close]")&&item){
     item.studioOpen=false;
-    item.previewStudio=false;
+    item.previewStudio=item.studioApplied===true;
     renderImagePreview();
   }else if(event.target.closest("[data-generate-transparent]")&&item?.kind==="existing"){
     void prepareExistingProductImage(item);
