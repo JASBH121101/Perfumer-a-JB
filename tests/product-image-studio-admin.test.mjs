@@ -44,8 +44,8 @@ test("Admin PWA ships the studio module and invalidates the previous shell cache
   assert.match(studio,/drawStudioTemplate/u);
   assert.match(studio,/drawBottleSurfaceReflection/u);
   assert.match(studio,/drawBottleContactShadow/u);
-  assert.match(studio,/maxBottleHeightRatio: 0.86/u);
-  assert.match(studio,/maxBottleWidthRatio: 0.68/u);
+  assert.match(studio,/maxBottleHeightRatio: 0.90/u);
+  assert.match(studio,/maxBottleWidthRatio: 0.78/u);
   assert.doesNotMatch(studio,/black-burgundy-marble|midnight-blue-marble|ivory-rose-marble/u);
   assert.ok(studio.includes("studio-scenes/burgundy-marble-light.svg"));
   assert.ok(studio.includes("studio-scenes/burgundy-marble-black.svg"));
