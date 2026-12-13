@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-shared-surface-v4").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-studio-quality-v1").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -77,6 +77,7 @@ async function prepareProductImageStudio(item){
     const originalFile=isNew&&item.file
       ?item.file
       :await fetchStudioPhotoFile(item.image?.originalPath||item.image?.path||item.path,item.image?.alt||item.name||"fotografia-producto.webp");
+    item.studioOriginalFile=originalFile;
     if(!item.studioSourcePreviewUrl){
       item.studioSourcePreviewUrl=isNew&&item.previewUrl?item.previewUrl:URL.createObjectURL(originalFile);
     }
@@ -384,7 +385,12 @@ function formatFileSize(bytes) {
 async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
   if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
   onStage?.("processing");
-  const optimized=item.optimizedFile || await optimizeProductImageFile(file);
+  const originalForStorage=item.studioApplied&&item.studioOriginalFile
+    ?item.studioOriginalFile
+    :file;
+  const optimized=item.studioApplied
+    ?{file,optimized:false,sourceSize:file.size,outputSize:file.size,reason:"studio-export-preserved"}
+    :(item.optimizedFile || await optimizeProductImageFile(file));
   item.optimizedFile=optimized;
   const saving=optimized.sourceSize>0
     ? Math.max(0,Math.round((1-optimized.outputSize/optimized.sourceSize)*100))
@@ -394,7 +400,7 @@ async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
     : "Se conserva la calidad de carga";
   const form = new FormData();
   form.append("file", optimized.file, optimized.file.name);
-  if(optimized.file!==file)form.append("original", file, file.name);
+  if(optimized.file!==originalForStorage)form.append("original", originalForStorage, originalForStorage.name);
   if(item.useTransparentBackground&&item.transparentFile){
     form.append("transparent", item.transparentFile, item.transparentFile.name);
   }
