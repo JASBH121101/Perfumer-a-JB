@@ -139,7 +139,7 @@ async function generateProductImageStudio(item,{variationStep=0}={}){
     const queuedPreset=item.studioQueuedPreset;
     delete item.studioQueuedPreset;
     if(editingImages.includes(item))renderImagePreview();
-    if(queuedPreset&&queuedPreset!==item.studioPreset){
+    if(queuedPreset){
       item.studioPreset=queuedPreset;
       void generateProductImageStudio(item,{variationStep:0});
     }
