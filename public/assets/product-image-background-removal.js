@@ -122,16 +122,14 @@ export function buildConnectedBackgroundMask(imageData, width, height, backgroun
     // ornate cap can touch the outside matte diagonally while remaining
     // separated from it by real foreground pixels on all four sides.
     const neighbours = [
-      index - 1,
-      index + 1,
-      index - width,
-      index + width,
+      [x - 1, y],
+      [x + 1, y],
+      [x, y - 1],
+      [x, y + 1],
     ];
-    for (const neighbour of neighbours) {
-      const nx = neighbour % width;
-      const ny = Math.floor(neighbour / width);
+    for (const [nx, ny] of neighbours) {
       if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
-      enqueue(neighbour);
+      enqueue(ny * width + nx);
     }
   }
   return { mask, coverage: tail / Math.max(1, length) };
