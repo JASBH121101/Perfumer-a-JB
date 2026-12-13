@@ -9,7 +9,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
   {
     id: "burgundy-luxury",
     label: "Borgoña Luxury",
-    description: "Arco borgoña, pedestal cilíndrico de mármol negro y veta dorada.",
+    description: "Arco borgoña, pedestal cilíndrico de mármol negro con tapa visible y veta dorada.",
     colors: ["#07070A", "#32101D", "#0C090E"],
     glow: "rgba(139, 25, 58, 0.56)",
     stone: ["#28212A", "#09090D"],
@@ -17,17 +17,19 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "arched",
       pedestal: "cylinder",
-      top: ["#302732", "#111016"],
-      front: ["#201B23", "#09090D"],
-      edge: "rgba(212,175,55,0.68)",
-      texture: "rgba(212,175,55,0.24)",
-      light: "rgba(187,38,78,0.26)",
+      top: ["#51414C", "#2B2330"],
+      front: ["#332833", "#17131C"],
+      floor: ["#24141F", "#08090C"],
+      floorEdge: "rgba(212,175,55,0.28)",
+      edge: "rgba(244,205,108,0.96)",
+      texture: "rgba(229,187,94,0.50)",
+      light: "rgba(187,38,78,0.34)",
     },
   },
   {
     id: "blue-night",
     label: "Azul Nocturno",
-    description: "Paneles arquitectónicos azul noche y pedestal geométrico escalonado.",
+    description: "Paneles azul noche y pedestal escalonado de piedra azul con cantos plateados.",
     colors: ["#07111C", "#294865", "#0A1420"],
     glow: "rgba(92, 158, 216, 0.68)",
     stone: ["#304357", "#101B28"],
@@ -35,17 +37,19 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "blue-panels",
       pedestal: "tiered",
-      top: ["#3B536A", "#23384C"],
-      front: ["#1E3449", "#0B1622"],
-      edge: "rgba(190,218,238,0.68)",
-      texture: "rgba(182,211,236,0.25)",
-      light: "rgba(145,193,231,0.34)",
+      top: ["#6C89A2", "#3D5871"],
+      front: ["#344B61", "#182A3D"],
+      floor: ["#172B40", "#07111B"],
+      floorEdge: "rgba(190,218,238,0.28)",
+      edge: "rgba(198,225,248,0.96)",
+      texture: "rgba(181,213,242,0.48)",
+      light: "rgba(145,193,231,0.40)",
     },
   },
   {
     id: "champagne-luxury",
     label: "Champagne Luxury",
-    description: "Galería cálida, piedra travertino y luz champagne envolvente.",
+    description: "Galería cálida con pedestal macizo de travertino, veta mineral y luz champagne.",
     colors: ["#241B12", "#695137", "#17120D"],
     glow: "rgba(225, 177, 109, 0.62)",
     stone: ["#CCB791", "#8B7452"],
@@ -53,17 +57,19 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "warm-gallery",
       pedestal: "travertine",
-      top: ["#E3D0AC", "#BAA17B"],
-      front: ["#9F8866", "#6E5941"],
-      edge: "rgba(249,226,186,0.78)",
-      texture: "rgba(104,79,49,0.25)",
-      light: "rgba(255,230,185,0.30)",
+      top: ["#F0DFC0", "#C8B18D"],
+      front: ["#C0A77F", "#826D50"],
+      floor: ["#6B5740", "#261D14"],
+      floorEdge: "rgba(249,226,186,0.30)",
+      edge: "rgba(255,241,211,0.96)",
+      texture: "rgba(111,84,52,0.44)",
+      light: "rgba(255,230,185,0.38)",
     },
   },
   {
     id: "charcoal-gold",
     label: "Carbón Premium",
-    description: "Galería grafito, pedestal hexagonal de basalto y filo oro envejecido.",
+    description: "Galería grafito con pedestal hexagonal de basalto, superficie marcada y filo dorado.",
     colors: ["#08090B", "#303136", "#101114"],
     glow: "rgba(151, 151, 161, 0.36)",
     stone: ["#29292D", "#0B0C0F"],
@@ -71,11 +77,13 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "gallery",
       pedestal: "hexagonal",
-      top: ["#38383D", "#191A1F"],
-      front: ["#25262B", "#0C0D11"],
-      edge: "rgba(168,137,58,0.74)",
-      texture: "rgba(203,184,139,0.18)",
-      light: "rgba(185,177,158,0.18)",
+      top: ["#696A70", "#383B43"],
+      front: ["#3D3F47", "#1B1D24"],
+      floor: ["#282A31", "#090A0D"],
+      floorEdge: "rgba(212,175,55,0.28)",
+      edge: "rgba(225,190,108,0.96)",
+      texture: "rgba(218,207,174,0.36)",
+      light: "rgba(185,177,158,0.26)",
     },
   },
 ]);
@@ -83,6 +91,45 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
 const PRESET_BY_ID = new Map(PRODUCT_IMAGE_STUDIO_PRESETS.map(preset => [preset.id, preset]));
 const MAX_INPUT_BYTES = 5 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Shared composition geometry. The platform deliberately occupies enough
+ * vertical space to remain recognizable in the small mobile comparison card.
+ */
+export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
+  surfaceYRatio: 0.79,
+  topDepthRatio: 0.038,
+  faceHeightRatio: 0.108,
+  footHeightRatio: 0.022,
+  minPlatformWidthRatio: 0.80,
+  platformBottleWidthRatio: 1.62,
+  maxBottleHeightRatio: 0.67,
+  maxBottleWidthRatio: 0.68,
+});
+
+export function getProductImageStudioLayout(width, height, bottleWidth) {
+  const w = Math.max(1, Number(width) || 1);
+  const h = Math.max(1, Number(height) || 1);
+  const bottleW = Math.max(1, Number(bottleWidth) || 1);
+  const platformWidth = Math.min(
+    w * 0.94,
+    Math.max(w * PRODUCT_IMAGE_STUDIO_LAYOUT.minPlatformWidthRatio,
+      bottleW * PRODUCT_IMAGE_STUDIO_LAYOUT.platformBottleWidthRatio),
+  );
+  const surfaceY = h * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio;
+  const radiusY = h * PRODUCT_IMAGE_STUDIO_LAYOUT.topDepthRatio;
+  const faceHeight = h * PRODUCT_IMAGE_STUDIO_LAYOUT.faceHeightRatio;
+  const footHeight = h * PRODUCT_IMAGE_STUDIO_LAYOUT.footHeightRatio;
+  return {
+    platformWidth,
+    radiusX: platformWidth / 2,
+    radiusY,
+    surfaceY,
+    faceHeight,
+    footHeight,
+    bottomY: surfaceY + faceHeight + footHeight,
+  };
+}
 
 export function getProductImageStudioPreset(presetId) {
   return PRESET_BY_ID.get(String(presetId || "")) || null;
@@ -300,33 +347,68 @@ function tracePolygon(context, points) {
   context.closePath();
 }
 
+function drawStudioFloor(context, width, height, preset) {
+  const horizonY = height * 0.735;
+  const floor = context.createLinearGradient(0, horizonY, 0, height);
+  floor.addColorStop(0, preset.scene.floor[0]);
+  floor.addColorStop(1, preset.scene.floor[1]);
+  context.fillStyle = floor;
+  context.fillRect(0, horizonY, width, height - horizonY);
+
+  const floorLight = context.createLinearGradient(width * 0.08, 0, width * 0.92, 0);
+  floorLight.addColorStop(0, "rgba(255,255,255,0)");
+  floorLight.addColorStop(0.5, preset.scene.floorEdge);
+  floorLight.addColorStop(1, "rgba(255,255,255,0)");
+  context.fillStyle = floorLight;
+  context.fillRect(0, horizonY, width, Math.max(2, height * 0.003));
+}
+
+function drawPedestalGroundShadow(context, width, height, layout) {
+  const cx = width / 2;
+  const groundY = layout.bottomY - layout.footHeight * 0.12;
+  const shadow = context.createRadialGradient(
+    cx, groundY, layout.radiusX * 0.08,
+    cx, groundY, layout.radiusX * 0.94,
+  );
+  shadow.addColorStop(0, "rgba(0,0,0,0.58)");
+  shadow.addColorStop(0.52, "rgba(0,0,0,0.26)");
+  shadow.addColorStop(1, "rgba(0,0,0,0)");
+  context.save();
+  context.beginPath();
+  context.ellipse(cx, groundY, layout.radiusX * 0.94, height * 0.055, 0, 0, Math.PI * 2);
+  context.fillStyle = shadow;
+  context.fill();
+  context.restore();
+}
+
 function drawPlatformTopTexture(context, shape, cx, surfaceY, rx, ry, color) {
   context.save();
   if (shape === "cylinder") {
     context.beginPath();
     context.ellipse(cx, surfaceY, rx, ry, 0, 0, Math.PI * 2);
-  } else if (shape === "hexagonal") {
-    tracePolygon(context, [
-      [cx - rx, surfaceY], [cx - rx * 0.72, surfaceY - ry],
-      [cx + rx * 0.72, surfaceY - ry], [cx + rx, surfaceY],
-      [cx + rx * 0.72, surfaceY + ry], [cx - rx * 0.72, surfaceY + ry],
-    ]);
   } else {
     tracePolygon(context, [
-      [cx - rx, surfaceY], [cx - rx * 0.82, surfaceY - ry],
-      [cx + rx * 0.82, surfaceY - ry], [cx + rx, surfaceY],
-      [cx + rx * 0.82, surfaceY + ry], [cx - rx * 0.82, surfaceY + ry],
+      [cx - rx, surfaceY],
+      [cx - rx * 0.78, surfaceY - ry],
+      [cx + rx * 0.78, surfaceY - ry],
+      [cx + rx, surfaceY],
+      [cx + rx * 0.78, surfaceY + ry],
+      [cx - rx * 0.78, surfaceY + ry],
     ]);
   }
   context.clip();
-  context.globalAlpha = 0.82;
-  for (let line = 0; line < 5; line += 1) {
-    const y = surfaceY - ry * 0.60 + line * ry * 0.31;
+  context.globalAlpha = 0.96;
+  for (let line = 0; line < 7; line += 1) {
+    const y = surfaceY - ry * 0.72 + line * ry * 0.24;
     context.beginPath();
-    context.moveTo(cx - rx * 0.88, y + (line % 2 ? ry * 0.13 : 0));
-    context.bezierCurveTo(cx - rx * 0.36, y - ry * 0.30, cx + rx * 0.18, y + ry * 0.28, cx + rx * 0.86, y - ry * 0.05);
-    context.strokeStyle = line % 2 ? color : "rgba(255,255,255,0.10)";
-    context.lineWidth = line % 2 ? 1.1 : 0.8;
+    context.moveTo(cx - rx * 0.88, y + (line % 2 ? ry * 0.11 : 0));
+    context.bezierCurveTo(
+      cx - rx * 0.36, y - ry * 0.30,
+      cx + rx * 0.18, y + ry * 0.28,
+      cx + rx * 0.86, y - ry * 0.05,
+    );
+    context.strokeStyle = line % 2 ? color : "rgba(255,255,255,0.24)";
+    context.lineWidth = line % 2 ? 1.7 : 1.2;
     context.stroke();
   }
   context.restore();
@@ -335,106 +417,176 @@ function drawPlatformTopTexture(context, shape, cx, surfaceY, rx, ry, color) {
 function drawStudioPedestal(context, width, height, preset, bottleWidth) {
   const scene = preset.scene;
   const cx = width / 2;
-  const platformWidth = Math.min(width * 0.94, Math.max(width * 0.62, bottleWidth * 1.34));
-  const rx = platformWidth / 2;
-  const ry = height * 0.026;
-  const surfaceY = height * 0.835;
-  const faceHeight = height * 0.052;
+  const layout = getProductImageStudioLayout(width, height, bottleWidth);
+  const { radiusX: rx, radiusY: ry, surfaceY, faceHeight, footHeight } = layout;
+  const baseY = surfaceY + faceHeight;
+  const bottomY = layout.bottomY;
   const topGradient = context.createLinearGradient(0, surfaceY - ry, 0, surfaceY + ry);
   topGradient.addColorStop(0, scene.top[0]);
   topGradient.addColorStop(1, scene.top[1]);
-  const frontGradient = context.createLinearGradient(0, surfaceY, 0, surfaceY + faceHeight);
+  const frontGradient = context.createLinearGradient(0, surfaceY, 0, bottomY);
   frontGradient.addColorStop(0, scene.front[0]);
   frontGradient.addColorStop(1, scene.front[1]);
+
+  drawPedestalGroundShadow(context, width, height, layout);
 
   if (scene.pedestal === "cylinder") {
     context.beginPath();
     context.moveTo(cx - rx, surfaceY);
-    context.bezierCurveTo(cx - rx * 0.96, surfaceY + ry * 1.9, cx + rx * 0.96, surfaceY + ry * 1.9, cx + rx, surfaceY);
-    context.lineTo(cx + rx * 0.91, surfaceY + faceHeight);
-    context.bezierCurveTo(cx + rx * 0.76, surfaceY + faceHeight + ry * 0.35, cx - rx * 0.76, surfaceY + faceHeight + ry * 0.35, cx - rx * 0.91, surfaceY + faceHeight);
+    context.bezierCurveTo(cx - rx * 0.98, surfaceY + ry * 1.85,
+      cx + rx * 0.98, surfaceY + ry * 1.85, cx + rx, surfaceY);
+    context.lineTo(cx + rx * 0.91, baseY);
+    context.bezierCurveTo(cx + rx * 0.78, baseY + footHeight * 0.38,
+      cx - rx * 0.78, baseY + footHeight * 0.38, cx - rx * 0.91, baseY);
     context.closePath();
     context.fillStyle = frontGradient;
     context.fill();
+    context.strokeStyle = scene.edge;
+    context.lineWidth = Math.max(2.2, width * 0.003);
+    context.stroke();
+
     context.beginPath();
     context.ellipse(cx, surfaceY, rx, ry, 0, 0, Math.PI * 2);
     context.fillStyle = topGradient;
     context.fill();
     context.strokeStyle = scene.edge;
-    context.lineWidth = Math.max(1.4, width * 0.002);
+    context.lineWidth = Math.max(2.2, width * 0.003);
+    context.stroke();
+
+    context.beginPath();
+    context.moveTo(cx - rx * 0.86, surfaceY + faceHeight * 0.80);
+    context.bezierCurveTo(cx - rx * 0.44, surfaceY + faceHeight * 0.88,
+      cx + rx * 0.44, surfaceY + faceHeight * 0.88, cx + rx * 0.86, surfaceY + faceHeight * 0.80);
+    context.strokeStyle = "rgba(255,224,165,0.44)";
+    context.lineWidth = Math.max(1.5, width * 0.002);
     context.stroke();
   } else if (scene.pedestal === "travertine") {
+    // Solid travertine block with bevelled shoulders and two visible side facets.
     tracePolygon(context, [
-      [cx - rx * 0.82, surfaceY + ry],
-      [cx + rx * 0.82, surfaceY + ry],
-      [cx + rx * 0.76, surfaceY + faceHeight],
-      [cx - rx * 0.76, surfaceY + faceHeight],
+      [cx - rx * 0.84, surfaceY + ry * 0.58],
+      [cx + rx * 0.84, surfaceY + ry * 0.58],
+      [cx + rx * 0.75, baseY],
+      [cx - rx * 0.75, baseY],
     ]);
     context.fillStyle = frontGradient;
     context.fill();
     tracePolygon(context, [
-      [cx - rx, surfaceY], [cx - rx * 0.82, surfaceY - ry],
-      [cx + rx * 0.82, surfaceY - ry], [cx + rx, surfaceY],
-      [cx + rx * 0.82, surfaceY + ry], [cx - rx * 0.82, surfaceY + ry],
+      [cx - rx * 0.84, surfaceY + ry * 0.58],
+      [cx - rx, surfaceY],
+      [cx - rx * 0.75, baseY],
+      [cx - rx * 0.70, baseY - footHeight * 0.08],
+    ]);
+    context.fillStyle = "rgba(255,240,211,0.19)";
+    context.fill();
+    tracePolygon(context, [
+      [cx + rx * 0.84, surfaceY + ry * 0.58],
+      [cx + rx, surfaceY],
+      [cx + rx * 0.75, baseY],
+      [cx + rx * 0.70, baseY - footHeight * 0.08],
+    ]);
+    context.fillStyle = "rgba(65,48,30,0.24)";
+    context.fill();
+    tracePolygon(context, [
+      [cx - rx, surfaceY],
+      [cx - rx * 0.82, surfaceY - ry],
+      [cx + rx * 0.82, surfaceY - ry],
+      [cx + rx, surfaceY],
+      [cx + rx * 0.82, surfaceY + ry],
+      [cx - rx * 0.82, surfaceY + ry],
     ]);
     context.fillStyle = topGradient;
     context.fill();
     context.strokeStyle = scene.edge;
-    context.lineWidth = Math.max(1.3, width * 0.0017);
+    context.lineWidth = Math.max(2, width * 0.0028);
     context.stroke();
-    context.beginPath();
-    context.moveTo(cx - rx * 0.76, surfaceY + faceHeight * 0.72);
-    context.lineTo(cx + rx * 0.76, surfaceY + faceHeight * 0.72);
-    context.strokeStyle = "rgba(255,235,195,0.28)";
-    context.lineWidth = 1.2;
-    context.stroke();
+
+    for (let vein = 0; vein < 3; vein += 1) {
+      const x = cx - rx * 0.46 + vein * rx * 0.44;
+      context.beginPath();
+      context.moveTo(x, surfaceY + ry * 1.1);
+      context.bezierCurveTo(x - rx * 0.08, surfaceY + faceHeight * 0.36,
+        x + rx * 0.05, surfaceY + faceHeight * 0.64, x - rx * 0.02, baseY - footHeight * 0.18);
+      context.strokeStyle = "rgba(255,239,207,0.26)";
+      context.lineWidth = 1.6;
+      context.stroke();
+    }
   } else {
     const topPoints = [
-      [cx - rx, surfaceY], [cx - rx * 0.72, surfaceY - ry],
-      [cx + rx * 0.72, surfaceY - ry], [cx + rx, surfaceY],
-      [cx + rx * 0.72, surfaceY + ry], [cx - rx * 0.72, surfaceY + ry],
+      [cx - rx, surfaceY],
+      [cx - rx * 0.72, surfaceY - ry],
+      [cx + rx * 0.72, surfaceY - ry],
+      [cx + rx, surfaceY],
+      [cx + rx * 0.72, surfaceY + ry],
+      [cx - rx * 0.72, surfaceY + ry],
     ];
-    const frontPoints = [
-      [cx - rx * 0.72, surfaceY + ry], [cx + rx * 0.72, surfaceY + ry],
-      [cx + rx * 0.65, surfaceY + faceHeight], [cx - rx * 0.65, surfaceY + faceHeight],
-    ];
-    tracePolygon(context, frontPoints);
+    const faceLeft = scene.pedestal === "tiered" ? 0.70 : 0.72;
+    const faceRight = scene.pedestal === "tiered" ? 0.70 : 0.72;
+    tracePolygon(context, [
+      [cx - rx * 0.72, surfaceY + ry],
+      [cx + rx * 0.72, surfaceY + ry],
+      [cx + rx * 0.65, baseY],
+      [cx - rx * 0.65, baseY],
+    ]);
     context.fillStyle = frontGradient;
+    context.fill();
+    tracePolygon(context, [
+      [cx - rx * 0.72, surfaceY + ry], [cx - rx, surfaceY],
+      [cx - rx * 0.65, baseY], [cx - rx * 0.60, baseY - footHeight * 0.08],
+    ]);
+    context.fillStyle = "rgba(255,255,255,0.10)";
+    context.fill();
+    tracePolygon(context, [
+      [cx + rx * 0.72, surfaceY + ry], [cx + rx, surfaceY],
+      [cx + rx * 0.65, baseY], [cx + rx * 0.60, baseY - footHeight * 0.08],
+    ]);
+    context.fillStyle = "rgba(0,0,0,0.22)";
     context.fill();
     tracePolygon(context, topPoints);
     context.fillStyle = topGradient;
     context.fill();
     context.strokeStyle = scene.edge;
-    context.lineWidth = Math.max(1.3, width * 0.0018);
+    context.lineWidth = Math.max(2, width * 0.0028);
     context.stroke();
+
     if (scene.pedestal === "tiered") {
-      const lower = [
-        [cx - rx * 0.65, surfaceY + faceHeight * 0.78],
-        [cx + rx * 0.65, surfaceY + faceHeight * 0.78],
-        [cx + rx * 0.60, surfaceY + faceHeight * 1.12],
-        [cx - rx * 0.60, surfaceY + faceHeight * 1.12],
-      ];
-      tracePolygon(context, lower);
+      // A broad lower step makes the support read as a real architectural plinth.
+      tracePolygon(context, [
+        [cx - rx * 0.65, baseY - footHeight * 0.20],
+        [cx + rx * 0.65, baseY - footHeight * 0.20],
+        [cx + rx * 0.82, bottomY],
+        [cx - rx * 0.82, bottomY],
+      ]);
       context.fillStyle = scene.front[1];
       context.fill();
-      context.strokeStyle = "rgba(171,203,229,0.45)";
-      context.lineWidth = 1.3;
+      context.strokeStyle = scene.edge;
+      context.lineWidth = Math.max(1.7, width * 0.0022);
       context.stroke();
     }
   }
 
-  drawPlatformTopTexture(context, scene.pedestal === "cylinder" ? "cylinder" : scene.pedestal === "hexagonal" ? "hexagonal" : "block", cx, surfaceY, rx * 0.94, ry * 0.84, scene.texture);
-  const reflection = context.createRadialGradient(cx, surfaceY + ry * 0.18, 1, cx, surfaceY + ry * 0.22, rx * 0.84);
-  reflection.addColorStop(0, "rgba(255,255,255,0.17)");
+  // Every style gets a clearly visible lower reveal and a highlighted front edge.
+  context.beginPath();
+  context.moveTo(cx - rx * 0.72, baseY - footHeight * 0.10);
+  context.lineTo(cx + rx * 0.72, baseY - footHeight * 0.10);
+  context.strokeStyle = scene.edge;
+  context.globalAlpha = 0.76;
+  context.lineWidth = Math.max(2, width * 0.0026);
+  context.stroke();
+  context.globalAlpha = 1;
+
+  drawPlatformTopTexture(context, scene.pedestal, cx, surfaceY, rx * 0.93, ry * 0.83, scene.texture);
+  const reflection = context.createRadialGradient(cx, surfaceY + ry * 0.05, 1,
+    cx, surfaceY + ry * 0.15, rx * 0.84);
+  reflection.addColorStop(0, "rgba(255,255,255,0.24)");
   reflection.addColorStop(0.42, scene.light);
   reflection.addColorStop(1, "rgba(255,255,255,0)");
   context.save();
-  context.globalAlpha = 0.68;
+  context.globalAlpha = 0.82;
   context.fillStyle = reflection;
-  context.fillRect(cx - rx, surfaceY - ry, rx * 2, ry * 2);
+  context.fillRect(cx - rx, surfaceY - ry, rx * 2, ry * 2.1);
   context.restore();
 
-  return { surfaceY, radiusX: rx, radiusY: ry };
+  return { ...layout };
 }
 
 function drawBottleSurfaceReflection(context, sourceCanvas, sourceRect, destination, platform) {
@@ -454,16 +606,20 @@ function drawBottleSurfaceReflection(context, sourceCanvas, sourceRect, destinat
 }
 
 function drawBottleContactShadow(context, width, platform, bottleWidth) {
+  const shadowY = platform.surfaceY + platform.radiusY * 0.12;
   const shadow = context.createRadialGradient(
-    width / 2, platform.surfaceY + platform.radiusY * 0.20, bottleWidth * 0.035,
-    width / 2, platform.surfaceY + platform.radiusY * 0.20, bottleWidth * 0.58,
+    width / 2, shadowY, Math.max(2, bottleWidth * 0.025),
+    width / 2, shadowY, bottleWidth * 0.48,
   );
-  shadow.addColorStop(0, "rgba(0,0,0,0.60)");
-  shadow.addColorStop(0.48, "rgba(0,0,0,0.24)");
+  shadow.addColorStop(0, "rgba(0,0,0,0.76)");
+  shadow.addColorStop(0.38, "rgba(0,0,0,0.46)");
+  shadow.addColorStop(0.78, "rgba(0,0,0,0.12)");
   shadow.addColorStop(1, "rgba(0,0,0,0)");
   context.save();
+  context.beginPath();
+  context.ellipse(width / 2, shadowY, bottleWidth * 0.46, platform.radiusY * 0.58, 0, 0, Math.PI * 2);
   context.fillStyle = shadow;
-  context.fillRect(0, platform.surfaceY - platform.radiusY, width, platform.radiusY * 2.2);
+  context.fill();
   context.restore();
 }
 
@@ -566,12 +722,13 @@ export async function renderProductImageStudio(file, {
     const { random } = drawStudioBackdrop(context, outputWidth, outputHeight, preset, variation);
     const cropWidth = right - left + 1;
     const cropHeight = bottom - top + 1;
-    const maxBottleWidth = outputWidth * 0.72;
-    const maxBottleHeight = outputHeight * 0.72;
+    const maxBottleWidth = outputWidth * PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleWidthRatio;
+    const maxBottleHeight = outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
     const fit = Math.min(maxBottleWidth / cropWidth, maxBottleHeight / cropHeight);
     const drawWidth = cropWidth * fit;
     const drawHeight = cropHeight * fit;
     const drawX = (outputWidth - drawWidth) / 2;
+    drawStudioFloor(context, outputWidth, outputHeight, preset);
     const platform = drawStudioPedestal(context, outputWidth, outputHeight, preset, drawWidth);
     const drawY = platform.surfaceY - drawHeight;
 
