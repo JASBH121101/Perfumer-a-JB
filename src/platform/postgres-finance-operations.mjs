@@ -591,8 +591,9 @@ export async function createOperatingExpense(expense) {
   if (!expense?.id || !expense?.description || !expense?.currency ||
       !Number.isSafeInteger(expense.amountMinor) || expense.amountMinor <= 0 ||
       !["cash", "transfer", "card", "other"].includes(expense.paymentMethod) ||
-      (expense.paymentMethod === "transfer" && !expense.bankAccountId) ||
-      (expense.paymentMethod !== "transfer" && expense.bankAccountId) ||
+      (!expense.paymentScheduleEnabled && expense.paymentMethod === "transfer" && !expense.bankAccountId) ||
+      (!expense.paymentScheduleEnabled && expense.paymentMethod !== "transfer" && expense.bankAccountId) ||
+      (expense.paymentScheduleEnabled && expense.bankAccountId) ||
       !expense.baseCurrency || !Number.isSafeInteger(expense.baseAmountMinor) || expense.baseAmountMinor < 0 ||
       !Number.isFinite(expense.exchangeRateToBase) || expense.exchangeRateToBase <= 0) {
     throw new TypeError("A validated operating expense with accounting snapshot is required");
