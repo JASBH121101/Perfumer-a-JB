@@ -255,11 +255,11 @@ test("opaque photos do not get incorrectly treated as already transparent",()=>{
 test("reusable flat scene backgrounds align bottle contact shadow near the lower frame",()=>{
   for(const presetId of ["burgundy-luxury","blue-night","champagne-luxury"]){
     const preset=getProductImageStudioPreset(presetId);
-    assert.equal(preset.scene.surfaceYRatio,0.91);
-    assert.equal(preset.scene.maxBottleHeightRatio,0.86);
-    assert.equal(preset.scene.maxBottleWidthRatio,0.68);
-    assert.equal(preset.scene.maxBottleHeightRatio,0.86);
-    assert.equal(preset.scene.maxBottleWidthRatio,0.68);
+    assert.equal(preset.scene.surfaceYRatio,0.97);
+    assert.equal(preset.scene.maxBottleHeightRatio,0.93);
+    assert.equal(preset.scene.maxBottleWidthRatio,0.82);
+    assert.equal(preset.scene.maxBottleHeightRatio,0.93);
+    assert.equal(preset.scene.maxBottleWidthRatio,0.82);
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
     assert.equal(layout.surfaceY,1164);
   }
