@@ -2268,6 +2268,16 @@
 .admin-body .operating-expense-item-copy strong{font-size:13px;overflow-wrap:anywhere;}
 .admin-body .operating-expense-item-copy small{color:#766a62;font-size:12px;line-height:1.4;}
 .admin-body .operating-expense-item-amount{font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere;}
+.admin-body .operating-expense-installment-help{margin:0;padding:9px 10px;border:1px solid rgba(168,137,58,.24);border-radius:8px;background:rgba(168,137,58,.08);font-size:12px;line-height:1.45;}
+.admin-body .operating-expense-item-actions{display:grid;justify-items:end;gap:6px;min-width:108px;}
+.admin-body .operating-expense-item-actions button{grid-column:auto;justify-self:end;min-height:34px;padding:5px 9px;border:1px solid #ddc8c3;border-radius:7px;background:#fff;color:#8b413a;font-size:12px;font-weight:650;}
+.admin-body .operating-expense-item-actions button.button-outline{border-color:#b99a59;background:#fffdf7;color:#705622;}
+.admin-body #operating-expense-payment-dialog{width:min(560px,calc(100vw - 24px));max-height:min(88dvh,760px);overflow:auto;}
+.admin-body #operating-expense-payment-form{display:grid;gap:12px;}
+.admin-body #operating-expense-payment-history{display:grid;gap:8px;margin:0;padding:0;list-style:none;}
+.admin-body #operating-expense-payment-history li{display:grid;gap:4px;padding:10px;border:1px solid #eee6df;border-radius:8px;background:#fffefa;}
+.admin-body #operating-expense-payment-history li small{color:#766a62;line-height:1.4;}
+
 .admin-body .operating-expense-item button{grid-column:2;justify-self:end;min-height:34px;padding:5px 9px;border:1px solid #ddc8c3;border-radius:7px;background:#fff;color:#8b413a;font-size:12px;font-weight:650;}
 @media(max-width:650px){
   .admin-body .admin-expenses-heading{align-items:stretch;flex-direction:column;}
