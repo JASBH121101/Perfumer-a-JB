@@ -574,7 +574,7 @@ async function uploadAllProductImages(){
 }
 async function discardNewProductImages(){
   const items=[...editingImages];
-  for(const item of items)void discardExistingTransparentVariant(item);
+  await Promise.allSettled(items.map(item=>discardExistingTransparentVariant(item)));
   editingImages=[];
   for(const item of items){
     item.cancelRequested=true;
@@ -4045,7 +4045,12 @@ const clearProductFieldError=event=>{
 $("#product-form").addEventListener("input",clearProductFieldError);
 $("#product-form").addEventListener("change",clearProductFieldError);
 $("#product-form").addEventListener("submit",async event=>{
-  event.preventDefault(); if(busy)return; busy=true;
+  event.preventDefault(); if(busy)return;
+  if(editingImages.some(item=>item.kind==="existing"&&item.uploadState==="processing-background")){
+    message("#editor-message","Esperá a que termine el análisis de las fotografías antes de guardar.",true);
+    return;
+  }
+  busy=true;
   const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
   const submittedTemplateId=String(values.get("categoryId")||"");
   for(const [fieldKey,,fieldType] of resolveTemplateFieldTuples(submittedTemplateId)){
@@ -4136,6 +4141,10 @@ $("#product-form").addEventListener("submit",async event=>{
     if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");
     editingImages.forEach(item=>{item.uploadedThisSession=false;item.transparentUploadedThisSession=false;});
     if(productEditorHistoryOpen){productEditorHistoryOpen=false;history.back();}
+    editingImages.forEach(item=>{
+      if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);
+      if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);
+    });
     $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
     try{
       await refresh();
