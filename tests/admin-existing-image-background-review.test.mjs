@@ -56,8 +56,8 @@ test("transparent photo comparison previews keep the whole bottle visible on mob
   assert.ok(comparisonStyles.includes("max-height:100%"));
 });
 
-test("background-removal processing is cache-busted independently from the saved original photo", () => {
+test("background-removal processing reports output quality and is cache-busted independently from the saved original photo", () => {
   assert.ok(admin.includes('import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v4")'));
-  assert.ok(admin.includes("WebP calidad "+Math.round((candidate.outputQuality??1)*100)+" %"));
-  assert.ok(admin.includes("redu­cida desde") || admin.includes("reducida desde"));
+  assert.ok(admin.includes('"WebP calidad "+Math.round((candidate.outputQuality??1)*100)+" %"'));
+  assert.ok(admin.includes('"reducida desde "+sourceDimensions'));
 });
