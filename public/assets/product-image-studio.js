@@ -16,8 +16,8 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(196, 129, 105, 0.22)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-black.svg",
-      surfaceYRatio: 0.88,
+      template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-tabletop-balance-v1",
+      surfaceYRatio: 0.89,
       pedestal: "cylinder",
       top: ["#51414C", "#2B2330"],
       front: ["#332833", "#17131C"],
@@ -46,8 +46,8 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(160, 198, 229, 0.24)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/blue-night-marble.svg",
-      surfaceYRatio: 0.88,
+      template: "./studio-scenes/blue-night-marble.svg?v=20261213-tabletop-balance-v1",
+      surfaceYRatio: 0.89,
       pedestal: "tiered",
       top: ["#536F89", "#30465D"],
       front: ["#2C4055", "#162637"],
@@ -76,8 +76,8 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(202, 123, 132, 0.23)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-light.svg",
-      surfaceYRatio: 0.88,
+      template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-tabletop-balance-v1",
+      surfaceYRatio: 0.89,
       pedestal: "travertine",
       top: ["#D4C2A2", "#A98F68"],
       front: ["#A68E6C", "#6F5B41"],
