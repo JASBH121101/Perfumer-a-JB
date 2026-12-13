@@ -354,7 +354,11 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         throw new TypeError("Seleccioná un método de pago válido");
       }
       const initial = scheduled
-        ? (input.initialPayment && typeof input.initialPayment === "object" ? input.initialPayment : { amount: 0 })
+        ? (input.initialPayment && typeof input.initialPayment === "object"
+          ? input.initialPayment
+          : (input.paymentMethod != null || input.bankAccountId != null
+            ? { amount, paymentMethod: legacyPaymentMethod, bankAccountId: input.bankAccountId ?? null, paidAt: expenseDate }
+            : { amount: 0 }))
         : { amount, paymentMethod: legacyPaymentMethod, bankAccountId: input.bankAccountId ?? null, paidAt: expenseDate };
       const initialAmount = Number(initial.amount ?? 0);
       if (!Number.isFinite(initialAmount) || initialAmount < 0 || initialAmount > amount ||
