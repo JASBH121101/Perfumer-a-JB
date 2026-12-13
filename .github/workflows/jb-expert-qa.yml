@@ -315,7 +315,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/maison-jb-hero-evidence
 
       - name: Render visual de escenarios MAISON JB — cuatro pedestales y dos tonos de frasco
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
