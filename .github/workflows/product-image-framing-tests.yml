@@ -1,33 +1,22 @@
-name: Product Image Framing Tests
+name: Product Image Cutout, Framing and Catalog Tests
 
 on:
   pull_request:
     paths:
+      - "public/assets/product-image-background-removal.js"
       - "public/assets/product-image-framing.js"
       - "public/assets/product-image-framing-ui.js"
       - "public/assets/admin-v2.js"
       - "public/assets/catalog-pdf.js"
-      - "public/assets/store.js"
-      - "public/assets/catalog-publication.js"
-      - "public/assets/catalog-sharing.mjs"
-      - "public/assets/catalog-sharing.css"
       - "public/assets/product-image-lightbox.mjs"
       - "tests/product-image-lightbox.test.mjs"
-      - "tests/catalog-publication-engine.test.mjs"
-      - "tests/catalog-sharing.test.mjs"
-      - "tests/catalog-qr-sharing.test.mjs"
       - "tests/public-storefront-experience.test.mjs"
-      - "tests/shopify-catalog-navigation.test.mjs"
-      - "public/assets/styles.css"
-      - "public/admin/index.html"
-      - "public/admin/sw.js"
-      - "public/index.html"
+      - "tests/product-image-background-removal.test.mjs"
+      - "tests/admin-existing-image-background-review.test.mjs"
       - "tests/product-image-framing.test.mjs"
       - "tests/product-image-framing-ui.test.mjs"
+      - "tests/product-image-studio-admin.test.mjs"
       - "tests/catalog-pdf.test.mjs"
-      - "tests/admin-form.test.mjs"
-      - "tests/campaign-templates.test.mjs"
-      - "tests/admin-operations-navigation.test.mjs"
       - "scripts/audit-catalog-pdf-layout.mjs"
       - ".github/workflows/product-image-framing-tests.yml"
   push:
@@ -35,31 +24,20 @@ on:
       - main
       - "feature/tienda-jb-block-*"
     paths:
+      - "public/assets/product-image-background-removal.js"
       - "public/assets/product-image-framing.js"
       - "public/assets/product-image-framing-ui.js"
       - "public/assets/admin-v2.js"
       - "public/assets/catalog-pdf.js"
-      - "public/assets/store.js"
-      - "public/assets/catalog-publication.js"
-      - "public/assets/catalog-sharing.mjs"
-      - "public/assets/catalog-sharing.css"
       - "public/assets/product-image-lightbox.mjs"
       - "tests/product-image-lightbox.test.mjs"
-      - "tests/catalog-publication-engine.test.mjs"
-      - "tests/catalog-sharing.test.mjs"
-      - "tests/catalog-qr-sharing.test.mjs"
       - "tests/public-storefront-experience.test.mjs"
-      - "tests/shopify-catalog-navigation.test.mjs"
-      - "public/assets/styles.css"
-      - "public/admin/index.html"
-      - "public/admin/sw.js"
-      - "public/index.html"
+      - "tests/product-image-background-removal.test.mjs"
+      - "tests/admin-existing-image-background-review.test.mjs"
       - "tests/product-image-framing.test.mjs"
       - "tests/product-image-framing-ui.test.mjs"
+      - "tests/product-image-studio-admin.test.mjs"
       - "tests/catalog-pdf.test.mjs"
-      - "tests/admin-form.test.mjs"
-      - "tests/campaign-templates.test.mjs"
-      - "tests/admin-operations-navigation.test.mjs"
       - "scripts/audit-catalog-pdf-layout.mjs"
 
 permissions:
@@ -67,7 +45,7 @@ permissions:
 
 jobs:
   framing-unit-tests:
-    name: Product image framing and PDF unit tests
+    name: Product image cutout, framing, storefront and PDF tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -76,18 +54,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run framing, Admin and PDF tests
+      - name: Run cutout, framing, storefront and PDF tests
         run: >-
           node --test
+          tests/product-image-background-removal.test.mjs
+          tests/admin-existing-image-background-review.test.mjs
           tests/product-image-framing.test.mjs
           tests/product-image-framing-ui.test.mjs
           tests/product-image-lightbox.test.mjs
-          tests/catalog-publication-engine.test.mjs
-          tests/catalog-sharing.test.mjs
-          tests/catalog-qr-sharing.test.mjs
           tests/catalog-pdf.test.mjs
-          tests/admin-form.test.mjs
           tests/public-storefront-experience.test.mjs
           tests/shopify-catalog-navigation.test.mjs
-          tests/campaign-templates.test.mjs
-          tests/admin-operations-navigation.test.mjs

@@ -13,7 +13,12 @@ export const PRODUCT_BACKGROUND_REMOVAL = Object.freeze({
   backgroundTolerance: 52,
   // Four-neighbour flood fill avoids diagonal leaks through fine reflective
   // structures such as crown filigree and bright glass edges.
-  edgeMatteRadius: 1,
+  // Refine up to two pixels from the matte. The second ring uses stricter
+  // color-direction and opacity checks so only genuine matte mixtures change.
+  edgeMatteRadius: 2,
+  edgeMatteSecondaryMinimumCosine: 0.84,
+  edgeMatteSecondaryMaximumAlpha: 0.92,
+  edgeMatteMinimumReferenceContrastRatio: 1.25,
   edgeMatteReferenceRadius: 4,
   edgeMatteMinimumForegroundDistance: 72,
   edgeMatteMinimumCosine: 0.72,
@@ -177,6 +182,9 @@ export function refineConnectedBackgroundEdge(
     referenceRadius = PRODUCT_BACKGROUND_REMOVAL.edgeMatteReferenceRadius,
     minimumForegroundDistance = PRODUCT_BACKGROUND_REMOVAL.edgeMatteMinimumForegroundDistance,
     minimumCosine = PRODUCT_BACKGROUND_REMOVAL.edgeMatteMinimumCosine,
+    secondaryMinimumCosine = PRODUCT_BACKGROUND_REMOVAL.edgeMatteSecondaryMinimumCosine,
+    secondaryMaximumAlpha = PRODUCT_BACKGROUND_REMOVAL.edgeMatteSecondaryMaximumAlpha,
+    minimumReferenceContrastRatio = PRODUCT_BACKGROUND_REMOVAL.edgeMatteMinimumReferenceContrastRatio,
   } = {},
 ) {
   const data = imageData?.data;
@@ -196,18 +204,21 @@ export function refineConnectedBackgroundEdge(
       const index = y * width + x;
       if (mask[index]) continue;
 
-      let nearMask = false;
-      for (let dy = -edgeRadius; dy <= edgeRadius && !nearMask; dy += 1) {
-        for (let dx = -edgeRadius; dx <= edgeRadius; dx += 1) {
-          const nx = x + dx, ny = y + dy;
-          if ((dx || dy) && nx >= 0 && ny >= 0 && nx < width && ny < height &&
-              mask[ny * width + nx]) {
-            nearMask = true;
-            break;
+      let nearMaskDistance = 0;
+      for (let radius = 1; radius <= edgeRadius && !nearMaskDistance; radius += 1) {
+        for (let dy = -radius; dy <= radius && !nearMaskDistance; dy += 1) {
+          for (let dx = -radius; dx <= radius; dx += 1) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx >= 0 && ny >= 0 && nx < width && ny < height &&
+                mask[ny * width + nx]) {
+              nearMaskDistance = radius;
+              break;
+            }
           }
         }
       }
-      if (!nearMask) continue;
+      if (!nearMaskDistance) continue;
 
       const offset = index * 4;
       const observed = [source[offset],source[offset + 1],source[offset + 2]];
@@ -216,7 +227,14 @@ export function refineConnectedBackgroundEdge(
       if (vectorLength < 1) continue;
 
       let best = null;
-      for (let radius = 1; radius <= referenceRadius; radius += 1) {
+      const localReferenceRadius = nearMaskDistance === 1
+        ? referenceRadius
+        : Math.min(referenceRadius, 3);
+      const requiredCosine = nearMaskDistance === 1
+        ? minimumCosine
+        : Math.max(minimumCosine, secondaryMinimumCosine);
+      const maximumAlpha = nearMaskDistance === 1 ? 0.985 : secondaryMaximumAlpha;
+      for (let radius = 1; radius <= localReferenceRadius; radius += 1) {
         for (let dy = -radius; dy <= radius; dy += 1) {
           for (let dx = -radius; dx <= radius; dx += 1) {
             if (Math.max(Math.abs(dx),Math.abs(dy)) !== radius) continue;
@@ -233,13 +251,17 @@ export function refineConnectedBackgroundEdge(
             ];
             const referenceVector = foreground.map((value,channel) => value - matte[channel]);
             const referenceLength = Math.hypot(...referenceVector);
-            if (referenceLength < minimumForegroundDistance) continue;
+            // A neighboring fringe pixel is not a safe foreground reference.
+            // Require a clearly stronger matte-relative signal before using it
+            // to recover the edge alpha, preventing one soft pixel from
+            // contaminating the reconstruction of the next pixel outward.
+            if (referenceLength < Math.max(minimumForegroundDistance, vectorLength * minimumReferenceContrastRatio)) continue;
 
             const dot = vector.reduce((sum,value,channel) => sum + value * referenceVector[channel],0);
             const cosine = dot / (vectorLength * referenceLength);
-            if (cosine < minimumCosine) continue;
+            if (cosine < requiredCosine) continue;
             const alpha = dot / (referenceLength * referenceLength);
-            if (alpha <= 0.025 || alpha >= 0.985) continue;
+            if (alpha <= 0.025 || alpha >= maximumAlpha) continue;
 
             const score = cosine - radius * 0.018;
             if (!best || score > best.score) {
