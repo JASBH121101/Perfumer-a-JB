@@ -24,8 +24,10 @@ try {
     const studio = await import("/assets/product-image-studio.js?visual-audit=20261213-v1");
     const presets = studio.PRODUCT_IMAGE_STUDIO_PRESETS;
     const tones = [
-      { id: "frasco-claro", body: ["#F7E9E6", "#D99A9C"], cap: "#C7C7C7", accent: "#382E31" },
-      { id: "frasco-oscuro", body: ["#17151C", "#5A1026"], cap: "#D4AF37", accent: "#D4AF37" },
+      { id: "frasco-claro", body: ["#F2E5DD", "#D5B9AE"], cap: "#C7C7C7", accent: "#382E31" },
+      { id: "frasco-oscuro-neutro", body: ["#101014", "#25232A"], cap: "#D4AF37", accent: "#D4AF37" },
+      { id: "frasco-azul", body: ["#4F92D7", "#123B72"], cap: "#D4AF37", accent: "#D4AF37" },
+      { id: "frasco-borgoña", body: ["#5A122A", "#9D244A"], cap: "#D4AF37", accent: "#D4AF37" },
     ];
 
     async function fixtureFile(tone) {
@@ -123,6 +125,7 @@ try {
           preset: preset.id,
           label: preset.label,
           pedestal: preset.scene.pedestal,
+          marbleMaterial: preset.scene.marble?.material || "approved-charcoal-floor",
           surfaceY: layout.surfaceY,
           pedestalBottomY: layout.bottomY,
           faceHeight: layout.faceHeight,
@@ -136,7 +139,7 @@ try {
 
     const sheet = document.createElement("canvas");
     sheet.width = 1200;
-    sheet.height = 840;
+    sheet.height = Math.ceil(results.length / 4) * 420;
     const sheetContext = sheet.getContext("2d");
     sheetContext.fillStyle = "#111114";
     sheetContext.fillRect(0, 0, sheet.width, sheet.height);
@@ -154,7 +157,7 @@ try {
       sheetContext.font = "bold 14px sans-serif";
       sheetContext.fillText(item.label + " · " + item.tone, x + 8, y + 416);
     }
-    return { results, contactSheet: sheet.toDataURL("image/png") };
+    return { results, contactSheet: sheet.toDataURL("image/png"), bottleToneCount: tones.length };
   });
 
   const failed = rendered.results.filter(item =>
@@ -181,7 +184,7 @@ try {
     targetUrl,
     browser: "Chromium",
     presetCount: 4,
-    bottleToneCount: 2,
+    bottleToneCount: rendered.bottleToneCount,
     renderCount: rendered.results.length,
     allFinishesUseSeamlessFloorWithoutPedestal: supportChecksPassed,
     allNonReferenceFinishesHaveDirectBottleContact: contactChecksPassed,

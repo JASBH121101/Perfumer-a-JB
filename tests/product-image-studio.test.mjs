@@ -46,20 +46,47 @@ test("automatic recommendation selects champagne for light neutral bottles",()=>
   assert.equal(result.reason,"light-or-neutral-bottle");
 });
 
-test("automatic recommendation selects burgundy for dark bottles",()=>{
+test("automatic recommendation keeps dark neutral bottles on the approved charcoal finish",()=>{
   const image=cutoutWithColor(34,28,38);
   const result=recommendProductImageStudioPreset(image,image.width,image.height);
+  assert.equal(result.preset,"charcoal-gold");
+  assert.equal(result.reason,"balanced-contrast");
+});
+
+test("automatic recommendation selects burgundy only for warm red and wine-toned bottles",()=>{
+  const image=cutoutWithColor(132,30,58);
+  const result=recommendProductImageStudioPreset(image,image.width,image.height);
   assert.equal(result.preset,"burgundy-luxury");
-  assert.equal(result.reason,"dark-or-warm-bottle");
+  assert.equal(result.reason,"warm-red-or-wine-bottle");
 });
 
 test("each studio finish has its own photographic set, surface material and palette",()=>{
   const geometries=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.pedestal);
   const architectures=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.architecture);
   assert.equal(new Set(geometries).size,4);
-  assert.equal(new Set(architectures).size,4);
+  assert.equal(architectures.filter(value=>value==="minimal").length,3);
+  assert.equal(getProductImageStudioPreset("charcoal-gold").scene.architecture,"gallery");
   assert.equal(new Set(PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.colors.join("|"))).size,4);
   assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>item.scene.top.length===2&&item.scene.front.length===2));
+});
+
+test("Borgoña, Azul Nocturno y Champagne use distinct low-profile marble surfaces while Carbón stays unchanged",()=>{
+  const burgundy=getProductImageStudioPreset("burgundy-luxury");
+  const blue=getProductImageStudioPreset("blue-night");
+  const champagne=getProductImageStudioPreset("champagne-luxury");
+  const charcoal=getProductImageStudioPreset("charcoal-gold");
+  assert.equal(burgundy.scene.architecture,"minimal");
+  assert.equal(blue.scene.architecture,"minimal");
+  assert.equal(champagne.scene.architecture,"minimal");
+  assert.equal(burgundy.scene.marble.material,"black-burgundy-marble");
+  assert.equal(blue.scene.marble.material,"midnight-blue-marble");
+  assert.equal(champagne.scene.marble.material,"warm-champagne-marble");
+  assert.equal(charcoal.scene.marble,undefined);
+  assert.deepEqual(charcoal.colors,["#08090B","#303136","#101114"]);
+  assert.equal(charcoal.scene.architecture,"gallery");
+  assert.deepEqual(burgundy.scene.marble.base,["#21131B","#09080C"]);
+  assert.deepEqual(blue.scene.marble.base,["#1C2B3B","#080F1A"]);
+  assert.deepEqual(champagne.scene.marble.base,["#9B886B","#5B4A37"]);
 });
 
 test("automatic recommendation keeps a neutral fallback when subject pixels are unavailable",()=>{

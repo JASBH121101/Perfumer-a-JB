@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-maison-jb-reference-scale-v6").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-adaptive-marble-finishes-v1").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -684,7 +684,7 @@ function renderImagePreview(){
       auto.textContent="Automático · "+(item.studioRecommendedPreset==="blue-night"?"Azul Nocturno":item.studioRecommendedPreset==="champagne-luxury"?"Champagne Luxury":item.studioRecommendedPreset==="burgundy-luxury"?"Borgoña Luxury":"Carbón Premium");
       select.append(auto);
       for(const option of [
-        ["burgundy-luxury","Borgoña Luxury · frascos oscuros"],
+        ["burgundy-luxury","Borgoña Luxury · frascos cálidos, rojizos y tonos vino"],
         ["blue-night","Azul Nocturno · frascos azules"],
         ["champagne-luxury","Champagne Luxury · frascos claros"],
         ["charcoal-gold","Carbón Premium · estilo neutro"],
