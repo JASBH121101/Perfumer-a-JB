@@ -79,9 +79,9 @@ test("Borgoña, Azul Nocturno and Carbón Premium use their approved visual iden
   assert.equal(burgundy.scene.architecture,"minimal");
   assert.equal(blue.scene.architecture,"minimal");
   assert.equal(champagne.scene.architecture,"minimal");
-  assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2");
-  assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2");
-  assert.equal(champagne.scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2");
+  assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(champagne.scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3");
   assert.equal(charcoal.scene.marble,undefined);
   assert.deepEqual(charcoal.colors,["#08090B","#303136","#101114"]);
   assert.equal(charcoal.scene.architecture,"gallery");
@@ -198,9 +198,9 @@ test("pink and light neutral perfume bottles recommend the burgundy light-marble
   assert.equal(result.reason,"light-warm-or-pink-bottle");
 });
 test("all new scene definitions point to bottle-free reusable assets",()=>{
-  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2");
-  assert.equal(getProductImageStudioPreset("burgundy-luxury").scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2");
-  assert.equal(getProductImageStudioPreset("blue-night").scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2");
+  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(getProductImageStudioPreset("burgundy-luxury").scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(getProductImageStudioPreset("blue-night").scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-invictus-reference-framing-v3");
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
 });
 test("transparent PNG data is recognized without applying light-background removal again",()=>{
@@ -238,7 +238,7 @@ test("reusable flat scene backgrounds align bottle contact shadow near the lower
 });
 
 test("flat burgundy background is reusable and Carbón Premium remains the original Bourbon Aroma scene",()=>{
-  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2");
+  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3");
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.architecture,"gallery");
 });
