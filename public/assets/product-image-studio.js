@@ -83,6 +83,15 @@ const PRESET_BY_ID = new Map(PRODUCT_IMAGE_STUDIO_PRESETS.map(preset => [preset.
 const MAX_INPUT_BYTES = 5 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 5 * 1024 * 1024;
 
+export const PRODUCT_IMAGE_STUDIO_QUALITY = Object.freeze({
+  maxSourceDimension: 2400,
+  maxSourcePixels: 5_000_000,
+  outputWidth: 1800,
+  outputHeight: 2400,
+  maxOutputBytes: MAX_OUTPUT_BYTES,
+  webpFallbackQualities: Object.freeze([0.98, 0.95]),
+});
+
 /**
  * Shared composition geometry. The platform deliberately occupies enough
  * vertical space to remain recognizable in the small mobile comparison card.
@@ -800,17 +809,34 @@ export function findProductImageStudioSupportBaseline(imageData, width, height, 
   return bottom;
 }
 
-function canvasToBlob(canvas, quality) {
-  if (typeof canvas.convertToBlob === "function") return canvas.convertToBlob({ type: "image/webp", quality });
+function canvasToBlob(canvas, type, quality) {
+  if (typeof canvas.convertToBlob === "function") return canvas.convertToBlob({ type, ...(quality === undefined ? {} : { quality }) });
   return new Promise(resolve => {
-    try { canvas.toBlob(blob => resolve(blob || null), "image/webp", quality); }
+    try { canvas.toBlob(blob => resolve(blob || null), type, quality); }
     catch { resolve(null); }
   });
 }
 
-function studioFileName(name) {
+function studioFileName(name, extension) {
   const base = String(name || "producto").replace(/\.[^.]+$/u, "").replace(/[^a-z0-9._-]+/giu, "-");
-  return (base || "producto") + "-maison-jb-studio.webp";
+  return (base || "producto") + "-maison-jb-studio." + extension;
+}
+
+export async function exportProductImageStudioCanvas(canvas) {
+  const png = await canvasToBlob(canvas, "image/png");
+  if (png && png.type === "image/png" && png.size > 0 &&
+      png.size <= PRODUCT_IMAGE_STUDIO_QUALITY.maxOutputBytes) {
+    return { blob: png, extension: "png", quality: null };
+  }
+
+  for (const quality of PRODUCT_IMAGE_STUDIO_QUALITY.webpFallbackQualities) {
+    const webp = await canvasToBlob(canvas, "image/webp", quality);
+    if (webp && webp.type === "image/webp" && webp.size > 0 &&
+        webp.size <= PRODUCT_IMAGE_STUDIO_QUALITY.maxOutputBytes) {
+      return { blob: webp, extension: "webp", quality };
+    }
+  }
+  return null;
 }
 
 export async function recommendProductImageStudioFile(file, {
@@ -890,8 +916,8 @@ function clampNumber(value, minimum, maximum, fallback) {
 export async function renderProductImageStudio(file, {
   preset: presetId = "charcoal-gold",
   variation = 0,
-  width: outputWidth = 900,
-  height: outputHeight = 1200,
+  width: outputWidth = PRODUCT_IMAGE_STUDIO_QUALITY.outputWidth,
+  height: outputHeight = PRODUCT_IMAGE_STUDIO_QUALITY.outputHeight,
   scalePercent = 100,
   offsetX = 0,
   offsetY = 0,
@@ -913,7 +939,12 @@ export async function renderProductImageStudio(file, {
   let templateBitmap = null;
   try {
     bitmap = await createBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+    const dimensionScale = PRODUCT_IMAGE_STUDIO_QUALITY.maxSourceDimension /
+      Math.max(bitmap.width, bitmap.height);
+    const pixelScale = Math.sqrt(
+      PRODUCT_IMAGE_STUDIO_QUALITY.maxSourcePixels / (bitmap.width * bitmap.height),
+    );
+    const scale = Math.min(1, dimensionScale, pixelScale);
     const sourceWidth = Math.max(3, Math.round(bitmap.width * scale));
     const sourceHeight = Math.max(3, Math.round(bitmap.height * scale));
     const sourceCanvas = canvasFactory(sourceWidth, sourceHeight);
@@ -1031,12 +1062,12 @@ export async function renderProductImageStudio(file, {
 
     // The background is composited only behind the isolated subject. Its RGB
     // and alpha values are never color-filtered or retouched.
-    const blob = await canvasToBlob(canvas, 0.91);
-    if (!blob || blob.type !== "image/webp" || blob.size < 1 || blob.size > MAX_OUTPUT_BYTES) {
-      throw new Error("No se pudo exportar la fotografía WebP dentro del límite de 5 MB.");
+    const exported = await exportProductImageStudioCanvas(canvas);
+    if (!exported) {
+      throw new Error("No se pudo exportar la fotografía de estudio dentro del límite de 5 MB.");
     }
-    const output = new FileConstructor([blob], studioFileName(file.name), {
-      type: "image/webp",
+    const output = new FileConstructor([exported.blob], studioFileName(file.name, exported.extension), {
+      type: exported.blob.type,
       lastModified: Date.now(),
     });
     return {
@@ -1050,6 +1081,8 @@ export async function renderProductImageStudio(file, {
       width: outputWidth,
       height: outputHeight,
       size: output.size,
+      outputFormat: exported.extension,
+      outputQuality: exported.quality,
     };
   } finally {
     try { bitmap?.close?.(); } catch { /* best-effort bitmap cleanup */ }
