@@ -2092,7 +2092,7 @@ export default {
     const url = new URL(request.url);
     let client = null;
     try {
-      if (url.pathname.startsWith("/api/") && request.method === "OPTIONS") {
+      if ((url.pathname.startsWith("/api/") || url.pathname.startsWith("/media/")) && request.method === "OPTIONS") {
         if (!isAllowedOrigin(request, env)) {
           return secureResponse(json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403), request, env || {}, requestStartedAt);
         }
