@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   PRODUCT_IMAGE_STUDIO_PRESETS,
@@ -79,9 +80,9 @@ test("Borgoña, Azul Nocturno and Carbón Premium use their approved visual iden
   assert.equal(burgundy.scene.architecture,"minimal");
   assert.equal(blue.scene.architecture,"minimal");
   assert.equal(champagne.scene.architecture,"minimal");
-  assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-invictus-reference-framing-v3");
-  assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-invictus-reference-framing-v3");
-  assert.equal(champagne.scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-shared-surface-v4");
+  assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-shared-surface-v4");
+  assert.equal(champagne.scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-shared-surface-v4");
   assert.equal(charcoal.scene.marble,undefined);
   assert.deepEqual(charcoal.colors,["#08090B","#303136","#101114"]);
   assert.equal(charcoal.scene.architecture,"gallery");
@@ -198,9 +199,9 @@ test("pink and light neutral perfume bottles recommend the burgundy light-marble
   assert.equal(result.reason,"light-warm-or-pink-bottle");
 });
 test("all new scene definitions point to bottle-free reusable assets",()=>{
-  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3");
-  assert.equal(getProductImageStudioPreset("burgundy-luxury").scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-invictus-reference-framing-v3");
-  assert.equal(getProductImageStudioPreset("blue-night").scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-shared-surface-v4");
+  assert.equal(getProductImageStudioPreset("burgundy-luxury").scene.template,"./studio-scenes/burgundy-marble-black.svg?v=20261213-shared-surface-v4");
+  assert.equal(getProductImageStudioPreset("blue-night").scene.template,"./studio-scenes/blue-night-marble.svg?v=20261213-shared-surface-v4");
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
 });
 test("transparent PNG data is recognized without applying light-background removal again",()=>{
@@ -236,7 +237,23 @@ test("reusable flat scene backgrounds align bottle contact shadow near the lower
 });
 
 test("flat burgundy background is reusable and Carbón Premium remains the original Bourbon Aroma scene",()=>{
-  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3");
+  assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg?v=20261213-shared-surface-v4");
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.architecture,"gallery");
+});
+
+ 
+test("three MAISON JB finishes share the same restrained tabletop silhouette with different color treatments",()=>{
+  const names=["blue-night-marble.svg","burgundy-marble-black.svg","burgundy-marble-light.svg"];
+  const svgs=names.map(name=>readFileSync(new URL("../public/assets/studio-scenes/"+name,import.meta.url),"utf8"));
+  const silhouette="M0 972 C180 958 310 966 450 960 C620 954 760 965 900 959 L900 1200 L0 1200Z";
+  for(const svg of svgs){
+    assert.ok(svg.includes(silhouette),"The tabletop profile must stay identical across finishes");
+    assert.ok(svg.includes('stroke-linecap="round"'),"Surface veining remains soft");
+    assert.ok(svg.includes('stroke-width="2" opacity=".16"')||svg.includes('stroke-width="2" opacity=".18"'),"The top edge stays discreet");
+    assert.doesNotMatch(svg,/ellipse cx="450" cy="1128"/u,"The isolated ground ellipse is replaced by a continuous surface");
+  }
+  const gradients=svgs.map(svg=>{const start=svg.indexOf('<linearGradient id="surfacePlane"');const end=svg.indexOf("</linearGradient>",start);return start>=0&&end>=0?svg.slice(start,end+"</linearGradient>".length):null;});
+  assert.ok(gradients.every(Boolean));
+  assert.equal(new Set(gradients).size,3,"The geometry is shared while surface colors vary");
 });

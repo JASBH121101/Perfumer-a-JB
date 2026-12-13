@@ -38,14 +38,22 @@ try {
       const source = await response.text();
       const hasLinearGradient = /<linearGradient\b/u.test(source);
       const hasRadialHalo = /<radialGradient\b/u.test(source);
-      const hasNoFurnitureGeometry = !/<(?:path|polygon|polyline)\b/iu.test(source);
+      const hasSharedSurfaceProfile = source.includes(
+        "M0 972 C180 958 310 966 450 960 C620 954 760 965 900 959 L900 1200 L0 1200Z"
+      );
+      const hasSubtleSurfaceVeins = /stroke-linecap="round"/u.test(source) &&
+        /opacity="\.1[3-9]|\.2[0-9]"/u.test(source);
+      const hasNoRaisedFurniture = !/<(?:polygon|polyline)\b/iu.test(source);
       return {
         preset: preset.id,
         type: "flat-gradient",
-        valid: hasLinearGradient && hasRadialHalo && hasNoFurnitureGeometry,
+        valid: hasLinearGradient && hasRadialHalo && hasSharedSurfaceProfile &&
+          hasSubtleSurfaceVeins && hasNoRaisedFurniture,
         hasLinearGradient,
         hasRadialHalo,
-        hasNoFurnitureGeometry,
+        hasSharedSurfaceProfile,
+        hasSubtleSurfaceVeins,
+        hasNoRaisedFurniture,
       };
     }
 
@@ -199,7 +207,7 @@ try {
     flatTemplateCount: flatTemplateChecks.length,
     bottleToneCount: rendered.bottleToneCount,
     renderCount: rendered.results.length,
-    allFlatTemplatesHaveNoFurnitureGeometry: flatTemplatesValid,
+    allFlatTemplatesUseSharedSubtleSurface: flatTemplatesValid,
     allFlatTemplateBottlesHaveDirectSoftContact: rendered.results
       .filter(item => item.preset !== "charcoal-gold")
       .every(item => item.bottleContactGapPx !== null && item.bottleContactGapPx <= 2),
