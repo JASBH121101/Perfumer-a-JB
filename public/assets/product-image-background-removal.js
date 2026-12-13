@@ -126,6 +126,30 @@ export function buildConnectedBackgroundMask(imageData, width, height, backgroun
   return { mask, coverage: tail / Math.max(1, length) };
 }
 
+export function analyzeExistingProductTransparency(imageData, width, height) {
+  const data = imageData?.data;
+  if (!data || !Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 3 || height < 3 || data.length !== width * height * 4) {
+    return { transparent: false, reason: "invalid-image-data", transparentRatio: 0, opaqueRatio: 0 };
+  }
+  let transparentPixels = 0;
+  let opaquePixels = 0;
+  const pixelCount = width * height;
+  for (let index = 0; index < pixelCount; index += 1) {
+    const alpha = data[index * 4 + 3];
+    if (alpha <= 12) transparentPixels += 1;
+    else if (alpha >= 220) opaquePixels += 1;
+  }
+  const transparentRatio = transparentPixels / Math.max(1, pixelCount);
+  const opaqueRatio = opaquePixels / Math.max(1, pixelCount);
+  return {
+    transparent: transparentRatio >= 0.01 && opaqueRatio >= 0.03,
+    reason: transparentRatio >= 0.01 && opaqueRatio >= 0.03 ? "already-transparent" : "opaque-or-empty",
+    transparentRatio,
+    opaqueRatio,
+  };
+}
+
 function toBlob(canvas, quality) {
   return new Promise(resolve => {
     try {
@@ -181,21 +205,11 @@ export async function removeProductImageBackground(file, {
     context.imageSmoothingQuality = "high";
     context.drawImage(bitmap, 0, 0, width, height);
     const imageData = context.getImageData(0, 0, width, height);
-    const pixelData = imageData.data;
-    let transparentPixels = 0;
-    let opaquePixels = 0;
-    const pixelCount = width * height;
-    for (let index = 0; index < pixelCount; index += 1) {
-      const alpha = pixelData[index * 4 + 3];
-      if (alpha <= 12) transparentPixels += 1;
-      else if (alpha >= 220) opaquePixels += 1;
-    }
-    const transparentRatio = transparentPixels / Math.max(1, pixelCount);
-    const opaqueRatio = opaquePixels / Math.max(1, pixelCount);
-    if (transparentRatio >= 0.01 && opaqueRatio >= 0.03) {
+    const transparency = analyzeExistingProductTransparency(imageData, width, height);
+    if (transparency.transparent) {
       return {
         eligible: true, reason: "already-transparent", file,
-        width, height, coverage: transparentRatio,
+        width, height, coverage: transparency.transparentRatio,
         sourceSize: file.size, outputSize: file.size,
       };
     }
