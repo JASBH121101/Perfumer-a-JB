@@ -761,8 +761,10 @@ try{
   assert.equal(nioSales.revenue,2400,"Discounted order totals, not collected payments, must form revenue");
   assert.equal(nioSales.cost,1000,"Cost of goods must use each order line's saved unit cost");
   assert.equal(nioSales.grossProfit,1400,"Gross profit must equal discounted revenue minus product cost");
-  assert.equal(nioSales.expenses,50,"Extra expenses must be recognized once");
-  assert.equal(nioSales.netProfit,1350,"Net profit must deduct product cost and extra expenses exactly once");
+  assert.equal(nioSales.expenses,50,"Sale-level extra expenses must be recognized once");
+  // The separate operating expense created above is recognized at its full
+  // amount (C$25.50), even though only C$10 has been paid so far.
+  assert.equal(nioSales.netProfit,1324.5,"Net profit must deduct product cost, sale-level expenses and the full operating expense exactly once");
   const nioCredit=financialLedgerSnapshot.creditSummary.find(row=>row.currency==="NIO");
   assert.ok(nioCredit,"NIO receivable summary group must exist");
   assert.equal(nioCredit.orderCount,1);
