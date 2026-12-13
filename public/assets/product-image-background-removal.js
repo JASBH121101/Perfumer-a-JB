@@ -12,6 +12,10 @@ export const PRODUCT_BACKGROUND_REMOVAL = Object.freeze({
   maxOutputBytes: 5 * 1024 * 1024,
   backgroundTolerance: 52,
   edgeFeatherTolerance: 82,
+  edgeMatteRadius: 2,
+  edgeMatteReferenceRadius: 4,
+  edgeMatteMinimumForegroundDistance: 72,
+  edgeMatteMinimumCosine: 0.72,
   minimumPerimeterMatch: 0.9,
   maximumPerimeterSpread: 42,
   minimumBackgroundCoverage: 0.08,
@@ -151,6 +155,112 @@ export function analyzeExistingProductTransparency(imageData, width, height) {
   };
 }
 
+
+/**
+ * Removes the light-background color baked into anti-aliased edge pixels.
+ * The matte is estimated from the nearest opaque product pixels in the same
+ * local color direction, then the foreground RGB is reconstructed before the
+ * pixel is composited over the studio background.
+ */
+export function refineConnectedBackgroundEdge(
+  imageData,
+  width,
+  height,
+  mask,
+  backgroundColor,
+  {
+    edgeRadius = PRODUCT_BACKGROUND_REMOVAL.edgeMatteRadius,
+    referenceRadius = PRODUCT_BACKGROUND_REMOVAL.edgeMatteReferenceRadius,
+    minimumForegroundDistance = PRODUCT_BACKGROUND_REMOVAL.edgeMatteMinimumForegroundDistance,
+    minimumCosine = PRODUCT_BACKGROUND_REMOVAL.edgeMatteMinimumCosine,
+  } = {},
+) {
+  const data = imageData?.data;
+  if (!data || data.length !== width * height * 4 ||
+      !(mask instanceof Uint8Array) || mask.length !== width * height ||
+      !Array.isArray(backgroundColor) || backgroundColor.length !== 3) {
+    throw new TypeError("A valid RGBA image, connected-background mask and RGB matte are required");
+  }
+
+  const source = new Uint8ClampedArray(data);
+  const [br,bg,bb] = backgroundColor;
+  const matte = [br,bg,bb];
+  let refinedPixels = 0;
+
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const index = y * width + x;
+      if (mask[index]) continue;
+
+      let nearMask = false;
+      for (let dy = -edgeRadius; dy <= edgeRadius && !nearMask; dy += 1) {
+        for (let dx = -edgeRadius; dx <= edgeRadius; dx += 1) {
+          if ((dx || dy) && mask[(y + dy) * width + x + dx]) {
+            nearMask = true;
+            break;
+          }
+        }
+      }
+      if (!nearMask) continue;
+
+      const offset = index * 4;
+      const observed = [source[offset],source[offset + 1],source[offset + 2]];
+      const vector = observed.map((value,channel) => value - matte[channel]);
+      const vectorLength = Math.hypot(...vector);
+      if (vectorLength < 1) continue;
+
+      let best = null;
+      for (let radius = 1; radius <= referenceRadius; radius += 1) {
+        for (let dy = -radius; dy <= radius; dy += 1) {
+          for (let dx = -radius; dx <= radius; dx += 1) {
+            if (Math.max(Math.abs(dx),Math.abs(dy)) !== radius) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+            const referenceIndex = ny * width + nx;
+            if (mask[referenceIndex]) continue;
+
+            const referenceOffset = referenceIndex * 4;
+            const foreground = [
+              source[referenceOffset],
+              source[referenceOffset + 1],
+              source[referenceOffset + 2],
+            ];
+            const referenceVector = foreground.map((value,channel) => value - matte[channel]);
+            const referenceLength = Math.hypot(...referenceVector);
+            if (referenceLength < minimumForegroundDistance) continue;
+
+            const dot = vector.reduce((sum,value,channel) => sum + value * referenceVector[channel],0);
+            const cosine = dot / (vectorLength * referenceLength);
+            if (cosine < minimumCosine) continue;
+            const alpha = dot / (referenceLength * referenceLength);
+            if (alpha <= 0.025 || alpha >= 0.985) continue;
+
+            const score = cosine - radius * 0.018;
+            if (!best || score > best.score) {
+              best = { foreground, alpha, score };
+            }
+          }
+        }
+        if (best && best.score > 0.94) break;
+      }
+      if (!best) continue;
+
+      const alpha = Math.max(0.08,Math.min(0.98,best.alpha));
+      for (let channel = 0; channel < 3; channel += 1) {
+        const recovered = (observed[channel] - (1 - alpha) * matte[channel]) / alpha;
+        // At very low alpha the JPEG quantization noise dominates. Use the
+        // nearby opaque product color rather than amplifying that noise.
+        data[offset + channel] = alpha < 0.16
+          ? best.foreground[channel]
+          : Math.max(0,Math.min(255,Math.round(recovered)));
+      }
+      data[offset + 3] = Math.round(alpha * 255);
+      refinedPixels += 1;
+    }
+  }
+  return { refinedPixels };
+}
+
 function toBlob(canvas, type, quality) {
   return new Promise(resolve => {
     try {
@@ -251,33 +361,12 @@ export async function removeProductImageBackground(file, {
     for (let index = 0; index < mask.length; index += 1) {
       if (mask[index]) pixels[index * 4 + 3] = 0;
     }
-    // Feather only the immediate foreground edge that touches the removed area.
-    // Interior white labels/glass remain untouched unless connected to the border.
-    for (let y = 1; y < height - 1; y += 1) {
-      for (let x = 1; x < width - 1; x += 1) {
-        const index = y * width + x;
-        if (mask[index]) continue;
-        const offset = index * 4;
-        let touchesBackground = false;
-        for (let dy = -1; dy <= 1 && !touchesBackground; dy += 1) {
-          for (let dx = -1; dx <= 1; dx += 1) {
-            if ((dx || dy) && mask[(y + dy) * width + x + dx]) {
-              touchesBackground = true;
-              break;
-            }
-          }
-        }
-        if (!touchesBackground) continue;
-        const distance = rgbDistance(pixels, offset, analysis.backgroundColor);
-        if (distance < PRODUCT_BACKGROUND_REMOVAL.edgeFeatherTolerance) {
-          const alpha = Math.max(24, Math.min(255, Math.round(
-            255 * (distance - PRODUCT_BACKGROUND_REMOVAL.backgroundTolerance) /
-            (PRODUCT_BACKGROUND_REMOVAL.edgeFeatherTolerance - PRODUCT_BACKGROUND_REMOVAL.backgroundTolerance),
-          )));
-          pixels[offset + 3] = Math.min(pixels[offset + 3], alpha);
-        }
-      }
-    }
+    // Decontaminate the white matte on the exterior edge before compositing.
+    // This keeps real crown/glass detail intact and prevents pale pixel fringes
+    // from appearing against the dark MAISON JB studio background.
+    const edgeRefinement = refineConnectedBackgroundEdge(
+      imageData, width, height, mask, analysis.backgroundColor,
+    );
 
     context.putImageData(imageData, 0, 0);
     const exported = await exportTransparentCanvas(canvas);
@@ -292,6 +381,7 @@ export async function removeProductImageBackground(file, {
       width, height, sourceWidth, sourceHeight,
       scaled: width !== sourceWidth || height !== sourceHeight,
       coverage, uniformity: analysis.uniformity,
+      edgeRefinedPixels: edgeRefinement.refinedPixels,
       outputFormat: exported.extension, outputQuality: exported.quality || null,
       sourceSize: file.size, outputSize: output.size,
     };
