@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const admin=readFileSync(new URL("../public/assets/admin-v2.js",import.meta.url),"utf8");
+const html=readFileSync(new URL("../public/admin/index.html",import.meta.url),"utf8");
+const styles=readFileSync(new URL("../public/assets/admin-mobile-pwa.css",import.meta.url),"utf8");
+const worker=readFileSync(new URL("../public/admin/sw.js",import.meta.url),"utf8");
+const studio=readFileSync(new URL("../public/assets/product-image-studio.js",import.meta.url),"utf8");
+
+test("product editor offers automatic recommendations and four selectable studio presets",()=>{
+  assert.match(studio,/burgundy-luxury/u);
+  assert.match(studio,/blue-night/u);
+  assert.match(studio,/champagne-luxury/u);
+  assert.match(studio,/charcoal-gold/u);
+  assert.match(admin,/recommendProductImageStudioFile/u);
+  assert.match(admin,/data-image-studio-preset/u);
+  assert.match(admin,/Recomendación automática/u);
+});
+
+test("studio workflow compares original and preview and requires an explicit approval",()=>{
+  assert.match(admin,/Fotografía original sin modificar/u);
+  assert.match(admin,/Vista previa del fondo de estudio/u);
+  assert.match(admin,/data-image-studio-apply/u);
+  assert.match(admin,/function applyProductImageStudio\(item\)/u);
+  assert.match(admin,/item\.kind="new";/u);
+  assert.match(admin,/pendingImageCount=editingImages\.filter\(item=>item\.kind==="new"&&item\.file\)/u);
+});
+
+test("local studio keeps originals intact and does not call an external image service",()=>{
+  assert.match(admin,/El original quedará conservado en R2/u);
+  assert.match(admin,/No usa IA externa/u);
+  assert.match(admin,/credentials:"omit",cache:"no-store"/u);
+  assert.doesNotMatch(studio,/https?:\/\//u);
+});
+
+test("Admin PWA ships the studio module and invalidates the previous shell cache",()=>{
+  assert.match(html,/admin-mobile-pwa\.css\?v=20261213-studio-background-selector-v1/u);
+  assert.match(html,/admin-v2\.js\?v=20261213-studio-background-selector-v1&saved-photo-review=20261213-v3/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v86/u);
+  assert.match(worker,/"\/assets\/product-image-studio\.js"/u);
+  assert.match(styles,/\.product-image-studio__comparison/u);
+  assert.match(styles,/@media\(max-width:650px\)[\s\S]*?product-image-studio__actions/u);
+});
