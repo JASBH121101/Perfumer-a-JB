@@ -61,7 +61,7 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 });
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261213-studio-background-selector-v1/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261213-studio-template-grounding-v2/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v94/u);
 });
 
