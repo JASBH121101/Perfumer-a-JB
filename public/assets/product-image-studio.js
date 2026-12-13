@@ -1043,6 +1043,8 @@ export async function renderProductImageStudio(file, {
     context.shadowColor = "rgba(0,0,0,0.38)";
     context.shadowBlur = outputWidth * 0.008;
     context.shadowOffsetY = outputHeight * 0.001;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
     context.drawImage(sourceCanvas, left, top, cropWidth, cropHeight, drawX, drawY, drawWidth, drawHeight);
     context.restore();
 

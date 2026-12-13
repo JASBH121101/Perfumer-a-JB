@@ -5,6 +5,7 @@ import {
   buildConnectedBackgroundMask,
   PRODUCT_BACKGROUND_REMOVAL,
   removeProductImageBackground,
+  refineConnectedBackgroundEdge,
 } from "../public/assets/product-image-background-removal.js";
 
 function rgbaImage(width, height, fill = [255, 255, 255, 255]) {
@@ -57,6 +58,25 @@ test("removes only the bright background connected to the image border", () => {
 test("rejects malformed pixel buffers", () => {
   assert.throws(() => buildConnectedBackgroundMask({ data: [] }, 4, 4, [255, 255, 255]), /valid RGBA/u);
 });
+test("preserves bright reflective details that touch the outside matte only diagonally", () => {
+  const image = rgbaImage(9, 9);
+  paintRect(image, 1, 1, 5, 5, [32, 32, 34, 255]);
+  // A thin chain of silver highlights is only diagonally connected to the
+  // outer light matte. Four-neighbour connectivity must keep it as product.
+  for (const [x, y] of [[1, 1], [2, 2], [3, 3]]) {
+    image.data.set([245, 245, 243, 255], (y * 9 + x) * 4);
+  }
+  // Block cardinal paths from the diagonal chain to the image perimeter.
+  image.data.set([32, 32, 34, 255], (0 * 9 + 1) * 4);
+  image.data.set([32, 32, 34, 255], (1 * 9 + 0) * 4);
+
+  const { mask } = buildConnectedBackgroundMask(image, 9, 9, [255, 255, 255]);
+  assert.equal(mask[0], 1, "outer background remains removable");
+  assert.equal(mask[1 * 9 + 1], 0, "the first metallic reflection remains opaque");
+  assert.equal(mask[2 * 9 + 2], 0, "the diagonal highlight chain remains opaque");
+  assert.equal(mask[3 * 9 + 3], 0, "the interior bright detail remains opaque");
+});
+
 
 
 test("creates a lossless transparent PNG at source resolution while keeping isolated light product details opaque", async () => {
@@ -193,5 +213,40 @@ test("falls back to near-lossless WebP when the PNG derivative exceeds the stora
   assert.equal(result.file.name, "frasco-sin-fondo.webp");
   assert.equal(result.file.type, "image/webp");
   assert.equal(result.outputFormat, "webp");
-  assert.equal(qualities[0], 0.98);
+  assert.equal(qualities[0], 1, "WebP fallback starts at maximum encoder quality");
+});
+
+
+test("decontaminates a white matte from semi-transparent bottle edges before studio compositing", () => {
+  const image = rgbaImage(15, 15);
+  paintRect(image, 5, 3, 6, 9, [40, 35, 30, 255]);
+  // Simulate an anti-aliased edge pixel captured against white: 50% bottle,
+  // 50% white background. It must become the original bottle color with alpha.
+  image.data.set([148,145,143,255], (7 * 15 + 4) * 4);
+  const { mask } = buildConnectedBackgroundMask(image,15,15,[255,255,255]);
+  const result = refineConnectedBackgroundEdge(image,15,15,mask,[255,255,255]);
+
+  const edge = (7 * 15 + 4) * 4;
+  assert.ok(result.refinedPixels > 0);
+  assert.ok(image.data[edge + 3] >= 120 && image.data[edge + 3] <= 140,
+    "the matte pixel should retain approximately 50% opacity");
+  assert.ok(Math.abs(image.data[edge] - 40) <= 2);
+  assert.ok(Math.abs(image.data[edge + 1] - 35) <= 2);
+  assert.ok(Math.abs(image.data[edge + 2] - 30) <= 2);
+  assert.equal(image.data[(7 * 15 + 6) * 4 + 3],255,
+    "opaque interior pixels must remain unchanged");
+});
+
+test("does not decontaminate interior light details that are not connected to the cutout edge", () => {
+  const image = rgbaImage(18, 18);
+  paintRect(image,5,4,8,10,[35,30,28,255]);
+  paintRect(image,7,7,3,2,[245,242,238,255]);
+  const before = new Uint8ClampedArray(image.data);
+  const { mask } = buildConnectedBackgroundMask(image,18,18,[255,255,255]);
+  refineConnectedBackgroundEdge(image,18,18,mask,[255,255,255]);
+  const interior = (7 * 18 + 8) * 4;
+  assert.deepEqual(
+    Array.from(image.data.slice(interior,interior + 4)),
+    Array.from(before.slice(interior,interior + 4)),
+  );
 });

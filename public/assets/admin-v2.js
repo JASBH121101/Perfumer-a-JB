@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-studio-quality-v1").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-studio-quality-v2").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -44,7 +44,7 @@ async function loadProductImageStudioModule(){
 }
 async function removeProductBackground(file) {
   if (!productImageBackgroundRemovalPromise) {
-    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v2").catch(error => {
+    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v4").catch(error => {
       productImageBackgroundRemovalPromise = null;
       throw error;
     });
@@ -480,7 +480,21 @@ async function prepareExistingProductImage(item){
     item.transparentPreviewUrl=URL.createObjectURL(candidate.file);
     item.useTransparentBackground=false;
     item.previewTransparent=false;
-    item.backgroundRemovalNote="Propuesta lista · compará el frasco con la fotografía original antes de aprobar";
+    const outputFormat=candidate.outputFormat==="png"
+      ?"PNG sin pérdida"
+      :candidate.outputFormat==="webp"
+        ?"WebP calidad "+Math.round((candidate.outputQuality??1)*100)+" %"
+        :"formato original";
+    const processedDimensions=candidate.width&&candidate.height
+      ?candidate.width+" × "+candidate.height+" px"
+      :"resolución original";
+    const sourceDimensions=candidate.sourceWidth&&candidate.sourceHeight
+      ?candidate.sourceWidth+" × "+candidate.sourceHeight+" px"
+      :"";
+    const scaleNote=candidate.scaled&&sourceDimensions
+      ?" · reducida desde "+sourceDimensions
+      :"";
+    item.backgroundRemovalNote="Propuesta lista · "+outputFormat+" · "+processedDimensions+scaleNote+" · "+formatFileSize(candidate.file.size)+" · compará los detalles antes de aprobar";
   }catch(error){
     item.backgroundRemovalNote=error instanceof TypeError&&/fetch|network|load failed/iu.test(error.message)
       ?"No se pudo descargar la fotografía desde el almacenamiento. El original se conserva; revisá la conexión e intentá de nuevo."
