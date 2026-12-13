@@ -519,8 +519,6 @@ function drawStudioPedestal(context, width, height, preset, bottleWidth) {
       [cx + rx * 0.72, surfaceY + ry],
       [cx - rx * 0.72, surfaceY + ry],
     ];
-    const faceLeft = scene.pedestal === "tiered" ? 0.70 : 0.72;
-    const faceRight = scene.pedestal === "tiered" ? 0.70 : 0.72;
     tracePolygon(context, [
       [cx - rx * 0.72, surfaceY + ry],
       [cx + rx * 0.72, surfaceY + ry],
@@ -563,6 +561,27 @@ function drawStudioPedestal(context, width, height, preset, bottleWidth) {
       context.stroke();
     }
   }
+
+  // A visible lower plinth/foot is shared by every finish so no pedestal ends
+  // as a thin line or disappears into the studio floor.
+  const footHalfWidth = rx * (scene.pedestal === "tiered" ? 0.82 :
+    scene.pedestal === "cylinder" ? 0.88 : 0.72);
+  const footTopHalfWidth = rx * (scene.pedestal === "tiered" ? 0.70 :
+    scene.pedestal === "cylinder" ? 0.91 : 0.66);
+  const footGradient = context.createLinearGradient(0, baseY, 0, bottomY);
+  footGradient.addColorStop(0, scene.front[0]);
+  footGradient.addColorStop(1, scene.front[1]);
+  tracePolygon(context, [
+    [cx - footTopHalfWidth, baseY - footHeight * 0.08],
+    [cx + footTopHalfWidth, baseY - footHeight * 0.08],
+    [cx + footHalfWidth, bottomY],
+    [cx - footHalfWidth, bottomY],
+  ]);
+  context.fillStyle = footGradient;
+  context.fill();
+  context.strokeStyle = scene.edge;
+  context.lineWidth = Math.max(1.8, width * 0.0024);
+  context.stroke();
 
   // Every style gets a clearly visible lower reveal and a highlighted front edge.
   context.beginPath();
