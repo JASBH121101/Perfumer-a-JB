@@ -1439,14 +1439,14 @@ async function handleAdmin(request, url, application, database, now, env) {
       },
     }, 201);
   }
-  const photoTransparentMatch = pathname.match(/^\\/api\\/admin\\/photos\\/(.+)\\/transparent$/u);
+  const photoTransparentMatch = pathname.match(/^\/api\/admin\/photos\/(.+)\/transparent$/u);
   if (photoTransparentMatch && request.method === "POST") {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function" || typeof env.PHOTOS.put !== "function") {
       throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     }
     const key = decodeURIComponent(photoTransparentMatch[1]);
-    const keyMatch = key.match(/^products\\/([a-f0-9-]{36})\\.(?:jpg|png|webp|avif)$/iu);
+    const keyMatch = key.match(/^products\/([a-f0-9-]{36})\\.(?:jpg|png|webp|avif)$/iu);
     if (!keyMatch || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
     const source = await env.PHOTOS.get(key);
     if (!source) throw new HttpError(404, "photo_not_found", "La fotografía original ya no existe en el almacenamiento.");
@@ -1476,7 +1476,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     }
     const key = decodeURIComponent(photoTransparentMatch[1]);
-    const keyMatch = key.match(/^products\\/([a-f0-9-]{36})\\.(?:jpg|png|webp|avif)$/iu);
+    const keyMatch = key.match(/^products\/([a-f0-9-]{36})\\.(?:jpg|png|webp|avif)$/iu);
     if (!keyMatch || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
     const transparentKey = "products/" + keyMatch[1] + ".transparent.webp";
     if (await env.PHOTOS.get(transparentKey)) await env.PHOTOS.delete(transparentKey);
