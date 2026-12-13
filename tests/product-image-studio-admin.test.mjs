@@ -14,6 +14,7 @@ test("product editor offers automatic recommendations and three flat studio temp
   assert.match(studio,/champagne-luxury/u);
   assert.match(studio,/charcoal-gold/u);
   assert.match(admin,/recommendProductImageStudioFile/u);
+  assert.ok(admin.includes("ambienceColor:item.studioRecommendation?.ambienceColor??null"));
   assert.match(admin,/data-image-studio-preset/u);
   assert.match(admin,/data-image-studio-adjust/u);
   assert.match(admin,/VISTA PREVIA EN CATÁLOGO/u);
@@ -39,13 +40,15 @@ test("local studio keeps originals intact and does not call an external image se
 test("Admin PWA ships the studio module and invalidates the previous shell cache",()=>{
   assert.match(html,/admin-mobile-pwa\.css\?v=20261213-studio-template-grounding-v2/u);
   assert.match(html,/admin-v2\.js\?v=20261213-flat-luxury-studio-v2&saved-photo-review=20261213-v5/u);
-  assert.match(worker,/perfumeria-jb-admin-shell-v95/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v96/u);
   assert.match(admin,/product-image-studio\.js\?v=20261213-flat-luxury-studio-v2/u);
   assert.match(studio,/drawStudioTemplate/u);
   assert.match(studio,/drawBottleSurfaceReflection/u);
   assert.match(studio,/drawBottleContactShadow/u);
-  assert.match(studio,/maxBottleHeightRatio: 0.86/u);
-  assert.match(studio,/maxBottleWidthRatio: 0.68/u);
+  assert.match(studio,/function drawBottleAmbientHalo/u);
+  assert.match(studio,/dominantHue/u);
+  assert.match(studio,/maxBottleHeightRatio: 0.93/u);
+  assert.match(studio,/maxBottleWidthRatio: 0.82/u);
   assert.doesNotMatch(studio,/black-burgundy-marble|midnight-blue-marble|ivory-rose-marble/u);
   assert.ok(studio.includes("studio-scenes/burgundy-marble-light.svg"));
   assert.ok(studio.includes("studio-scenes/burgundy-marble-black.svg"));
