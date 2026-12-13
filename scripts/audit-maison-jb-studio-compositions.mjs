@@ -157,12 +157,8 @@ try {
 
   await mkdir(screenshotsDir, { recursive: true });
   for (const item of rendered.results) {
-    // Each result is retained as a separate visual evidence image in addition to the contact sheet.
-    const data = await page.evaluate(async ({ url, id }) => {
-      const response = await fetch(url);
-      return await response.arrayBuffer();
-    }, { url: targetUrl + "/assets/product-image-studio.js", id: item.id }).catch(() => null);
-    void data;
+    const base64 = item.dataUrl.split(",")[1];
+    await writeFile(path.resolve(screenshotsDir, item.id + ".png"), Buffer.from(base64, "base64"));
   }
   const contactSheetBase64 = rendered.contactSheet.split(",")[1];
   await writeFile(path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"), Buffer.from(contactSheetBase64, "base64"));
