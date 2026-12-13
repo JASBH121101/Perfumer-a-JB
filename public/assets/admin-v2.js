@@ -681,25 +681,52 @@ function renderImagePreview(){
       intro.textContent="Eliminá el fondo, elegí un escenario independiente y ajustá el tamaño y la posición. La base del frasco permanece apoyada sobre la superficie.";
       heading.append(title,intro);
       panel.append(heading);
-      const selectLabel=document.createElement("label");
-      selectLabel.textContent="Estilo de fondo";
-      const select=document.createElement("select");
-      select.dataset.imageStudioPreset="true";
-      const auto=document.createElement("option");
-      auto.value="auto";
-      auto.textContent="Automático · "+(item.studioRecommendedPreset==="blue-night"?"Azul noche":item.studioRecommendedPreset==="champagne-luxury"?"Borgoña + mármol claro":item.studioRecommendedPreset==="burgundy-luxury"?"Borgoña + mármol negro":"Carbón Premium");
-      select.append(auto);
-      for(const option of [
-        ["champagne-luxury","Borgoña + mármol claro"],
-        ["burgundy-luxury","Borgoña + mármol negro"],
-        ["blue-night","Azul noche + mármol azul"],
-        ["charcoal-gold","Carbón Premium · diseño original"],
-      ]){
-        const entry=document.createElement("option");entry.value=option[0];entry.textContent=option[1];select.append(entry);
+      const templateHeading=document.createElement("strong");
+      templateHeading.className="product-image-studio__template-heading";
+      templateHeading.textContent="Elegí una de las 3 plantillas MAISON JB";
+      panel.append(templateHeading);
+      const templateGrid=document.createElement("div");
+      templateGrid.className="product-image-studio__template-grid";
+      templateGrid.setAttribute("role","group");
+      templateGrid.setAttribute("aria-label","Plantillas fotográficas MAISON JB");
+      const selectedPreset=item.studioPreset||"auto";
+      const recommendedPreset=item.studioRecommendedPreset||"charcoal-gold";
+      const templates=[
+        {id:"champagne-luxury",label:"Borgoña · mármol claro",file:"burgundy-marble-light.svg",detail:"Fondo borgoña y mesa de mármol claro"},
+        {id:"burgundy-luxury",label:"Borgoña · mármol negro",file:"burgundy-marble-black.svg",detail:"Fondo borgoña y mesa de mármol negro"},
+        {id:"blue-night",label:"Azul noche · mármol azul",file:"blue-night-marble.svg",detail:"Fondo azul noche y mesa de mármol azul"},
+      ];
+      for(const template of templates){
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="product-image-studio__template";
+        button.dataset.imageStudioSelect=template.id;
+        button.setAttribute("aria-pressed",String(selectedPreset===template.id||(selectedPreset==="auto"&&recommendedPreset===template.id)));
+        const image=document.createElement("img");
+        image.src="../assets/studio-scenes/"+template.file;
+        image.alt="";
+        image.loading="lazy";
+        image.decoding="async";
+        const name=document.createElement("strong");name.textContent=template.label;
+        const detail=document.createElement("span");detail.textContent=template.detail;
+        button.append(image,name,detail);
+        templateGrid.append(button);
       }
-      select.value=item.studioPreset||"auto";
-      selectLabel.append(select);
-      panel.append(selectLabel);
+      panel.append(templateGrid);
+      const originalOption=document.createElement("button");
+      originalOption.type="button";
+      originalOption.className="product-image-studio__original-template";
+      originalOption.dataset.imageStudioSelect="charcoal-gold";
+      originalOption.setAttribute("aria-pressed",String(selectedPreset==="charcoal-gold"));
+      originalOption.textContent="Carbón Premium · conservar escenario original";
+      panel.append(originalOption);
+      const autoOption=document.createElement("button");
+      autoOption.type="button";
+      autoOption.className="product-image-studio__auto-template";
+      autoOption.dataset.imageStudioSelect="auto";
+      autoOption.setAttribute("aria-pressed",String(selectedPreset==="auto"));
+      autoOption.textContent="Usar recomendación automática";
+      panel.append(autoOption);
       const note=document.createElement("p");
       note.className="product-image-studio__note";
       note.textContent=item.studioError||item.studioNote||"Preparando recomendación…";
@@ -4446,7 +4473,20 @@ $("#product-image-gallery").addEventListener("click",event=>{
   const card=event.target.closest("[data-image-item-id]");
   if(!card)return;
   const item=editingImages.find(entry=>entry.id===card.dataset.imageItemId);
-  if(event.target.closest("[data-image-studio-open]")&&item){
+  const templateChoice=event.target.closest("[data-image-studio-select]");
+  if(templateChoice&&item){
+    item.studioPreset=templateChoice.dataset.imageStudioSelect==="auto"?(item.studioRecommendedPreset||"charcoal-gold"):templateChoice.dataset.imageStudioSelect;
+    item.studioError="";
+    if(!item.studioCutoutFile){
+      item.studioNote="Preparando el frasco para aplicar la plantilla seleccionada…";
+      renderImagePreview();
+      if(!item.studioPreparing&&!item.studioBusy)void prepareProductImageStudio(item);
+    }else if(item.studioBusy){
+      item.studioQueuedPreset=item.studioPreset;
+      item.studioNote="Aplicando la plantilla seleccionada al terminar la vista previa actual…";
+      renderImagePreview();
+    }else void generateProductImageStudio(item,{variationStep:0});
+  }else if(event.target.closest("[data-image-studio-open]")&&item){
     item.studioOpen=!item.studioOpen;
     renderImagePreview();
     if(item.studioOpen&&!item.studioCutoutFile&&!item.studioPreparing)void prepareProductImageStudio(item);
