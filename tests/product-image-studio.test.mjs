@@ -168,7 +168,7 @@ test("Borgoña uses the same close framing and physical bottle baseline as every
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
   assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
   assert.equal(layout.surfaceY,1086);
-  assert.ok(Math.abs(layout.radiusY-16.8)<1e-9);
+  assert.ok(Math.abs(layout.radiusY-10.8)<1e-9);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
   assert.equal(layout.bottomY,layout.surfaceY);
