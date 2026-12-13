@@ -8,14 +8,16 @@
 export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
   {
     id: "burgundy-luxury",
-    label: "Borgoña Luxury",
-    description: "Mármol negro-vino de veta borgoña fina y dorada, con fondo vino profundo e iluminación cálida discreta.",
+    label: "Borgoña + mármol negro",
+    description: "Escenario fotográfico independiente: fondo borgoña y superficie de mármol negro con vetas doradas.",
     colors: ["#080609", "#2A0B18", "#08070A"],
     glow: "rgba(137, 24, 55, 0.46)",
     stone: ["#35202A", "#10090F"],
     accent: "rgba(196, 129, 105, 0.22)",
     scene: {
       architecture: "minimal",
+      template: "./studio-scenes/burgundy-marble-black.svg",
+      surfaceYRatio: 0.905,
       pedestal: "cylinder",
       top: ["#51414C", "#2B2330"],
       front: ["#332833", "#17131C"],
@@ -36,14 +38,16 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
   },
   {
     id: "blue-night",
-    label: "Azul Nocturno",
-    description: "Mármol azul noche con vetas minerales plateadas, fondo azul profundo y luz fría controlada.",
+    label: "Azul noche + mármol azul",
+    description: "Escenario fotográfico independiente: fondo azul noche y superficie de mármol azul con vetas plateadas.",
     colors: ["#06101C", "#102A45", "#070D16"],
     glow: "rgba(72, 133, 195, 0.48)",
     stone: ["#304357", "#101B28"],
     accent: "rgba(160, 198, 229, 0.24)",
     scene: {
       architecture: "minimal",
+      template: "./studio-scenes/blue-night-marble.svg",
+      surfaceYRatio: 0.905,
       pedestal: "tiered",
       top: ["#536F89", "#30465D"],
       front: ["#2C4055", "#162637"],
@@ -64,14 +68,16 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
   },
   {
     id: "champagne-luxury",
-    label: "Champagne Luxury",
-    description: "Mármol champagne beige con vetas minerales claras y dorado tenue, sobre un fondo cálido y sobrio.",
-    colors: ["#15110D", "#403020", "#100C09"],
-    glow: "rgba(201, 151, 91, 0.42)",
-    stone: ["#A98D68", "#57452F"],
-    accent: "rgba(238, 208, 159, 0.28)",
+    label: "Borgoña + mármol claro",
+    description: "Escenario fotográfico independiente: fondo borgoña y superficie de mármol claro con vetas rosadas y doradas.",
+    colors: ["#25030E", "#50091F", "#100308"],
+    glow: "rgba(174, 22, 59, 0.48)",
+    stone: ["#F0E5DC", "#B9A49A"],
+    accent: "rgba(202, 123, 132, 0.23)",
     scene: {
       architecture: "minimal",
+      template: "./studio-scenes/burgundy-marble-light.svg",
+      surfaceYRatio: 0.905,
       pedestal: "travertine",
       top: ["#D4C2A2", "#A98F68"],
       front: ["#A68E6C", "#6F5B41"],
@@ -81,12 +87,12 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
       texture: "rgba(111,84,52,0.28)",
       light: "rgba(255,224,176,0.24)",
       marble: {
-        material: "warm-champagne-marble",
-        base: ["#9B886B", "#5B4A37"],
-        cloud: "rgba(235,211,173,0.20)",
-        veins: ["rgba(244,224,188,0.62)", "rgba(186,145,91,0.48)"],
-        veinHighlight: "rgba(255,245,221,0.24)",
-        face: ["#766047", "#372A1F"],
+        material: "ivory-rose-marble",
+        base: ["#F1E7DF", "#CDBBB1"],
+        cloud: "rgba(255,248,242,0.30)",
+        veins: ["rgba(181,104,103,0.42)", "rgba(191,149,93,0.56)"],
+        veinHighlight: "rgba(255,247,222,0.44)",
+        face: ["#DCC9BE", "#8D7168"],
       },
     },
   },
@@ -132,6 +138,10 @@ export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
   // ratio is always preserved and the physical support baseline stays fixed.
   maxBottleHeightRatio: 0.82,
   maxBottleWidthRatio: 0.62,
+  minScalePercent: 70,
+  maxScalePercent: 120,
+  maxHorizontalOffsetRatio: 0.10,
+  maxVerticalOffsetRatio: 0.025,
 });
 
 export function getProductImageStudioLayout(width, height, bottleWidth, { presetId = "burgundy-luxury" } = {}) {
@@ -139,7 +149,9 @@ export function getProductImageStudioLayout(width, height, bottleWidth, { preset
   const h = Math.max(1, Number(height) || 1);
   const bottleW = Math.max(1, Number(bottleWidth) || 1);
   const platformWidth = Math.min(w * 0.88, Math.max(w * 0.76, bottleW * 1.85));
-  const surfaceY = h * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio;
+  const preset = getProductImageStudioPreset(presetId);
+  const surfaceYRatio = Number(preset?.scene?.surfaceYRatio) || PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio;
+  const surfaceY = h * surfaceYRatio;
   const radiusY = h * 0.009;
   // Legacy scene dimensions remain in preset metadata only. The rendered
   // composition uses a seamless floor, never a visible pedestal or plinth.
@@ -774,12 +786,13 @@ function drawBottleSurfaceReflection(context, sourceCanvas, sourceRect, destinat
 }
 
 function drawBottleContactShadow(context, width, platform, bottleWidth, { tight = false } = {}) {
+  const centerX = Number(platform.centerX) || width / 2;
   const shadowY = platform.surfaceY + platform.radiusY * (tight ? 0.035 : 0.12);
   const shadowRadiusX = bottleWidth * (tight ? 0.34 : 0.48);
   const shadowRadiusY = platform.radiusY * (tight ? 0.24 : 0.58);
   const shadow = context.createRadialGradient(
-    width / 2, shadowY, Math.max(2, bottleWidth * (tight ? 0.018 : 0.025)),
-    width / 2, shadowY, shadowRadiusX,
+    centerX, shadowY, Math.max(2, bottleWidth * (tight ? 0.018 : 0.025)),
+    centerX, shadowY, shadowRadiusX,
   );
   shadow.addColorStop(0, tight ? "rgba(0,0,0,0.56)" : "rgba(0,0,0,0.76)");
   shadow.addColorStop(0.38, tight ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.46)");
@@ -787,7 +800,7 @@ function drawBottleContactShadow(context, width, platform, bottleWidth, { tight 
   shadow.addColorStop(1, "rgba(0,0,0,0)");
   context.save();
   context.beginPath();
-  context.ellipse(width / 2, shadowY, bottleWidth * (tight ? 0.28 : 0.46), shadowRadiusY, 0, 0, Math.PI * 2);
+  context.ellipse(centerX, shadowY, bottleWidth * (tight ? 0.28 : 0.46), shadowRadiusY, 0, 0, Math.PI * 2);
   context.fillStyle = shadow;
   context.fill();
   context.restore();
@@ -861,11 +874,55 @@ export async function recommendProductImageStudioFile(file, {
   }
 }
 
+const STUDIO_TEMPLATE_BLOBS = new Map();
+
+async function loadStudioTemplateBitmap(preset, createBitmap) {
+  const path = preset?.scene?.template;
+  if (!path) return null;
+  let blobPromise = STUDIO_TEMPLATE_BLOBS.get(path);
+  if (!blobPromise) {
+    blobPromise = fetch(new URL(path, import.meta.url), { cache: "force-cache" })
+      .then(response => {
+        if (!response.ok) throw new Error("No se pudo cargar el escenario fotográfico seleccionado.");
+        return response.blob();
+      });
+    STUDIO_TEMPLATE_BLOBS.set(path, blobPromise);
+  }
+  const blob = await blobPromise;
+  if (typeof createBitmap === "function") return createBitmap(blob);
+  if (typeof Image === "undefined") throw new Error("Este navegador no permite cargar la plantilla fotográfica.");
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = url;
+    if (typeof image.decode === "function") await image.decode();
+    else await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; });
+    return { image, close() { URL.revokeObjectURL(url); } };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+}
+
+function drawStudioTemplate(context, template, width, height) {
+  const image = template?.image || template;
+  if (!image) throw new Error("La plantilla fotográfica no está disponible.");
+  context.drawImage(image, 0, 0, width, height);
+}
+
+function clampNumber(value, minimum, maximum, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(maximum, Math.max(minimum, number)) : fallback;
+}
+
 export async function renderProductImageStudio(file, {
   preset: presetId = "charcoal-gold",
   variation = 0,
   width: outputWidth = 900,
   height: outputHeight = 1200,
+  scalePercent = 100,
+  offsetX = 0,
+  offsetY = 0,
   createBitmap = globalThis.createImageBitmap,
   canvasFactory = createCanvas,
   FileConstructor = globalThis.File,
@@ -881,6 +938,7 @@ export async function renderProductImageStudio(file, {
   }
 
   let bitmap;
+  let templateBitmap = null;
   try {
     bitmap = await createBitmap(file, { imageOrientation: "from-image" });
     const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
@@ -921,25 +979,41 @@ export async function renderProductImageStudio(file, {
     const canvas = canvasFactory(outputWidth, outputHeight);
     const context = canvas?.getContext?.("2d", { alpha: false });
     if (!context) throw new Error("No se pudo crear la composición de estudio.");
-    const { random } = drawStudioBackdrop(context, outputWidth, outputHeight, preset, variation);
+    let random = () => 0.5;
+    if (preset.scene.template) {
+      templateBitmap = await loadStudioTemplateBitmap(preset, createBitmap);
+      drawStudioTemplate(context, templateBitmap, outputWidth, outputHeight);
+    } else {
+      ({ random } = drawStudioBackdrop(context, outputWidth, outputHeight, preset, variation));
+    }
     const cropWidth = right - left + 1;
     const cropHeight = bottom - top + 1;
-    const maxBottleWidth = outputWidth * PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleWidthRatio;
-    const maxBottleHeight = outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
-    const fit = Math.min(maxBottleWidth / cropWidth, maxBottleHeight / cropHeight);
+    const baseBottleWidth = outputWidth * PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleWidthRatio;
+    const baseBottleHeight = outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
+    const requestedScale = clampNumber(scalePercent, PRODUCT_IMAGE_STUDIO_LAYOUT.minScalePercent,
+      PRODUCT_IMAGE_STUDIO_LAYOUT.maxScalePercent, 100) / 100;
+    const surfaceRatio = Number(preset.scene.surfaceYRatio) || PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio;
+    const surfaceBase = outputHeight * surfaceRatio;
+    const verticalLimit = outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.maxVerticalOffsetRatio;
+    const horizontalLimit = outputWidth * PRODUCT_IMAGE_STUDIO_LAYOUT.maxHorizontalOffsetRatio;
+    const verticalOffset = clampNumber(offsetY, -verticalLimit, verticalLimit, 0);
+    const horizontalOffset = clampNumber(offsetX, -horizontalLimit, horizontalLimit, 0);
+    const surfaceY = Math.min(outputHeight * 0.95, Math.max(outputHeight * 0.84, surfaceBase + verticalOffset));
+    const baseFit = Math.min(baseBottleWidth / cropWidth, baseBottleHeight / cropHeight);
+    const fitCeiling = Math.min(outputWidth * 0.82 / cropWidth, (surfaceY - outputHeight * 0.04) / cropHeight);
+    const fit = Math.min(baseFit * requestedScale, fitCeiling);
     const drawWidth = cropWidth * fit;
     const drawHeight = cropHeight * fit;
-    const drawX = (outputWidth - drawWidth) / 2;
-    drawStudioFloor(context, outputWidth, outputHeight, preset, variation);
-    // All finishes share one close product framing. No visible pedestal or
-    // display furniture: only a seamless studio floor and a soft contact shadow.
+    const drawX = Math.min(outputWidth - drawWidth, Math.max(0, (outputWidth - drawWidth) / 2 + horizontalOffset));
+    if (!preset.scene.template) drawStudioFloor(context, outputWidth, outputHeight, preset, variation);
     const platform = {
-      surfaceY: outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,
-      radiusX: drawWidth * 0.58,
-      radiusY: Math.max(5, outputHeight * 0.009),
+      centerX: drawX + drawWidth / 2,
+      surfaceY,
+      radiusX: Math.max(drawWidth * 0.58, outputWidth * 0.20),
+      radiusY: Math.max(7, outputHeight * (preset.scene.template ? 0.014 : 0.009)),
       faceHeight: 0,
       footHeight: 0,
-      bottomY: outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,
+      bottomY: surfaceY,
     };
     const drawY = platform.surfaceY - drawHeight;
 
@@ -951,7 +1025,7 @@ export async function renderProductImageStudio(file, {
       { left, top, width: cropWidth, height: cropHeight },
       { centerX: outputWidth / 2, x: drawX, y: drawY, width: drawWidth, height: drawHeight },
       platform,
-      0.032,
+      preset.scene.template ? 0.075 : 0.032,
     );
     drawBottleContactShadow(context, outputWidth, platform, drawWidth, {
       tight: true,
@@ -993,11 +1067,15 @@ export async function renderProductImageStudio(file, {
       preset: preset.id,
       presetLabel: preset.label,
       variation: Math.max(0, Number(variation) || 0),
+      scalePercent: clampNumber(scalePercent, 70, 120, 100),
+      offsetX: clampNumber(offsetX, -outputWidth * 0.10, outputWidth * 0.10, 0),
+      offsetY: clampNumber(offsetY, -outputHeight * 0.025, outputHeight * 0.025, 0),
       width: outputWidth,
       height: outputHeight,
       size: output.size,
     };
   } finally {
     try { bitmap?.close?.(); } catch { /* best-effort bitmap cleanup */ }
+    try { templateBitmap?.close?.(); } catch { /* best-effort template cleanup */ }
   }
 }
