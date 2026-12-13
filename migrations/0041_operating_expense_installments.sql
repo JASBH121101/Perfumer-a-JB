@@ -1,7 +1,7 @@
 -- MAISON JB — dated partial payments for operating expenses.
 -- Existing expense totals remain the accounting expense. Payments track cash actually disbursed.
 -- Historical records are represented as one fully paid legacy installment. Existing bank ledger
--- entries are intentionally left untouched; only new transfer payments create bank movements.
+-- entries are intentionally left untouched. Only new transfer payments create bank movements.
 ALTER TABLE operating_expenses
   ADD COLUMN planned_payment_count smallint NOT NULL DEFAULT 1
     CHECK (planned_payment_count BETWEEN 1 AND 24);
