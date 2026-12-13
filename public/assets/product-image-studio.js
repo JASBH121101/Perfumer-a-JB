@@ -17,7 +17,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/burgundy-marble-black.svg",
-      surfaceYRatio: 0.805,
+      surfaceYRatio: 0.88,
       pedestal: "cylinder",
       top: ["#51414C", "#2B2330"],
       front: ["#332833", "#17131C"],
@@ -47,7 +47,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/blue-night-marble.svg",
-      surfaceYRatio: 0.805,
+      surfaceYRatio: 0.88,
       pedestal: "tiered",
       top: ["#536F89", "#30465D"],
       front: ["#2C4055", "#162637"],
@@ -77,7 +77,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/burgundy-marble-light.svg",
-      surfaceYRatio: 0.805,
+      surfaceYRatio: 0.88,
       pedestal: "travertine",
       top: ["#D4C2A2", "#A98F68"],
       front: ["#A68E6C", "#6F5B41"],
@@ -1010,7 +1010,7 @@ export async function renderProductImageStudio(file, {
     const verticalOffset = preset.scene.template ? clampNumber(offsetY, -verticalLimit, verticalLimit, 0) : 0;
     const horizontalOffset = clampNumber(offsetX, -horizontalLimit, horizontalLimit, 0);
     const surfaceY = preset.scene.template
-      ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.78, outputHeight * 0.84, surfaceBase)
+      ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.86, outputHeight * 0.90, surfaceBase)
       : Math.min(outputHeight * 0.95, Math.max(outputHeight * 0.84, surfaceBase));
     const baseFit = Math.min(baseBottleWidth / cropWidth, baseBottleHeight / cropHeight);
     const fitCeiling = Math.min(outputWidth * 0.82 / cropWidth, (surfaceY - outputHeight * 0.04) / cropHeight);
