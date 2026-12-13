@@ -198,7 +198,7 @@ test("studio framing normalizes narrow bottles to the Born in Roma visual width 
   assert.ok(drawHeight/height>=0.95);
   assert.ok(drawHeight<=maxHeight);
   assert.ok(drawHeight/height<1);
-  assert.equal(drawWidth/drawHeight,narrowBottle.width/narrowBottle.height);
+  assert.ok(Math.abs(drawWidth/drawHeight-narrowBottle.width/narrowBottle.height)<1e-12);
 });
 
 test("pink and light neutral perfume bottles recommend the burgundy light-marble template",()=>{
