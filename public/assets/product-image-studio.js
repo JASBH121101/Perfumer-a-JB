@@ -17,9 +17,9 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2",
-      surfaceYRatio: 0.91,
-      maxBottleHeightRatio: 0.86,
-      maxBottleWidthRatio: 0.68,
+      surfaceYRatio: 0.97,
+      maxBottleHeightRatio: 0.93,
+      maxBottleWidthRatio: 0.82,
       light: "rgba(187,38,78,0.34)",
     },
   },
@@ -34,9 +34,9 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2",
-      surfaceYRatio: 0.91,
-      maxBottleHeightRatio: 0.86,
-      maxBottleWidthRatio: 0.68,
+      surfaceYRatio: 0.97,
+      maxBottleHeightRatio: 0.93,
+      maxBottleWidthRatio: 0.82,
       light: "rgba(103,162,218,0.28)",
     },
   },
@@ -51,9 +51,9 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2",
-      surfaceYRatio: 0.91,
-      maxBottleHeightRatio: 0.86,
-      maxBottleWidthRatio: 0.68,
+      surfaceYRatio: 0.97,
+      maxBottleHeightRatio: 0.93,
+      maxBottleWidthRatio: 0.82,
       light: "rgba(255,224,176,0.24)",
     },
   },
@@ -141,82 +141,145 @@ export function getProductImageStudioPreset(presetId) {
  * Recommends a backdrop from the bottle's visible, central pixels.
  * The transparent cutout is sampled so its old background is not included.
  */
+function rgbToHsl(red, green, blue) {
+  const r=red/255, g=green/255, b=blue/255;
+  const maximum=Math.max(r,g,b), minimum=Math.min(r,g,b);
+  const delta=maximum-minimum;
+  const lightness=(maximum+minimum)/2;
+  let hue=0;
+  let saturation=0;
+  if(delta>0){
+    saturation=delta/(1-Math.abs(2*lightness-1)||1);
+    if(maximum===r)hue=60*(((g-b)/delta)%6);
+    else if(maximum===g)hue=60*((b-r)/delta+2);
+    else hue=60*((r-g)/delta+4);
+    if(hue<0)hue+=360;
+  }
+  return {hue,saturation,lightness};
+}
+
+function hslToHex(hue, saturation, lightness) {
+  const h=((hue%360)+360)%360/60;
+  const s=Math.max(0,Math.min(1,saturation));
+  const l=Math.max(0,Math.min(1,lightness));
+  const chroma=(1-Math.abs(2*l-1))*s;
+  const secondary=chroma*(1-Math.abs(h%2-1));
+  const offset=l-chroma/2;
+  const channels=h<1?[chroma,secondary,0]
+    :h<2?[secondary,chroma,0]
+    :h<3?[0,chroma,secondary]
+    :h<4?[0,secondary,chroma]
+    :h<5?[secondary,0,chroma]:[chroma,0,secondary];
+  return "#"+channels.map(value=>Math.round((value+offset)*255).toString(16).padStart(2,"0")).join("").toUpperCase();
+}
+
+/**
+ * Selects a MAISON JB lighting family from the perfume body, not its cap.
+ * Alpha-weighted chromatic voting prevents transparent glass, white highlights
+ * and dark labels from overpowering the bottle's actual body color.
+ */
 export function recommendProductImageStudioPreset(imageData, width, height) {
-  const data = imageData?.data;
-  if (!data || !Number.isInteger(width) || !Number.isInteger(height) ||
-      width < 3 || height < 3 || data.length !== width * height * 4) {
-    return { preset: "charcoal-gold", reason: "analysis-unavailable", sampleCount: 0 };
+  const data=imageData?.data;
+  if(!data||!Number.isInteger(width)||!Number.isInteger(height)||
+    width<3||height<3||data.length!==width*height*4){
+    return {preset:"charcoal-gold",reason:"analysis-unavailable",sampleCount:0};
   }
 
-  let left = width, top = height, right = -1, bottom = -1;
-  const boundsStride = Math.max(1, Math.floor(Math.min(width, height) / 360));
-  for (let y = 0; y < height; y += boundsStride) {
-    for (let x = 0; x < width; x += boundsStride) {
-      if (data[(y * width + x) * 4 + 3] < 96) continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
+  let left=width,top=height,right=-1,bottom=-1;
+  const boundsStride=Math.max(1,Math.floor(Math.min(width,height)/360));
+  for(let y=0;y<height;y+=boundsStride){
+    for(let x=0;x<width;x+=boundsStride){
+      if(data[(y*width+x)*4+3]<48)continue;
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
     }
   }
-  if (right < left || bottom < top) {
-    return { preset: "charcoal-gold", reason: "subject-not-detected", sampleCount: 0 };
+  if(right<left||bottom<top){
+    return {preset:"charcoal-gold",reason:"subject-not-detected",sampleCount:0};
   }
 
-  const spanX = right - left + 1;
-  const spanY = bottom - top + 1;
-  const sampleLeft = left + spanX * 0.28;
-  const sampleRight = left + spanX * 0.72;
-  const sampleTop = top + spanY * 0.28;
-  const sampleBottom = top + spanY * 0.82;
-  const stride = Math.max(1, Math.floor(Math.min(width, height) / 180));
-  let red = 0, green = 0, blue = 0, count = 0;
+  const spanX=right-left+1;
+  const spanY=bottom-top+1;
+  // Ignore the upper cap and outer reflections. The central body area is the
+  // most reliable place to infer the glass/liquid color.
+  const sampleLeft=left+spanX*0.22;
+  const sampleRight=left+spanX*0.78;
+  const sampleTop=top+spanY*0.34;
+  const sampleBottom=top+spanY*0.88;
+  const stride=Math.max(1,Math.floor(Math.min(width,height)/180));
+  let red=0,green=0,blue=0,totalWeight=0,saturationSum=0;
+  let hueSin=0,hueCos=0,hueWeight=0,sampleCount=0;
 
-  for (let y = sampleTop; y <= sampleBottom; y += stride) {
-    for (let x = sampleLeft; x <= sampleRight; x += stride) {
-      const offset = (Math.floor(y) * width + Math.floor(x)) * 4;
-      if (data[offset + 3] < 150) continue;
-      const r = data[offset], g = data[offset + 1], b = data[offset + 2];
-      const max = Math.max(r, g, b);
-      const min = Math.min(r, g, b);
-      // Discard very bright specular pixels so the cap/glass reflections do
-      // not dominate the recommendation for a darker bottle.
-      if (max > 248 && max - min < 16) continue;
-      red += r; green += g; blue += b; count += 1;
+  for(let y=sampleTop;y<=sampleBottom;y+=stride){
+    for(let x=sampleLeft;x<=sampleRight;x+=stride){
+      const offset=(Math.floor(y)*width+Math.floor(x))*4;
+      const alpha=data[offset+3];
+      if(alpha<48)continue;
+      const r=data[offset],g=data[offset+1],b=data[offset+2];
+      const maximum=Math.max(r,g,b),minimum=Math.min(r,g,b);
+      // Specular white streaks and isolated near-white pixels are reflections,
+      // not the bottle's body color.
+      if(maximum>250&&maximum-minimum<14)continue;
+      const weight=alpha/255;
+      const hsl=rgbToHsl(r,g,b);
+      red+=r*weight;green+=g*weight;blue+=b*weight;
+      totalWeight+=weight;
+      saturationSum+=hsl.saturation*weight;
+      sampleCount+=1;
+      if(hsl.saturation>=0.12&&hsl.lightness>=0.12&&hsl.lightness<=0.94){
+        const chromaWeight=weight*hsl.saturation;
+        const radians=hsl.hue*Math.PI/180;
+        hueSin+=Math.sin(radians)*chromaWeight;
+        hueCos+=Math.cos(radians)*chromaWeight;
+        hueWeight+=chromaWeight;
+      }
     }
   }
-
-  if (!count) {
-    return { preset: "charcoal-gold", reason: "insufficient-subject-color", sampleCount: 0 };
+  if(!sampleCount||!totalWeight){
+    return {preset:"charcoal-gold",reason:"insufficient-subject-color",sampleCount:0};
   }
 
-  const r = red / count, g = green / count, b = blue / count;
-  const brightness = r * 0.2126 + g * 0.7152 + b * 0.0722;
-  const saturation = (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(1, Math.max(r, g, b));
-  let preset = "charcoal-gold";
-  let reason = "balanced-contrast";
+  const r=red/totalWeight,g=green/totalWeight,b=blue/totalWeight;
+  const brightness=r*0.2126+g*0.7152+b*0.0722;
+  const saturation=saturationSum/totalWeight;
+  const dominantHue=hueWeight>0
+    ?(Math.atan2(hueSin,hueCos)*180/Math.PI+360)%360
+    :null;
+  let preset="charcoal-gold";
+  let reason="balanced-contrast";
 
-  if (b > r * 1.13 && b > g * 1.07) {
-    preset = "blue-night";
-    reason = "cool-blue-bottle";
-  } else if (brightness > 174 && r > g * 1.02 && r > b * 1.04 && saturation > 0.18) {
-    preset = "champagne-luxury";
-    reason = "light-warm-or-pink-bottle";
-  } else if (brightness > 174 && saturation < 0.32) {
-    preset = "champagne-luxury";
-    reason = "light-or-neutral-bottle";
-  } else if (brightness < 160 && r > g * 1.18 && r > b * 1.06 && saturation > 0.28) {
-    preset = "burgundy-luxury";
-    reason = "warm-red-or-wine-bottle";
+  if(dominantHue!==null&&saturation>=0.14&&dominantHue>=185&&dominantHue<=260){
+    preset="blue-night";
+    reason="cool-blue-bottle";
+  }else if(dominantHue!==null&&saturation>=0.13&&(dominantHue>=325||dominantHue<=18)){
+    preset=brightness>=135?"champagne-luxury":"burgundy-luxury";
+    reason=brightness>=135?"light-warm-or-pink-bottle":"warm-red-or-wine-bottle";
+  }else if(dominantHue!==null&&saturation>=0.18&&dominantHue>=18&&dominantHue<=70){
+    preset="champagne-luxury";
+    reason="amber-or-warm-golden-bottle";
+  }else if(brightness>=168&&saturation<0.25){
+    preset="champagne-luxury";
+    reason="light-or-neutral-bottle";
+  }else if(brightness<110){
+    preset="charcoal-gold";
+    reason="dark-bottle";
+  }else if(dominantHue!==null&&saturation>=0.22&&dominantHue>260&&dominantHue<325){
+    preset=brightness>=145?"champagne-luxury":"burgundy-luxury";
+    reason="violet-or-plum-bottle";
   }
 
+  const ambienceColor=dominantHue!==null&&saturation>=0.14
+    ?hslToHex(dominantHue,Math.max(0.28,Math.min(0.56,saturation*0.76)),0.36)
+    :null;
   return {
     preset,
     reason,
-    sampleCount: count,
-    averageColor: [Math.round(r), Math.round(g), Math.round(b)],
-    brightness: Math.round(brightness),
-    saturation: Number(saturation.toFixed(3)),
+    sampleCount,
+    averageColor:[Math.round(r),Math.round(g),Math.round(b)],
+    dominantHue:dominantHue===null?null:Number(dominantHue.toFixed(1)),
+    brightness:Math.round(brightness),
+    saturation:Number(saturation.toFixed(3)),
+    ambienceColor,
   };
 }
 
@@ -753,6 +816,23 @@ function drawBottleSurfaceReflection(context, sourceCanvas, sourceRect, destinat
   context.restore();
 }
 
+function drawBottleAmbientHalo(context,width,height,bottle,hexColor) {
+  if(typeof hexColor!=="string"||!/^#[0-9a-f]{6}$/iu.test(hexColor))return;
+  const values=hexColor.slice(1).match(/.{2}/gu).map(value=>Number.parseInt(value,16));
+  const rgba=(alpha)=>`rgba(${values[0]},${values[1]},${values[2]},${alpha})`;
+  const centerX=bottle.x+bottle.width/2;
+  const centerY=bottle.y+bottle.height*0.53;
+  const radius=Math.max(bottle.width*0.92,height*0.27);
+  const halo=context.createRadialGradient(centerX,centerY,1,centerX,centerY,radius);
+  halo.addColorStop(0,rgba(0.17));
+  halo.addColorStop(0.48,rgba(0.075));
+  halo.addColorStop(1,rgba(0));
+  context.save();
+  context.fillStyle=halo;
+  context.fillRect(0,0,width,height);
+  context.restore();
+}
+
 function drawBottleContactShadow(context, width, platform, bottleWidth, { tight = false } = {}) {
   const centerX = Number(platform.centerX) || width / 2;
   const shadowY = platform.surfaceY + platform.radiusY * (tight ? 0.035 : 0.12);
@@ -897,6 +977,7 @@ export async function renderProductImageStudio(file, {
   scalePercent = 100,
   offsetX = 0,
   offsetY = 0,
+  ambienceColor = null,
   createBitmap = globalThis.createImageBitmap,
   canvasFactory = createCanvas,
   FileConstructor = globalThis.File,
@@ -976,10 +1057,10 @@ export async function renderProductImageStudio(file, {
     const verticalOffset = preset.scene.template ? clampNumber(offsetY, -verticalLimit, verticalLimit, 0) : 0;
     const horizontalOffset = clampNumber(offsetX, -horizontalLimit, horizontalLimit, 0);
     const surfaceY = preset.scene.template
-      ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.88, outputHeight * 0.94, surfaceBase)
+      ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.94, outputHeight * 0.985, surfaceBase)
       : Math.min(outputHeight * 0.95, Math.max(outputHeight * 0.84, surfaceBase));
     const baseFit = Math.min(baseBottleWidth / cropWidth, baseBottleHeight / cropHeight);
-    const fitCeiling = Math.min(outputWidth * 0.82 / cropWidth, (surfaceY - outputHeight * 0.04) / cropHeight);
+    const fitCeiling = Math.min(outputWidth * bottleLayout.maxBottleWidthRatio / cropWidth, (surfaceY - outputHeight * 0.04) / cropHeight);
     const fit = Math.min(baseFit * requestedScale, fitCeiling);
     const drawWidth = cropWidth * fit;
     const drawHeight = cropHeight * fit;
@@ -995,6 +1076,12 @@ export async function renderProductImageStudio(file, {
       bottomY: surfaceY,
     };
     const drawY = platform.surfaceY - drawHeight;
+
+    // A low-opacity body-color halo adapts the lighting to each bottle while
+    // remaining behind the cutout. The bottle pixels themselves are untouched.
+    drawBottleAmbientHalo(context,outputWidth,outputHeight,{
+      x:drawX,y:drawY,width:drawWidth,height:drawHeight,
+    },ambienceColor);
 
     // A restrained mirrored detail and tight contact shadow visually anchor
     // the bottle to the seamless floor without tinting or retouching its pixels.
