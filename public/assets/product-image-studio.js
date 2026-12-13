@@ -97,14 +97,14 @@ const MAX_OUTPUT_BYTES = 5 * 1024 * 1024;
  * vertical space to remain recognizable in the small mobile comparison card.
  */
 export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
-  surfaceYRatio: 0.79,
+  surfaceYRatio: 0.91,
   topDepthRatio: 0.038,
   faceHeightRatio: 0.108,
   footHeightRatio: 0.022,
   minPlatformWidthRatio: 0.80,
   platformBottleWidthRatio: 1.62,
-  maxBottleHeightRatio: 0.67,
-  maxBottleWidthRatio: 0.68,
+  maxBottleHeightRatio: 0.86,
+  maxBottleWidthRatio: 0.82,
 });
 
 export function getProductImageStudioLayout(width, height, bottleWidth, { presetId = "burgundy-luxury" } = {}) {
@@ -351,7 +351,7 @@ function tracePolygon(context, points) {
 }
 
 function drawStudioFloor(context, width, height, preset) {
-  const horizonY = height * 0.735;
+  const horizonY = height * 0.895;
   const floor = context.createLinearGradient(0, horizonY, 0, height);
   floor.addColorStop(0, preset.scene.floor[0]);
   floor.addColorStop(1, preset.scene.floor[1]);
@@ -788,7 +788,16 @@ export async function renderProductImageStudio(file, {
     const drawHeight = cropHeight * fit;
     const drawX = (outputWidth - drawWidth) / 2;
     drawStudioFloor(context, outputWidth, outputHeight, preset);
-    const platform = drawStudioPedestal(context, outputWidth, outputHeight, preset, drawWidth);
+    // All finishes share one close product framing. No visible pedestal or
+    // display furniture: only a seamless studio floor and a soft contact shadow.
+    const platform = {
+      surfaceY: outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,
+      radiusX: drawWidth * 0.58,
+      radiusY: Math.max(5, outputHeight * 0.009),
+      faceHeight: 0,
+      footHeight: 0,
+      bottomY: outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,
+    };
     const drawY = platform.surfaceY - drawHeight;
 
     // A restrained mirrored detail and tight contact shadow visually anchor
@@ -812,8 +821,8 @@ export async function renderProductImageStudio(file, {
     context.drawImage(sourceCanvas, left, top, cropWidth, cropHeight, drawX, drawY, drawWidth, drawHeight);
     context.restore();
 
-    // Keep the studio's practical prop visually attached to the bottle while
-    // varying the lighting position slightly for each requested variation.
+    // A faint floor glint may vary with the studio lighting, without creating
+    // a visible platform or competing with the bottle.
     if (random() > 0.5) {
       const edgeGlow = context.createLinearGradient(drawX, 0, drawX + drawWidth, 0);
       edgeGlow.addColorStop(0, "rgba(255,255,255,0)");
@@ -822,7 +831,7 @@ export async function renderProductImageStudio(file, {
       context.save();
       context.globalAlpha = 0.13;
       context.fillStyle = edgeGlow;
-      context.fillRect(drawX, platform.surfaceY + platform.radiusY, drawWidth, outputHeight * 0.006);
+      context.fillRect(drawX, platform.surfaceY + platform.radiusY, drawWidth, outputHeight * 0.002);
       context.restore();
     }
 
