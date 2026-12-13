@@ -257,7 +257,6 @@ function drawArchitecturalBackdrop(context, width, height, preset, variation) {
 }
 
 function drawStudioBackdrop(context, width, height, preset, variation) {
-  const random = drawArchitecturalBackdrop(context, width, height, preset, variation);
   const base = context.createLinearGradient(0, 0, 0, height);
   base.addColorStop(0, preset.colors[0]);
   base.addColorStop(0.48, preset.colors[1]);
@@ -265,6 +264,7 @@ function drawStudioBackdrop(context, width, height, preset, variation) {
   context.fillStyle = base;
   context.fillRect(0, 0, width, height);
 
+  const random = drawArchitecturalBackdrop(context, width, height, preset, variation);
   const glowX = 0.46 + (random() - 0.5) * 0.06;
   const glow = context.createRadialGradient(
     width * glowX, height * 0.43, width * 0.035,
@@ -365,30 +365,26 @@ function drawStudioPedestal(context, width, height, preset, bottleWidth) {
     context.stroke();
   } else if (scene.pedestal === "travertine") {
     tracePolygon(context, [
+      [cx - rx * 0.82, surfaceY + ry],
+      [cx + rx * 0.82, surfaceY + ry],
+      [cx + rx * 0.76, surfaceY + faceHeight],
+      [cx - rx * 0.76, surfaceY + faceHeight],
+    ]);
+    context.fillStyle = frontGradient;
+    context.fill();
+    tracePolygon(context, [
       [cx - rx, surfaceY], [cx - rx * 0.82, surfaceY - ry],
       [cx + rx * 0.82, surfaceY - ry], [cx + rx, surfaceY],
       [cx + rx * 0.82, surfaceY + ry], [cx - rx * 0.82, surfaceY + ry],
     ]);
-    context.fillStyle = frontGradient;
-    context.fill();
-    context.beginPath();
-    context.moveTo(cx - rx, surfaceY);
-    context.lineTo(cx - rx * 0.82, surfaceY - ry);
-    context.lineTo(cx + rx * 0.82, surfaceY - ry);
-    context.lineTo(cx + rx, surfaceY);
-    context.lineTo(cx + rx * 0.82, surfaceY + ry);
-    context.lineTo(cx - rx * 0.82, surfaceY + ry);
-    context.closePath();
     context.fillStyle = topGradient;
     context.fill();
     context.strokeStyle = scene.edge;
     context.lineWidth = Math.max(1.3, width * 0.0017);
     context.stroke();
     context.beginPath();
-    context.moveTo(cx - rx * 0.82, surfaceY + ry);
-    context.lineTo(cx - rx * 0.76, surfaceY + faceHeight);
-    context.lineTo(cx + rx * 0.76, surfaceY + faceHeight);
-    context.lineTo(cx + rx * 0.82, surfaceY + ry);
+    context.moveTo(cx - rx * 0.76, surfaceY + faceHeight * 0.72);
+    context.lineTo(cx + rx * 0.76, surfaceY + faceHeight * 0.72);
     context.strokeStyle = "rgba(255,235,195,0.28)";
     context.lineWidth = 1.2;
     context.stroke();
