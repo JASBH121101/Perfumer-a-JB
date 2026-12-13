@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-scene-templates-v1").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-born-in-roma-scale-v1").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
