@@ -1455,15 +1455,16 @@ async function handleAdmin(request, url, application, database, now, env) {
     if (photo.original || photo.transparent) {
       throw new HttpError(400, "invalid_photo_fields", "Enviá únicamente la variante transparente aprobada.");
     }
-    if (photo.contentType !== "image/webp") {
-      throw new HttpError(415, "transparent_photo_must_be_webp", "La variante transparente debe estar en formato WebP.");
+    if (photo.contentType !== "image/webp" && photo.contentType !== "image/png") {
+      throw new HttpError(415, "transparent_photo_format_unsupported", "La variante transparente debe estar en formato PNG o WebP.");
     }
-    const transparentKey = "products/" + keyMatch[1] + ".transparent.webp";
+    const extension = photo.contentType === "image/png" ? "png" : "webp";
+    const transparentKey = "products/" + keyMatch[1] + ".transparent." + extension;
     if (await env.PHOTOS.get(transparentKey)) {
       throw new HttpError(409, "transparent_variant_already_exists", "Este producto ya tiene una variante transparente guardada.");
     }
     await env.PHOTOS.put(transparentKey, photo.bytes, {
-      httpMetadata: { contentType: "image/webp", cacheControl: "public, max-age=31536000, immutable" },
+      httpMetadata: { contentType: photo.contentType, cacheControl: "public, max-age=31536000, immutable" },
       customMetadata: { originalName: photo.originalName, variant: "transparent", sourceKey: key },
     });
     return json({
@@ -1479,9 +1480,18 @@ async function handleAdmin(request, url, application, database, now, env) {
     const key = decodeURIComponent(photoTransparentMatch[1]);
     const keyMatch = key.match(/^products\/([a-f0-9-]{36})\.(?:jpg|png|webp|avif)$/iu);
     if (!keyMatch || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
-    const transparentKey = "products/" + keyMatch[1] + ".transparent.webp";
-    if (await env.PHOTOS.get(transparentKey)) await env.PHOTOS.delete(transparentKey);
-    return json({ success: true, deleted: true, transparentKey });
+    const transparentKeys = [
+      "products/" + keyMatch[1] + ".transparent.webp",
+      "products/" + keyMatch[1] + ".transparent.png",
+    ];
+    const deletedKeys = [];
+    for (const transparentKey of transparentKeys) {
+      if (await env.PHOTOS.get(transparentKey)) {
+        await env.PHOTOS.delete(transparentKey);
+        deletedKeys.push(transparentKey);
+      }
+    }
+    return json({ success: true, deleted: true, transparentKeys: deletedKeys });
   }
   const photoDeleteMatch = pathname.match(/^\/api\/admin\/photos\/(.+)$/u);
   if (photoDeleteMatch && request.method === "DELETE") {
