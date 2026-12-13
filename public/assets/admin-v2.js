@@ -32,6 +32,16 @@ async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {
 }
 let productImageOptimizerPromise = null;
 let productImageBackgroundRemovalPromise = null;
+let productImageStudioModulePromise = null;
+async function loadProductImageStudioModule(){
+  if(!productImageStudioModulePromise){
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-maison-jb-studio-background-v1").catch(error=>{
+      productImageStudioModulePromise=null;
+      throw error;
+    });
+  }
+  return productImageStudioModulePromise;
+}
 async function removeProductBackground(file) {
   if (!productImageBackgroundRemovalPromise) {
     productImageBackgroundRemovalPromise = import("./product-image-background-removal.js").catch(error => {
@@ -41,6 +51,126 @@ async function removeProductBackground(file) {
   }
   const { removeProductImageBackground } = await productImageBackgroundRemovalPromise;
   return removeProductImageBackground(file);
+}
+async function fetchStudioPhotoFile(path,name){
+  const source=String(path||"");
+  if(!source)throw new Error("No se pudo localizar la fotografía original.");
+  const url=new URL(source,API_ROOT.origin);
+  const response=await fetch(url.href,{credentials:"omit",cache:"no-store"});
+  if(!response.ok)throw new Error("No se pudo leer la fotografía guardada (HTTP "+response.status+").");
+  const blob=await response.blob();
+  const mime=String(blob.type||"").toLowerCase();
+  if(!["image/jpeg","image/png","image/webp","image/avif"].includes(mime)||blob.size<1||blob.size>5*1024*1024){
+    throw new Error("La fotografía debe ser JPG, PNG, WebP o AVIF y pesar como máximo 5 MB.");
+  }
+  const safeName=String(name||"fotografia-producto.webp").replace(/[^a-z0-9._-]+/giu,"-");
+  return new File([blob],safeName.includes(".")?safeName:safeName+".webp",{type:mime});
+}
+async function prepareProductImageStudio(item){
+  if(!item||item.studioPreparing||item.studioBusy||item.studioCutoutFile)return;
+  item.studioPreparing=true;
+  item.studioError="";
+  item.studioNote="Analizando el frasco y preparando una recomendación local…";
+  renderImagePreview();
+  try{
+    const isNew=item.kind==="new";
+    const originalFile=isNew&&item.file
+      ?item.file
+      :await fetchStudioPhotoFile(item.image?.originalPath||item.image?.path||item.path,item.image?.alt||item.name||"fotografia-producto.webp");
+    if(!item.studioSourcePreviewUrl){
+      item.studioSourcePreviewUrl=isNew&&item.previewUrl?item.previewUrl:URL.createObjectURL(originalFile);
+    }
+    let cutoutFile=null;
+    if(isNew&&item.transparentFile){
+      cutoutFile=item.transparentFile;
+    }else if(!isNew&&item.image?.transparentPath){
+      cutoutFile=await fetchStudioPhotoFile(item.image.transparentPath,(item.image.alt||item.name||"producto")+"-sin-fondo.webp");
+    }else{
+      const candidate=await removeProductBackground(originalFile);
+      if(!candidate?.eligible||!candidate.file){
+        throw new Error("No se pudo separar el frasco con seguridad. Esta fotografía necesita un recorte manual antes de aplicarle un fondo de estudio; se conserva intacta.");
+      }
+      cutoutFile=candidate.file;
+    }
+    const studio=await loadProductImageStudioModule();
+    const recommendation=await studio.recommendProductImageStudioFile(cutoutFile);
+    item.studioCutoutFile=cutoutFile;
+    item.studioRecommendation= recommendation;
+    item.studioRecommendedPreset=studio.getProductImageStudioPreset(recommendation.preset)
+      ?recommendation.preset:"charcoal-gold";
+    item.studioPreset=item.studioPreset||item.studioRecommendedPreset;
+    const recommended=studio.getProductImageStudioPreset(item.studioRecommendedPreset);
+    item.studioNote="Recomendación automática: "+(recommended?.label||"Carbón Premium")+". Podés elegir otro acabado.";
+    await generateProductImageStudio(item,{variationStep:0});
+  }catch(error){
+    item.studioError=error instanceof Error?error.message:"No se pudo preparar la fotografía de estudio.";
+    item.studioNote="No se modificó la fotografía original.";
+  }finally{
+    item.studioPreparing=false;
+    if(editingImages.includes(item))renderImagePreview();
+  }
+}
+async function generateProductImageStudio(item,{variationStep=0}={}){
+  if(!item?.studioCutoutFile||item.studioBusy)return;
+  item.studioBusy=true;
+  item.studioError="";
+  renderImagePreview();
+  try{
+    const studio=await loadProductImageStudioModule();
+    const preset=studio.getProductImageStudioPreset(item.studioPreset)||studio.getProductImageStudioPreset(item.studioRecommendedPreset)||studio.getProductImageStudioPreset("charcoal-gold");
+    item.studioPreset=preset.id;
+    item.studioVariation=Math.max(0,Number(item.studioVariation)||0)+Math.max(0,Number(variationStep)||0);
+    const result=await studio.renderProductImageStudio(item.studioCutoutFile,{
+      preset:preset.id,
+      variation:item.studioVariation,
+    });
+    if(item.studioPreviewUrl&&item.studioPreviewUrl!==item.previewUrl)URL.revokeObjectURL(item.studioPreviewUrl);
+    item.studioFile=result.file;
+    item.studioPreviewUrl=URL.createObjectURL(result.file);
+    item.previewStudio=true;
+    item.studioPreviewReady=true;
+    item.studioPresetLabel=result.presetLabel;
+    item.studioNote="Vista previa lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". El frasco se conserva; solo cambia el fondo.";
+  }catch(error){
+    item.studioError=error instanceof Error?error.message:"No se pudo generar la vista previa.";
+    item.studioPreviewReady=false;
+  }finally{
+    item.studioBusy=false;
+    if(editingImages.includes(item))renderImagePreview();
+  }
+}
+function applyProductImageStudio(item){
+  if(!item?.studioFile||!item.studioPreviewUrl||!item.studioPreviewReady)return;
+  const previousPreview=item.previewUrl;
+  if(previousPreview&&previousPreview!==item.studioSourcePreviewUrl&&previousPreview!==item.studioPreviewUrl){
+    URL.revokeObjectURL(previousPreview);
+  }
+  if(item.transparentPreviewUrl){
+    URL.revokeObjectURL(item.transparentPreviewUrl);
+    delete item.transparentPreviewUrl;
+  }
+  item.file=item.studioFile;
+  item.previewUrl=item.studioPreviewUrl;
+  item.studioAppliedPreviewUrl=item.studioPreviewUrl;
+  item.studioAppliedFile=item.studioFile;
+  item.kind="new";
+  item.studioApplied=true;
+  item.studioAppliedPreset=item.studioPreset;
+  item.studioOpen=false;
+  item.previewStudio=false;
+  item.optimizedFile=null;
+  item.useTransparentBackground=false;
+  item.transparentFile=null;
+  item.uploadState="ready";
+  item.uploadStage="ready";
+  item.uploadProgress=0;
+  item.uploadError="";
+  item.optimizationNote="Fotografía de estudio MAISON JB";
+  item.backgroundRemovalNote="";
+  item.studioBaseName=item.studioBaseName||item.name||item.file.name||"Fotografía";
+  item.name=item.studioBaseName+" · "+(item.studioPresetLabel||"Fondo de estudio");
+  renderImagePreview();
+  message("#editor-message","Fondo aplicado a la vista previa. Se subirá como una fotografía nueva al guardar; la original quedará conservada en R2.");
 }
 async function optimizeProductImageFile(file) {
   if (!productImageOptimizerPromise) {
@@ -371,8 +501,9 @@ function productImageReviewMarkup(items){
     const approved=item.useTransparentBackground===true&&Boolean(item.transparentPreviewUrl&&item.transparentFile);
     const source=approved?item.transparentPreviewUrl:item.kind==="new"?(item.previewUrl||""):imageItemSource(item);
     const name=String(item.name||item.file?.name||item.image?.alt||("Fotografía "+(index+1)));
-    const variant=approved?"Recorte aprobado":item.transparentPreviewUrl
-      ?"Original seleccionado":item.image?.transparentPath?"Transparencia guardada":"Original seleccionado";
+    const variant=approved?"Recorte aprobado":item.studioApplied
+      ?"Fondo de estudio · "+(item.studioPresetLabel||"MAISON JB")
+      :item.transparentPreviewUrl?"Original seleccionado":item.image?.transparentPath?"Transparencia guardada":"Original seleccionado";
     const visual=source
       ? '<img data-product-review-image src="'+escapeHtml(source)+'" alt="'+escapeHtml("Vista final de "+name)+'" loading="lazy">'
       : '<span class="admin-product-review-placeholder">Vista previa no disponible</span>';
@@ -389,7 +520,7 @@ function updateImageItemProgress(item){
   const bar=card.querySelector("[data-upload-bar]");
   if(fill)fill.style.width=progress+"%";
   if(bar){bar.setAttribute("aria-valuenow",String(progress));bar.setAttribute("aria-valuetext",item.uploadStage==="processing"?"Optimizando":progress+"%");}
-  if(label)label.textContent=item.uploadState==="processing-background"?"Analizando fondo…":item.uploadState==="queued"?"En cola":item.uploadStage==="processing"?"Preparando y optimizando…":item.uploadState==="failed"?"Error · reintentar":item.uploadState==="done"?"100 % · subida":progress+" %";
+  if(label)label.textContent=item.uploadState==="processing-background"?"Analizando fondo…":item.uploadState==="processing-studio"?"Preparando estudio…":item.uploadState==="queued"?"En cola":item.uploadStage==="processing"?"Preparando y optimizando…":item.uploadState==="failed"?"Error · reintentar":item.uploadState==="done"?"100 % · subida":progress+" %";
 }
 function updateImageUploadSummary(){
   const status=$("#image-upload-status");
@@ -420,8 +551,12 @@ function renderImagePreview(){
     const visual=document.createElement("div");
     visual.className="product-image-card-visual";
     const image=document.createElement("img");
-    image.src=item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
-      ? item.transparentPreviewUrl : imageItemSource(item);
+    image.src=item.studioOpen&&item.studioPreviewUrl
+      ?(item.previewStudio?item.studioPreviewUrl:(item.studioSourcePreviewUrl||imageItemSource(item)))
+      :item.studioApplied&&item.studioAppliedPreviewUrl
+        ?item.studioAppliedPreviewUrl
+        :item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
+          ?item.transparentPreviewUrl:imageItemSource(item);
     image.alt="Fotografía "+(index+1)+" del producto";
     image.loading="lazy";
     image.dataset.productImageFrame="";
@@ -509,6 +644,12 @@ function renderImagePreview(){
       use.setAttribute("aria-pressed",item.useTransparentBackground?"true":"false");
       controls.append(preview,use);
     }
+    const studioButton=document.createElement("button");
+    studioButton.type="button";
+    studioButton.textContent=item.studioOpen?"Ocultar fondos":"Fondo de estudio";
+    studioButton.dataset.imageStudioOpen="true";
+    studioButton.setAttribute("aria-expanded",item.studioOpen?"true":"false");
+    controls.append(studioButton);
     const remove=document.createElement("button");
     remove.type="button";remove.textContent="Quitar";remove.dataset.removeImage="true";
     controls.append(remove);
@@ -516,6 +657,90 @@ function renderImagePreview(){
     card.append(visual);
     if(comparison)card.append(comparison);
     card.append(badge,caption,progress,controls);
+    if(item.studioOpen){
+      const panel=document.createElement("section");
+      panel.className="product-image-studio";
+      panel.setAttribute("aria-label","Fondos de estudio MAISON JB");
+      const heading=document.createElement("div");
+      heading.className="product-image-studio__heading";
+      const title=document.createElement("h4");
+      title.textContent="Fondo de estudio MAISON JB";
+      const intro=document.createElement("p");
+      intro.textContent="El sistema recomienda un acabado según el color del frasco. Elegí otro estilo, compará y aprobá antes de guardar.";
+      heading.append(title,intro);
+      panel.append(heading);
+      const selectLabel=document.createElement("label");
+      selectLabel.textContent="Estilo de fondo";
+      const select=document.createElement("select");
+      select.dataset.imageStudioPreset="true";
+      const auto=document.createElement("option");
+      auto.value="auto";
+      auto.textContent="Automático · "+(item.studioRecommendedPreset==="blue-night"?"Azul Nocturno":item.studioRecommendedPreset==="champagne-luxury"?"Champagne Luxury":item.studioRecommendedPreset==="burgundy-luxury"?"Borgoña Luxury":"Carbón Premium");
+      select.append(auto);
+      for(const option of [
+        ["burgundy-luxury","Borgoña Luxury · frascos oscuros"],
+        ["blue-night","Azul Nocturno · frascos azules"],
+        ["champagne-luxury","Champagne Luxury · frascos claros"],
+        ["charcoal-gold","Carbón Premium · estilo neutro"],
+      ]){
+        const entry=document.createElement("option");entry.value=option[0];entry.textContent=option[1];select.append(entry);
+      }
+      select.value=item.studioPreset||"auto";
+      selectLabel.append(select);
+      panel.append(selectLabel);
+      const note=document.createElement("p");
+      note.className="product-image-studio__note";
+      note.textContent=item.studioError||item.studioNote||"Preparando recomendación…";
+      panel.append(note);
+      if(item.studioPreparing||item.studioBusy){
+        const loading=document.createElement("p");loading.className="product-image-studio__loading";
+        loading.textContent=item.studioPreparing?"Analizando el frasco…":"Preparando la composición…";
+        panel.append(loading);
+      }
+      if(item.studioPreviewUrl&&item.studioSourcePreviewUrl){
+        const previews=document.createElement("div");
+        previews.className="product-image-studio__comparison";
+        for(const entry of [
+          {label:"ORIGINAL",src:item.studioSourcePreviewUrl,alt:"Fotografía original sin modificar"},
+          {label:"PROPUESTA MAISON JB",src:item.studioPreviewUrl,alt:"Vista previa del fondo de estudio"},
+        ]){
+          const figure=document.createElement("figure");
+          figure.className="product-image-studio__preview";
+          const stage=document.createElement("div");stage.className="product-image-studio__stage";
+          const preview=document.createElement("img");preview.src=entry.src;preview.alt=entry.alt;preview.loading="lazy";
+          stage.append(preview);
+          const label=document.createElement("figcaption");label.textContent=entry.label;
+          figure.append(stage,label);previews.append(figure);
+        }
+        panel.append(previews);
+      }
+      const actions=document.createElement("div");
+      actions.className="product-image-studio__actions";
+      const toggle=document.createElement("button");
+      toggle.type="button";
+      toggle.textContent=item.previewStudio?"Ver original":"Ver resultado";
+      toggle.dataset.imageStudioToggle="true";
+      toggle.disabled=!item.studioPreviewUrl;
+      const regenerate=document.createElement("button");
+      regenerate.type="button";
+      regenerate.textContent=item.studioPreviewUrl?"Regenerar variación":"Generar vista previa";
+      regenerate.dataset.imageStudioGenerate="true";
+      regenerate.disabled=!item.studioCutoutFile||item.studioBusy||item.studioPreparing;
+      const apply=document.createElement("button");
+      apply.type="button";
+      apply.textContent=item.studioApplied?"Actualizar fondo":"Aplicar fondo";
+      apply.dataset.imageStudioApply="true";
+      apply.disabled=!item.studioPreviewReady||item.studioBusy||item.studioPreparing;
+      const close=document.createElement("button");
+      close.type="button";close.textContent="Cerrar";close.dataset.imageStudioClose="true";
+      actions.append(toggle,regenerate,apply,close);
+      panel.append(actions);
+      const footnote=document.createElement("small");
+      footnote.className="product-image-studio__footnote";
+      footnote.textContent="Procesamiento local en este dispositivo. No usa IA externa ni sustituye el frasco. La foto original permanece en R2 hasta que guardés los cambios.";
+      panel.append(footnote);
+      card.append(panel);
+    }
     gallery.append(card);
     void frameAdminProductImage(image,visual).catch(()=>null);
     if(item.uploadState)updateImageItemProgress(item);
@@ -542,8 +767,8 @@ function removeImageItem(id){
   const [item]=editingImages.splice(index,1);
   item.cancelRequested=true;
   try{item.xhr?.abort();}catch{}
-  if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);
-  if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);
+  const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
+  previewUrls.forEach(url=>URL.revokeObjectURL(url));
   deleteNewSessionImage(item);
   renderImagePreview();
 }
@@ -587,9 +812,10 @@ function pumpImageUploadQueue(){
         void api("/api/admin/photos/"+encodeURIComponent(image.key)+(params.size?"?"+params.toString():""),{method:"DELETE"}).catch(()=>null);
       }return {ok:false,cancelled:true};}
       item.kind="existing";item.image=image;item.uploadedThisSession=true;item.uploadState="done";item.uploadProgress=100;
-      if(item.previewUrl){URL.revokeObjectURL(item.previewUrl);delete item.previewUrl;}
-      if(item.transparentPreviewUrl){URL.revokeObjectURL(item.transparentPreviewUrl);delete item.transparentPreviewUrl;}
-      delete item.file;delete item.optimizedFile;delete item.transparentFile;delete item.uploadError;
+      const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
+      previewUrls.forEach(url=>URL.revokeObjectURL(url));
+      delete item.previewUrl;delete item.transparentPreviewUrl;delete item.studioPreviewUrl;delete item.studioSourcePreviewUrl;delete item.studioAppliedPreviewUrl;delete item.studioAppliedFile;
+      delete item.studioFile;delete item.studioCutoutFile;delete item.file;delete item.optimizedFile;delete item.transparentFile;delete item.uploadError;
       return {ok:true,image};
     }).catch(error=>{
       if(editingImages.includes(item)){item.uploadState="failed";item.uploadStage="failed";item.uploadError=error.message;}
@@ -622,8 +848,8 @@ async function discardNewProductImages(){
   for(const item of items){
     item.cancelRequested=true;
     try{item.xhr?.abort();}catch{}
-    if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);
-    if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);
+    const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
+    previewUrls.forEach(url=>URL.revokeObjectURL(url));
     deleteNewSessionImage(item);
   }
   for(const job of imageUploadQueue.splice(0)){
@@ -4027,11 +4253,35 @@ $("#retry-photo-uploads").addEventListener("click",()=>{
   editingImages.filter(item=>item.kind==="new"&&item.file&&item.uploadState==="failed")
     .forEach(item=>void enqueueImageUpload(item,{retry:true}));
 });
+$("#product-image-gallery").addEventListener("change",event=>{
+  const select=event.target.closest("[data-image-studio-preset]");
+  if(!select)return;
+  const card=select.closest("[data-image-item-id]");
+  const item=editingImages.find(entry=>entry.id===card?.dataset.imageItemId);
+  if(!item)return;
+  item.studioPreset=select.value==="auto"?(item.studioRecommendedPreset||"charcoal-gold"):select.value;
+  void generateProductImageStudio(item,{variationStep:0});
+});
 $("#product-image-gallery").addEventListener("click",event=>{
   const card=event.target.closest("[data-image-item-id]");
   if(!card)return;
   const item=editingImages.find(entry=>entry.id===card.dataset.imageItemId);
-  if(event.target.closest("[data-generate-transparent]")&&item?.kind==="existing"){
+  if(event.target.closest("[data-image-studio-open]")&&item){
+    item.studioOpen=!item.studioOpen;
+    renderImagePreview();
+    if(item.studioOpen&&!item.studioCutoutFile&&!item.studioPreparing)void prepareProductImageStudio(item);
+  }else if(event.target.closest("[data-image-studio-generate]")&&item?.studioCutoutFile){
+    void generateProductImageStudio(item,{variationStep:item.studioPreviewUrl?1:0});
+  }else if(event.target.closest("[data-image-studio-toggle]")&&item?.studioPreviewUrl){
+    item.previewStudio=!item.previewStudio;
+    renderImagePreview();
+  }else if(event.target.closest("[data-image-studio-apply]")&&item?.studioFile){
+    applyProductImageStudio(item);
+  }else if(event.target.closest("[data-image-studio-close]")&&item){
+    item.studioOpen=false;
+    item.previewStudio=false;
+    renderImagePreview();
+  }else if(event.target.closest("[data-generate-transparent]")&&item?.kind==="existing"){
     void prepareExistingProductImage(item);
   }else if(event.target.closest("[data-preview-transparent]")&&item?.transparentPreviewUrl){
     item.previewTransparent=!item.previewTransparent;
@@ -4143,7 +4393,11 @@ $("#product-form").addEventListener("submit",async event=>{
     const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
     const saveResult=await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
     if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");
-    editingImages.forEach(item=>{item.uploadedThisSession=false;item.transparentUploadedThisSession=false;if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);});
+    editingImages.forEach(item=>{
+      item.uploadedThisSession=false;item.transparentUploadedThisSession=false;
+      const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
+      previewUrls.forEach(url=>URL.revokeObjectURL(url));
+    });
     if(productEditorHistoryOpen){productEditorHistoryOpen=false;history.back();}
     $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
     try{

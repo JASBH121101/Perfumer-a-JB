@@ -3772,3 +3772,150 @@
   .admin-body #product-editor .product-image-controls button[data-use-transparent],
   .admin-body #product-editor .product-image-controls button[data-remove-image]{grid-column:1/-1;}
 }
+
+
+/* MAISON JB — local studio-background selector and review workflow. */
+.admin-body #product-editor .product-image-studio{
+  display:grid;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  margin-top:12px;
+  padding:14px;
+  border:1px solid rgba(212,175,55,.38);
+  border-radius:12px;
+  background:linear-gradient(155deg,#24131a 0%,#1E1E1E 46%,#111114 100%);
+  color:#F3EEE9;
+  box-sizing:border-box;
+}
+.admin-body #product-editor .product-image-studio__heading h4{
+  margin:0 0 5px;
+  color:#D4AF37;
+  font-family:Georgia,serif;
+  font-size:1.16rem;
+  font-weight:500;
+}
+.admin-body #product-editor .product-image-studio__heading p,
+.admin-body #product-editor .product-image-studio__note,
+.admin-body #product-editor .product-image-studio__footnote{
+  margin:0;
+  color:#C9BEC2;
+  font-size:.86rem;
+  line-height:1.5;
+}
+.admin-body #product-editor .product-image-studio__note{
+  color:#E6D7B0;
+  overflow-wrap:anywhere;
+}
+.admin-body #product-editor .product-image-studio__loading{
+  margin:0;
+  color:#D4AF37;
+  font-size:.9rem;
+}
+.admin-body #product-editor .product-image-studio label{
+  display:grid;
+  gap:6px;
+  color:#E8D8B0;
+  font-size:.84rem;
+  font-weight:700;
+}
+.admin-body #product-editor .product-image-studio select{
+  width:100%;
+  min-width:0;
+  min-height:46px;
+  padding:10px 12px;
+  border:1px solid #8F7130;
+  border-radius:8px;
+  background:#111114;
+  color:#F3EEE9;
+  font:inherit;
+}
+.admin-body #product-editor .product-image-studio__comparison{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.admin-body #product-editor .product-image-studio__preview{
+  display:grid;
+  gap:6px;
+  min-width:0;
+  margin:0;
+}
+.admin-body #product-editor .product-image-studio__stage{
+  display:grid;
+  place-items:center;
+  width:100%;
+  min-width:0;
+  aspect-ratio:3/4;
+  overflow:hidden;
+  border:1px solid #493740;
+  border-radius:8px;
+  background:radial-gradient(ellipse at 50% 40%,#30242A 0%,#111114 72%);
+}
+.admin-body #product-editor .product-image-studio__stage img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.admin-body #product-editor .product-image-studio__preview figcaption{
+  color:#D4AF37;
+  font-size:.68rem;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-align:center;
+}
+.admin-body #product-editor .product-image-studio__actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.admin-body #product-editor .product-image-studio__actions button{
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  padding:9px 10px;
+  border:1px solid #8F7130;
+  border-radius:8px;
+  background:#30242A;
+  color:#F3EEE9;
+  font-size:.84rem;
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.admin-body #product-editor .product-image-studio__actions button[data-image-studio-apply]{
+  border-color:#D4AF37;
+  background:#5A0D1C;
+  color:#FFF8E8;
+  font-weight:800;
+}
+.admin-body #product-editor .product-image-studio__actions button:disabled{
+  cursor:not-allowed;
+  opacity:.45;
+}
+.admin-body #product-editor .product-image-studio__footnote{
+  padding-top:9px;
+  border-top:1px solid rgba(212,175,55,.18);
+  font-size:.75rem;
+}
+@media(max-width:650px){
+  .admin-body #product-editor .product-image-studio{
+    padding:10px;
+    gap:10px;
+  }
+  .admin-body #product-editor .product-image-studio__comparison{
+    gap:7px;
+  }
+  .admin-body #product-editor .product-image-studio__actions button{
+    min-height:46px;
+    padding:9px 7px;
+    font-size:.78rem;
+  }
+  .admin-body #product-editor .product-image-controls button[data-image-studio-open]{
+    grid-column:1/-1;
+    border-color:#D4AF37;
+    background:#30242A;
+    color:#F3EEE9;
+  }
+}
