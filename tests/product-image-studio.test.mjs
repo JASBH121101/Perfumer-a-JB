@@ -7,6 +7,7 @@ import {
   renderProductImageStudio,
   PRODUCT_IMAGE_STUDIO_LAYOUT,
   getProductImageStudioLayout,
+  findProductImageStudioSupportBaseline,
 } from "../public/assets/product-image-studio.js";
 
 function cutoutWithColor(red, green, blue) {
@@ -96,4 +97,44 @@ test("mobile-first studio layout gives the pedestal visible depth and keeps the 
   const bottleBottom=layout.surfaceY;
   const bottleTop=bottleBottom-bottleHeight;
   assert.ok(bottleTop>0&&bottleBottom===layout.surfaceY);
+});
+
+
+test("the three non-reference finishes use a more compact, lower-profile support",()=>{
+  const reference=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
+  for(const presetId of ["blue-night","champagne-luxury","charcoal-gold"]){
+    const layout=getProductImageStudioLayout(900,1200,300,{presetId});
+    assert.equal(layout.surfaceY,reference.surfaceY);
+    assert.ok(layout.platformWidth<reference.platformWidth, presetId+" should avoid the oversized display slab");
+    assert.ok(layout.faceHeight<reference.faceHeight, presetId+" should use a more natural pedestal height");
+    assert.ok(layout.footHeight<reference.footHeight, presetId+" should keep the plinth visually grounded");
+  }
+});
+
+test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=>{
+  const width=80,height=50,data=new Uint8ClampedArray(width*height*4);
+  for(let y=5;y<=34;y++){
+    for(let x=20;x<=59;x++){
+      const offset=(y*width+x)*4;
+      data[offset]=180;data[offset+1]=90;data[offset+2]=70;data[offset+3]=255;
+    }
+  }
+  for(let y=35;y<=45;y++){
+    for(let x=10;x<=69;x++){
+      const offset=(y*width+x)*4;
+      data[offset]=20;data[offset+1]=20;data[offset+2]=20;data[offset+3]=32;
+    }
+  }
+  assert.equal(
+    findProductImageStudioSupportBaseline({data},width,height,{left:10,top:5,right:69,bottom:45}),
+    34,
+  );
+});
+
+test("Borgoña Luxury preserves the reference preset geometry and original padding contract",()=>{
+  const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
+  assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
+  assert.equal(layout.surfaceY,948);
+  assert.equal(layout.faceHeight,129.6);
+  assert.equal(layout.footHeight,26.4);
 });
