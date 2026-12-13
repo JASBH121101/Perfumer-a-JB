@@ -1883,3 +1883,19 @@ La captura móvil compartida por el usuario mostró que la composición generada
 Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDISEÑO VISUAL Y EXPERIENCIA DE COMPRA — LUXURY HYBRID del 2026-12-12**. La arquitectura pública y el orden de las ocho fases permanecen vigentes. El Hero es la sección principal de presentación de la tienda; el carrusel es el componente que rota diapositivas/productos dentro de esa zona. Las fases 3–8 no se consideran iniciadas por los cambios del Admin fotográfico.
 
 **Nota de continuidad:** las entradas históricas anteriores que describían PR #306 como abierta/no fusionada reflejan el estado de ese momento y quedan superadas por este checkpoint, que registra el merge real.
+
+
+### CHECKPOINT — ACABADOS ADAPTATIVOS DE FOTOGRAFÍA — 2026-12-13
+
+**Estado: IMPLEMENTACIÓN EN RAMA · QA AUTOMATIZADA PENDIENTE · SIN MERGE NI DEPLOY.**
+
+- Rama: `feature/maison-jb-adaptive-studio-finishes-20261213`.
+- Borgoña Luxury se diferencia de Carbón Premium: mármol negro-vino con vetas borgoña/doradas discretas, fondo vino profundo y luz cálida suave. Su recomendación automática queda reservada a frascos cálidos rojizos o tonos vino; los frascos oscuros neutros permanecen en Carbón Premium.
+- Azul Nocturno usa mármol azul noche con vetas minerales plateadas, fondo azul profundo e iluminación fría moderada.
+- Champagne Luxury usa mármol champagne beige con vetas minerales claras y dorado tenue, fondo cálido oscuro e iluminación cálida controlada.
+- Los tres acabados adaptativos mantienen una composición de estudio minimalista, centrada y con superficie baja; no añaden arcos, paneles ni pedestales voluminosos.
+- Carbón Premium conserva sus parámetros, arquitectura, suelo y acabado aprobados. La fotografía original de Born in Roma no se modifica.
+- La textura de mármol se compone localmente en Canvas detrás del frasco recortado; el render no aplica filtros a los píxeles del envase ni llama servicios externos. Los originales siguen protegidos por el flujo actual de comparación y aprobación.
+- Se actualizan la etiqueta del selector Borgoña y las versiones del módulo/Admin/PWA para evitar caché anterior.
+- Se amplían las pruebas unitarias y la auditoría de composiciones a frascos claros, oscuros neutros, azules y borgoña.
+- **Pendiente:** ejecutar suite completa, JB Expert QA, Product Image Framing y revisar capturas de los cuatro escenarios. No declarar aceptado visualmente hasta revisar esas evidencias. No se realizaron operaciones en Neon/R2 ni se modificó `main`.
