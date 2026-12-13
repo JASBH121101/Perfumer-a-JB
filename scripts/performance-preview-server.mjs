@@ -2079,6 +2079,7 @@ const server = createServer(async (request, response) => {
             };
             expense.payments.push(payment);
             expense.paid=initialPayment;
+            expense.paymentCount=1;
             expense.balance=Math.max(0,Number((amount-initialPayment).toFixed(minorUnit)));
             if(bank){
               const amountMinor=Math.round(initialPayment*precision);
@@ -2137,6 +2138,7 @@ const server = createServer(async (request, response) => {
           expense.payments||=[];
           expense.payments.push(payment);
           expense.paid=Number((Number(expense.paid||0)+amount).toFixed(minorUnit));
+          expense.paymentCount=expense.payments.length;
           expense.balance=Math.max(0,Number((Number(expense.amount)-Number(expense.paid)).toFixed(minorUnit)));
           if(bank){
             const amountMinor=Math.round(amount*precision);
