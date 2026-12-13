@@ -642,8 +642,8 @@ export async function createOperatingExpense(expense) {
         (id, description, category, currency_code, amount_minor, payment_method,
          base_currency_code, base_amount_minor, exchange_rate_to_base,
          expense_date, notes, created_at, bank_account_id,
-         planned_payment_count, payment_schedule_enabled)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         planned_payment_count, payment_schedule_enabled, paid_amount_minor, registered_payment_count)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       RETURNING id
     ),
     first_payment AS (
