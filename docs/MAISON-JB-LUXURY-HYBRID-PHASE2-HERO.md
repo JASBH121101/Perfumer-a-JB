@@ -200,3 +200,25 @@ Commit probado: `589334cfd9409d898bc87e7e64e4fa42f88228ed`.
 6. Sincronizar la rama con los últimos commits de `main` y resolver cualquier conflicto antes de abrir/actualizar un PR.
 7. Actualizar README y este documento con hashes y evidencia final de CI.
 8. Abrir/actualizar PR cuando pase la certificación pre-merge. Esperar autorización expresa antes de merge y deploy; después ejecutar QA post-merge y verificar Pages.
+
+## Ampliación Fase 2 — fotografías históricas del catálogo (2026-12-13)
+
+La fusión de PR #304 (merge SHA `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`) puso en producción la base de Fase 2, pero no procesó retrospectivamente las imágenes históricas. La ampliación de esta rama incorpora:
+
+- Acción explícita «Preparar recorte» en cada fotografía guardada de la ficha del producto.
+- Descarga de la imagen desde su ruta existente y generación de la propuesta transparente en el navegador.
+- Comparación ORIGINAL / RECORTE PROPUESTO en el escenario Dark Luxury. La decisión queda por imagen.
+- Persistencia de la variante como objeto R2 independiente `products/<photo-id>.transparent.webp` únicamente después de aprobar y confirmar el guardado del producto.
+- El Worker valida que el ID corresponda a una fotografía existente, acepta solo WebP para la variante y no sobrescribe la fuente. La variante se puede limpiar sin eliminar la fotografía principal.
+- Si el usuario cancela antes del guardado, no se realiza ninguna subida. Si la escritura R2 ya ocurrió pero el guardado del producto falla y el usuario cancela, se elimina únicamente la variante recién creada.
+
+### Límites y QA
+
+- Se sigue usando el algoritmo local heurístico; no es IA ni promete segmentar vidrio, líquido transparente o reflejos. La propuesta puede no ser elegible y el sistema conserva la original.
+- Las fotos existentes deben cumplir el límite actual de 5 MB y ser accesibles desde el Admin mediante la ruta de medios. Un error de lectura/procesamiento se informa sin modificar el archivo.
+- No hay procesamiento masivo. La primera validación manual debe ser Born in Roma; comprobar que el vidrio y la silueta se conserven sobre carbón con luz borgoña/dorada.
+- Sin escrituras en Neon, migraciones ni cambios comerciales. R2 solo recibe un archivo derivado tras la confirmación explícita del producto.
+- Cache: Admin query `saved-photo-review=20261213-v1`; el service worker precarga el módulo de eliminación de fondo.
+- Pruebas: `tests/worker-photo-upload.test.mjs` y `tests/admin-existing-image-background-review.test.mjs`.
+- Rama: `feature/maison-jb-existing-photo-review-20261213`; HEAD actual aún requiere pasar CI/JB Expert QA antes de abrir revisión/merge. No se ha desplegado esta ampliación.
+
