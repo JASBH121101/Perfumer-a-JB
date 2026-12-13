@@ -20,6 +20,17 @@ test("product editor offers automatic recommendations and four selectable studio
   assert.match(admin,/Recomendación automática/u);
 });
 
+test("studio selector renders the three exact visual scene templates as selectable cards",()=>{
+  assert.match(admin,/Elegí una de las 3 plantillas MAISON JB/u);
+  assert.match(admin,/data-image-studio-select/u);
+  assert.match(admin,/burgundy-marble-light\.svg/u);
+  assert.match(admin,/burgundy-marble-black\.svg/u);
+  assert.match(admin,/blue-night-marble\.svg/u);
+  assert.match(styles,/\.product-image-studio__template-grid/u);
+  assert.match(styles,/\.product-image-studio__template\[aria-pressed="true"\]/u);
+  assert.match(html,/template-picker=20261213-v1/u);
+});
+
 test("studio workflow compares original and preview and requires an explicit approval",()=>{
   assert.match(admin,/Fotografía original sin modificar/u);
   assert.match(admin,/Vista previa del fondo de estudio/u);
