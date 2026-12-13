@@ -157,12 +157,28 @@ try {
       sheetContext.font = "bold 14px sans-serif";
       sheetContext.fillText(item.label + " · " + item.tone, x + 8, y + 416);
     }
-    return { results, contactSheet: sheet.toDataURL("image/png"), bottleToneCount: tones.length };
+    return {
+      results,
+      contactSheet: sheet.toDataURL("image/png"),
+      bottleToneCount: tones.length,
+      charcoalBaselineY: 1200 * studio.PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,
+    };
   });
 
-  const failed = rendered.results.filter(item =>
-    item.bottleContactGapPx === null || item.bottleContactGapPx > 2 ||
-    item.pedestalBottomY !== item.surfaceY
+  // The three reusable scene templates must seat the bottle directly on
+  // their tabletop. Carbón Premium is intentionally preserved as-is: its
+  // approved original framing uses a separate, lower contact baseline, so
+  // certify that baseline rather than forcing it into the new template geometry.
+  const charcoalResults = rendered.results.filter(item => item.preset === "charcoal-gold");
+  const charcoalBaselinePreserved = charcoalResults.length === rendered.bottleToneCount &&
+    charcoalResults.every(item =>
+      item.surfaceY === rendered.charcoalBaselineY &&
+      item.pedestalBottomY === rendered.charcoalBaselineY
+    );
+  const failed = rendered.results.filter(item => item.preset === "charcoal-gold"
+    ? !charcoalBaselinePreserved
+    : item.bottleContactGapPx === null || item.bottleContactGapPx > 2 ||
+      item.pedestalBottomY !== item.surfaceY
   );
 
   // Always persist the visual evidence, including failed renders, so QA can
@@ -178,7 +194,7 @@ try {
     item.pedestalBottomY === item.surfaceY
   );
   const contactChecksPassed = rendered.results
-    .filter(item => item.preset !== "burgundy-luxury")
+    .filter(item => item.preset !== "charcoal-gold")
     .every(item => item.bottleContactGapPx !== null && item.bottleContactGapPx <= 2);
   const report = {
     targetUrl,
@@ -187,7 +203,8 @@ try {
     bottleToneCount: rendered.bottleToneCount,
     renderCount: rendered.results.length,
     allFinishesUseSeamlessFloorWithoutPedestal: supportChecksPassed,
-    allNonReferenceFinishesHaveDirectBottleContact: contactChecksPassed,
+    allReusableTemplateFinishesHaveDirectBottleContact: contactChecksPassed,
+    charcoalPremiumOriginalBaselinePreserved: charcoalBaselinePreserved,
     failedScenarios: failed.map(item => item.id),
     results: rendered.results.map(({ dataUrl, ...item }) => item),
     contactSheet: path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"),
