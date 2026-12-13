@@ -256,7 +256,8 @@ test("Postgres cash register reads only physical cash events and persists the cl
   assert.match(closeCall.sql,/UPDATE cash_register_sessions[\s\S]*status = 'closed'/u);
   assert.ok(closeCall.sql.includes(closeSqlExpected));
   assert.match(closeCall.sql,/pp.payment_method = 'cash'/u);
-  assert.match(closeCall.sql,/e.payment_method = 'cash'/u);
+  assert.match(closeCall.sql,/ep.payment_method = 'cash'/u);
+  assert.match(closeCall.sql,/e.payment_schedule_enabled = false[\s\S]*e.payment_method = 'cash'/u);
   assert.match(closeCall.sql,/cash_register_movements/u);
   assert.match(closeCall.sql,/closing_minor - calculated.expected_minor|difference_minor = calculated.closing_minor - calculated.expected_minor/u);
 });
