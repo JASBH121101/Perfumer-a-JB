@@ -204,8 +204,8 @@ try{
     };
   });
   process.stdout.write("OPERATING_EXPENSE_API_DIAGNOSTICS "+JSON.stringify(expenseApiDiagnostics)+"\\n");
-  assert.match(await expenseList.innerText(),/25\\.50|25,50/u);
-  assert.match(await expenseList.innerText(),/Abonos:\\s*1\\/2/u);
+  assert.match(await expenseList.innerText(),/25\.50|25,50/u);
+  assert.match(await expenseList.innerText(),/Abonos:\s*1\/2/u);
   await expenseList.locator('[data-open-operating-expense-payment]').click();
   const installmentDialog=page.locator("#operating-expense-payment-dialog");
   await installmentDialog.waitFor({state:"visible"});
