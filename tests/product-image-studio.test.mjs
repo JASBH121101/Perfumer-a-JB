@@ -139,7 +139,7 @@ test("the three photo templates share a tabletop baseline while Carbón keeps it
     assert.equal(layout.footHeight,0);
   }
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
-  assert.ok(Math.abs(reference.surfaceY-966)<1e-9);
+  assert.ok(Math.abs(reference.surfaceY-1056)<1e-9);
   assert.equal(charcoal.surfaceY,1164);
   assert.equal(charcoal.platformWidth,reference.platformWidth);
 });
@@ -167,7 +167,7 @@ test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=
 test("Borgoña uses the same close framing and physical bottle baseline as every finish",()=>{
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
   assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
-  assert.ok(Math.abs(layout.surfaceY-966)<1e-9);
+  assert.ok(Math.abs(layout.surfaceY-1056)<1e-9);
   assert.ok(Math.abs(layout.radiusY-10.8)<1e-9);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
@@ -223,9 +223,9 @@ test("opaque photos do not get incorrectly treated as already transparent",()=>{
 test("reusable scene templates align the bottle support line with the visible marble edge",()=>{
   for(const presetId of ["burgundy-luxury","blue-night","champagne-luxury"]){
     const preset=getProductImageStudioPreset(presetId);
-    assert.equal(preset.scene.surfaceYRatio,0.805);
+    assert.equal(preset.scene.surfaceYRatio,0.88);
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
-    assert.ok(Math.abs(layout.surfaceY-966)<1e-9);
+    assert.ok(Math.abs(layout.surfaceY-1056)<1e-9);
   }
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.equal(charcoal.surfaceY,1164);
