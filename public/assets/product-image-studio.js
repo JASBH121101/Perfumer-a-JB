@@ -136,7 +136,7 @@ export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
   // Normalize every bottle to a shared visual scale instead of filling almost
   // the entire canvas. The width ceiling protects broad silhouettes; aspect
   // ratio is always preserved and the physical support baseline stays fixed.
-  maxBottleHeightRatio: 0.82,
+  maxBottleHeightRatio: 0.96,
   maxBottleWidthRatio: 0.62,
   minScalePercent: 70,
   maxScalePercent: 120,
