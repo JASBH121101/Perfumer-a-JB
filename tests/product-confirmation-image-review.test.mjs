@@ -17,7 +17,7 @@ test("photo editor displays original and transparent candidate together before a
 test("product confirmation previews exactly the selected image variants before saving", () => {
   assert.match(admin, /function productImageReviewMarkup\(items\)/u);
   assert.match(admin, /productImageReviewMarkup\(editingImages\)/u);
-  assert.match(admin, /item\.useTransparentBackground===true&&Boolean\(item\.transparentPreviewUrl\)/u);
+  assert.match(admin, /item\.useTransparentBackground===true&&Boolean\(item\.transparentPreviewUrl&&item\.transparentFile\)/u);
   assert.match(admin, /data-product-review-image/u);
   assert.match(admin, /Así se verá el producto/u);
   assert.match(admin, /La primera fotografía será la portada/u);
