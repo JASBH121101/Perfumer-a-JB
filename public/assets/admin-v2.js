@@ -127,6 +127,7 @@ async function generateProductImageStudio(item,{variationStep=0}={}){
     if(item.studioPreviewUrl&&item.studioPreviewUrl!==item.previewUrl)URL.revokeObjectURL(item.studioPreviewUrl);
     item.studioFile=result.file;
     item.studioPreviewUrl=URL.createObjectURL(result.file);
+    item.previewStudio=true;
     item.studioPreviewReady=true;
     item.studioPresetLabel=result.presetLabel;
     item.studioNote="Vista previa lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". El frasco se conserva; solo cambia el fondo.";
@@ -150,11 +151,13 @@ function applyProductImageStudio(item){
   }
   item.file=item.studioFile;
   item.previewUrl=item.studioPreviewUrl;
+  item.studioAppliedPreviewUrl=item.studioPreviewUrl;
+  item.studioAppliedFile=item.studioFile;
   item.kind="new";
   item.studioApplied=true;
   item.studioAppliedPreset=item.studioPreset;
   item.studioOpen=false;
-  item.previewStudio=true;
+  item.previewStudio=false;
   item.optimizedFile=null;
   item.useTransparentBackground=false;
   item.transparentFile=null;
@@ -548,10 +551,12 @@ function renderImagePreview(){
     const visual=document.createElement("div");
     visual.className="product-image-card-visual";
     const image=document.createElement("img");
-    image.src=item.studioPreviewUrl
+    image.src=item.studioOpen&&item.studioPreviewUrl
       ?(item.previewStudio?item.studioPreviewUrl:(item.studioSourcePreviewUrl||imageItemSource(item)))
-      :item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
-        ?item.transparentPreviewUrl:imageItemSource(item);
+      :item.studioApplied&&item.studioAppliedPreviewUrl
+        ?item.studioAppliedPreviewUrl
+        :item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
+          ?item.transparentPreviewUrl:imageItemSource(item);
     image.alt="Fotografía "+(index+1)+" del producto";
     image.loading="lazy";
     image.dataset.productImageFrame="";
@@ -762,7 +767,7 @@ function removeImageItem(id){
   const [item]=editingImages.splice(index,1);
   item.cancelRequested=true;
   try{item.xhr?.abort();}catch{}
-  const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl].filter(Boolean));
+  const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
   previewUrls.forEach(url=>URL.revokeObjectURL(url));
   deleteNewSessionImage(item);
   renderImagePreview();
@@ -807,9 +812,9 @@ function pumpImageUploadQueue(){
         void api("/api/admin/photos/"+encodeURIComponent(image.key)+(params.size?"?"+params.toString():""),{method:"DELETE"}).catch(()=>null);
       }return {ok:false,cancelled:true};}
       item.kind="existing";item.image=image;item.uploadedThisSession=true;item.uploadState="done";item.uploadProgress=100;
-      const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl].filter(Boolean));
+      const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
       previewUrls.forEach(url=>URL.revokeObjectURL(url));
-      delete item.previewUrl;delete item.transparentPreviewUrl;delete item.studioPreviewUrl;delete item.studioSourcePreviewUrl;
+      delete item.previewUrl;delete item.transparentPreviewUrl;delete item.studioPreviewUrl;delete item.studioSourcePreviewUrl;delete item.studioAppliedPreviewUrl;delete item.studioAppliedFile;
       delete item.studioFile;delete item.studioCutoutFile;delete item.file;delete item.optimizedFile;delete item.transparentFile;delete item.uploadError;
       return {ok:true,image};
     }).catch(error=>{
@@ -843,7 +848,7 @@ async function discardNewProductImages(){
   for(const item of items){
     item.cancelRequested=true;
     try{item.xhr?.abort();}catch{}
-    const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl].filter(Boolean));
+    const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
     previewUrls.forEach(url=>URL.revokeObjectURL(url));
     deleteNewSessionImage(item);
   }
@@ -4274,7 +4279,7 @@ $("#product-image-gallery").addEventListener("click",event=>{
     applyProductImageStudio(item);
   }else if(event.target.closest("[data-image-studio-close]")&&item){
     item.studioOpen=false;
-    item.previewStudio=item.studioApplied===true;
+    item.previewStudio=false;
     renderImagePreview();
   }else if(event.target.closest("[data-generate-transparent]")&&item?.kind==="existing"){
     void prepareExistingProductImage(item);
@@ -4390,7 +4395,7 @@ $("#product-form").addEventListener("submit",async event=>{
     if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");
     editingImages.forEach(item=>{
       item.uploadedThisSession=false;item.transparentUploadedThisSession=false;
-      const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl].filter(Boolean));
+      const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
       previewUrls.forEach(url=>URL.revokeObjectURL(url));
     });
     if(productEditorHistoryOpen){productEditorHistoryOpen=false;history.back();}
