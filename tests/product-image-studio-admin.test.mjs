@@ -31,6 +31,10 @@ test("studio workflow compares original and preview and requires an explicit app
 
 test("local studio keeps originals intact and does not call an external image service",()=>{
   assert.match(admin,/la original quedará conservada en R2/u);
+  assert.match(admin,/item\.studioOriginalFile=originalFile/u);
+  assert.match(admin,/const originalForStorage=item\.studioApplied&&item\.studioOriginalFile/u);
+  assert.match(admin,/reason:"studio-export-preserved"/u);
+  assert.match(admin,/form\.append\("original", originalForStorage, originalForStorage\.name\)/u);
   assert.match(admin,/No usa IA externa/u);
   assert.match(admin,/credentials:"omit",cache:"no-store"/u);
   assert.doesNotMatch(studio,/https?:\/\//u);
@@ -40,7 +44,7 @@ test("Admin PWA ships the studio module and invalidates the previous shell cache
   assert.match(html,/admin-mobile-pwa\.css\?v=20261213-studio-template-grounding-v2/u);
   assert.match(html,/admin-v2\.js\?v=20261213-shared-surface-v4&saved-photo-review=20261213-v5/u);
   assert.match(worker,/perfumeria-jb-admin-shell-v96/u);
-  assert.match(admin,/product-image-studio\.js\?v=20261213-shared-surface-v4/u);
+  assert.match(admin,/product-image-studio\.js\?v=20261213-studio-quality-v1/u);
   assert.match(studio,/drawStudioTemplate/u);
   assert.match(studio,/drawBottleSurfaceReflection/u);
   assert.match(studio,/drawBottleContactShadow/u);
@@ -60,4 +64,14 @@ test("Admin PWA ships the studio module and invalidates the previous shell cache
   assert.match(styles,/\.product-image-studio__adjustments/u);
   assert.match(styles,/\.product-image-studio__catalog-stage/u);
   assert.match(styles,/@media\(max-width:650px\)[\s\S]*?product-image-studio__actions/u);
+});
+
+
+test("studio composition uses a high-resolution output and does not overwrite the original image",()=>{
+  assert.match(studio,/outputWidth = PRODUCT_IMAGE_STUDIO_QUALITY\.outputWidth/u);
+  assert.match(studio,/outputHeight = PRODUCT_IMAGE_STUDIO_QUALITY\.outputHeight/u);
+  assert.match(studio,/canvasToBlob\(canvas, "image\/png"\)/u);
+  assert.match(studio,/webpFallbackQualities: Object\.freeze\(\[0\.98, 0\.95\]\)/u);
+  assert.match(admin,/item\.studioOriginalFile=originalFile/u);
+  assert.match(admin,/const optimized=item\.studioApplied/u);
 });

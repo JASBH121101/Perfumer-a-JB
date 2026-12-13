@@ -264,3 +264,24 @@ test("saved product photo accepts a lossless transparent PNG without replacing t
   assert.equal(await env.PHOTOS.get(payload.image.transparentKey), null);
   assert.equal(deletes.length, 1);
 });
+
+
+test("studio PNG composition and untouched JPEG source are stored as separate R2 variants", async () => {
+  const { env, writes } = await createUploadContext();
+  const studioPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const sourceJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  const form = new FormData();
+  form.append("file", new Blob([studioPng], { type: "image/png" }), "maison-jb-studio.png");
+  form.append("original", new Blob([sourceJpeg], { type: "image/jpeg" }), "perfume-source.jpg");
+
+  const response = await worker.fetch(uploadRequest(form), env);
+  assert.equal(response.status, 201, JSON.stringify(await response.clone().json()));
+  const payload = await response.json();
+  assert.match(payload.image.key, /^products\/[0-9a-f-]+\.png$/u);
+  assert.match(payload.image.originalKey, /^products\/[0-9a-f-]+\.original\.jpg$/u);
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes.find(item => item.key === payload.image.key).bytes, studioPng);
+  assert.deepEqual(writes.find(item => item.key === payload.image.originalKey).bytes, sourceJpeg);
+  assert.equal(writes.find(item => item.key === payload.image.key).options.httpMetadata.contentType, "image/png");
+  assert.equal(writes.find(item => item.key === payload.image.originalKey).options.httpMetadata.contentType, "image/jpeg");
+});
