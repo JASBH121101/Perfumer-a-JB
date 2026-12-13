@@ -265,7 +265,6 @@ export function refineConnectedBackgroundEdge(
         }
         if (best && best.score > 0.94) break;
       }
-      }
       if (!best) continue;
 
       const alpha = Math.max(0.08,Math.min(0.98,best.alpha));
