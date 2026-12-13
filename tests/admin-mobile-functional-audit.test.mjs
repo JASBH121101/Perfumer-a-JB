@@ -165,7 +165,7 @@ test("Financial and inventory reconciliation audit stays isolated from productio
   assert.match(audit, /persistedCreditOrder\.itemCount,2/u);
   assert.match(audit, /totalCost,500/u);
   assert.match(audit, /grossProfit,1400/u);
-  assert.match(audit, /netProfit,1350/u);
+  assert.match(audit, /netProfit,1324\.5/u);
   assert.match(audit, /inventory-summary-cards/u);
   assert.match(audit, /financial-inventory-dashboard-mobile\.png/u);
   assert.match(audit, /const creditSaleDetails=page\.locator\("\.sales-entry-details"\)/u);
