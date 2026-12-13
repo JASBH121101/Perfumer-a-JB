@@ -4,7 +4,11 @@
 ALTER TABLE operating_expenses
   ADD COLUMN planned_payment_count integer NOT NULL DEFAULT 1
     CHECK (planned_payment_count BETWEEN 1 AND 50),
-  ADD COLUMN payment_schedule_enabled boolean NOT NULL DEFAULT false;
+  ADD COLUMN payment_schedule_enabled boolean NOT NULL DEFAULT false,
+  ADD COLUMN paid_amount_minor bigint NOT NULL DEFAULT 0
+    CHECK (paid_amount_minor >= 0 AND paid_amount_minor <= amount_minor),
+  ADD COLUMN registered_payment_count integer NOT NULL DEFAULT 0
+    CHECK (registered_payment_count BETWEEN 0 AND planned_payment_count);
 
 CREATE TABLE operating_expense_payments (
   id text PRIMARY KEY,
