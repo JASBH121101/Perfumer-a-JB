@@ -291,6 +291,15 @@ export class PostgresCatalogRepository {
   async createOperatingExpense(...args) {
     return financeOperations.createOperatingExpense.apply(this, args);
   }
+  async getOperatingExpenseById(...args) {
+    return financeOperations.getOperatingExpenseById.apply(this, args);
+  }
+  async listOperatingExpensePayments(...args) {
+    return financeOperations.listOperatingExpensePayments.apply(this, args);
+  }
+  async registerOperatingExpensePayment(...args) {
+    return financeOperations.registerOperatingExpensePayment.apply(this, args);
+  }
   async deleteOperatingExpense(...args) {
     return financeOperations.deleteOperatingExpense.apply(this, args);
   }
