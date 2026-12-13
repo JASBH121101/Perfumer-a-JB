@@ -11,6 +11,8 @@ export const PRODUCT_BACKGROUND_REMOVAL = Object.freeze({
   maxInputBytes: 5 * 1024 * 1024,
   maxOutputBytes: 5 * 1024 * 1024,
   backgroundTolerance: 52,
+  // Four-neighbour flood fill avoids diagonal leaks through fine reflective
+  // structures such as crown filigree and bright glass edges.
   edgeMatteRadius: 1,
   edgeMatteReferenceRadius: 4,
   edgeMatteMinimumForegroundDistance: 72,
@@ -116,15 +118,20 @@ export function buildConnectedBackgroundMask(imageData, width, height, backgroun
     const index = queue[head++];
     const x = index % width;
     const y = Math.floor(index / width);
-    for (let dy = -1; dy <= 1; dy += 1) {
-      const nextY = y + dy;
-      if (nextY < 0 || nextY >= height) continue;
-      for (let dx = -1; dx <= 1; dx += 1) {
-        if (dx === 0 && dy === 0) continue;
-        const nextX = x + dx;
-        if (nextX < 0 || nextX >= width) continue;
-        enqueue(nextY * width + nextX);
-      }
+    // Do not use diagonal connectivity here. A bright reflection in an
+    // ornate cap can touch the outside matte diagonally while remaining
+    // separated from it by real foreground pixels on all four sides.
+    const neighbours = [
+      index - 1,
+      index + 1,
+      index - width,
+      index + width,
+    ];
+    for (const neighbour of neighbours) {
+      const nx = neighbour % width;
+      const ny = Math.floor(neighbour / width);
+      if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+      enqueue(neighbour);
     }
   }
   return { mask, coverage: tail / Math.max(1, length) };
@@ -283,9 +290,10 @@ async function exportTransparentCanvas(canvas) {
     return { blob: png, extension: "png" };
   }
 
-  // PNG is lossless and preferred. A high-quality WebP fallback keeps the
-  // existing 5 MiB storage contract when a photograph's PNG would be too large.
-  for (const quality of [0.98, 0.95]) {
+  // PNG is lossless and preferred. If the 5 MiB storage contract forces a
+  // WebP fallback, start at maximum encoder quality and only step down enough
+  // to fit. The previous 0.95 fallback visibly softened fine crown details.
+  for (const quality of [1, 0.995, 0.99]) {
     const webp = await toBlob(canvas, "image/webp", quality);
     if (webp && webp.type === "image/webp" && webp.size > 0 &&
         webp.size <= PRODUCT_BACKGROUND_REMOVAL.maxOutputBytes) {
