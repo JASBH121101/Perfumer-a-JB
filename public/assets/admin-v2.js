@@ -3312,7 +3312,7 @@ function initializeOperatingExpenses() {
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const submit=form.querySelector('[type="submit"]'),values=new FormData(form);
-    const initialPaymentDate=$("#operating-expense-payment-date");
+    const initialPaymentDate=$("#operating-expense-initial-payment-date");
     const payload={
       description:values.get("description"),category:values.get("category"),currency:values.get("currency"),
       amount:values.get("amount"),expenseDate:readDayFirstDateInputValue(dateInput),notes:values.get("notes"),
