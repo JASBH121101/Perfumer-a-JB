@@ -3,6 +3,7 @@ name: Product Image Framing Tests
 on:
   pull_request:
     paths:
+      - "public/assets/product-image-background-removal.js"
       - "public/assets/product-image-framing.js"
       - "public/assets/product-image-framing-ui.js"
       - "public/assets/admin-v2.js"
@@ -22,6 +23,8 @@ on:
       - "public/admin/index.html"
       - "public/admin/sw.js"
       - "public/index.html"
+      - "tests/product-image-background-removal.test.mjs"
+      - "tests/admin-existing-image-background-review.test.mjs"
       - "tests/product-image-framing.test.mjs"
       - "tests/product-image-framing-ui.test.mjs"
       - "tests/catalog-pdf.test.mjs"
@@ -35,6 +38,7 @@ on:
       - main
       - "feature/tienda-jb-block-*"
     paths:
+      - "public/assets/product-image-background-removal.js"
       - "public/assets/product-image-framing.js"
       - "public/assets/product-image-framing-ui.js"
       - "public/assets/admin-v2.js"
@@ -54,6 +58,8 @@ on:
       - "public/admin/index.html"
       - "public/admin/sw.js"
       - "public/index.html"
+      - "tests/product-image-background-removal.test.mjs"
+      - "tests/admin-existing-image-background-review.test.mjs"
       - "tests/product-image-framing.test.mjs"
       - "tests/product-image-framing-ui.test.mjs"
       - "tests/catalog-pdf.test.mjs"
@@ -67,7 +73,7 @@ permissions:
 
 jobs:
   framing-unit-tests:
-    name: Product image framing and PDF unit tests
+    name: Product image cutout, framing and PDF unit tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -76,9 +82,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run framing, Admin and PDF tests
+      - name: Run cutout, framing, Admin and PDF tests
         run: >-
           node --test
+          tests/product-image-background-removal.test.mjs
+          tests/admin-existing-image-background-review.test.mjs
           tests/product-image-framing.test.mjs
           tests/product-image-framing-ui.test.mjs
           tests/product-image-lightbox.test.mjs
