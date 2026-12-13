@@ -234,3 +234,33 @@ test("authenticated photo upload rejects unsupported content before any R2 write
   assert.equal((await response.json()).error, "invalid_photo_content");
   assert.equal(writes.length, 0);
 });
+
+
+test("saved product photo accepts a lossless transparent PNG without replacing the source", async () => {
+  const { env, writes, deletes } = await createUploadContext();
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  const originalUpload = await worker.fetch(uploadRequest(photoForm(jpeg, "image/jpeg", "perfume-source.jpg")), env);
+  assert.equal(originalUpload.status, 201, JSON.stringify(await originalUpload.clone().json()));
+  const { image } = await originalUpload.json();
+  const beforeVariantWrites = writes.length;
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const variantUpload = await worker.fetch(
+    existingPhotoVariantRequest(image.key, photoForm(png, "image/png", "perfume-transparent.png")),
+    env,
+  );
+  assert.equal(variantUpload.status, 201, JSON.stringify(await variantUpload.clone().json()));
+  const payload = await variantUpload.json();
+  assert.equal(payload.image.key, image.key);
+  assert.equal(payload.image.transparentKey, image.key.replace(/\.[^.]+$/u, ".transparent.png"));
+  assert.equal(payload.image.transparentPath, "/media/" + payload.image.transparentKey);
+  assert.equal(writes.length, beforeVariantWrites + 1);
+  assert.deepEqual((await env.PHOTOS.get(payload.image.transparentKey)).bytes, png);
+  assert.equal((await env.PHOTOS.get(payload.image.transparentKey)).options.httpMetadata.contentType, "image/png");
+  assert.ok(await env.PHOTOS.get(image.key), "the original photo object remains unchanged");
+
+  const deletion = await worker.fetch(existingPhotoVariantRequest(image.key, null, "DELETE"), env);
+  assert.equal(deletion.status, 200, JSON.stringify(await deletion.clone().json()));
+  assert.ok(await env.PHOTOS.get(image.key), "deleting a transparent derivative never deletes the source");
+  assert.equal(await env.PHOTOS.get(payload.image.transparentKey), null);
+  assert.equal(deletes.length, 1);
+});

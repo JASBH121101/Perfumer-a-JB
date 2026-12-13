@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const admin = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 
 test("saved product photos can be reviewed in-place without replacing their source", () => {
   assert.ok(admin.includes("async function prepareExistingProductImage(item)"));
@@ -41,4 +42,20 @@ test("canceling an unsaved saved-photo derivative removes only that derivative",
   assert.ok(admin.includes("transparentUploadedThisSession&&item.image?.key"));
   assert.ok(admin.includes('"/transparent",{method:"DELETE"}'));
   assert.ok(admin.includes("item.transparentUploadedThisSession=false"));
+});
+
+
+test("transparent photo comparison previews keep the whole bottle visible on mobile", () => {
+  const start = styles.indexOf(".admin-body .product-image-comparison__stage{");
+  const end = styles.indexOf(".admin-body .product-image-comparison__item figcaption", start);
+  assert.ok(start >= 0 && end > start);
+  const comparisonStyles = styles.slice(start, end);
+  assert.ok(comparisonStyles.includes("aspect-ratio:3/4"));
+  assert.ok(comparisonStyles.includes("object-fit:contain"));
+  assert.ok(comparisonStyles.includes("object-position:center center"));
+  assert.ok(comparisonStyles.includes("max-height:100%"));
+});
+
+test("background-removal processing is cache-busted independently from the saved original photo", () => {
+  assert.ok(admin.includes('import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v2")'));
 });

@@ -6,7 +6,8 @@
  * The Admin requires explicit preview/acceptance before uploading this variant.
  */
 export const PRODUCT_BACKGROUND_REMOVAL = Object.freeze({
-  maxDimension: 1200,
+  maxDimension: 2400,
+  maxPixels: 5_000_000,
   maxInputBytes: 5 * 1024 * 1024,
   maxOutputBytes: 5 * 1024 * 1024,
   backgroundTolerance: 52,
@@ -150,18 +151,37 @@ export function analyzeExistingProductTransparency(imageData, width, height) {
   };
 }
 
-function toBlob(canvas, quality) {
+function toBlob(canvas, type, quality) {
   return new Promise(resolve => {
     try {
-      canvas.toBlob(blob => resolve(blob || null), "image/webp", quality);
+      canvas.toBlob(blob => resolve(blob || null), type, quality);
     } catch {
       resolve(null);
     }
   });
 }
 
-function withWebpExtension(name) {
-  return String(name || "producto").replace(/\.[^.]+$/u, "") + "-sin-fondo.webp";
+function withImageExtension(name, extension) {
+  return String(name || "producto").replace(/\.[^.]+$/u, "") + "-sin-fondo." + extension;
+}
+
+async function exportTransparentCanvas(canvas) {
+  const png = await toBlob(canvas, "image/png");
+  if (png && png.type === "image/png" && png.size > 0 &&
+      png.size <= PRODUCT_BACKGROUND_REMOVAL.maxOutputBytes) {
+    return { blob: png, extension: "png" };
+  }
+
+  // PNG is lossless and preferred. A high-quality WebP fallback keeps the
+  // existing 5 MiB storage contract when a photograph's PNG would be too large.
+  for (const quality of [0.98, 0.95]) {
+    const webp = await toBlob(canvas, "image/webp", quality);
+    if (webp && webp.type === "image/webp" && webp.size > 0 &&
+        webp.size <= PRODUCT_BACKGROUND_REMOVAL.maxOutputBytes) {
+      return { blob: webp, extension: "webp", quality };
+    }
+  }
+  return null;
 }
 
 export async function removeProductImageBackground(file, {
@@ -192,7 +212,11 @@ export async function removeProductImageBackground(file, {
       return { eligible: false, reason: "invalid-image-dimensions" };
     }
 
-    const scale = Math.min(1, PRODUCT_BACKGROUND_REMOVAL.maxDimension / Math.max(sourceWidth, sourceHeight));
+    // Keep camera/source dimensions intact for normal product photos. Only
+    // reduce unusually large images to stay within mobile canvas memory bounds.
+    const dimensionScale = PRODUCT_BACKGROUND_REMOVAL.maxDimension / Math.max(sourceWidth, sourceHeight);
+    const pixelScale = Math.sqrt(PRODUCT_BACKGROUND_REMOVAL.maxPixels / (sourceWidth * sourceHeight));
+    const scale = Math.min(1, dimensionScale, pixelScale);
     const width = Math.max(3, Math.round(sourceWidth * scale));
     const height = Math.max(3, Math.round(sourceHeight * scale));
     const canvas = canvasFactory(width, height);
@@ -209,8 +233,9 @@ export async function removeProductImageBackground(file, {
     if (transparency.transparent) {
       return {
         eligible: true, reason: "already-transparent", file,
-        width, height, coverage: transparency.transparentRatio,
-        sourceSize: file.size, outputSize: file.size,
+        width: sourceWidth, height: sourceHeight, processedWidth: width, processedHeight: height,
+        sourceWidth, sourceHeight, scaled: width !== sourceWidth || height !== sourceHeight,
+        coverage: transparency.transparentRatio, sourceSize: file.size, outputSize: file.size,
       };
     }
     const analysis = analyzeLightBackground(imageData, width, height);
@@ -255,17 +280,19 @@ export async function removeProductImageBackground(file, {
     }
 
     context.putImageData(imageData, 0, 0);
-    const blob = await toBlob(canvas, 0.9);
-    if (!blob || blob.type !== "image/webp" || blob.size < 1 ||
-        blob.size > PRODUCT_BACKGROUND_REMOVAL.maxOutputBytes) {
+    const exported = await exportTransparentCanvas(canvas);
+    if (!exported) {
       return { eligible: false, reason: "transparent-export-unavailable", coverage, ...analysis };
     }
-    const output = new FileConstructor([blob], withWebpExtension(file.name), {
-      type: "image/webp", lastModified: Number(file.lastModified) || Date.now(),
+    const output = new FileConstructor([exported.blob], withImageExtension(file.name, exported.extension), {
+      type: exported.blob.type, lastModified: Number(file.lastModified) || Date.now(),
     });
     return {
       eligible: true, reason: "transparent-preview-ready", file: output,
-      width, height, coverage, uniformity: analysis.uniformity,
+      width, height, sourceWidth, sourceHeight,
+      scaled: width !== sourceWidth || height !== sourceHeight,
+      coverage, uniformity: analysis.uniformity,
+      outputFormat: exported.extension, outputQuality: exported.quality || null,
       sourceSize: file.size, outputSize: output.size,
     };
   } catch {
