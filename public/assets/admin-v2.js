@@ -136,7 +136,7 @@ async function generateProductImageStudio(item,{variationStep=0}={}){
     item.previewStudio=true;
     item.studioPreviewReady=true;
     item.studioPresetLabel=result.presetLabel;
-    item.studioNote="Vista previa lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". El frasco se conserva y ahora descansa sobre una fondo limpio de estudio con una sombra suave de apoyo.";
+    item.studioNote="Vista previa lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". El frasco se conserva y ahora descansa sobre un fondo limpio de estudio con una sombra suave de apoyo.";
   }catch(error){
     item.studioError=error instanceof Error?error.message:"No se pudo generar la vista previa.";
     item.studioPreviewReady=false;
@@ -678,7 +678,7 @@ function renderImagePreview(){
       const title=document.createElement("h4");
       title.textContent="Fondo de estudio MAISON JB";
       const intro=document.createElement("p");
-      intro.textContent="Eliminá el fondo, elegí una iluminación de estudio y ajustá el tamaño y la posición. El frasco queda sobre un fondo limpio, sin mesas ni objetos."
+      intro.textContent="Eliminá el fondo, elegí uno de los tres fondos lisos de estudio o Carbón Premium y ajustá el tamaño y la posición. Sin mesas ni objetos."
       heading.append(title,intro);
       panel.append(heading);
       const selectLabel=document.createElement("label");
