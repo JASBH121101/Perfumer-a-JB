@@ -131,10 +131,11 @@ test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=
   );
 });
 
-test("Borgoña Luxury preserves the reference preset geometry and original padding contract",()=>{
+test("Borgoña uses the same close framing and physical bottle baseline as every finish",()=>{
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
   assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
   assert.equal(layout.surfaceY,1092);
+  assert.equal(layout.radiusY,10.8);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
   assert.equal(layout.bottomY,layout.surfaceY);
