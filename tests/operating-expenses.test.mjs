@@ -189,5 +189,7 @@ test("expense installment migration preserves old expenses and debits bank accou
   assert.match(migration, /paid_amount_minor bigint NOT NULL DEFAULT 0/u);
   assert.match(migration, /registered_payment_count integer NOT NULL DEFAULT 0/u);
   assert.match(migration, /CHECK \(paid_amount_minor >= 0 AND paid_amount_minor <= amount_minor\)/u);
+  assert.match(migration, /CREATE INDEX idx_operating_expense_payments_currency/u);
+  assert.match(migration, /CREATE INDEX idx_operating_expense_payments_base_currency/u);
   assert.doesNotMatch(migration, /UPDATE operating_expenses\s+SET[^;]*payment_schedule_enabled/u);
 });
