@@ -1864,6 +1864,20 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Si el navegador/PWA sigue mostrando una versión anterior, comprobar que haya actualizado el shell del Admin y cargado la versión actual del módulo antes de juzgar el resultado.
 - No se hicieron escrituras en Neon ni cambios de datos financieros, inventario o pedidos durante esta auditoría. No se ejecutó procesamiento masivo de fotografías históricas.
 
+### Corrección visual adicional — pedestales y superficie de apoyo (PR en curso, 2026-12-13)
+
+La captura móvil compartida por el usuario mostró que la composición generada seguía leyéndose como un frasco suspendido: el pedestal anterior ocupaba poco alto y sus tonos se confundían con el piso/fondo en los acabados grafito y azul. Se prepara una corrección común para los cuatro acabados, no solo para Borgoña:
+
+- Aumenta el tamaño relativo y la profundidad del pedestal, la elipse superior y el borde de apoyo.
+- Define un plano de suelo independiente con transición visible respecto al fondo.
+- Refuerza el contraste de materiales para cilindro mármol borgoña, pedestal escalonado azul, bloque macizo de travertino champagne y pedestal hexagonal carbón.
+- Refuerza sombra de contacto bajo el frasco y reflejo controlado sobre la superficie.
+- Mantiene el frasco centrado y apoya el límite inferior del recorte exactamente sobre la superficie superior.
+- Versiona el módulo importado, el Admin y el shell de la PWA para evitar que el dispositivo siga usando el compositor anterior.
+- Añade una auditoría de render real en Chromium: genera las cuatro escenas con un frasco sintético claro y uno oscuro, guarda capturas por acabado y valida por píxeles que la superficie se distingue del suelo.
+
+**Estado:** cambios preparados en rama `feature/maison-jb-studio-support-visibility-20261213`; pendientes CI/JB Expert QA y revisión visual del artefacto. No se han realizado operaciones en Neon/R2 ni se ha desplegado a producción. La aprobación final requiere además revisar desde el Admin autenticado las fotografías reales del catálogo.
+
 ### Relación con el checkpoint Luxury Hybrid original
 
 Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDISEÑO VISUAL Y EXPERIENCIA DE COMPRA — LUXURY HYBRID del 2026-12-12**. La arquitectura pública y el orden de las ocho fases permanecen vigentes. El Hero es la sección principal de presentación de la tienda; el carrusel es el componente que rota diapositivas/productos dentro de esa zona. Las fases 3–8 no se consideran iniciadas por los cambios del Admin fotográfico.
