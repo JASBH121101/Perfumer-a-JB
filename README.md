@@ -10,13 +10,13 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. Fase 1 y la implementación base de Fase 2 están fusionadas y desplegadas. El 2026-12-13 se abrió una ampliación aislada para procesar fotografías históricas ya guardadas, con vista previa individual y aprobación antes de persistir la variante. Esta ampliación aún no está fusionada ni publicada; la recertificación de Fase 2 debe ejecutarse sobre su HEAD final.**
+**Estado global: EN CURSO. Fase 1 y Fase 2 están fusionadas y desplegadas en `main`. La Fase 2 incluye el Hero/carrusel, fotografía de producto, revisión de recortes históricos y generador local de escenarios MAISON JB con superficies de apoyo, sombras de contacto y reflejos. PR #306 (fotos históricas) y PR #308 (generador de fondos) están fusionadas; la composición escénica mejorada quedó en el commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9`, con Cloudflare Pages y los checks asociados en SUCCESS. Falta la validación visual manual desde el Admin autenticado usando fotografías reales recuperadas de R2. Las fases 3–8 del rediseño público siguen pendientes.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero principal + carrusel de productos + tratamiento de fotografías | BASE FUSIONADA Y DESPLEGADA · AMPLIACIÓN DE FOTOS HISTÓRICAS EN RAMA | PR #304 fusionada con `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`; Pages deployment `918747f2` SUCCESS. Carrusel administrable de hasta 8 productos existentes. El flujo de nuevas cargas conserva original y variante transparente separada con revisión individual. La confirmación del producto muestra datos e imágenes antes de guardar. La ampliación actual añade «Preparar recorte» para fotos guardadas, comparación original/propuesta y persistencia de variante independiente al confirmar. CI sobre HEAD `01da3d48` pasó (JB Expert QA, Product Image Framing y API smoke test). La fotografía original de Born in Roma adjuntada por el usuario sí pasó el análisis local con los mismos umbrales conservadores del procesador: 1152×1536 px de origen; perímetro uniforme 100%; fondo conectado 53.8%; propuesta WebP/PNG transparente revisable. El archivo exacto almacenado en R2 todavía debe abrirse desde el Admin autenticado después del despliegue para confirmar que coincide con el original adjunto. |
+| 2 — Hero principal + carrusel de productos + tratamiento de fotografías + escenarios de estudio | COMPLETADA EN MAIN · FUSIONADA · PUBLICADA · QA AUTOMATIZADA SUCCESS | PR #304: base del Hero/carrusel y tratamiento de nuevas fotografías; merge `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`, Pages deployment `918747f2` SUCCESS. PR #306: revisión individual de recortes en fotos históricas; merge `81d870d48d27d3a096d794247c9953b4af14acea`. PR #308: selector local de fondos de estudio; merge `4d146c9a7e2d704fedc22c22d22b1a4088c94a09`. El commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9` amplió la composición con pedestales de distintas geometrías, superficie visible, sombra de contacto y reflejo sutil; incluye cuatro acabados coordinados (Borgoña, Azul Nocturno, Champagne y Carbón). Checks de dependencias, auditoría estática/visual opcional, framing/PDF, API smoke y Cloudflare Pages: SUCCESS. Pendiente únicamente la comprobación visual manual desde el Admin autenticado con fotografías recuperadas de R2; no confundir QA automatizada con esa validación manual. |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -1832,3 +1832,40 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - PR #306 permanece abierto y en borrador; no fusionado ni desplegado. No pasar a listo para revisión hasta validar el original de Born in Roma servido desde el catálogo/Admin.
 
 - Artefactos de revisión de la foto adjunta: `born-in-roma-real-cutout-preview-v2.jpg` (comparación original/escenario Dark Luxury) y `born-in-roma-transparent-review.png` (propuesta transparente local). Son evidencias visuales de prueba, no archivos guardados en R2.
+
+
+---
+
+## CHECKPOINT — FASE 2 Y ESCENARIOS FOTOGRÁFICOS MAISON JB — 2026-12-13 (UTC)
+
+**Estado actual verificado:** implementación de Hero/carrusel y tratamiento fotográfico fusionada en `main`; el generador de escenarios con superficies de apoyo también está incluido en el HEAD actual y su despliegue de Cloudflare Pages terminó SUCCESS.
+
+### Historial de integración confirmado
+
+- **PR #304 — Hero, carrusel y tratamiento de fotografías:** fusionada en `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`; Cloudflare Pages deployment `918747f2` SUCCESS.
+- **PR #306 — revisión de fotografías históricas:** fusionada el 2026-12-13; merge commit `81d870d48d27d3a096d794247c9953b4af14acea`. El Admin permite «Preparar recorte» por fotografía guardada, comparar original/propuesta y persistir solo la variante aprobada, sin reemplazar el original. Los checks asociados y Cloudflare Pages terminaron SUCCESS.
+- **PR #308 — selector de fondos de estudio:** fusionada el 2026-12-13; merge commit `4d146c9a7e2d704fedc22c22d22b1a4088c94a09`.
+- **Composición escénica mejorada:** commit actual de `main` `66f52f4b264a704b8a551ce69cbbfce0abff5fa9` (árbol `ce9488460ebe568cbb9a3fac15e31d73811747ea`). Cloudflare Pages, auditoría independiente de dependencias, auditoría estática/visual opcional, Product Image Framing/PDF y API smoke test finalizaron SUCCESS. Referencias: [JB Expert QA](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49060458271), [API smoke test](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49060458280), [Product Image Framing](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49060458317), [Cloudflare Pages](https://github.com/JASBH121101/Perfumer-a-JB/runs/150910662633).
+
+### Qué hace actualmente el generador de estudio
+
+- Módulo: `public/assets/product-image-studio.js`; la interfaz y orquestación viven en `public/assets/admin-v2.js`.
+- El análisis automático toma muestras de los píxeles visibles del frasco aislado y recomienda un acabado. Los cuatro presets disponibles son `burgundy-luxury`, `blue-night`, `champagne-luxury` y `charcoal-gold`.
+- La composición Canvas local genera un fondo arquitectónico y un pedestal/superficie de apoyo. Las geometrías implementadas son cilíndrica, escalonada, travertino y hexagonal, asociadas a acabados distintos.
+- Se dibujan textura y reflejo de superficie, sombra de contacto debajo del frasco e iluminación ambiental. El frasco aislado se vuelve a dibujar por encima de esos elementos, sin aplicar filtros de color a sus píxeles.
+- La salida actual es WebP de 900×1200 px, con calidad 0.91 y límite de 5 MB. La fotografía de origen se limita a 5 MB.
+- El flujo mantiene la comparación ORIGINAL / PROPUESTA MAISON JB, la selección manual, regeneración de variaciones y aprobación explícita. Aplicar el escenario crea una fotografía nueva en el flujo normal; el original existente en R2 no se sobrescribe ni se elimina.
+- El procesamiento es local en el navegador. No es generación con IA ni utiliza un servicio externo. Para generar la escena necesita un recorte transparente válido o una fotografía que pueda aislarse de forma segura mediante el proceso local existente; si no puede aislar el frasco con seguridad, conserva la fotografía original y detiene la composición.
+
+### Límite y validación manual pendiente
+
+- Los checks automatizados confirman contratos, presets, integración del Admin/PWA, preservación de originales y ejecución del pipeline. No equivalen a una revisión fotográfica humana de cada tipo de envase.
+- **Pendiente:** abrir el Admin autenticado, cargar una fotografía real recuperada del catálogo/R2 y confirmar visualmente que el frasco descansa sobre la superficie, que la sombra de contacto se aprecia y que el material/color del pedestal combina con el envase. Probar al menos un frasco claro y uno oscuro; registrar el resultado antes de declarar cerrada la aceptación visual.
+- Si el navegador/PWA sigue mostrando una versión anterior, comprobar que haya actualizado el shell del Admin y cargado la versión actual del módulo antes de juzgar el resultado.
+- No se hicieron escrituras en Neon ni cambios de datos financieros, inventario o pedidos durante esta auditoría. No se ejecutó procesamiento masivo de fotografías históricas.
+
+### Relación con el checkpoint Luxury Hybrid original
+
+Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDISEÑO VISUAL Y EXPERIENCIA DE COMPRA — LUXURY HYBRID del 2026-12-12**. La arquitectura pública y el orden de las ocho fases permanecen vigentes. El Hero es la sección principal de presentación de la tienda; el carrusel es el componente que rota diapositivas/productos dentro de esa zona. Las fases 3–8 no se consideran iniciadas por los cambios del Admin fotográfico.
+
+**Nota de continuidad:** las entradas históricas anteriores que describían PR #306 como abierta/no fusionada reflejan el estado de ese momento y quedan superadas por este checkpoint, que registra el merge real.
