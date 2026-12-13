@@ -45,7 +45,7 @@ test("Admin PWA ships the studio module and invalidates the previous shell cache
   assert.match(html,/admin-v2\.js\?v=20261213-shared-surface-v4&saved-photo-review=20261213-v5/u);
   assert.match(worker,/perfumeria-jb-admin-shell-v96/u);
   assert.match(admin,/product-image-studio\.js\?v=20261213-studio-quality-v2/u);
-  assert.match(admin,/product-image-background-removal\.js\?v=20261213-cutout-fidelity-v4/u);
+  assert.match(admin,/product-image-background-removal\.js\?v=20261213-cutout-fidelity-v5/u);
   assert.match(html,/studio-quality=20261213-v2/u);
   assert.match(studio,/context\.imageSmoothingQuality = "high"/u);
   assert.match(studio,/drawStudioTemplate/u);
@@ -81,7 +81,7 @@ test("studio composition uses a high-resolution output and does not overwrite th
 
 
 test("cutout edge refinement is versioned separately from the approved studio backdrop",()=>{
-  assert.match(admin,/product-image-background-removal\.js\?v=20261213-cutout-fidelity-v4/u);
+  assert.match(admin,/product-image-background-removal\.js\?v=20261213-cutout-fidelity-v5/u);
   assert.match(admin,/product-image-studio\.js\?v=20261213-studio-quality-v2/u);
   assert.match(studio,/imageSmoothingQuality = "high"/u);
 });
