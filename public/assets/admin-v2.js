@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-maison-jb-support-visibility-v3").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-maison-jb-contact-anchor-v4").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -3154,17 +3154,30 @@ function renderOperatingExpenses(rows) {
   const host=$("#operating-expenses-list"),count=$("#operating-expenses-count");
   if(count)count.textContent=rows.length+(rows.length===1?" movimiento":" movimientos");
   if(!host)return;
-  host.innerHTML=rows.map(expense=>'<article class="operating-expense-item"><div class="operating-expense-item-copy"><strong>'+
-    escapeHtml(expense.description)+'</strong><small>'+escapeHtml(expense.expenseDate)+' · '+
-    escapeHtml(operatingExpenseCategoryLabels[expense.category]||"Otros")+' · '+
-    escapeHtml(operatingExpensePaymentMethodLabels[expense.paymentMethod]||"Otro / no especificado")+
-    (expense.baseAmount!==null&&expense.baseAmount!==undefined
-      ?' · Contable: '+formatMoney(expense.baseAmount,expense.baseCurrency)+' · Tasa '+Number(expense.exchangeRateToBase).toLocaleString("es-NI",{maximumFractionDigits:10})
-      :' · Sin snapshot contable')+
-    (expense.notes?' · '+escapeHtml(expense.notes):"")+'</small></div><strong class="operating-expense-item-amount">'+
-    formatMoney(expense.amount,expense.currency)+'</strong><button type="button" data-delete-operating-expense="'+
-    escapeHtml(expense.id)+'">Eliminar</button></article>').join("")||
-    '<p class="muted">No hay gastos operativos registrados para este mes.</p>';
+  host.innerHTML=rows.map(expense=>{
+    const schedule=expense.paymentScheduleEnabled
+      ?'<small>Pagado: '+formatMoney(expense.paidAmount||0,expense.currency)+' · Pendiente: '+formatMoney(expense.outstanding||0,expense.currency)+
+        ' · Abonos: '+Number(expense.paidInstallmentCount||0)+'/'+Number(expense.installmentCount||1)+'</small>'
+      :'';
+    const paymentAction=expense.paymentScheduleEnabled&&Number(expense.outstanding)>0
+      ?'<button type="button" class="button button-outline" data-open-operating-expense-payment="'+escapeHtml(expense.id)+'">Registrar abono</button>'
+      :'';
+    const deleteAction=expense.paymentScheduleEnabled&&(expense.payments||[]).length>0
+      ?'<span class="muted">Con abonos registrados</span>'
+      :'<button type="button" data-delete-operating-expense="'+escapeHtml(expense.id)+'">Eliminar</button>';
+    return '<article class="operating-expense-item"><div class="operating-expense-item-copy"><strong>'+
+      escapeHtml(expense.description)+'</strong><small>'+escapeHtml(expense.expenseDate)+' · '+
+      escapeHtml(operatingExpenseCategoryLabels[expense.category]||"Otros")+' · '+
+      escapeHtml(operatingExpensePaymentMethodLabels[expense.paymentMethod]||"Otro / no especificado")+
+      (expense.baseAmount!==null&&expense.baseAmount!==undefined
+        ?' · Contable: '+formatMoney(expense.baseAmount,expense.baseCurrency)+' · Tasa '+Number(expense.exchangeRateToBase).toLocaleString("es-NI",{maximumFractionDigits:10})
+        :' · Sin snapshot contable')+
+      (expense.notes?' · '+escapeHtml(expense.notes):"")+'</small>'+schedule+'</div><strong class="operating-expense-item-amount">'+
+      formatMoney(expense.amount,expense.currency)+'</strong>'+paymentAction+deleteAction+'</article>';
+  }).join("")||'<p class="muted">No hay gastos operativos registrados para este mes.</p>';
+  host.querySelectorAll("[data-open-operating-expense-payment]").forEach(button=>{
+    button.addEventListener("click",()=>{void openOperatingExpensePaymentDialog(button.dataset.openOperatingExpensePayment);});
+  });
   host.querySelectorAll("[data-delete-operating-expense]").forEach(button=>{
     button.addEventListener("click",async()=>{
       if(!confirm("¿Eliminar este gasto? La utilidad del período se recalculará."))return;
@@ -3180,6 +3193,77 @@ function renderOperatingExpenses(rows) {
         button.disabled=false;
       }
     });
+  });
+}
+async function openOperatingExpensePaymentDialog(expenseId) {
+  const expense=operatingExpenses.find(item=>item.id===String(expenseId));
+  const dialog=$("#operating-expense-payment-dialog"),form=$("#operating-expense-payment-form");
+  if(!expense||!dialog||!form)return;
+  form.dataset.expenseId=expense.id;
+  const remaining=Number(expense.outstanding||0);
+  const summary=$("#operating-expense-payment-summary");
+  if(summary)summary.textContent=expense.description+" · Total "+formatMoney(expense.amount,expense.currency)+
+    " · Abonado "+formatMoney(expense.paidAmount||0,expense.currency)+" · Pendiente "+formatMoney(remaining,expense.currency)+
+    " · Pago "+(Number(expense.paidInstallmentCount||0)+1)+" de "+Number(expense.installmentCount||1);
+  const history=$("#operating-expense-payment-history");
+  if(history)history.innerHTML=(expense.payments||[]).map(payment=>
+    '<li><strong>'+formatMoney(payment.amount,payment.currency)+'</strong> · '+escapeHtml(payment.paidAt)+
+    ' · '+escapeHtml(operatingExpensePaymentMethodLabels[payment.paymentMethod]||payment.paymentMethod)+
+    (payment.bankLabel?' · '+escapeHtml(payment.bankLabel):'')+'</li>'
+  ).join("")||'<li class="muted">Todavía no hay abonos registrados.</li>';
+  const amount=form.elements.namedItem("amount");
+  amount.max=String(remaining);
+  amount.value=remaining.toFixed(2);
+  const date=$("#operating-expense-payment-date");
+  setDayFirstDateInputValue(date,currentLocalDate());
+  const bankSelect=$("#operating-expense-payment-bank-account");
+  bankSelect.innerHTML='<option value="">Seleccioná una cuenta</option>';
+  const options=await api("/api/admin/bank-accounts/options").catch(()=>({accounts:[]}));
+  (options.accounts||[]).filter(account=>account.isActive&&account.currency===expense.currency).forEach(account=>{
+    const option=document.createElement("option");
+    option.value=account.id;
+    option.textContent=account.bankName+" · "+account.accountAlias+" · "+account.currency;
+    bankSelect.append(option);
+  });
+  $("#operating-expense-payment-method").value="cash";
+  $("#operating-expense-payment-bank-field").hidden=true;
+  bankSelect.required=false;
+  message("#operating-expense-payment-message","");
+  dialog.showModal();
+}
+function initializeOperatingExpensePaymentDialog() {
+  const dialog=$("#operating-expense-payment-dialog"),form=$("#operating-expense-payment-form");
+  if(!dialog||!form||form.dataset.initialized==="true")return;
+  form.dataset.initialized="true";
+  $("#operating-expense-payment-close")?.addEventListener("click",()=>dialog.close());
+  $("#operating-expense-payment-method")?.addEventListener("change",event=>{
+    const visible=event.target.value==="transfer";
+    $("#operating-expense-payment-bank-field").hidden=!visible;
+    $("#operating-expense-payment-bank-account").required=visible;
+  });
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const submit=$("#operating-expense-payment-submit"),values=new FormData(form);
+    const payload={
+      amount:values.get("amount"),paidAt:readDayFirstDateInputValue($("#operating-expense-payment-date")),
+      paymentMethod:values.get("paymentMethod"),bankAccountId:values.get("bankAccountId")||null
+    };
+    submit.disabled=true;
+    message("#operating-expense-payment-message","Registrando abono…");
+    try {
+      const result=await api("/api/admin/operating-expenses/"+encodeURIComponent(form.dataset.expenseId)+"/payments",{
+        method:"POST",body:JSON.stringify(payload)
+      });
+      if(!result?.success||!result.payment)throw new Error("La API no confirmó el abono.");
+      dialog.close();
+      operatingExpensesLoaded=false;
+      await refreshOperatingExpenses();
+      await refreshDashboardFinanceSummary().catch(()=>{});
+      document.querySelector("#dashboard")?.dispatchEvent(new CustomEvent("jb:operating-expense-payment-saved"));
+      message("#operating-expense-message","Abono registrado. El saldo pendiente y las cuentas se actualizaron.");
+    } catch(error) {
+      message("#operating-expense-payment-message",error.message,true);
+    } finally {submit.disabled=false;}
   });
 }
 function expenseMonthRange(month) {
@@ -3222,14 +3306,23 @@ function initializeOperatingExpenses() {
     ?previous:(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
   if(form.dataset.initialized==="true")return;
   form.dataset.initialized="true";
+  setDayFirstDateInputValue($("#operating-expense-initial-payment-date"),currentLocalDate());
+  initializeOperatingExpensePaymentDialog();
   monthInput.addEventListener("change",()=>{operatingExpensesLoaded=false;void ensureOperatingExpensesLoaded().catch(()=>{});});
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const submit=form.querySelector('[type="submit"]'),values=new FormData(form);
+    const initialPaymentDate=$("#operating-expense-initial-payment-date");
     const payload={
       description:values.get("description"),category:values.get("category"),currency:values.get("currency"),
-      paymentMethod:values.get("paymentMethod")||"other",bankAccountId:values.get("bankAccountId")||null,
-      amount:values.get("amount"),expenseDate:readDayFirstDateInputValue(dateInput),notes:values.get("notes")
+      amount:values.get("amount"),expenseDate:readDayFirstDateInputValue(dateInput),notes:values.get("notes"),
+      installmentCount:values.get("installmentCount"),
+      initialPayment:{
+        amount:values.get("initialPaymentAmount"),
+        paymentMethod:values.get("paymentMethod")||"other",
+        bankAccountId:values.get("bankAccountId")||null,
+        paidAt:readDayFirstDateInputValue(initialPaymentDate)
+      }
     };
     submit.disabled=true;
     message("#operating-expense-message","Guardando gasto…");
@@ -3238,10 +3331,15 @@ function initializeOperatingExpenses() {
       if(!result?.success||!result.expense)throw new Error("La API no confirmó el registro del gasto.");
       const keepCurrency=currencySelect.value;
       form.reset();currencySelect.value=keepCurrency;setDayFirstDateInputValue(dateInput,currentLocalDate());
+      setDayFirstDateInputValue(initialPaymentDate,currentLocalDate());
+      form.querySelector('[name="installmentCount"]').value="1";
+      form.querySelector('[name="initialPaymentAmount"]').value="0";
+      form.querySelector('[name="paymentMethod"]').dispatchEvent(new Event("change",{bubbles:true}));
       operatingExpensesLoaded=false;
       await refreshOperatingExpenses();
       await refreshDashboardFinanceSummary().catch(()=>{});
-      message("#operating-expense-message","Gasto registrado. La utilidad neta ya incluye este movimiento.");
+      document.querySelector("#dashboard")?.dispatchEvent(new CustomEvent("jb:operating-expense-payment-saved"));
+      message("#operating-expense-message","Gasto registrado. El primer abono y el saldo pendiente quedaron actualizados.");
     } catch(error) {
       message("#operating-expense-message",error.message,true);
     } finally { submit.disabled=false; }

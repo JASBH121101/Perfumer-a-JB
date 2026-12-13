@@ -172,24 +172,66 @@ try{
   await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
   const expenseForm=page.locator("#operating-expense-form");
-  await expenseForm.locator('[name="description"]').fill("QA gasto operativo");
-  await expenseForm.locator('[name="category"]').selectOption("marketing");
+  await expenseForm.locator('[name="description"]').fill("QA gasto operativo en dos abonos");
+  await expenseForm.locator('[name="category"]').selectOption("packaging");
   await expenseForm.locator('[name="currency"]').selectOption("NIO");
   await expenseForm.locator('[name="amount"]').fill("25.50");
+  await expenseForm.locator('[name="installmentCount"]').fill("2");
+  await expenseForm.locator('[name="initialPaymentAmount"]').fill("10");
   const today=new Date();
   const expenseDate=[String(today.getDate()).padStart(2,"0"),String(today.getMonth()+1).padStart(2,"0"),String(today.getFullYear())].join("/");
   await fillDateSegments(expenseForm, '[name="expenseDate"]', expenseDate);
+  await fillDateSegments(expenseForm, '[name="initialPaymentDate"]', expenseDate);
   await expenseForm.locator('[type="submit"]').click();
   await openOperationView("expenses","history");
-  await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto operativo"),null,{timeout:8000});
-  assert.match(await page.locator("#operating-expenses-list").innerText(),/25\.50|25,50/u);
+  await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto operativo en dos abonos"),null,{timeout:8000});
+  const expenseList=page.locator("#operating-expenses-list");
+  const expenseApiDiagnostics=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const response=await fetch("/api/admin/operating-expenses",{headers:token?{Authorization:"Bearer "+token}:{}});
+    const payload=await response.json().catch(()=>({}));
+    return {
+      status:response.status,
+      expenses:(Array.isArray(payload.expenses)?payload.expenses:[]).map(expense=>({
+        description:expense.description,
+        paymentScheduleEnabled:expense.paymentScheduleEnabled,
+        installmentCount:expense.installmentCount,
+        paidAmount:expense.paidAmount,
+        outstanding:expense.outstanding,
+        paidInstallmentCount:expense.paidInstallmentCount,
+        payments:Array.isArray(expense.payments)?expense.payments.length:null
+      }))
+    };
+  });
+  process.stdout.write("OPERATING_EXPENSE_API_DIAGNOSTICS "+JSON.stringify(expenseApiDiagnostics)+"\\n");
+  assert.match(await expenseList.innerText(),/25\.50|25,50/u);
+  assert.match(await expenseList.innerText(),/Abonos:\s*1\/2/u);
+  await expenseList.locator('[data-open-operating-expense-payment]').click();
+  const installmentDialog=page.locator("#operating-expense-payment-dialog");
+  await installmentDialog.waitFor({state:"visible"});
+  await installmentDialog.locator('[name="amount"]').fill("15.50");
+  await fillDateSegments(installmentDialog, '[name="paidAt"]', expenseDate);
+  await installmentDialog.locator('[type="submit"]').click();
+  await installmentDialog.waitFor({state:"hidden"});
+  await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("Abonos: 2/2"),null,{timeout:8000});
+  assert.match(await expenseList.innerText(),/Pendiente:\s*(C\$|Córdoba)?\s*0[,.]00/u);
   await openOperationView("expenses","summary");
   assert.match(await page.locator("#operating-expense-summary").innerText(),/Gastos operativos/u);
+  await openOperationView("expenses","register");
+  await expenseForm.locator('[name="description"]').fill("QA gasto sin abono para borrar");
+  await expenseForm.locator('[name="category"]').selectOption("supplies");
+  await expenseForm.locator('[name="amount"]').fill("5.00");
+  await expenseForm.locator('[name="installmentCount"]').fill("1");
+  await expenseForm.locator('[name="initialPaymentAmount"]').fill("0");
+  await fillDateSegments(expenseForm, '[name="expenseDate"]', expenseDate);
+  await fillDateSegments(expenseForm, '[name="initialPaymentDate"]', expenseDate);
+  await expenseForm.locator('[type="submit"]').click();
   await openOperationView("expenses","history");
+  await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto sin abono para borrar"),null,{timeout:8000});
   page.once("dialog",dialog=>dialog.accept());
-  await page.locator('#operating-expenses-list [data-delete-operating-expense]').click();
-  await page.waitForFunction(()=>document.querySelector("#operating-expenses-count")?.textContent.startsWith("0"),null,{timeout:8000});
-  check("Operating expense form creates, lists, reflects in financial totals and deletes a synthetic expense");
+  await page.locator('#operating-expenses-list [data-delete-operating-expense]').first().click();
+  await page.waitForFunction(()=>!document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto sin abono para borrar"),null,{timeout:8000});
+  check("Operating expense installment workflow creates the first partial payment, records the final installment, updates the balance and protects paid expenses");
 
   await navigateModule("catalog");
   await page.locator('[data-catalog-open="products"]').click();
@@ -561,7 +603,12 @@ try{
   assert.equal((await cashOrderRow.locator("td").nth(2).innerText()).trim(),"2");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"3");
   await openOperationView("sales","summary");
-  assert.ok((await page.locator("#sales-summary-cards").innerText()).includes("650"),"Net profit must use discounted revenue less cost and expense");
+  const netProfitSummaryText=await page.locator("#sales-summary-cards").innerText();
+  // The synthetic two-installment expense above is recognized once at its
+  // full agreed amount (C$25.50), independently from its two cash payments.
+  // Net profit: discounted revenue 1,200 - product cost 500 - sale expense 50
+  // - operating expense 25.50 = C$624.50.
+  assert.match(netProfitSummaryText,/624[,.]50/u,"Net profit must subtract the full operating expense once after the order discount, product cost and selling expense");
   check("Cash cart records the discounted order total, costs, expenses and stock deduction once");
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
@@ -714,8 +761,10 @@ try{
   assert.equal(nioSales.revenue,2400,"Discounted order totals, not collected payments, must form revenue");
   assert.equal(nioSales.cost,1000,"Cost of goods must use each order line's saved unit cost");
   assert.equal(nioSales.grossProfit,1400,"Gross profit must equal discounted revenue minus product cost");
-  assert.equal(nioSales.expenses,50,"Extra expenses must be recognized once");
-  assert.equal(nioSales.netProfit,1350,"Net profit must deduct product cost and extra expenses exactly once");
+  assert.equal(nioSales.expenses,50,"Sale-level extra expenses must be recognized once");
+  // The separate operating expense created above is recognized at its full
+  // amount (C$25.50), even though only C$10 has been paid so far.
+  assert.equal(nioSales.netProfit,1324.5,"Net profit must deduct product cost, sale-level expenses and the full operating expense exactly once");
   const nioCredit=financialLedgerSnapshot.creditSummary.find(row=>row.currency==="NIO");
   assert.ok(nioCredit,"NIO receivable summary group must exist");
   assert.equal(nioCredit.orderCount,1);
@@ -890,7 +939,7 @@ try{
   assert.equal(settledSales?.cost,1000);
   assert.equal(settledSales?.grossProfit,1400);
   assert.equal(settledSales?.expenses,50);
-  assert.equal(settledSales?.netProfit,1350);
+  assert.equal(settledSales?.netProfit,1324.5,"Final net profit must include the full operating expense exactly once");
   assert.equal(settledFinanceSnapshot.movementCount,financialLedgerSnapshot.movementCount,"Payments must not change inventory quantities or stock movement history");
   check("Final settlement reconciles customer collections to the order total without changing revenue, profit or inventory", {settledCredit,settledSales,movementCount:settledFinanceSnapshot.movementCount});
   check("Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance");
@@ -1736,6 +1785,7 @@ try{
     (item.path==="/api/admin/sales/orders"&&item.method==="POST") ||
     (/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST") ||
     (item.path==="/api/admin/operating-expenses"&&item.method==="POST") ||
+    (/^\/api\/admin\/operating-expenses\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (/^\/api\/admin\/operating-expenses\/[^/]+$/u.test(item.path)&&item.method==="DELETE") ||
     (item.path==="/api/admin/cash-register/open"&&item.method==="POST") ||
     (item.path==="/api/admin/cash-register/movements"&&item.method==="POST") ||
@@ -1772,10 +1822,12 @@ try{
   const salesWrites=result.apiMutations.filter(item=>item.path==="/api/admin/sales/orders");
   const customerWrites=result.apiMutations.filter(item=>item.path==="/api/admin/customers");
   const expenseWrites=result.apiMutations.filter(item=>item.path==="/api/admin/operating-expenses"||item.path.startsWith("/api/admin/operating-expenses/"));
+  const expensePaymentWrites=expenseWrites.filter(item=>/^\/api\/admin\/operating-expenses\/[^/]+\/payments$/u.test(item.path));
   assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3,"Cash, credit and server-side stock-rejection orders must use the synthetic owner session");
   assert.ok(customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Synthetic customer creation must use the owner session");
   assert.ok(expenseWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Operating expense create must use the synthetic owner session");
   assert.ok(expenseWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Operating expense delete must use the synthetic owner session");
+  assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Operating expense installment must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales/orders"&&item.status===400),"Synthetic server-side over-stock order must return HTTP 400");
   assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&Boolean(item.authorization)),"Installment writes must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.status===400),"Synthetic overpayment must be rejected with HTTP 400");

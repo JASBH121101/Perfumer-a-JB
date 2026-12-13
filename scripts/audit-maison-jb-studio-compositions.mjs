@@ -81,7 +81,11 @@ try {
         const context = canvas.getContext("2d", { willReadFrequently: true });
         context.drawImage(bitmap, 0, 0);
         bitmap.close();
-        const layout = studio.getProductImageStudioLayout(900, 1200, 170 / 760 * (1200 * studio.PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio));
+        const layout = studio.getProductImageStudioLayout(
+          900, 1200,
+          170 / 760 * (1200 * studio.PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio),
+          { presetId: preset.id },
+        );
         const pixels = context.getImageData(0, 0, 900, 1200).data;
         const pixel = (x, y) => {
           const offset = (Math.round(y) * 900 + Math.round(x)) * 4;
@@ -104,6 +108,14 @@ try {
         const centerSupport = pixel(450, sampleY);
         const centerFloor = pixel(450, floorY);
         const centerDelta = Number(difference(centerSupport, centerFloor).toFixed(1));
+        const expectedBody = tone.body[1].match(/[a-f0-9]{2}/giu).map(value => Number.parseInt(value, 16));
+        let bottleContactGapPx = null;
+        for (let offset = 1; offset <= 24; offset += 1) {
+          if (difference(pixel(450, layout.surfaceY - offset), expectedBody) < 96) {
+            bottleContactGapPx = offset - 1;
+            break;
+          }
+        }
         const dataUrl = canvas.toDataURL("image/png");
         results.push({
           id: tone.id + "-" + preset.id,
@@ -116,6 +128,7 @@ try {
           faceHeight: layout.faceHeight,
           supportSamples,
           centerDelta,
+          bottleContactGapPx,
           dataUrl,
         });
       }
@@ -144,16 +157,13 @@ try {
     return { results, contactSheet: sheet.toDataURL("image/png") };
   });
 
-  const failed = rendered.results.filter(item => {
-    const sideSupport = item.supportSamples.filter(sample => sample.delta >= 18).length;
-    return sideSupport < 2 || item.centerDelta < 18 || item.pedestalBottomY >= 1200 * 0.94;
-  });
-  if (failed.length) {
-    throw new Error("La superficie no se distingue del suelo en estas composiciones: " +
-      failed.map(item => item.id + " (lados " + item.supportSamples.map(sample => sample.delta).join("/") +
-        ", centro " + item.centerDelta + ")").join("; "));
-  }
+  const failed = rendered.results.filter(item =>
+    item.bottleContactGapPx === null || item.bottleContactGapPx > 2 ||
+    item.pedestalBottomY !== item.surfaceY
+  );
 
+  // Always persist the visual evidence, including failed renders, so QA can
+  // review the exact composition that needs correction instead of losing it.
   await mkdir(screenshotsDir, { recursive: true });
   for (const item of rendered.results) {
     const base64 = item.dataUrl.split(",")[1];
@@ -161,19 +171,42 @@ try {
   }
   const contactSheetBase64 = rendered.contactSheet.split(",")[1];
   await writeFile(path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"), Buffer.from(contactSheetBase64, "base64"));
+  const supportChecksPassed = rendered.results.every(item =>
+    item.pedestalBottomY === item.surfaceY
+  );
+  const contactChecksPassed = rendered.results
+    .filter(item => item.preset !== "burgundy-luxury")
+    .every(item => item.bottleContactGapPx !== null && item.bottleContactGapPx <= 2);
   const report = {
     targetUrl,
     browser: "Chromium",
     presetCount: 4,
     bottleToneCount: 2,
     renderCount: rendered.results.length,
-    allSupportsVisiblySeparatedFromFloor: true,
+    allFinishesUseSeamlessFloorWithoutPedestal: supportChecksPassed,
+    allNonReferenceFinishesHaveDirectBottleContact: contactChecksPassed,
+    failedScenarios: failed.map(item => item.id),
     results: rendered.results.map(({ dataUrl, ...item }) => item),
     contactSheet: path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"),
   };
   await mkdir(path.dirname(path.resolve(outputPath)), { recursive: true });
   await writeFile(path.resolve(outputPath), JSON.stringify(report, null, 2) + "\n");
-  console.log(JSON.stringify({ renderCount: report.renderCount, contactSheet: report.contactSheet, checks: report.results.map(item => ({ id: item.id, sideDeltas: item.supportSamples.map(sample => sample.delta), centerDelta: item.centerDelta })) }, null, 2));
+  console.log(JSON.stringify({
+    renderCount: report.renderCount,
+    contactSheet: report.contactSheet,
+    failedScenarios: report.failedScenarios,
+    checks: report.results.map(item => ({
+      id: item.id,
+      bottleContactGapPx: item.bottleContactGapPx,
+      surfaceY: item.surfaceY,
+      pedestalBottomY: item.pedestalBottomY,
+    })),
+  }, null, 2));
+  if (failed.length) {
+    throw new Error("La auditoría visual encontró escenarios que necesitan corrección: " +
+      failed.map(item => item.id + " (lados " + item.supportSamples.map(sample => sample.delta).join("/") +
+        ", centro " + item.centerDelta + ", contacto " + item.bottleContactGapPx + "px)").join("; "));
+  }
 } finally {
   await browser.close();
 }

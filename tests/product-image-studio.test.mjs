@@ -7,6 +7,7 @@ import {
   renderProductImageStudio,
   PRODUCT_IMAGE_STUDIO_LAYOUT,
   getProductImageStudioLayout,
+  findProductImageStudioSupportBaseline,
 } from "../public/assets/product-image-studio.js";
 
 function cutoutWithColor(red, green, blue) {
@@ -80,20 +81,63 @@ test("all four finishes provide a visible support surface with a distinct materi
   assert.deepEqual(supports,["cylinder","tiered","travertine","hexagonal"]);
   assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>
     Array.isArray(item.scene.floor)&&item.scene.floor.length===2&&
-    typeof item.scene.floorEdge==="string"&&item.scene.edge.includes("0.96")
+    typeof item.scene.floorEdge==="string"&&item.scene.edge.startsWith("rgba(")
   ));
   assert.equal(new Set(PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.floor.join("|"))).size,4);
 });
 
-test("mobile-first studio layout gives the pedestal visible depth and keeps the bottle seated",()=>{
+test("mobile studio framing keeps the bottle large and removes visible display furniture",()=>{
   const layout=getProductImageStudioLayout(900,1200,300);
-  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.79);
-  assert.ok(layout.platformWidth>=900*0.80);
-  assert.ok(layout.faceHeight>=1200*0.10);
-  assert.ok(layout.footHeight>=1200*0.02);
-  assert.ok(layout.bottomY<1200*0.94);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.91);
+  assert.ok(layout.platformWidth<=900*0.76);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio,0.86);
+  assert.equal(layout.faceHeight,0);
+  assert.equal(layout.footHeight,0);
+  assert.equal(layout.bottomY,layout.surfaceY);
   const bottleHeight=1200*PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
-  const bottleBottom=layout.surfaceY;
-  const bottleTop=bottleBottom-bottleHeight;
-  assert.ok(bottleTop>0&&bottleBottom===layout.surfaceY);
+  const bottleTop=layout.surfaceY-bottleHeight;
+  assert.ok(bottleTop>0&&bottleTop<=1200*0.06);
+});
+
+
+test("all four finishes use identical close framing without visible pedestal geometry",()=>{
+  const reference=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
+  for(const presetId of ["blue-night","champagne-luxury","charcoal-gold"]){
+    const layout=getProductImageStudioLayout(900,1200,300,{presetId});
+    assert.equal(layout.surfaceY,reference.surfaceY);
+    assert.equal(layout.platformWidth,reference.platformWidth);
+    assert.equal(layout.radiusY,reference.radiusY);
+    assert.equal(layout.faceHeight,0);
+    assert.equal(layout.footHeight,0);
+  }
+});
+
+test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=>{
+  const width=80,height=50,data=new Uint8ClampedArray(width*height*4);
+  for(let y=5;y<=34;y++){
+    for(let x=20;x<=59;x++){
+      const offset=(y*width+x)*4;
+      data[offset]=180;data[offset+1]=90;data[offset+2]=70;data[offset+3]=255;
+    }
+  }
+  for(let y=35;y<=45;y++){
+    for(let x=10;x<=69;x++){
+      const offset=(y*width+x)*4;
+      data[offset]=20;data[offset+1]=20;data[offset+2]=20;data[offset+3]=32;
+    }
+  }
+  assert.equal(
+    findProductImageStudioSupportBaseline({data},width,height,{left:10,top:5,right:69,bottom:45}),
+    34,
+  );
+});
+
+test("Borgoña uses the same close framing and physical bottle baseline as every finish",()=>{
+  const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
+  assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
+  assert.equal(layout.surfaceY,1092);
+  assert.ok(Math.abs(layout.radiusY-10.8)<1e-9);
+  assert.equal(layout.faceHeight,0);
+  assert.equal(layout.footHeight,0);
+  assert.equal(layout.bottomY,layout.surfaceY);
 });

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createCatalogApplication } from "../src/application/catalog-application.mjs";
 
 function memoryRepository() {
@@ -20,8 +21,29 @@ function memoryRepository() {
       return records.filter(item => (!from || item.expenseDate >= from) && (!to || item.expenseDate <= to));
     },
     async createOperatingExpense(expense) {
-      records.unshift(structuredClone(expense));
-      return structuredClone(expense);
+      const payments = expense.initialPayment ? [{
+        id: expense.initialPayment.id, amount: expense.initialPayment.amountMinor / 100,
+        currency: expense.currency, paymentMethod: expense.initialPayment.paymentMethod,
+        bankAccountId: expense.initialPayment.bankAccountId, paidAt: expense.initialPayment.paidAt,
+      }] : [];
+      const amount = expense.amountMinor / 100;
+      const paidAmount = expense.paymentScheduleEnabled ? payments.reduce((sum, item) => sum + item.amount, 0) : amount;
+      const record = { ...structuredClone(expense), amount, paidAmount,
+        outstanding: Math.max(0, amount - paidAmount), payments,
+        paymentScheduleEnabled: expense.paymentScheduleEnabled === true,
+        installmentCount: expense.installmentCount || 1, paidInstallmentCount: payments.length };
+      records.unshift(record);
+      return structuredClone(record);
+    },
+    async registerOperatingExpensePayment(id, payment) {
+      const record = records.find(item => item.id === id);
+      if (!record || payment.amountMinor / 100 > record.outstanding) return null;
+      const item = { ...structuredClone(payment), amount: payment.amountMinor / 100 };
+      record.payments.push(item);
+      record.paidAmount += item.amount;
+      record.outstanding = Math.max(0, record.amount - record.paidAmount);
+      record.paidInstallmentCount = record.payments.length;
+      return structuredClone(item);
     },
     async deleteOperatingExpense(id) {
       const index = records.findIndex(item => item.id === id);
@@ -82,6 +104,8 @@ test("expense snapshots preserve the configured exchange rate and block missing 
   assert.equal(expense.baseAmountMinor, 36500);
   assert.equal(expense.exchangeRateToBase, 36.5);
   assert.equal(expense.paymentMethod, "transfer");
+  assert.equal(expense.payments[0].paymentMethod, "transfer");
+  assert.equal(expense.payments[0].bankAccountId, "bank-account-test");
   await assert.rejects(() => app.createOperatingExpense({
     description: "Transferencia sin cuenta", category: "other", currency: "NIO",
     amount: 10, expenseDate: "2026-11-29", paymentMethod: "transfer",
@@ -111,4 +135,61 @@ test("operating expenses can be removed without mutating other ledger entries", 
   assert.equal(await app.deleteOperatingExpense("expense-001"), true);
   assert.equal(await app.deleteOperatingExpense("missing"), false);
   assert.equal(repository.records.length, 0);
+});
+
+test("scheduled operating expenses recognize the total once and track partial payments separately", async () => {
+  const repository = memoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: (() => { let n = 0; return () => "expense-split-" + (++n); })() });
+  const expense = await app.createOperatingExpense({
+    description: "Viniles adhesivos", category: "packaging", currency: "NIO",
+    amount: 2000, expenseDate: "2026-12-13", installmentCount: 2,
+    initialPayment: { amount: 1000, paymentMethod: "cash", paidAt: "2026-12-13" },
+  });
+  assert.equal(expense.amount, 2000);
+  assert.equal(expense.paidAmount, 1000);
+  assert.equal(expense.outstanding, 1000);
+  assert.equal(expense.payments.length, 1);
+  const second = await app.registerOperatingExpensePayment(expense.id, {
+    amount: 1000, paymentMethod: "cash", paidAt: "2026-12-14",
+  });
+  assert.equal(second.amount, 1000);
+  const updated = (await app.listOperatingExpenses()).find(item => item.id === expense.id);
+  assert.equal(updated.paidAmount, 2000);
+  assert.equal(updated.outstanding, 0);
+  assert.equal(updated.payments.length, 2);
+});
+
+test("scheduled operating expenses validate installment counts and bank transfer accounts", async () => {
+  const repository = memoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "expense-validation" });
+  const base = {
+    description: "Viniles adhesivos", category: "packaging", currency: "NIO",
+    amount: 2000, expenseDate: "2026-12-13", installmentCount: 2,
+    initialPayment: { amount: 500, paymentMethod: "transfer", paidAt: "2026-12-13" },
+  };
+  await assert.rejects(() => app.createOperatingExpense({ ...base, installmentCount: 0 }), /cantidad de pagos/u);
+  await assert.rejects(() => app.createOperatingExpense(base), /cuenta bancaria/u);
+  const expense = await app.createOperatingExpense({
+    ...base, initialPayment: { ...base.initialPayment, bankAccountId: "bank-1" },
+  });
+  assert.equal(expense.outstanding, 1500);
+  await assert.rejects(() => app.registerOperatingExpensePayment(expense.id, {
+    amount: 1600, paymentMethod: "cash", paidAt: "2026-12-14",
+  }), /saldo pendiente/u);
+});
+
+test("expense installment migration preserves old expenses and debits bank accounts per payment", async () => {
+  const migration = await readFile(new URL("../migrations/0039_operating_expense_installments.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE operating_expense_payments/u);
+  assert.match(migration, /planned_payment_count integer NOT NULL DEFAULT 1/u);
+  assert.match(migration, /payment_schedule_enabled boolean NOT NULL DEFAULT false/u);
+  assert.match(migration, /DROP TRIGGER IF EXISTS trg_record_bank_operating_expense/u);
+  assert.match(migration, /trg_record_bank_operating_expense_payment/u);
+  assert.match(migration, /INSERT INTO bank_transactions/u);
+  assert.match(migration, /paid_amount_minor bigint NOT NULL DEFAULT 0/u);
+  assert.match(migration, /registered_payment_count integer NOT NULL DEFAULT 0/u);
+  assert.match(migration, /CHECK \(paid_amount_minor >= 0 AND paid_amount_minor <= amount_minor\)/u);
+  assert.match(migration, /CREATE INDEX idx_operating_expense_payments_currency/u);
+  assert.match(migration, /CREATE INDEX idx_operating_expense_payments_base_currency/u);
+  assert.doesNotMatch(migration, /UPDATE operating_expenses\s+SET[^;]*payment_schedule_enabled/u);
 });

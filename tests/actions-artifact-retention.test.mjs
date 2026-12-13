@@ -11,6 +11,7 @@ test("routine QA artifacts retain reports and representative evidence without th
   assert.match(qaWorkflow, /name: perfumeria-jb-qa-reports/);
   assert.match(qaWorkflow, /\.jb-expert-qa\/reports\/\*\*\/\*\.json/);
   assert.match(qaWorkflow, /\.jb-expert-qa\/reports\/admin-\*-evidence\/\*\*/);
+  assert.match(qaWorkflow, /\.jb-expert-qa\/reports\/studio-compositions\/\*\*\/\*\.png/);
   assert.match(qaWorkflow, /classic--custom--light--desktop\.png/);
   assert.match(qaWorkflow, /modern--custom--dark--desktop\.png/);
   assert.match(qaWorkflow, /editorial--custom--light--desktop\.png/);

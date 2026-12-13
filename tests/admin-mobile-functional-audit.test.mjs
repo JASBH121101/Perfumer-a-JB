@@ -165,13 +165,18 @@ test("Financial and inventory reconciliation audit stays isolated from productio
   assert.match(audit, /persistedCreditOrder\.itemCount,2/u);
   assert.match(audit, /totalCost,500/u);
   assert.match(audit, /grossProfit,1400/u);
-  assert.match(audit, /netProfit,1350/u);
+  assert.match(audit, /netProfit,1324\.5/u);
   assert.match(audit, /inventory-summary-cards/u);
   assert.match(audit, /financial-inventory-dashboard-mobile\.png/u);
   assert.match(audit, /const creditSaleDetails=page\.locator\("\.sales-entry-details"\)/u);
   assert.match(audit, /page\.locator\("#credit-new-order"\)\.click\(\)/u);
   assert.match(audit, /creditSaleDetails\.evaluate\(node=>node\.open\)/u);
   assert.match(audit, /restricted to isolated local preview/u);
+});
+
+test("Browser audit permits only authenticated operating expense installment writes", () => {
+  assert.ok(audit.includes('const expensePaymentWrites=expenseWrites.filter(item=>/^\\/api\\/admin\\/operating-expenses\\/[^/]+\\/payments$/u.test(item.path));'));
+  assert.ok(audit.includes('assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
 test("Browser audit verifies the product save action stays visible while form fields scroll", () => {

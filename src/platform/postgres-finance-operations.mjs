@@ -47,9 +47,16 @@ export async function getCashRegisterState() {
         AND pp.created_at::timestamptz > ?::timestamptz
         AND pp.created_at::timestamptz <= ?::timestamptz
       UNION ALL
+      SELECT 'operating_expense', 'outflow', ep.currency_code, ep.amount_minor
+      FROM operating_expense_payments ep
+      WHERE ep.payment_method = 'cash'
+        AND ep.created_at::timestamptz > ?::timestamptz
+        AND ep.created_at::timestamptz <= ?::timestamptz
+      UNION ALL
       SELECT 'operating_expense', 'outflow', e.currency_code, e.amount_minor
       FROM operating_expenses e
-      WHERE e.payment_method = 'cash'
+      WHERE e.payment_schedule_enabled = false
+        AND e.payment_method = 'cash'
         AND e.created_at::timestamptz > ?::timestamptz
         AND e.created_at::timestamptz <= ?::timestamptz
       UNION ALL
@@ -66,6 +73,7 @@ export async function getCashRegisterState() {
     GROUP BY source, direction, currency_code
     ORDER BY currency_code, source, direction
   `, [
+    openedAt, until,
     openedAt, until,
     openedAt, until,
     openedAt, until,
@@ -181,12 +189,20 @@ export async function closeCashRegisterSession({ id, closingBalances, note = "" 
       JOIN purchase_orders po ON po.id = pp.order_id
       WHERE pp.payment_method = 'cash'
       UNION ALL
+      SELECT 'outflow', ep.currency_code, ep.amount_minor
+      FROM closed c
+      JOIN operating_expense_payments ep
+        ON ep.created_at::timestamptz > c.opened_at
+       AND ep.created_at::timestamptz <= c.closed_at
+      WHERE ep.payment_method = 'cash'
+      UNION ALL
       SELECT 'outflow', e.currency_code, e.amount_minor
       FROM closed c
       JOIN operating_expenses e
         ON e.created_at::timestamptz > c.opened_at
        AND e.created_at::timestamptz <= c.closed_at
-      WHERE e.payment_method = 'cash'
+      WHERE e.payment_schedule_enabled = false
+        AND e.payment_method = 'cash'
       UNION ALL
       SELECT m.direction, m.currency_code, m.amount_minor
       FROM closed c
@@ -331,6 +347,15 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
       FROM purchase_order_payments pp
       JOIN purchase_orders po ON po.id = pp.order_id
       UNION ALL
+      SELECT 'outflow', 'operating_expense', ep.payment_method, ep.currency_code,
+        ep.amount_minor,
+        CASE WHEN ep.base_currency_code = ? AND ep.exchange_rate_to_base IS NOT NULL
+          THEN ep.base_amount_minor ELSE NULL END,
+        CASE WHEN ep.base_currency_code = ? AND ep.exchange_rate_to_base IS NOT NULL
+          THEN ep.base_currency_code ELSE NULL END,
+        ep.paid_at::date
+      FROM operating_expense_payments ep
+      UNION ALL
       SELECT 'outflow', 'operating_expense', e.payment_method, e.currency_code,
         e.amount_minor,
         CASE WHEN e.base_currency_code = ? AND e.exchange_rate_to_base IS NOT NULL
@@ -339,6 +364,7 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
           THEN e.base_currency_code ELSE NULL END,
         e.expense_date::date
       FROM operating_expenses e
+      WHERE e.payment_schedule_enabled = false
     )
     SELECT direction, source, payment_method, currency_code, base_currency_code,
       COUNT(*)::integer AS event_count,
@@ -349,7 +375,7 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
     WHERE 1=1 ${cashDate.sql}
     GROUP BY direction, source, payment_method, currency_code, base_currency_code
     ORDER BY direction, source, currency_code, payment_method
-  `, [baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, ...cashDate.values]);
+  `, [baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, ...cashDate.values]);
 
   const reconciliationRangeSales = dateFilters("o.sold_at", [baseCurrency]);
   const reconciliationSales = await this.queryAll(`
@@ -511,66 +537,4 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
     },
     cashMovements, reconciliation, rateAudit, unconverted,
   };
-}
-
-export async function listOperatingExpenses({ from = null, to = null, limit = 100 } = {}) {
-  const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 300) : 100;
-  const filters = [], values = [];
-  if (from) { filters.push("e.expense_date >= ?"); values.push(from); }
-  if (to) { filters.push("e.expense_date <= ?"); values.push(to); }
-  const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
-  const rows = await this.queryAll(`
-    SELECT e.id, e.description, e.category, e.currency_code, e.amount_minor,
-      e.payment_method, e.base_currency_code, e.base_amount_minor, e.exchange_rate_to_base,
-      e.expense_date, e.notes, e.created_at, c.minor_unit,
-      base_currency.minor_unit AS base_minor_unit
-    FROM operating_expenses e
-    JOIN currencies c ON c.code = e.currency_code
-    LEFT JOIN currencies base_currency ON base_currency.code = e.base_currency_code
-    ${where}
-    ORDER BY e.expense_date DESC, e.created_at DESC, e.id DESC
-    LIMIT ?
-  `, [...values, safeLimit]);
-  return rows.map(row => ({
-    id: String(row.id), description: String(row.description), category: String(row.category),
-    currency: String(row.currency_code),
-    amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
-    paymentMethod: String(row.payment_method ?? "other"),
-    baseCurrency: row.base_currency_code == null ? null : String(row.base_currency_code),
-    baseAmount: row.base_amount_minor == null ? null :
-      Number(row.base_amount_minor) / (10 ** (Number.isInteger(row.base_minor_unit) ? row.base_minor_unit : 2)),
-    exchangeRateToBase: row.exchange_rate_to_base == null ? null : Number(row.exchange_rate_to_base),
-    expenseDate: String(row.expense_date), notes: String(row.notes ?? ""),
-    createdAt: String(row.created_at ?? ""),
-  }));
-}
-
-export async function createOperatingExpense(expense) {
-  if (!expense?.id || !expense?.description || !expense?.currency ||
-      !Number.isSafeInteger(expense.amountMinor) || expense.amountMinor <= 0 ||
-      !["cash", "transfer", "card", "other"].includes(expense.paymentMethod) ||
-      (expense.paymentMethod === "transfer" && !expense.bankAccountId) ||
-      (expense.paymentMethod !== "transfer" && expense.bankAccountId) ||
-      !expense.baseCurrency || !Number.isSafeInteger(expense.baseAmountMinor) || expense.baseAmountMinor < 0 ||
-      !Number.isFinite(expense.exchangeRateToBase) || expense.exchangeRateToBase <= 0) {
-    throw new TypeError("A validated operating expense with accounting snapshot is required");
-  }
-  const timestampValue = this.clock();
-  const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
-  await this.queryRun(`
-    INSERT INTO operating_expenses
-      (id, description, category, currency_code, amount_minor, payment_method,
-       base_currency_code, base_amount_minor, exchange_rate_to_base,
-       expense_date, notes, created_at, bank_account_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `, [String(expense.id), String(expense.description), String(expense.category),
-    String(expense.currency), expense.amountMinor, String(expense.paymentMethod),
-    String(expense.baseCurrency), expense.baseAmountMinor, String(expense.exchangeRateToBase),
-    String(expense.expenseDate), String(expense.notes ?? ""), createdAt, expense.bankAccountId ?? null]);
-  return (await this.listOperatingExpenses({ limit: 300 })).find(item => item.id === String(expense.id)) ?? null;
-}
-
-export async function deleteOperatingExpense(expenseId) {
-  const row = await this.queryFirst("DELETE FROM operating_expenses WHERE id = ? RETURNING id", [String(expenseId)]);
-  return Boolean(row?.id);
 }

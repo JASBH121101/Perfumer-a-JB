@@ -1200,6 +1200,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
   const purchaseReceiveMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/receive$/u);
   const operatingExpenseMatch = pathname.match(/^\/api\/admin\/operating-expenses\/([^/]+)$/u);
+  const operatingExpensePaymentMatch = pathname.match(/^\/api\/admin\/operating-expenses\/([^/]+)\/payments$/u);
 
   if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
     assertSameOrigin(request, url, env);
@@ -1623,6 +1624,20 @@ async function handleAdmin(request, url, application, database, now, env) {
       return json({ success: true, expense: await application.createOperatingExpense(await readJson(request)) }, 201);
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_operating_expense", error.message);
+      throw error;
+    }
+  }
+  if (operatingExpensePaymentMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const payment = await application.registerOperatingExpensePayment(
+        decodeURIComponent(operatingExpensePaymentMatch[1]),
+        await readJson(request),
+      );
+      if (!payment) throw new HttpError(404, "operating_expense_not_found", "El gasto no existe");
+      return json({ success: true, payment }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_operating_expense_payment", error.message);
       throw error;
     }
   }

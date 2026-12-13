@@ -2010,6 +2010,7 @@ const server = createServer(async (request, response) => {
 
       // Operating expenses are synthetic and remain isolated to this local preview process.
       // Browser QA never persists these records to Neon or production.
+      const syntheticExpensePaymentMatch = pathname.match(/^\/api\/admin\/operating-expenses\/([^/]+)\/payments$/u);
       const syntheticExpenseMatch = pathname.match(/^\/api\/admin\/operating-expenses\/([^/]+)$/u);
       if (request.method === "POST" && pathname === "/api/admin/operating-expenses") {
         if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
@@ -2021,8 +2022,16 @@ const server = createServer(async (request, response) => {
           const amount = Number(payload.amount);
           const expenseDate = String(payload.expenseDate ?? "");
           const notes = String(payload.notes ?? "").trim();
-          const paymentMethod = String(payload.paymentMethod || "other");
+          const installmentCount = Number(payload.installmentCount ?? 1);
+          const initial = payload.initialPayment && typeof payload.initialPayment === "object" ? payload.initialPayment : { amount, paymentMethod: payload.paymentMethod || "other", bankAccountId: payload.bankAccountId ?? null, paidAt: expenseDate };
+          const initialAmount = Number(initial.amount ?? 0);
+          const paymentMethod = String(initial.paymentMethod || "other");
+          const bankAccountId = paymentMethod === "transfer" ? String(initial.bankAccountId || "") : null;
           if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("Método de pago inválido.");
+          if (!Number.isSafeInteger(installmentCount) || installmentCount < 1 || installmentCount > 50) throw new TypeError("La cantidad de pagos debe estar entre 1 y 50.");
+          if (!Number.isFinite(initialAmount) || initialAmount < 0 || initialAmount > amount || Math.round(initialAmount*100)!==initialAmount*100) throw new TypeError("El primer abono no es válido.");
+          if (initialAmount > 0 && paymentMethod === "transfer" && !bankAccountId) throw new TypeError("Seleccioná la cuenta bancaria del primer abono.");
+          if (initialAmount > 0 && installmentCount === 1 && initialAmount !== amount) throw new TypeError("Un solo pago debe liquidar el gasto.");
           if (description.length < 2 || description.length > 160) throw new TypeError("La descripción debe contener entre 2 y 160 caracteres.");
           if (!["delivery","marketing","rent","utilities","supplies","packaging","fees","transport","taxes","other"].includes(category)) throw new TypeError("Categoría de gasto inválida.");
           if (!adminBootstrap.currencies.some(item=>item.code===currency&&item.enabled!==false)) throw new TypeError("Moneda de gasto inválida.");
@@ -2030,20 +2039,80 @@ const server = createServer(async (request, response) => {
           const parsedDate = new Date(expenseDate+"T12:00:00Z");
           if (!/^\d{4}-\d{2}-\d{2}$/u.test(expenseDate) || !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10)!==expenseDate) throw new TypeError("La fecha del gasto no es válida.");
           if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres.");
+          const paidAt = String(initial.paidAt || expenseDate);
+          const parsedPaidAt = new Date(paidAt+"T12:00:00Z");
+          if (initialAmount > 0 && (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) || !Number.isFinite(parsedPaidAt.getTime()) || parsedPaidAt.toISOString().slice(0,10)!==paidAt)) throw new TypeError("La fecha del primer abono no es válida.");
           const baseCurrency = adminBootstrap.currencySettings?.baseCurrency || "NIO";
           const usdToNioRate = Number(adminBootstrap.currencySettings?.usdToNioRate);
           const rate = currency===baseCurrency?1:currency==="USD"&&baseCurrency==="NIO"?usdToNioRate:currency==="NIO"&&baseCurrency==="USD"?1/usdToNioRate:null;
           if(!Number.isFinite(rate)||rate<=0)throw new TypeError("La tasa contable no está disponible.");
           const baseAmount = Math.round(amount*rate*100)/100;
+          const initialPayment = initialAmount > 0 ? {
+            id:"qa-operating-expense-payment-"+(++syntheticPaymentSequence),
+            amount:initialAmount,currency,paymentMethod,bankAccountId,paidAt,
+            baseCurrency,baseAmount:Math.round(initialAmount*rate*100)/100,exchangeRateToBase:rate
+          } : null;
+          if (initialPayment?.paymentMethod === "transfer") {
+            const account=syntheticBankAccounts.find(item=>item.id===bankAccountId&&item.isActive&&item.currency===currency);
+            if(!account)throw new TypeError("La cuenta bancaria no existe, está inactiva o usa otra moneda.");
+            if(Number(account.balance)<initialAmount)throw new TypeError("Fondos insuficientes en la cuenta bancaria sintética.");
+            account.balance=Math.round((Number(account.balance)-initialAmount)*100)/100;
+            account.balanceMinor=Math.round(account.balance*100);
+            syntheticBankTransactions.unshift({id:"qa-bank-expense-"+initialPayment.id,bankAccountId,currency,direction:"outflow",amount:initialAmount,source:"operating_expense",sourceId:initialPayment.id,createdAt:new Date().toISOString()});
+          }
           const expense = {
             id:"qa-operating-expense-"+(++syntheticOperatingExpenseSequence),
-            description,category,currency,amount,paymentMethod,expenseDate,notes,
-            baseCurrency,baseAmount,exchangeRateToBase:rate,createdAt:new Date().toISOString()
+            description,category,currency,amount,paymentMethod:initialPayment?.paymentMethod||"other",expenseDate,notes,
+            baseCurrency,baseAmount,exchangeRateToBase:rate,createdAt:new Date().toISOString(),
+            paymentScheduleEnabled:true,installmentCount,paidAmount:initialAmount,
+            outstanding:Math.max(0,Math.round((amount-initialAmount)*100)/100),
+            paidInstallmentCount:initialPayment?1:0,payments:initialPayment?[initialPayment]:[]
           };
           syntheticOperatingExpenses.unshift(expense);
-          sendJson(response,201,{success:true,expense});
+          sendJson(response,201,{success:true,expense:structuredClone(expense)});
         } catch(error) {
           sendJson(response,400,{message:error instanceof Error?error.message:"Gasto sintético inválido."});
+        }
+        return;
+      }
+      if (request.method === "POST" && syntheticExpensePaymentMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const expense=syntheticOperatingExpenses.find(item=>item.id===decodeURIComponent(syntheticExpensePaymentMatch[1]));
+          if(!expense||expense.paymentScheduleEnabled!==true)throw new TypeError("El gasto no admite abonos.");
+          const payload=await readJsonBody(request);
+          const amount=Number(payload.amount), remaining=Number(expense.outstanding||0);
+          const paymentMethod=String(payload.paymentMethod||"cash");
+          if(!Number.isFinite(amount)||amount<=0||Math.round(amount*100)!==amount*100||amount>remaining)throw new TypeError("El abono supera el saldo pendiente.");
+          if(expense.paidInstallmentCount>=expense.installmentCount)throw new TypeError("Ya se registraron todos los pagos acordados.");
+          if(expense.paidInstallmentCount+1===expense.installmentCount&&amount!==remaining)throw new TypeError("El último pago debe liquidar el saldo pendiente completo.");
+          if(!["cash","transfer","card","other"].includes(paymentMethod))throw new TypeError("Método de pago inválido.");
+          const currency=expense.currency, bankAccountId=paymentMethod==="transfer"?String(payload.bankAccountId||""):null;
+          if(paymentMethod==="transfer"&&!bankAccountId)throw new TypeError("Seleccioná la cuenta bancaria del abono.");
+          if(paymentMethod==="transfer"){
+            const account=syntheticBankAccounts.find(item=>item.id===bankAccountId&&item.isActive&&item.currency===currency);
+            if(!account)throw new TypeError("La cuenta bancaria no existe, está inactiva o usa otra moneda.");
+            if(Number(account.balance)<amount)throw new TypeError("Fondos insuficientes en la cuenta bancaria sintética.");
+            account.balance=Math.round((Number(account.balance)-amount)*100)/100;
+            account.balanceMinor=Math.round(account.balance*100);
+          }
+          const paidAt=String(payload.paidAt||"");
+          const parsedPaidAt=new Date(paidAt+"T12:00:00Z");
+          if(!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt)||!Number.isFinite(parsedPaidAt.getTime())||parsedPaidAt.toISOString().slice(0,10)!==paidAt)throw new TypeError("La fecha del abono no es válida.");
+          const rate=Number(expense.exchangeRateToBase||1);
+          const payment={
+            id:"qa-operating-expense-payment-"+(++syntheticPaymentSequence),
+            amount,currency,paymentMethod,bankAccountId,paidAt,baseCurrency:expense.baseCurrency,
+            baseAmount:Math.round(amount*rate*100)/100,exchangeRateToBase:rate
+          };
+          expense.payments.push(payment);
+          expense.paidAmount=Math.round((Number(expense.paidAmount||0)+amount)*100)/100;
+          expense.outstanding=Math.max(0,Math.round((expense.amount-expense.paidAmount)*100)/100);
+          expense.paidInstallmentCount=expense.payments.length;
+          if(paymentMethod==="transfer")syntheticBankTransactions.unshift({id:"qa-bank-expense-"+payment.id,bankAccountId,currency,direction:"outflow",amount,source:"operating_expense",sourceId:payment.id,createdAt:new Date().toISOString()});
+          sendJson(response,201,{success:true,payment:structuredClone(payment),expense:structuredClone(expense)});
+        } catch(error) {
+          sendJson(response,400,{message:error instanceof Error?error.message:"Abono sintético inválido."});
         }
         return;
       }
@@ -2052,6 +2121,7 @@ const server = createServer(async (request, response) => {
         const id = decodeURIComponent(syntheticExpenseMatch[1]);
         const index = syntheticOperatingExpenses.findIndex(item=>item.id===id);
         if(index<0){sendJson(response,404,{message:"El gasto sintético no existe."});return;}
+        if(syntheticOperatingExpenses[index].payments?.length) { sendJson(response,409,{message:"No se puede eliminar un gasto con abonos registrados."}); return; }
         syntheticOperatingExpenses.splice(index,1);
         sendJson(response,200,{success:true,deleted:true});
         return;

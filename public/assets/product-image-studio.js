@@ -37,13 +37,13 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "blue-panels",
       pedestal: "tiered",
-      top: ["#6C89A2", "#3D5871"],
-      front: ["#344B61", "#182A3D"],
-      floor: ["#172B40", "#07111B"],
-      floorEdge: "rgba(190,218,238,0.28)",
-      edge: "rgba(198,225,248,0.96)",
-      texture: "rgba(181,213,242,0.48)",
-      light: "rgba(145,193,231,0.40)",
+      top: ["#536F89", "#30465D"],
+      front: ["#2C4055", "#162637"],
+      floor: ["#142334", "#060D16"],
+      floorEdge: "rgba(190,218,238,0.18)",
+      edge: "rgba(198,225,248,0.76)",
+      texture: "rgba(181,213,242,0.34)",
+      light: "rgba(145,193,231,0.27)",
     },
   },
   {
@@ -57,13 +57,13 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "warm-gallery",
       pedestal: "travertine",
-      top: ["#F0DFC0", "#C8B18D"],
-      front: ["#C0A77F", "#826D50"],
-      floor: ["#6B5740", "#261D14"],
-      floorEdge: "rgba(249,226,186,0.30)",
-      edge: "rgba(255,241,211,0.96)",
-      texture: "rgba(111,84,52,0.44)",
-      light: "rgba(255,230,185,0.38)",
+      top: ["#D4C2A2", "#A98F68"],
+      front: ["#A68E6C", "#6F5B41"],
+      floor: ["#514332", "#21180F"],
+      floorEdge: "rgba(249,226,186,0.18)",
+      edge: "rgba(231,211,174,0.78)",
+      texture: "rgba(111,84,52,0.36)",
+      light: "rgba(255,230,185,0.25)",
     },
   },
   {
@@ -77,13 +77,13 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "gallery",
       pedestal: "hexagonal",
-      top: ["#696A70", "#383B43"],
-      front: ["#3D3F47", "#1B1D24"],
-      floor: ["#282A31", "#090A0D"],
-      floorEdge: "rgba(212,175,55,0.28)",
-      edge: "rgba(225,190,108,0.96)",
-      texture: "rgba(218,207,174,0.36)",
-      light: "rgba(185,177,158,0.26)",
+      top: ["#4B4C53", "#25272E"],
+      front: ["#31333A", "#14161B"],
+      floor: ["#202127", "#08090C"],
+      floorEdge: "rgba(212,175,55,0.18)",
+      edge: "rgba(225,190,108,0.76)",
+      texture: "rgba(218,207,174,0.28)",
+      light: "rgba(185,177,158,0.20)",
     },
   },
 ]);
@@ -97,29 +97,27 @@ const MAX_OUTPUT_BYTES = 5 * 1024 * 1024;
  * vertical space to remain recognizable in the small mobile comparison card.
  */
 export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
-  surfaceYRatio: 0.79,
+  surfaceYRatio: 0.91,
   topDepthRatio: 0.038,
   faceHeightRatio: 0.108,
   footHeightRatio: 0.022,
   minPlatformWidthRatio: 0.80,
   platformBottleWidthRatio: 1.62,
-  maxBottleHeightRatio: 0.67,
-  maxBottleWidthRatio: 0.68,
+  maxBottleHeightRatio: 0.86,
+  maxBottleWidthRatio: 0.82,
 });
 
-export function getProductImageStudioLayout(width, height, bottleWidth) {
+export function getProductImageStudioLayout(width, height, bottleWidth, { presetId = "burgundy-luxury" } = {}) {
   const w = Math.max(1, Number(width) || 1);
   const h = Math.max(1, Number(height) || 1);
   const bottleW = Math.max(1, Number(bottleWidth) || 1);
-  const platformWidth = Math.min(
-    w * 0.94,
-    Math.max(w * PRODUCT_IMAGE_STUDIO_LAYOUT.minPlatformWidthRatio,
-      bottleW * PRODUCT_IMAGE_STUDIO_LAYOUT.platformBottleWidthRatio),
-  );
+  const platformWidth = Math.min(w * 0.88, Math.max(w * 0.76, bottleW * 1.85));
   const surfaceY = h * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio;
-  const radiusY = h * PRODUCT_IMAGE_STUDIO_LAYOUT.topDepthRatio;
-  const faceHeight = h * PRODUCT_IMAGE_STUDIO_LAYOUT.faceHeightRatio;
-  const footHeight = h * PRODUCT_IMAGE_STUDIO_LAYOUT.footHeightRatio;
+  const radiusY = h * 0.009;
+  // Legacy scene dimensions remain in preset metadata only. The rendered
+  // composition uses a seamless floor, never a visible pedestal or plinth.
+  const faceHeight = 0;
+  const footHeight = 0;
   return {
     platformWidth,
     radiusX: platformWidth / 2,
@@ -348,7 +346,7 @@ function tracePolygon(context, points) {
 }
 
 function drawStudioFloor(context, width, height, preset) {
-  const horizonY = height * 0.735;
+  const horizonY = height * 0.895;
   const floor = context.createLinearGradient(0, horizonY, 0, height);
   floor.addColorStop(0, preset.scene.floor[0]);
   floor.addColorStop(1, preset.scene.floor[1]);
@@ -417,7 +415,7 @@ function drawPlatformTopTexture(context, shape, cx, surfaceY, rx, ry, color) {
 function drawStudioPedestal(context, width, height, preset, bottleWidth) {
   const scene = preset.scene;
   const cx = width / 2;
-  const layout = getProductImageStudioLayout(width, height, bottleWidth);
+  const layout = getProductImageStudioLayout(width, height, bottleWidth, { presetId: preset.id });
   const { radiusX: rx, radiusY: ry, surfaceY, faceHeight, footHeight } = layout;
   const baseY = surfaceY + faceHeight;
   const bottomY = layout.bottomY;
@@ -608,12 +606,12 @@ function drawStudioPedestal(context, width, height, preset, bottleWidth) {
   return { ...layout };
 }
 
-function drawBottleSurfaceReflection(context, sourceCanvas, sourceRect, destination, platform) {
+function drawBottleSurfaceReflection(context, sourceCanvas, sourceRect, destination, platform, opacity = 0.075) {
   context.save();
   context.beginPath();
   context.ellipse(destination.centerX, platform.surfaceY, platform.radiusX * 0.88, platform.radiusY * 0.92, 0, 0, Math.PI * 2);
   context.clip();
-  context.globalAlpha = 0.075;
+  context.globalAlpha = opacity;
   context.translate(0, platform.surfaceY * 2);
   context.scale(1, -1);
   context.drawImage(
@@ -624,22 +622,50 @@ function drawBottleSurfaceReflection(context, sourceCanvas, sourceRect, destinat
   context.restore();
 }
 
-function drawBottleContactShadow(context, width, platform, bottleWidth) {
-  const shadowY = platform.surfaceY + platform.radiusY * 0.12;
+function drawBottleContactShadow(context, width, platform, bottleWidth, { tight = false } = {}) {
+  const shadowY = platform.surfaceY + platform.radiusY * (tight ? 0.035 : 0.12);
+  const shadowRadiusX = bottleWidth * (tight ? 0.34 : 0.48);
+  const shadowRadiusY = platform.radiusY * (tight ? 0.24 : 0.58);
   const shadow = context.createRadialGradient(
-    width / 2, shadowY, Math.max(2, bottleWidth * 0.025),
-    width / 2, shadowY, bottleWidth * 0.48,
+    width / 2, shadowY, Math.max(2, bottleWidth * (tight ? 0.018 : 0.025)),
+    width / 2, shadowY, shadowRadiusX,
   );
-  shadow.addColorStop(0, "rgba(0,0,0,0.76)");
-  shadow.addColorStop(0.38, "rgba(0,0,0,0.46)");
-  shadow.addColorStop(0.78, "rgba(0,0,0,0.12)");
+  shadow.addColorStop(0, tight ? "rgba(0,0,0,0.56)" : "rgba(0,0,0,0.76)");
+  shadow.addColorStop(0.38, tight ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.46)");
+  shadow.addColorStop(0.78, tight ? "rgba(0,0,0,0.07)" : "rgba(0,0,0,0.12)");
   shadow.addColorStop(1, "rgba(0,0,0,0)");
   context.save();
   context.beginPath();
-  context.ellipse(width / 2, shadowY, bottleWidth * 0.46, platform.radiusY * 0.58, 0, 0, Math.PI * 2);
+  context.ellipse(width / 2, shadowY, bottleWidth * (tight ? 0.28 : 0.46), shadowRadiusY, 0, 0, Math.PI * 2);
   context.fillStyle = shadow;
   context.fill();
   context.restore();
+}
+
+/**
+ * Finds the physical support row of the bottle and ignores a soft, detached
+ * cutout shadow below it. The central scan avoids isolated side reflections.
+ */
+export function findProductImageStudioSupportBaseline(imageData, width, height, bounds) {
+  const data = imageData?.data;
+  if (!data || data.length !== width * height * 4 || !bounds) return bounds?.bottom ?? 0;
+  const left = Math.max(0, Math.min(width - 1, Math.floor(bounds.left)));
+  const right = Math.max(left, Math.min(width - 1, Math.ceil(bounds.right)));
+  const top = Math.max(0, Math.min(height - 1, Math.floor(bounds.top)));
+  const bottom = Math.max(top, Math.min(height - 1, Math.ceil(bounds.bottom)));
+  const spanWidth = right - left + 1;
+  const scanLeft = Math.min(right, left + Math.round(spanWidth * 0.20));
+  const scanRight = Math.max(scanLeft, right - Math.round(spanWidth * 0.20));
+  const requiredCoverage = Math.max(3, Math.round(spanWidth * 0.08));
+
+  for (let y = bottom; y >= top; y -= 1) {
+    let coverage = 0;
+    for (let x = scanLeft; x <= scanRight; x += 1) {
+      if (data[(y * width + x) * 4 + 3] >= 64) coverage += 1;
+    }
+    if (coverage >= requiredCoverage) return y;
+  }
+  return bottom;
 }
 
 function canvasToBlob(canvas, quality) {
@@ -717,10 +743,11 @@ export async function renderProductImageStudio(file, {
     sourceContext.drawImage(bitmap, 0, 0, sourceWidth, sourceHeight);
     const pixels = sourceContext.getImageData(0, 0, sourceWidth, sourceHeight).data;
 
+    const alphaBoundsThreshold = 72;
     let left = sourceWidth, top = sourceHeight, right = -1, bottom = -1;
     for (let y = 0; y < sourceHeight; y += 1) {
       for (let x = 0; x < sourceWidth; x += 1) {
-        if (pixels[(y * sourceWidth + x) * 4 + 3] < 24) continue;
+        if (pixels[(y * sourceWidth + x) * 4 + 3] < alphaBoundsThreshold) continue;
         left = Math.min(left, x); right = Math.max(right, x);
         top = Math.min(top, y); bottom = Math.max(bottom, y);
       }
@@ -730,10 +757,15 @@ export async function renderProductImageStudio(file, {
     const boxHeight = bottom - top + 1;
     const paddingX = Math.round(boxWidth * 0.025);
     const paddingY = Math.round(boxHeight * 0.018);
+    const supportBaseline = findProductImageStudioSupportBaseline(
+      { data: pixels }, sourceWidth, sourceHeight, { left, top, right, bottom },
+    );
     left = Math.max(0, left - paddingX);
     top = Math.max(0, top - paddingY);
     right = Math.min(sourceWidth - 1, right + paddingX);
-    bottom = Math.min(sourceHeight - 1, bottom + paddingY);
+    // Every finish crops to the same physical bottle baseline. No finish gets
+    // extra transparent padding beneath the glass, which would make it look smaller.
+    bottom = Math.min(sourceHeight - 1, supportBaseline);
 
     const canvas = canvasFactory(outputWidth, outputHeight);
     const context = canvas?.getContext?.("2d", { alpha: false });
@@ -748,29 +780,41 @@ export async function renderProductImageStudio(file, {
     const drawHeight = cropHeight * fit;
     const drawX = (outputWidth - drawWidth) / 2;
     drawStudioFloor(context, outputWidth, outputHeight, preset);
-    const platform = drawStudioPedestal(context, outputWidth, outputHeight, preset, drawWidth);
+    // All finishes share one close product framing. No visible pedestal or
+    // display furniture: only a seamless studio floor and a soft contact shadow.
+    const platform = {
+      surfaceY: outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,
+      radiusX: drawWidth * 0.58,
+      radiusY: Math.max(5, outputHeight * 0.009),
+      faceHeight: 0,
+      footHeight: 0,
+      bottomY: outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,
+    };
     const drawY = platform.surfaceY - drawHeight;
 
     // A restrained mirrored detail and tight contact shadow visually anchor
-    // the bottle to the platform without tinting or retouching its pixels.
+    // the bottle to the seamless floor without tinting or retouching its pixels.
     drawBottleSurfaceReflection(
       context,
       sourceCanvas,
       { left, top, width: cropWidth, height: cropHeight },
       { centerX: outputWidth / 2, x: drawX, y: drawY, width: drawWidth, height: drawHeight },
       platform,
+      0.032,
     );
-    drawBottleContactShadow(context, outputWidth, platform, drawWidth);
+    drawBottleContactShadow(context, outputWidth, platform, drawWidth, {
+      tight: true,
+    });
 
     context.save();
-    context.shadowColor = "rgba(0,0,0,0.62)";
-    context.shadowBlur = outputWidth * 0.022;
-    context.shadowOffsetY = outputHeight * 0.004;
+    context.shadowColor = "rgba(0,0,0,0.38)";
+    context.shadowBlur = outputWidth * 0.008;
+    context.shadowOffsetY = outputHeight * 0.001;
     context.drawImage(sourceCanvas, left, top, cropWidth, cropHeight, drawX, drawY, drawWidth, drawHeight);
     context.restore();
 
-    // Keep the studio's practical prop visually attached to the bottle while
-    // varying the lighting position slightly for each requested variation.
+    // A faint floor glint may vary with the studio lighting, without creating
+    // a visible platform or competing with the bottle.
     if (random() > 0.5) {
       const edgeGlow = context.createLinearGradient(drawX, 0, drawX + drawWidth, 0);
       edgeGlow.addColorStop(0, "rgba(255,255,255,0)");
@@ -779,7 +823,7 @@ export async function renderProductImageStudio(file, {
       context.save();
       context.globalAlpha = 0.13;
       context.fillStyle = edgeGlow;
-      context.fillRect(drawX, platform.surfaceY + platform.radiusY, drawWidth, outputHeight * 0.006);
+      context.fillRect(drawX, platform.surfaceY + platform.radiusY, drawWidth, outputHeight * 0.002);
       context.restore();
     }
 

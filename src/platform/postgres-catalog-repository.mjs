@@ -7,6 +7,7 @@ import { parseJson, asBoolean } from "./postgres-catalog-mappers.mjs";
 import * as catalogOperations from "./postgres-catalog-operations.mjs";
 import * as salesOperations from "./postgres-sales-operations.mjs";
 import * as financeOperations from "./postgres-finance-operations.mjs";
+import * as operatingExpenseOperations from "./postgres-operating-expense-operations.mjs";
 import * as procurementOperations from "./postgres-procurement-operations.mjs";
 import * as inventoryOperations from "./postgres-inventory-operations.mjs";
 /**
@@ -286,13 +287,16 @@ export class PostgresCatalogRepository {
     return salesOperations.deleteSale.apply(this, args);
   }
   async listOperatingExpenses(...args) {
-    return financeOperations.listOperatingExpenses.apply(this, args);
+    return operatingExpenseOperations.listOperatingExpenses.apply(this, args);
   }
   async createOperatingExpense(...args) {
-    return financeOperations.createOperatingExpense.apply(this, args);
+    return operatingExpenseOperations.createOperatingExpense.apply(this, args);
+  }
+  async registerOperatingExpensePayment(...args) {
+    return operatingExpenseOperations.registerOperatingExpensePayment.apply(this, args);
   }
   async deleteOperatingExpense(...args) {
-    return financeOperations.deleteOperatingExpense.apply(this, args);
+    return operatingExpenseOperations.deleteOperatingExpense.apply(this, args);
   }
   async listSuppliers(...args) {
     return procurementOperations.listSuppliers.apply(this, args);
