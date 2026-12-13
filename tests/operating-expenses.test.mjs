@@ -18,6 +18,8 @@ function memoryRepository() {
       balance: Math.max(0, record.amountMinor - paidMinor) / scale,
       paymentCount: items.length,
       plannedPaymentCount: record.plannedPaymentCount || 1,
+      paymentMethod: items[0]?.paymentMethod ?? record.initialPaymentMethod ?? "other",
+      bankAccountId: items[0]?.bankAccountId ?? null,
     };
   };
   return {
