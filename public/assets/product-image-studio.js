@@ -234,7 +234,7 @@ export function recommendProductImageStudioPreset(imageData, width, height) {
   if (b > r * 1.13 && b > g * 1.07) {
     preset = "blue-night";
     reason = "cool-blue-bottle";
-  } else if (brightness > 174 && r > g * 1.02 && r > b * 1.04 && saturation > 0.10) {
+  } else if (brightness > 174 && r > g * 1.02 && r > b * 1.04 && saturation > 0.18) {
     preset = "champagne-luxury";
     reason = "light-warm-or-pink-bottle";
   } else if (brightness > 174 && saturation < 0.32) {
@@ -1021,7 +1021,7 @@ export async function renderProductImageStudio(file, {
       centerX: drawX + drawWidth / 2,
       surfaceY,
       radiusX: preset.scene.template ? Math.max(drawWidth * 0.58, outputWidth * 0.20) : drawWidth * 0.58,
-      radiusY: Math.max(7, outputHeight * (preset.scene.template ? 0.014 : 0.009)),
+      radiusY: preset.scene.template ? Math.max(7, outputHeight * 0.014) : Math.max(5, outputHeight * 0.009),
       faceHeight: 0,
       footHeight: 0,
       bottomY: surfaceY,
