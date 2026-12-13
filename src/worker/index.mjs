@@ -1439,6 +1439,59 @@ async function handleAdmin(request, url, application, database, now, env) {
       },
     }, 201);
   }
+  const photoTransparentMatch = pathname.match(/^\/api\/admin\/photos\/(.+)\/transparent$/u);
+  if (photoTransparentMatch && request.method === "POST") {
+    assertOrigin(request, url, env);
+    if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function" || typeof env.PHOTOS.put !== "function") {
+      throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
+    }
+    const key = decodeURIComponent(photoTransparentMatch[1]);
+    const sourceMatch = key.match(/^products\/([0-9a-f-]{36})\.(?:jpe?g|png|webp|avif)$/iu);
+    if (!sourceMatch || key.includes("..")) {
+      throw new HttpError(400, "invalid_photo_key", "La fotografía original no tiene una ruta válida.");
+    }
+    const source = await env.PHOTOS.get(key);
+    if (!source) throw new HttpError(404, "photo_not_found", "La fotografía original no existe.");
+    const transparentKey = "products/" + sourceMatch[1] + ".transparent.webp";
+    if (await env.PHOTOS.get(transparentKey)) {
+      throw new HttpError(409, "transparent_variant_exists", "Esta fotografía ya tiene una variante transparente guardada.");
+    }
+    const photo = await inspectProductPhotoUpload(request);
+    if (photo.original || photo.transparent || photo.contentType !== "image/webp") {
+      throw new HttpError(415, "transparent_webp_required", "La variante aprobada debe enviarse como un único archivo WebP transparente.");
+    }
+    await env.PHOTOS.put(transparentKey, photo.bytes, {
+      httpMetadata: { contentType: "image/webp", cacheControl: "public, max-age=31536000, immutable" },
+      customMetadata: { originalName: photo.originalName, variant: "transparent", sourceKey: key },
+    });
+    return json({
+      success: true,
+      image: {
+        key: transparentKey,
+        path: "/media/" + transparentKey,
+        contentType: "image/webp",
+        size: photo.size,
+        alt: photo.originalName,
+      },
+    }, 201);
+  }
+
+  const photoTransparentDeleteMatch = pathname.match(/^\/api\/admin\/photos\/(.+)\/transparent$/u);
+  if (photoTransparentDeleteMatch && request.method === "DELETE") {
+    assertOrigin(request, url, env);
+    if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") {
+      throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
+    }
+    const key = decodeURIComponent(photoTransparentDeleteMatch[1]);
+    const sourceMatch = key.match(/^products\/([0-9a-f-]{36})\.(?:jpe?g|png|webp|avif)$/iu);
+    if (!sourceMatch || key.includes("..")) {
+      throw new HttpError(400, "invalid_photo_key", "La fotografía original no tiene una ruta válida.");
+    }
+    const transparentKey = "products/" + sourceMatch[1] + ".transparent.webp";
+    await env.PHOTOS.delete(transparentKey);
+    return json({ success: true, deleted: true, transparentKey });
+  }
+
   const photoDeleteMatch = pathname.match(/^\/api\/admin\/photos\/(.+)$/u);
   if (photoDeleteMatch && request.method === "DELETE") {
     assertOrigin(request, url, env);
