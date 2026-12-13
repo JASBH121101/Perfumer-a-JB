@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  PRODUCT_IMAGE_STUDIO_PRESETS,
+  getProductImageStudioPreset,
+  recommendProductImageStudioPreset,
+  renderProductImageStudio,
+} from "../public/assets/product-image-studio.js";
+
+function cutoutWithColor(red, green, blue) {
+  const width=32,height=32,data=new Uint8ClampedArray(width*height*4);
+  for(let y=3;y<29;y++)for(let x=5;x<27;x++){
+    const offset=(y*width+x)*4;
+    data[offset]=red;data[offset+1]=green;data[offset+2]=blue;data[offset+3]=255;
+  }
+  return {data,width,height};
+}
+
+test("studio preset catalog exposes four distinct MAISON JB finishes",()=>{
+  assert.deepEqual(PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.id),[
+    "burgundy-luxury","blue-night","champagne-luxury","charcoal-gold",
+  ]);
+  for(const item of PRODUCT_IMAGE_STUDIO_PRESETS){
+    assert.ok(item.label.length>0);
+    assert.ok(item.description.length>0);
+    assert.equal(getProductImageStudioPreset(item.id),item);
+  }
+  assert.equal(getProductImageStudioPreset("missing"),null);
+});
+
+test("automatic recommendation selects a cool blue background for blue bottles",()=>{
+  const image=cutoutWithColor(75,126,210);
+  const result=recommendProductImageStudioPreset(image,image.width,image.height);
+  assert.equal(result.preset,"blue-night");
+  assert.equal(result.reason,"cool-blue-bottle");
+  assert.ok(result.sampleCount>0);
+});
+
+test("automatic recommendation selects champagne for light neutral bottles",()=>{
+  const image=cutoutWithColor(215,205,190);
+  const result=recommendProductImageStudioPreset(image,image.width,image.height);
+  assert.equal(result.preset,"champagne-luxury");
+  assert.equal(result.reason,"light-or-neutral-bottle");
+});
+
+test("automatic recommendation selects burgundy for dark bottles",()=>{
+  const image=cutoutWithColor(34,28,38);
+  const result=recommendProductImageStudioPreset(image,image.width,image.height);
+  assert.equal(result.preset,"burgundy-luxury");
+  assert.equal(result.reason,"dark-or-warm-bottle");
+});
+
+test("automatic recommendation keeps a neutral fallback when subject pixels are unavailable",()=>{
+  assert.equal(recommendProductImageStudioPreset(null,0,0).preset,"charcoal-gold");
+  const empty={data:new Uint8ClampedArray(32*32*4),width:32,height:32};
+  assert.equal(recommendProductImageStudioPreset(empty,32,32).reason,"subject-not-detected");
+});
+
+test("studio renderer rejects unknown finishes instead of silently substituting one",async()=>{
+  await assert.rejects(
+    renderProductImageStudio(new Blob(["photo"],{type:"image/webp"}),{preset:"not-a-preset"}),
+    /Seleccioná un fondo de estudio MAISON JB válido/u,
+  );
+});
