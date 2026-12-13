@@ -17,7 +17,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/burgundy-marble-black.svg",
-      surfaceYRatio: 0.905,
+      surfaceYRatio: 0.805,
       pedestal: "cylinder",
       top: ["#51414C", "#2B2330"],
       front: ["#332833", "#17131C"],
@@ -47,7 +47,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/blue-night-marble.svg",
-      surfaceYRatio: 0.905,
+      surfaceYRatio: 0.805,
       pedestal: "tiered",
       top: ["#536F89", "#30465D"],
       front: ["#2C4055", "#162637"],
@@ -77,7 +77,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     scene: {
       architecture: "minimal",
       template: "./studio-scenes/burgundy-marble-light.svg",
-      surfaceYRatio: 0.905,
+      surfaceYRatio: 0.805,
       pedestal: "travertine",
       top: ["#D4C2A2", "#A98F68"],
       front: ["#A68E6C", "#6F5B41"],
@@ -133,13 +133,11 @@ export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
   footHeightRatio: 0.022,
   minPlatformWidthRatio: 0.80,
   platformBottleWidthRatio: 1.62,
-  // Born in Roma is the visual reference: the bottle should fill nearly the
-  // full frame, with very little air above it. Preserve its aspect ratio and
-  // anchor its base to the existing studio surface.
-  maxBottleHeightRatio: 0.96,
+  // Normalize every bottle to a shared visual scale instead of filling almost
+  // the entire canvas. The width ceiling protects broad silhouettes; aspect
+  // ratio is always preserved and the physical support baseline stays fixed.
+  maxBottleHeightRatio: 0.82,
   maxBottleWidthRatio: 0.62,
-  topClearanceRatio: 0.008,
-  sourceTopPaddingRatio: 0.006,
   minScalePercent: 70,
   maxScalePercent: 120,
   maxHorizontalOffsetRatio: 0.10,
@@ -976,7 +974,7 @@ export async function renderProductImageStudio(file, {
     const boxWidth = right - left + 1;
     const boxHeight = bottom - top + 1;
     const paddingX = Math.round(boxWidth * 0.025);
-    const paddingY = Math.round(boxHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.sourceTopPaddingRatio);
+    const paddingY = Math.round(boxHeight * 0.018);
     const supportBaseline = findProductImageStudioSupportBaseline(
       { data: pixels }, sourceWidth, sourceHeight, { left, top, right, bottom },
     );
@@ -1011,12 +1009,11 @@ export async function renderProductImageStudio(file, {
     const horizontalLimit = outputWidth * PRODUCT_IMAGE_STUDIO_LAYOUT.maxHorizontalOffsetRatio;
     const verticalOffset = preset.scene.template ? clampNumber(offsetY, -verticalLimit, verticalLimit, 0) : 0;
     const horizontalOffset = clampNumber(offsetX, -horizontalLimit, horizontalLimit, 0);
-    const surfaceY = Math.min(outputHeight * 0.95, Math.max(outputHeight * 0.84, surfaceBase + verticalOffset));
+    const surfaceY = preset.scene.template
+      ? clampNumber(surfaceBase + verticalOffset, outputHeight * 0.78, outputHeight * 0.84, surfaceBase)
+      : Math.min(outputHeight * 0.95, Math.max(outputHeight * 0.84, surfaceBase));
     const baseFit = Math.min(baseBottleWidth / cropWidth, baseBottleHeight / cropHeight);
-    const fitCeiling = Math.min(
-      outputWidth * 0.82 / cropWidth,
-      (surfaceY - outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.topClearanceRatio) / cropHeight,
-    );
+    const fitCeiling = Math.min(outputWidth * 0.82 / cropWidth, (surfaceY - outputHeight * 0.04) / cropHeight);
     const fit = Math.min(baseFit * requestedScale, fitCeiling);
     const drawWidth = cropWidth * fit;
     const drawHeight = cropHeight * fit;
