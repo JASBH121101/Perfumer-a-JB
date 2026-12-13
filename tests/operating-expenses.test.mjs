@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createCatalogApplication } from "../src/application/catalog-application.mjs";
 
 function memoryRepository() {
@@ -173,4 +174,15 @@ test("scheduled operating expenses validate installment counts and bank transfer
   await assert.rejects(() => app.registerOperatingExpensePayment(expense.id, {
     amount: 1600, paymentMethod: "cash", paidAt: "2026-12-14",
   }), /saldo pendiente/u);
+});
+
+test("expense installment migration preserves old expenses and debits bank accounts per payment", async () => {
+  const migration = await readFile(new URL("../migrations/0039_operating_expense_installments.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE operating_expense_payments/u);
+  assert.match(migration, /planned_payment_count integer NOT NULL DEFAULT 1/u);
+  assert.match(migration, /payment_schedule_enabled boolean NOT NULL DEFAULT false/u);
+  assert.match(migration, /DROP TRIGGER IF EXISTS trg_record_bank_operating_expense/u);
+  assert.match(migration, /trg_record_bank_operating_expense_payment/u);
+  assert.match(migration, /INSERT INTO bank_transactions/u);
+  assert.doesNotMatch(migration, /UPDATE operating_expenses/u);
 });
