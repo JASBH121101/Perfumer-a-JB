@@ -20,7 +20,7 @@ function cutoutWithColor(red, green, blue) {
   return {data,width,height};
 }
 
-test("studio preset catalog exposes four distinct MAISON JB finishes",()=>{
+test("studio preset catalog exposes the MAISON JB luxury finishes",()=>{
   assert.deepEqual(PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.id),[
     "burgundy-luxury","blue-night","champagne-luxury","charcoal-gold",
   ]);
@@ -61,7 +61,7 @@ test("automatic recommendation selects burgundy only for warm red and wine-toned
   assert.equal(result.reason,"warm-red-or-wine-bottle");
 });
 
-test("each studio finish has its own photographic set, surface material and palette",()=>{
+test("studio finishes preserve distinct lighting palettes and Carbón Premium identity",()=>{
   const geometries=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.pedestal);
   const architectures=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.architecture);
   assert.equal(new Set(geometries).size,4);
@@ -71,7 +71,7 @@ test("each studio finish has its own photographic set, surface material and pale
   assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>item.scene.top.length===2&&item.scene.front.length===2));
 });
 
-test("Borgoña, Azul Nocturno y Champagne use distinct low-profile marble surfaces while Carbón stays unchanged",()=>{
+test("Borgoña, Azul Nocturno and Carbón Premium use their approved visual identities",()=>{
   const burgundy=getProductImageStudioPreset("burgundy-luxury");
   const blue=getProductImageStudioPreset("blue-night");
   const champagne=getProductImageStudioPreset("champagne-luxury");
@@ -79,15 +79,15 @@ test("Borgoña, Azul Nocturno y Champagne use distinct low-profile marble surfac
   assert.equal(burgundy.scene.architecture,"minimal");
   assert.equal(blue.scene.architecture,"minimal");
   assert.equal(champagne.scene.architecture,"minimal");
-  assert.equal(burgundy.scene.marble.material,"black-burgundy-marble");
-  assert.equal(blue.scene.marble.material,"midnight-blue-marble");
-  assert.equal(champagne.scene.marble.material,"ivory-rose-marble");
+  assert.equal(burgundy.scene.template,"./studio-scenes/burgundy-marble-black.svg");
+  assert.equal(blue.scene.template,"./studio-scenes/blue-night-marble.svg");
+  assert.equal(champagne.scene.template,"./studio-scenes/burgundy-marble-light.svg");
   assert.equal(charcoal.scene.marble,undefined);
   assert.deepEqual(charcoal.colors,["#08090B","#303136","#101114"]);
   assert.equal(charcoal.scene.architecture,"gallery");
-  assert.deepEqual(burgundy.scene.marble.base,["#21131B","#09080C"]);
-  assert.deepEqual(blue.scene.marble.base,["#1C2B3B","#080F1A"]);
-  assert.deepEqual(champagne.scene.marble.base,["#F1E7DF","#CDBBB1"]);
+  assert.ok(burgundy.description.includes("sin mesas"));
+  assert.ok(blue.description.includes("sin mesas"));
+  assert.ok(champagne.description.includes("sin mesas"));
 });
 
 test("automatic recommendation keeps a neutral fallback when subject pixels are unavailable",()=>{
@@ -104,7 +104,7 @@ test("studio renderer rejects unknown finishes instead of silently substituting 
 });
 
 
-test("all four finishes provide a visible support surface with a distinct material",()=>{
+test("studio finishes use seamless visual support instead of display furniture",()=>{
   const supports=PRODUCT_IMAGE_STUDIO_PRESETS.map(item=>item.scene.pedestal);
   assert.deepEqual(supports,["cylinder","tiered","travertine","hexagonal"]);
   assert.ok(PRODUCT_IMAGE_STUDIO_PRESETS.every(item=>
@@ -220,18 +220,18 @@ test("opaque photos do not get incorrectly treated as already transparent",()=>{
 });
 
 
-test("reusable scene templates align the bottle support line with the visible marble edge",()=>{
+test("reusable flat scene backgrounds align bottle contact shadow near the lower frame",()=>{
   for(const presetId of ["burgundy-luxury","blue-night","champagne-luxury"]){
     const preset=getProductImageStudioPreset(presetId);
-    assert.equal(preset.scene.surfaceYRatio,0.805);
+    assert.equal(preset.scene.surfaceYRatio,0.91);
     const layout=getProductImageStudioLayout(900,1200,300,{presetId});
-    assert.ok(Math.abs(layout.surfaceY-966)<1e-9);
+    assert.ok(Math.abs(layout.surfaceY-1092)<1e-9);
   }
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.equal(charcoal.surfaceY,1164);
 });
 
-test("light marble is the burgundy scene template and Carbón Premium remains the original Bourbon Aroma scene",()=>{
+test("flat burgundy background is reusable and Carbón Premium remains the original Bourbon Aroma scene",()=>{
   assert.equal(getProductImageStudioPreset("champagne-luxury").scene.template,"./studio-scenes/burgundy-marble-light.svg");
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.template,undefined);
   assert.equal(getProductImageStudioPreset("charcoal-gold").scene.architecture,"gallery");
