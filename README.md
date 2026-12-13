@@ -1914,3 +1914,11 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - La imagen original se conserva; aprobar el escenario produce una fotografía nueva que sigue el flujo de guardado actual.
 - El PWA precarga las tres plantillas para que el editor pueda recuperarlas también en una sesión offline si ya quedaron almacenadas.
 - Pendiente: suite completa, JB Expert QA, revisión real en Chromium/móvil con fotos de diferentes proporciones, merge a `main` y despliegue de producción.
+
+
+## MAISON JB — Studio templates support alignment (2026-12-13)
+
+- The three reusable SVG studio scenes use a tabletop contact baseline at 80.5% of the 900×1200 composition, matching the visible marble edge.
+- Bottle scale, horizontal placement, and vertical contact offset remain adjustable in the Admin preview before approval.
+- Carbón Premium remains on its original gallery scene; Born in Roma's saved catalog photo is not modified.
+- Admin preview shows the composed image in the public catalog's square image frame before saving.
