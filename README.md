@@ -10,7 +10,7 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. La Fase 1 está completada, fusionada y desplegada. La implementación técnica de la Fase 2 también está fusionada y desplegada en `main`: incluye Hero/carrusel, fotografía de producto, revisión de recortes históricos y generador local de escenarios MAISON JB con superficies de apoyo, sombras de contacto y reflejos. PR #306 (fotos históricas) y PR #308 (generador de fondos) están fusionadas; la composición escénica mejorada quedó en el commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9`, con Cloudflare Pages y los checks asociados en SUCCESS. El cierre de aceptación visual de la fotografía de estudio sigue pendiente de comprobar desde el Admin autenticado con fotografías reales recuperadas de R2. Las fases 3–8 del rediseño público siguen pendientes.**
+**Estado global: EN CURSO. La Fase 1 está completada, fusionada y desplegada. La implementación técnica de la Fase 2 también está fusionada y desplegada en `main`: incluye Hero/carrusel, fotografía de producto, revisión de recortes históricos y generador local de escenarios MAISON JB. La corrección de pedestales de los cuatro escenarios quedó integrada mediante PR #311, merge `56403e2f631cfe304f592d693fc6c64c9aae33b5`, con Cloudflare Pages deployment `458e1fa9-6d5f-40ed-999b-0ab770056ea5` en SUCCESS. La auditoría Chromium generó y verificó los ocho renders sintéticos (cuatro acabados por dos tonos de frasco). Sigue pendiente únicamente el cierre de aceptación visual desde el Admin autenticado con fotografías reales recuperadas de R2. Las fases 3–8 del rediseño público siguen pendientes.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
@@ -23,6 +23,31 @@
 | 6 — Ficha individual del perfume | PENDIENTE | No iniciada. |
 | 7 — Experiencia de marca | PENDIENTE | No iniciada. |
 | 8 — Footer y acabado integral | PENDIENTE | Incluye auditoría global final. |
+
+
+## Validación manual pendiente — Fase 2 (2026-12-13)
+
+La implementación y la auditoría sintética del estudio están en producción. Esta lista es la aceptación visual final con fotos reales y no se reemplaza por los ocho renders de Chromium:
+
+1. Entrar al Admin autenticado y abrir un producto existente con una foto real recuperada desde R2.
+2. Probar una botella clara y otra oscura, conservando el original sin guardarlo sobre la foto fuente.
+3. Generar las vistas con Borgoña Luxury, Azul Nocturno, Champagne Luxury y Carbón Premium.
+4. Revisar que cada botella toque la superficie, que exista sombra de contacto visible y que el pedestal no parezca parte del fondo ni deje el frasco flotando.
+5. Comparar ORIGINAL y RESULTADO; comprobar recorte, etiqueta, tapa, transparencia del vidrio, reflejos y márgenes en móvil.
+6. Aplicar/guardar solo después de revisar el resultado y verificar que la imagen publicada corresponda a la variante aprobada.
+
+No marcar Fase 2 como aceptación manual completa hasta comprobar al menos una foto real clara y una oscura en el Admin autenticado.
+
+## Actualización — gastos operativos con pagos parciales (2026-12-13)
+
+**Estado: en implementación aislada; aún no desplegado.** La entrega de este bloque se trabaja en la rama `feature/operating-expense-installments-20261213` y requiere PR, QA, migración y despliegue antes de probar en producción.
+
+- Registrar el gasto por su **monto total** una sola vez, la cantidad de pagos acordados (1–24) y el abono inicial opcional.
+- Registrar cada pago posterior con importe, fecha, método y cuenta bancaria cuando sea transferencia.
+- Mostrar total acordado, abonado, saldo pendiente y pagos realizados/acordados en el historial.
+- El gasto total se descuenta una sola vez de utilidad neta. Las salidas bancarias se registran únicamente por cada transferencia realmente pagada.
+- La migración `0041_operating_expense_installments.sql` agrega el historial de pagos y representa los gastos existentes como pagos históricos liquidados sin volver a mover sus saldos bancarios.
+- La migración se validó en una rama temporal de Neon con un escenario sintético de dos pagos. No se ha aplicado a la rama de producción.
 
 **PR #301:** [abrir Pull Request](https://github.com/JASBH121101/Perfumer-a-JB/pull/301)  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase1-20261212`  
