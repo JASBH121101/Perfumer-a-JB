@@ -11,8 +11,7 @@ export const PRODUCT_BACKGROUND_REMOVAL = Object.freeze({
   maxInputBytes: 5 * 1024 * 1024,
   maxOutputBytes: 5 * 1024 * 1024,
   backgroundTolerance: 52,
-  edgeFeatherTolerance: 82,
-  edgeMatteRadius: 2,
+  edgeMatteRadius: 1,
   edgeMatteReferenceRadius: 4,
   edgeMatteMinimumForegroundDistance: 72,
   edgeMatteMinimumCosine: 0.72,
@@ -195,7 +194,9 @@ export function refineConnectedBackgroundEdge(
       let nearMask = false;
       for (let dy = -edgeRadius; dy <= edgeRadius && !nearMask; dy += 1) {
         for (let dx = -edgeRadius; dx <= edgeRadius; dx += 1) {
-          if ((dx || dy) && mask[(y + dy) * width + x + dx]) {
+          const nx = x + dx, ny = y + dy;
+          if ((dx || dy) && nx >= 0 && ny >= 0 && nx < width && ny < height &&
+              mask[ny * width + nx]) {
             nearMask = true;
             break;
           }
