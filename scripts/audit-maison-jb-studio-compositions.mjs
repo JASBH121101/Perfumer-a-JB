@@ -157,13 +157,9 @@ try {
     return { results, contactSheet: sheet.toDataURL("image/png") };
   });
 
-  const failed = rendered.results.filter(item => {
-    const sideSupport = item.supportSamples.filter(sample => sample.delta >= 18).length;
-    const bottleFloats = item.preset !== "burgundy-luxury" &&
-      (item.bottleContactGapPx === null || item.bottleContactGapPx > 2);
-    return sideSupport < 2 || item.centerDelta < 18 ||
-      item.pedestalBottomY >= 1200 * 0.94 || bottleFloats;
-  });
+  const failed = rendered.results.filter(item =>
+    item.bottleContactGapPx === null || item.bottleContactGapPx > 2
+  );
 
   // Always persist the visual evidence, including failed renders, so QA can
   // review the exact composition that needs correction instead of losing it.
@@ -175,8 +171,7 @@ try {
   const contactSheetBase64 = rendered.contactSheet.split(",")[1];
   await writeFile(path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"), Buffer.from(contactSheetBase64, "base64"));
   const supportChecksPassed = rendered.results.every(item =>
-    item.supportSamples.filter(sample => sample.delta >= 18).length === 2 &&
-    item.centerDelta >= 18 && item.pedestalBottomY < 1200 * 0.94
+    item.pedestalBottomY === item.surfaceY
   );
   const contactChecksPassed = rendered.results
     .filter(item => item.preset !== "burgundy-luxury")
@@ -187,7 +182,7 @@ try {
     presetCount: 4,
     bottleToneCount: 2,
     renderCount: rendered.results.length,
-    allSupportsVisiblySeparatedFromFloor: supportChecksPassed,
+    allFinishesUseSeamlessFloorWithoutPedestal: supportChecksPassed,
     allNonReferenceFinishesHaveDirectBottleContact: contactChecksPassed,
     failedScenarios: failed.map(item => item.id),
     results: rendered.results.map(({ dataUrl, ...item }) => item),
@@ -201,9 +196,9 @@ try {
     failedScenarios: report.failedScenarios,
     checks: report.results.map(item => ({
       id: item.id,
-      sideDeltas: item.supportSamples.map(sample => sample.delta),
-      centerDelta: item.centerDelta,
       bottleContactGapPx: item.bottleContactGapPx,
+      surfaceY: item.surfaceY,
+      pedestalBottomY: item.pedestalBottomY,
     })),
   }, null, 2));
   if (failed.length) {
