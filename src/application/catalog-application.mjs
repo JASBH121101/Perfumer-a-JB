@@ -470,7 +470,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
       return repository.registerOperatingExpensePayment(id, {
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        amountMinor, paymentMethod, bankAccountId: bankAccountId || null, paidAt,
+        amountMinor, currency, paymentMethod, bankAccountId: bankAccountId || null, paidAt,
         baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
