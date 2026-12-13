@@ -909,10 +909,14 @@ async function loadStudioTemplateBitmap(preset, createBitmap) {
   }
 }
 
-function drawStudioTemplate(context, template, width, height) {
+function drawStudioTemplate(context, template, preset, width, height, offsetY = 0) {
   const image = template?.image || template;
   if (!image) throw new Error("La plantilla fotográfica no está disponible.");
-  context.drawImage(image, 0, 0, width, height);
+  context.fillStyle = preset.colors[0];
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = preset.scene.marble?.face?.[1] || preset.colors[2];
+  context.fillRect(0, height * 0.94, width, height * 0.06);
+  context.drawImage(image, 0, offsetY, width, height);
 }
 
 function clampNumber(value, minimum, maximum, fallback) {
@@ -987,7 +991,9 @@ export async function renderProductImageStudio(file, {
     let random = () => 0.5;
     if (preset.scene.template) {
       templateBitmap = await loadStudioTemplateBitmap(preset, createBitmap);
-      drawStudioTemplate(context, templateBitmap, outputWidth, outputHeight);
+      const templateOffset = clampNumber(offsetY, -outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.maxVerticalOffsetRatio,
+        outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.maxVerticalOffsetRatio, 0);
+      drawStudioTemplate(context, templateBitmap, preset, outputWidth, outputHeight, templateOffset);
     } else {
       ({ random } = drawStudioBackdrop(context, outputWidth, outputHeight, preset, variation));
     }
@@ -1001,7 +1007,7 @@ export async function renderProductImageStudio(file, {
     const surfaceBase = outputHeight * surfaceRatio;
     const verticalLimit = outputHeight * PRODUCT_IMAGE_STUDIO_LAYOUT.maxVerticalOffsetRatio;
     const horizontalLimit = outputWidth * PRODUCT_IMAGE_STUDIO_LAYOUT.maxHorizontalOffsetRatio;
-    const verticalOffset = clampNumber(offsetY, -verticalLimit, verticalLimit, 0);
+    const verticalOffset = preset.scene.template ? clampNumber(offsetY, -verticalLimit, verticalLimit, 0) : 0;
     const horizontalOffset = clampNumber(offsetX, -horizontalLimit, horizontalLimit, 0);
     const surfaceY = Math.min(outputHeight * 0.95, Math.max(outputHeight * 0.84, surfaceBase + verticalOffset));
     const baseFit = Math.min(baseBottleWidth / cropWidth, baseBottleHeight / cropHeight);
@@ -1014,7 +1020,7 @@ export async function renderProductImageStudio(file, {
     const platform = {
       centerX: drawX + drawWidth / 2,
       surfaceY,
-      radiusX: Math.max(drawWidth * 0.58, outputWidth * 0.20),
+      radiusX: preset.scene.template ? Math.max(drawWidth * 0.58, outputWidth * 0.20) : drawWidth * 0.58,
       radiusY: Math.max(7, outputHeight * (preset.scene.template ? 0.014 : 0.009)),
       faceHeight: 0,
       footHeight: 0,
