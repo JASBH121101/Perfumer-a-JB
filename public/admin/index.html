@@ -101,6 +101,27 @@
           <p class="form-message" data-review-message role="status" aria-live="polite">Cargando opiniones pendientes…</p>
           <div class="customer-review-moderation-list" data-review-list></div>
         </section>
+      <dialog id="operating-expense-payment-dialog" class="credit-payment-dialog" aria-labelledby="operating-expense-payment-title">
+        <div class="credit-payment-dialog__header">
+          <div><p class="eyebrow">CONTROL DE GASTOS</p><h2 id="operating-expense-payment-title">Abonos del gasto</h2></div>
+          <button id="operating-expense-payment-close" class="button button-outline" type="button" aria-label="Cerrar historial de abonos">Cerrar</button>
+        </div>
+        <p id="operating-expense-payment-summary" class="credit-payment-order-summary"></p>
+        <form id="operating-expense-payment-form" class="stack-form">
+          <div class="credit-payment-form-grid">
+            <label>Importe del abono<input id="operating-expense-payment-amount" name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
+            <label>Método de pago<select id="operating-expense-payment-method" name="paymentMethod" required><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other" selected>Otro</option></select></label>
+            <label id="operating-expense-payment-entry-bank-field" class="field-wide" hidden>Cuenta bancaria<select id="operating-expense-payment-entry-bank-account" name="bankAccountId"><option value="">Seleccioná una cuenta</option></select></label>
+            <label class="field-wide">Fecha del abono<input id="operating-expense-payment-date" name="paidAt" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
+          </div>
+          <p id="operating-expense-payment-message" class="form-message" role="status" aria-live="polite"></p>
+          <div class="credit-payment-dialog__actions"><button id="operating-expense-payment-submit" class="button button-dark" type="submit">Registrar abono</button></div>
+        </form>
+        <section class="credit-payment-history" aria-labelledby="operating-expense-payment-history-title">
+          <div class="card-heading"><h3 id="operating-expense-payment-history-title">Historial de pagos</h3></div>
+          <ul id="operating-expense-payment-history" class="credit-payment-history__list"><li class="muted">Cargando pagos…</li></ul>
+        </section>
+      </dialog>
       <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
           <div class="credit-payment-dialog__header">
             <div><p class="eyebrow">EXPEDIENTE DE COBROS</p><h2 id="credit-payment-title">Abonos de la cuenta</h2></div>
@@ -484,9 +505,12 @@
               <option value="taxes">Impuestos</option><option value="other">Otros</option>
             </select></label>
             <label>Moneda<select id="operating-expense-currency" name="currency" required></select></label>
-            <label>Método de pago<select name="paymentMethod" required><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other" selected>Otro / no especificado</option></select></label>
-            <label id="operating-expense-bank-field" class="field-wide" hidden>Cuenta bancaria<select id="operating-expense-bank-account" name="bankAccountId"><option value="">Seleccioná una cuenta</option></select></label>
-            <label>Monto<input name="amount" type="number" min="0.01" max="999999999" step="0.01" required inputmode="decimal"></label>
+            <label class="field-wide">Monto total<input name="amount" type="number" min="0.01" max="999999999" step="0.01" required inputmode="decimal"></label>
+            <label>Pagos acordados<input name="plannedPaymentCount" type="number" min="1" max="24" step="1" value="1" required inputmode="numeric"></label>
+            <label>Abono inicial<input name="initialPayment" type="number" min="0" max="999999999" step="0.01" value="0" inputmode="decimal"></label>
+            <p class="field-wide muted operating-expense-installment-help">El gasto se registra por el monto total. Indicá cuánto pagaste hoy; el saldo queda pendiente para los próximos abonos.</p>
+            <label>Método del primer abono<select id="operating-expense-payment-method" name="initialPaymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other" selected>Otro / no especificado</option></select></label>
+            <label id="operating-expense-payment-bank-field" class="field-wide" hidden>Cuenta bancaria<select id="operating-expense-payment-bank-account" name="initialBankAccountId"><option value="">Seleccioná una cuenta</option></select></label>
             <label>Fecha<input id="operating-expense-date" name="expenseDate" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
             <label class="field-wide">Nota (opcional)<input name="notes" type="text" maxlength="500"></label>
             <div class="field-wide form-actions"><button class="button button-dark" type="submit">Guardar gasto</button><p id="operating-expense-message" class="form-message" role="status" aria-live="polite"></p></div>
