@@ -102,6 +102,137 @@ function findForegroundBounds(width, height, data, background, transparent) {
   };
 }
 
+/**
+ * Conservative fallback for a single centered product on a smooth, colored
+ * studio gradient. It compares each row with its own background median, then
+ * accepts only one dominant, compact, centered component. Textured backgrounds,
+ * broad scenery, multiple objects and ambiguous masks remain in contain mode.
+ */
+function findCenteredContrastBounds(width, height, data) {
+  if (width < 32 || height < 48) return null;
+  const total = width * height;
+  const leftStart = Math.max(1, Math.floor(width * 0.06));
+  const leftEnd = Math.max(leftStart + 1, Math.floor(width * 0.22));
+  const rightStart = Math.min(width - 2, Math.floor(width * 0.78));
+  const rightEnd = Math.min(width - 1, Math.ceil(width * 0.94));
+  const background = new Float32Array(height * 3);
+  const rowNoise = [];
+
+  for (let y = 0; y < height; y += 1) {
+    const channels = [[], [], []];
+    for (let x = leftStart; x < leftEnd; x += 1) {
+      const offset = (y * width + x) * 4;
+      for (let channel = 0; channel < 3; channel += 1) channels[channel].push(data[offset + channel]);
+    }
+    for (let x = rightStart; x < rightEnd; x += 1) {
+      const offset = (y * width + x) * 4;
+      for (let channel = 0; channel < 3; channel += 1) channels[channel].push(data[offset + channel]);
+    }
+    let variance = 0;
+    let noiseCount = 0;
+    for (const values of channels) {
+      const mean = values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+      variance += values.reduce((sum, value) => sum + (value - mean) ** 2, 0);
+      noiseCount += values.length;
+    }
+    rowNoise.push(Math.sqrt(variance / Math.max(1, noiseCount)));
+    // The full-row median is robust while the centered product occupies less
+    // than half the image width and follows smooth radial/linear studio light.
+    const rowSamples = [[], [], []];
+    const sampleStart = Math.max(0, Math.floor(width * 0.035));
+    const sampleEnd = Math.min(width, Math.ceil(width * 0.965));
+    for (let x = sampleStart; x < sampleEnd; x += 1) {
+      const offset = (y * width + x) * 4;
+      for (let channel = 0; channel < 3; channel += 1) rowSamples[channel].push(data[offset + channel]);
+    }
+    for (let channel = 0; channel < 3; channel += 1) {
+      background[y * 3 + channel] = median(rowSamples[channel]);
+    }
+  }
+
+  if (median(rowNoise) > 16.5) return null;
+
+  const mask = new Uint8Array(total);
+  const visited = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  const xMin = Math.floor(width * 0.12);
+  const xMax = Math.ceil(width * 0.88);
+  const threshold = 54;
+  for (let y = 0; y < height; y += 1) {
+    const base = y * width;
+    const bg = [background[y * 3], background[y * 3 + 1], background[y * 3 + 2]];
+    for (let x = xMin; x < xMax; x += 1) {
+      const offset = (base + x) * 4;
+      if (data[offset + 3] > 24 &&
+          colorDistance([data[offset], data[offset + 1], data[offset + 2]], bg) >= threshold) {
+        mask[base + x] = 1;
+      }
+    }
+  }
+
+  const components = [];
+  for (let seed = 0; seed < total; seed += 1) {
+    if (!mask[seed] || visited[seed]) continue;
+    let head = 0, tail = 0;
+    queue[tail++] = seed;
+    visited[seed] = 1;
+    let left = width, right = -1, top = height, bottom = -1;
+    let sumX = 0, sumY = 0;
+    while (head < tail) {
+      const index = queue[head++];
+      const x = index % width;
+      const y = Math.floor(index / width);
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = Math.max(bottom, y);
+      sumX += x; sumY += y;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        const nextY = y + dy;
+        if (nextY < 0 || nextY >= height) continue;
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (!dx && !dy) continue;
+          const nextX = x + dx;
+          if (nextX < xMin || nextX >= xMax) continue;
+          const next = nextY * width + nextX;
+          if (mask[next] && !visited[next]) {
+            visited[next] = 1;
+            queue[tail++] = next;
+          }
+        }
+      }
+    }
+    if (tail < total * 0.035) continue;
+    const boxWidth = right - left + 1;
+    const boxHeight = bottom - top + 1;
+    const widthRatio = boxWidth / width;
+    const heightRatio = boxHeight / height;
+    const centerX = sumX / tail / width;
+    const centerY = sumY / tail / height;
+    const fillRatio = tail / (boxWidth * boxHeight);
+    components.push({ area: tail, left, right, top, bottom, widthRatio, heightRatio,
+      centerX, centerY, fillRatio });
+  }
+
+  const candidates = components.filter(component =>
+    component.widthRatio >= 0.18 && component.widthRatio <= 0.68 &&
+    component.heightRatio >= 0.55 && component.heightRatio <= 0.95 &&
+    component.centerX >= 0.38 && component.centerX <= 0.62 &&
+    component.centerY >= 0.22 && component.centerY <= 0.78 &&
+    component.fillRatio >= 0.30
+  ).sort((a, b) => b.area - a.area);
+  if (candidates.length !== 1) return null;
+  const subject = candidates[0];
+  // A second substantial component often means the mask has captured scenery,
+  // a second product or a disconnected background panel. Fail closed.
+  if (components.some(component => component !== subject && component.area >= subject.area * 0.20)) return null;
+
+  return {
+    left: Math.max(0, (subject.left - 0.5) / width),
+    top: Math.max(0, (subject.top - 0.5) / height),
+    right: Math.min(1, (subject.right + 1.5) / width),
+    bottom: Math.min(1, (subject.bottom + 1.5) / height),
+  };
+}
+
 function expandBounds(bounds, margin) {
   if (!bounds) return null;
   const width = bounds.right - bounds.left;
@@ -173,19 +304,24 @@ export function analyzeProductImagePixels({ width, height, data } = {}) {
   const canAutoFrame = Boolean(bounds && meaningfulWhitespace &&
     (backgroundType === "transparent" || backgroundType === "uniform-light" ||
       backgroundType === "uniform-neutral"));
+  const centeredContrastBounds = !canAutoFrame && backgroundType === "complex"
+    ? findCenteredContrastBounds(imageWidth, imageHeight, data)
+    : null;
+  const useCenteredContrast = Boolean(centeredContrastBounds);
 
   return Object.freeze({
-    backgroundType,
+    backgroundType: useCenteredContrast ? "complex-centered-subject" : backgroundType,
     edgeUniformity: Number(edgeUniformity.toFixed(3)),
     backgroundColor: backgroundColor?.map(value => Math.round(value)) || null,
-    contentBounds: bounds,
-    canAutoFrame,
-    strategy: canAutoFrame ? "subject" : "contain",
-    reason: canAutoFrame
-      ? (backgroundType === "transparent" ? "transparent-subject-bounds"
-        : backgroundType === "uniform-neutral" ? "uniform-neutral-subject-bounds"
-          : "uniform-light-subject-bounds")
-      : (backgroundType === "complex" ? "background-not-uniform-or-neutral" : "subject-already-fills-frame"),
+    contentBounds: useCenteredContrast ? centeredContrastBounds : bounds,
+    canAutoFrame: canAutoFrame || useCenteredContrast,
+    strategy: canAutoFrame || useCenteredContrast ? "subject" : "contain",
+    reason: useCenteredContrast ? "centered-subject-contrast"
+      : canAutoFrame
+        ? (backgroundType === "transparent" ? "transparent-subject-bounds"
+          : backgroundType === "uniform-neutral" ? "uniform-neutral-subject-bounds"
+            : "uniform-light-subject-bounds")
+        : (backgroundType === "complex" ? "background-not-uniform-or-neutral" : "subject-already-fills-frame"),
     sampleWidth: imageWidth,
     sampleHeight: imageHeight,
   });
