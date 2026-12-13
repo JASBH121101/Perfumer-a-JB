@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-scene-templates-v1").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-tight-top-framing-v2").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
