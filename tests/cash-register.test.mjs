@@ -304,6 +304,6 @@ test("cash state normalizes PostgreSQL timestamp Date objects before binding the
   assert.equal(state.session.openedAt, openedAtIso);
   assert.deepEqual(eventQuery.values, [
     openedAtIso, nowIso, openedAtIso, nowIso, openedAtIso, nowIso,
-    "cash-date-session", openedAtIso, nowIso,
+    openedAtIso, nowIso, "cash-date-session", openedAtIso, nowIso,
   ]);
 });
