@@ -38,9 +38,9 @@ test("local studio keeps originals intact and does not call an external image se
 
 test("Admin PWA ships the studio module and invalidates the previous shell cache",()=>{
   assert.match(html,/admin-mobile-pwa\.css\?v=20261213-studio-background-selector-v1/u);
-  assert.match(html,/admin-v2\.js\?v=20261213-born-in-roma-scale-v1&saved-photo-review=20261213-v5/u);
+  assert.match(html,/admin-v2\.js\?v=20261213-scene-templates-v1&saved-photo-review=20261213-v5/u);
   assert.match(worker,/perfumeria-jb-admin-shell-v94/u);
-  assert.match(admin,/product-image-studio\.js\?v=20261213-born-in-roma-scale-v1/u);
+  assert.match(admin,/product-image-studio\.js\?v=20261213-scene-templates-v1/u);
   assert.match(studio,/drawStudioPedestal/u);
   assert.match(studio,/drawBottleSurfaceReflection/u);
   assert.match(studio,/drawStudioFloor/u);
