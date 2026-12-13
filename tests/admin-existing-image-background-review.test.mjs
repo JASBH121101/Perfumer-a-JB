@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const admin = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+
+test("saved product photos can be reviewed in-place without replacing their source", () => {
+  assert.ok(admin.includes("async function prepareExistingProductImage(item)"));
+  assert.ok(admin.includes("imageItemOriginalSource(item)"));
+  assert.ok(admin.includes("await removeProductBackground(file)"));
+  assert.ok(admin.includes('generate.dataset.generateTransparent="true"'));
+  assert.ok(admin.includes('label:"ORIGINAL"'));
+  assert.ok(admin.includes('label:"RECORTE PROPUESTO"'));
+});
+
+test("a saved transparent derivative is uploaded only after final product confirmation", () => {
+  const confirmIndex = admin.indexOf("if(!await confirmAdminRecordReview(");
+  const uploadIndex = admin.indexOf("payload.images=await uploadAllProductImages()", confirmIndex);
+  const derivativeUploadIndex = admin.indexOf("async function uploadExistingTransparentVariant(item)");
+  const uploadInvocationIndex = admin.indexOf("await uploadExistingTransparentVariant(item)");
+  assert.ok(confirmIndex >= 0 && uploadIndex > confirmIndex, "product confirmation must precede photo uploads");
+  assert.ok(derivativeUploadIndex >= 0 && uploadInvocationIndex > derivativeUploadIndex);
+  assert.ok(admin.includes('method:"POST",body:form'));
+  assert.ok(admin.includes('"/transparent"'));
+});
+
+test("the local preview never calls a storage endpoint or mutates product data", () => {
+  const start = admin.indexOf("async function prepareExistingProductImage(item){");
+  const end = admin.indexOf("async function uploadExistingTransparentVariant(item){", start);
+  assert.ok(start >= 0 && end > start);
+  const preview = admin.slice(start, end);
+  assert.ok(preview.includes("fetch(source"));
+  assert.ok(preview.includes("removeProductBackground(file)"));
+  assert.ok(!preview.includes("uploadExistingTransparentVariant"));
+  assert.ok(!preview.includes('api("/api/admin/photos'));
+  assert.ok(!preview.includes('method:"POST"'));
+  assert.ok(!preview.includes('method:"PUT"'));
+});
+
+test("canceling an unsaved saved-photo derivative removes only that derivative", () => {
+  assert.ok(admin.includes("transparentUploadedThisSession&&item.image?.key"));
+  assert.ok(admin.includes('"/transparent",{method:"DELETE"}'));
+  assert.ok(admin.includes("item.transparentUploadedThisSession=false"));
+});
