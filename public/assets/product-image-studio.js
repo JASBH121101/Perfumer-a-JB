@@ -97,14 +97,16 @@ const MAX_OUTPUT_BYTES = 5 * 1024 * 1024;
  * vertical space to remain recognizable in the small mobile comparison card.
  */
 export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
-  surfaceYRatio: 0.91,
+  surfaceYRatio: 0.97,
   topDepthRatio: 0.038,
   faceHeightRatio: 0.108,
   footHeightRatio: 0.022,
   minPlatformWidthRatio: 0.80,
   platformBottleWidthRatio: 1.62,
-  maxBottleHeightRatio: 0.86,
-  maxBottleWidthRatio: 0.82,
+  // Keep a consistent apparent bottle width across narrow and wide silhouettes.
+  // The height ceiling protects tall bottles from being clipped.
+  maxBottleHeightRatio: 0.96,
+  maxBottleWidthRatio: 0.50,
 });
 
 export function getProductImageStudioLayout(width, height, bottleWidth, { presetId = "burgundy-luxury" } = {}) {

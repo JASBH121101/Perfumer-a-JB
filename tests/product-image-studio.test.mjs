@@ -88,9 +88,10 @@ test("all four finishes provide a visible support surface with a distinct materi
 
 test("mobile studio framing keeps the bottle large and removes visible display furniture",()=>{
   const layout=getProductImageStudioLayout(900,1200,300);
-  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.91);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio,0.97);
   assert.ok(layout.platformWidth<=900*0.76);
-  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio,0.86);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio,0.96);
+  assert.equal(PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleWidthRatio,0.50);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
   assert.equal(layout.bottomY,layout.surfaceY);
@@ -135,9 +136,24 @@ test("support baseline ignores a low-opacity cast shadow beneath the bottle",()=
 test("Borgoña uses the same close framing and physical bottle baseline as every finish",()=>{
   const layout=getProductImageStudioLayout(900,1200,300,{presetId:"burgundy-luxury"});
   assert.equal(layout.platformWidth,getProductImageStudioLayout(900,1200,300).platformWidth);
-  assert.equal(layout.surfaceY,1092);
+  assert.equal(layout.surfaceY,1164);
   assert.ok(Math.abs(layout.radiusY-10.8)<1e-9);
   assert.equal(layout.faceHeight,0);
   assert.equal(layout.footHeight,0);
   assert.equal(layout.bottomY,layout.surfaceY);
+});
+
+
+test("studio framing normalizes narrow bottles to the Born in Roma visual width without distortion",()=>{
+  const width=900,height=1200;
+  const targetWidth=width*PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleWidthRatio;
+  const maxHeight=height*PRODUCT_IMAGE_STUDIO_LAYOUT.maxBottleHeightRatio;
+  const narrowBottle={width:240,height:570};
+  const fit=Math.min(targetWidth/narrowBottle.width,maxHeight/narrowBottle.height);
+  const drawWidth=narrowBottle.width*fit;
+  const drawHeight=narrowBottle.height*fit;
+  assert.ok(Math.abs(drawWidth/width-0.50)<1e-9);
+  assert.ok(drawHeight<=maxHeight);
+  assert.ok(drawHeight/height<1);
+  assert.equal(drawWidth/drawHeight,narrowBottle.width/narrowBottle.height);
 });
