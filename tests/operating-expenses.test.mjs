@@ -104,6 +104,8 @@ test("expense snapshots preserve the configured exchange rate and block missing 
   assert.equal(expense.baseAmountMinor, 36500);
   assert.equal(expense.exchangeRateToBase, 36.5);
   assert.equal(expense.paymentMethod, "transfer");
+  assert.equal(expense.payments[0].paymentMethod, "transfer");
+  assert.equal(expense.payments[0].bankAccountId, "bank-account-test");
   await assert.rejects(() => app.createOperatingExpense({
     description: "Transferencia sin cuenta", category: "other", currency: "NIO",
     amount: 10, expenseDate: "2026-11-29", paymentMethod: "transfer",
