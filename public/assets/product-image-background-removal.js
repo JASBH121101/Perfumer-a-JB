@@ -18,6 +18,7 @@ export const PRODUCT_BACKGROUND_REMOVAL = Object.freeze({
   edgeMatteRadius: 2,
   edgeMatteSecondaryMinimumCosine: 0.84,
   edgeMatteSecondaryMaximumAlpha: 0.92,
+  edgeMatteMinimumReferenceContrastRatio: 1.25,
   edgeMatteReferenceRadius: 4,
   edgeMatteMinimumForegroundDistance: 72,
   edgeMatteMinimumCosine: 0.72,
@@ -183,6 +184,7 @@ export function refineConnectedBackgroundEdge(
     minimumCosine = PRODUCT_BACKGROUND_REMOVAL.edgeMatteMinimumCosine,
     secondaryMinimumCosine = PRODUCT_BACKGROUND_REMOVAL.edgeMatteSecondaryMinimumCosine,
     secondaryMaximumAlpha = PRODUCT_BACKGROUND_REMOVAL.edgeMatteSecondaryMaximumAlpha,
+    minimumReferenceContrastRatio = PRODUCT_BACKGROUND_REMOVAL.edgeMatteMinimumReferenceContrastRatio,
   } = {},
 ) {
   const data = imageData?.data;
@@ -249,7 +251,11 @@ export function refineConnectedBackgroundEdge(
             ];
             const referenceVector = foreground.map((value,channel) => value - matte[channel]);
             const referenceLength = Math.hypot(...referenceVector);
-            if (referenceLength < minimumForegroundDistance) continue;
+            // A neighboring fringe pixel is not a safe foreground reference.
+            // Require a clearly stronger matte-relative signal before using it
+            // to recover the edge alpha, preventing one soft pixel from
+            // contaminating the reconstruction of the next pixel outward.
+            if (referenceLength < Math.max(minimumForegroundDistance, vectorLength * minimumReferenceContrastRatio)) continue;
 
             const dot = vector.reduce((sum,value,channel) => sum + value * referenceVector[channel],0);
             const cosine = dot / (vectorLength * referenceLength);
