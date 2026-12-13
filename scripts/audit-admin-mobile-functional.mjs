@@ -176,6 +176,9 @@ try{
   await expenseForm.locator('[name="category"]').selectOption("marketing");
   await expenseForm.locator('[name="currency"]').selectOption("NIO");
   await expenseForm.locator('[name="amount"]').fill("25.50");
+  await expenseForm.locator('[name="plannedPaymentCount"]').fill("2");
+  await expenseForm.locator('[name="initialPayment"]').fill("10.00");
+  await expenseForm.locator('[name="initialPaymentMethod"]').selectOption("cash");
   const today=new Date();
   const expenseDate=[String(today.getDate()).padStart(2,"0"),String(today.getMonth()+1).padStart(2,"0"),String(today.getFullYear())].join("/");
   await fillDateSegments(expenseForm, '[name="expenseDate"]', expenseDate);
@@ -183,13 +186,25 @@ try{
   await openOperationView("expenses","history");
   await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto operativo"),null,{timeout:8000});
   assert.match(await page.locator("#operating-expenses-list").innerText(),/25\.50|25,50/u);
+  assert.match(await page.locator("#operating-expenses-list").innerText(),/Abonado:/u);
+  await page.locator('#operating-expenses-list [data-operating-expense-payments]').click();
+  const expensePaymentDialog=page.locator("#operating-expense-payment-dialog");
+  await expensePaymentDialog.waitFor({state:"visible"});
+  assert.match(await page.locator("#operating-expense-payment-summary").innerText(),/Saldo pendiente/u);
+  await expensePaymentDialog.locator('#operating-expense-payment-amount').fill("15.50");
+  await expensePaymentDialog.locator('#operating-expense-payment-entry-method').selectOption("cash");
+  await fillDateSegments(expensePaymentDialog,'#operating-expense-payment-date',expenseDate);
+  await expensePaymentDialog.locator('#operating-expense-payment-submit').click();
+  await page.waitForFunction(()=>document.querySelector("#operating-expense-payment-history")?.innerText.includes("Pago 2"),null,{timeout:8000});
+  assert.match(await page.locator("#operating-expense-payment-summary").innerText(),/Saldo pendiente:.*0|Saldo pendiente.*0,00/u);
+  await expensePaymentDialog.locator("#operating-expense-payment-close").click();
   await openOperationView("expenses","summary");
   assert.match(await page.locator("#operating-expense-summary").innerText(),/Gastos operativos/u);
   await openOperationView("expenses","history");
   page.once("dialog",dialog=>dialog.accept());
   await page.locator('#operating-expenses-list [data-delete-operating-expense]').click();
   await page.waitForFunction(()=>document.querySelector("#operating-expenses-count")?.textContent.startsWith("0"),null,{timeout:8000});
-  check("Operating expense form creates, lists, reflects in financial totals and deletes a synthetic expense");
+  check("Operating expense installments create a total once and settle it with a second dated payment");
 
   await navigateModule("catalog");
   await page.locator('[data-catalog-open="products"]').click();
