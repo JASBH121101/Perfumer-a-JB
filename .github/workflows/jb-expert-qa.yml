@@ -121,6 +121,22 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Detectar alcance de QA según archivos modificados
+        id: qa_scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || false }}
+        run: node scripts/select-qa-scope.mjs
 
       - name: Detectar código fuente
         id: source
@@ -142,7 +158,7 @@ jobs:
           fi
 
       - name: Obtener JB Expert QA (fuente pública fijada)
-        if: steps.source.outputs.found == 'true'
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         env:
           ENGINE_SHA: dc4ab8906588cd0e93193040049522c97e3404ef
         run: |
@@ -157,31 +173,36 @@ jobs:
           test "$actual_sha" = "$ENGINE_SHA"
           echo "JB Expert QA fijado en $actual_sha"
 
-      - name: Configurar Node.js 24
-        if: steps.source.outputs.found == 'true'
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
-        with:
-          node-version: 24
-          package-manager-cache: false
-
       - name: Instalar dependencias del motor
-        if: steps.source.outputs.found == 'true'
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         run: npm --prefix "$RUNNER_TEMP/jb-expert-qa" install --ignore-scripts --no-audit --no-fund
 
       - name: Instalar dependencias de Perfumería JB
         if: steps.source.outputs.found == 'true'
         run: npm install --no-audit --no-fund
 
-      - name: Ejecutar pruebas de contrato y migración
-        if: steps.source.outputs.found == 'true'
-        run: node --test tests/*.test.mjs
+      - name: Ejecutar pruebas de contrato y migración — suite seleccionada
+        if: steps.qa_scope.outputs.run_tests == 'true'
+        env:
+          QA_RUN_FULL: ${{ steps.qa_scope.outputs.run_full }}
+          QA_TEST_FILES: ${{ steps.qa_scope.outputs.test_files }}
+        run: |
+          set -euo pipefail
+          if [[ "$QA_RUN_FULL" == "true" ]]; then
+            node --test tests/*.test.mjs
+          else
+            read -r -a selected_tests <<< "$QA_TEST_FILES"
+            if [[ "${#selected_tests[@]}" -gt 0 ]]; then
+              node --test "${selected_tests[@]}"
+            fi
+          fi
 
       - name: Validar configuración y bundle del Worker sin desplegar
-        if: steps.source.outputs.found == 'true'
+        if: steps.qa_scope.outputs.run_worker == 'true'
         run: npx wrangler deploy --dry-run --config wrangler.api.toml
 
       - name: Ejecutar JB Expert QA — auditoría del proyecto
-        if: steps.source.outputs.found == 'true'
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_project_audit == 'true'
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
@@ -191,7 +212,7 @@ jobs:
             --output=.jb-expert-qa/reports/project-audit.json
 
       - name: Preparar baseline de main para comparación de rendimiento
-        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_performance == 'true'
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin main
@@ -202,7 +223,7 @@ jobs:
 
       # One browser installation is shared by every Chromium audit in this JB Expert QA job.
       - name: Instalar Chromium para la suite visual de JB Expert QA
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.run_full_qa || inputs.target_url != '')) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_browser == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
@@ -217,7 +238,7 @@ jobs:
           fi
 
       - name: Iniciar previews aisladas de main y de la rama optimizada
-        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_performance == 'true'
         run: |
           set -euo pipefail
           AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$RUNNER_TEMP/perf-baseline/public" PREVIEW_PORT=8789 \
@@ -243,7 +264,7 @@ jobs:
           done
 
       - name: Comparar rendimiento y accesibilidad con Chromium
-        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_performance == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           AXE_SCRIPT: ${{ runner.temp }}/jb-expert-qa/node_modules/axe-core/axe.min.js
@@ -257,7 +278,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/performance-evidence
 
       - name: Medir tienda pública con API real (solo GET)
-        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if: steps.qa_scope.outputs.run_live == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         # A stage outage must remain visible but must not skip isolated Chromium/Playwright certification.
         # The independent API smoke-test job keeps its own failing status.
         continue-on-error: true
@@ -271,7 +292,7 @@ jobs:
             --output=.jb-expert-qa/reports/live-end-to-end-performance.json
 
       - name: Detener previews temporales
-        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: always() && steps.qa_scope.outputs.run_performance == 'true'
         run: |
           for pid_file in "$RUNNER_TEMP/perf-baseline-server.pid" "$RUNNER_TEMP/perf-candidate-server.pid"; do
             if [[ -f "$pid_file" ]]; then
@@ -280,7 +301,7 @@ jobs:
           done
 
       - name: Iniciar preview local aislada para auditoría visual de la PR
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_browser == 'true'
         run: |
           set -euo pipefail
           AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$GITHUB_WORKSPACE/public" PREVIEW_PORT=8787 \
@@ -302,7 +323,7 @@ jobs:
           echo "Preview visual local lista. API sintética GET-only; sin conexiones a Neon/R2/producción."
 
       - name: Medir centrado geométrico del hero MAISON JB con Chromium
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_storefront_layout == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -315,7 +336,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/maison-jb-hero-evidence
 
       - name: Render visual de escenarios MAISON JB — cuatro pedestales y dos tonos de frasco
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_storefront_layout == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -328,7 +349,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/studio-compositions
 
       - name: Auditoría responsive + accesibilidad — catálogo público (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_storefront_visual == 'true'
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
@@ -343,7 +364,7 @@ jobs:
           test -s .jb-expert-qa/reports/browser-audit.json
 
       - name: Auditoría responsive + accesibilidad — Admin simulado (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_admin == 'true'
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
@@ -358,7 +379,7 @@ jobs:
           test -s .jb-expert-qa/reports/admin-browser-audit.json
 
       - name: Matriz responsive de los ocho módulos Admin (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_admin == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -371,7 +392,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-module-responsive-evidence
 
       - name: Auditoría funcional de navegación fija — Admin (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_admin == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -384,7 +405,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-fixed-navigation-evidence
 
       - name: Auditoría PWA instalable y fallback offline — Admin (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_admin == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -395,7 +416,7 @@ jobs:
             --output=.jb-expert-qa/reports/admin-pwa.json
 
       - name: Prueba funcional Admin — configuración de tienda sintética (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_admin == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -408,7 +429,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-functional-evidence
 
       - name: Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_admin == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -421,7 +442,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-mobile-functional-evidence
 
       - name: Matriz visual de plantillas y campañas del catálogo (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_storefront == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -434,7 +455,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/storefront-variant-evidence
 
       - name: Auditoría funcional del catálogo, configuraciones y contactos (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_admin == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -447,7 +468,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-catalog-settings-evidence
 
       - name: Auditoría de navegación e historial del catálogo público (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_storefront == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -458,7 +479,7 @@ jobs:
             --output=.jb-expert-qa/reports/catalog-product-navigation.json
 
       - name: Auditoría comercial del catálogo público — pedido WhatsApp y PDF
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_storefront == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -469,7 +490,7 @@ jobs:
             --output=.jb-expert-qa/reports/public-commercial-flow.json
 
       - name: Auditoría responsive y accesibilidad JB Expert QA — preview local (PR)
-        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        if: steps.qa_scope.outputs.run_browser == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
         run: |
@@ -485,14 +506,14 @@ jobs:
             --output=.jb-expert-qa/reports/browser-audit.json
 
       - name: Detener preview visual local de la PR
-        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: always() && steps.qa_scope.outputs.run_browser == 'true'
         run: |
           if [[ -f "$RUNNER_TEMP/visual-preview-server.pid" ]]; then
             kill "$(cat "$RUNNER_TEMP/visual-preview-server.pid")" 2>/dev/null || true
           fi
 
       - name: Ejecutar auditoría responsive y accesibilidad
-        if: steps.source.outputs.found == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        if: steps.qa_scope.outputs.run_remote == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || github.event_name == 'push')
         env:
           TARGET_URL: ${{ inputs.target_url || 'https://perfumeria-jb.pages.dev/' }}
         run: |
@@ -515,7 +536,7 @@ jobs:
       # The production Admin is protected by Cloudflare Access; audit it on the isolated synthetic PR preview instead.
 
       - name: Auditoría visual A4 del catálogo PDF — datos sintéticos
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: steps.qa_scope.outputs.run_pdf == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
@@ -528,7 +549,7 @@ jobs:
           test -s .jb-expert-qa/reports/pdf-catalog-layout.json
 
       - name: Publicar evidencias visuales PDF A4
-        if: always() && steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        if: always() && steps.qa_scope.outputs.run_pdf == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: product-image-pdf-a4-evidence
@@ -606,4 +627,4 @@ jobs:
         if: steps.dependencies.outputs.found == 'true'
         run: npm audit --audit-level=high
 
-# Run the full synthetic browser QA suite on pull requests, after merge to main, and for hybrid split-payment branch pushes.
+# Run only QA suites affected by changed files; unknown, shared-architecture, workflow, and dependency changes fail safe to full QA.
