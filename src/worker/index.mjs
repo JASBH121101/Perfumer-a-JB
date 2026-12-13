@@ -1,5 +1,5 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
-import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
+import { createCatalogApplication, OperatingExpensePaymentConflictError, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { PostgresBankAccountRepository } from "../platform/postgres-bank-account-repository.mjs";
 import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
@@ -1199,7 +1199,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const supplierProfileMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/profile$/u);
   const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
   const purchaseReceiveMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/receive$/u);
-  const operatingExpenseMatch = pathname.match(/^\/api\/admin\/operating-expenses\/([^/]+)$/u);
+  const operatingExpensePaymentsMatch = pathname.match(/^\\/api\\/admin\\/operating-expenses\\/([^/]+)\\/payments$/u);\n  const operatingExpenseMatch = pathname.match(/^\/api\/admin\/operating-expenses\/([^/]+)$/u);
 
   if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
     assertSameOrigin(request, url, env);
@@ -1602,6 +1602,30 @@ async function handleAdmin(request, url, application, database, now, env) {
       return json({ success: true, reservation });
     } catch (error) {
       mapInventoryReservationError(error);
+    }
+  }
+  if (operatingExpensePaymentsMatch && request.method === "GET") {
+    return json({
+      success: true,
+      ...await application.listOperatingExpensePayments(decodeURIComponent(operatingExpensePaymentsMatch[1])),
+    });
+  }
+  if (operatingExpensePaymentsMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({
+        success: true,
+        ...await application.registerOperatingExpensePayment(
+          decodeURIComponent(operatingExpensePaymentsMatch[1]),
+          await readJson(request),
+        ),
+      }, 201);
+    } catch (error) {
+      if (error instanceof OperatingExpensePaymentConflictError) {
+        throw new HttpError(409, "operating_expense_payment_conflict", error.message);
+      }
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_operating_expense_payment", error.message);
+      throw error;
     }
   }
   if (pathname === "/api/admin/operating-expenses" && request.method === "GET") {
