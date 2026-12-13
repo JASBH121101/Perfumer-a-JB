@@ -160,15 +160,13 @@ try {
   const failed = rendered.results.filter(item => {
     const sideSupport = item.supportSamples.filter(sample => sample.delta >= 18).length;
     const bottleFloats = item.preset !== "burgundy-luxury" &&
-    (item.bottleContactGapPx === null || item.bottleContactGapPx > 2);
-  return sideSupport < 2 || item.centerDelta < 18 || item.pedestalBottomY >= 1200 * 0.94 || bottleFloats;
+      (item.bottleContactGapPx === null || item.bottleContactGapPx > 2);
+    return sideSupport < 2 || item.centerDelta < 18 ||
+      item.pedestalBottomY >= 1200 * 0.94 || bottleFloats;
   });
-  if (failed.length) {
-    throw new Error("La superficie no se distingue del suelo en estas composiciones: " +
-      failed.map(item => item.id + " (lados " + item.supportSamples.map(sample => sample.delta).join("/") +
-        ", centro " + item.centerDelta + ")").join("; "));
-  }
 
+  // Always persist the visual evidence, including failed renders, so QA can
+  // review the exact composition that needs correction instead of losing it.
   await mkdir(screenshotsDir, { recursive: true });
   for (const item of rendered.results) {
     const base64 = item.dataUrl.split(",")[1];
@@ -176,20 +174,43 @@ try {
   }
   const contactSheetBase64 = rendered.contactSheet.split(",")[1];
   await writeFile(path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"), Buffer.from(contactSheetBase64, "base64"));
+  const supportChecksPassed = rendered.results.every(item =>
+    item.supportSamples.filter(sample => sample.delta >= 18).length === 2 &&
+    item.centerDelta >= 18 && item.pedestalBottomY < 1200 * 0.94
+  );
+  const contactChecksPassed = rendered.results
+    .filter(item => item.preset !== "burgundy-luxury")
+    .every(item => item.bottleContactGapPx !== null && item.bottleContactGapPx <= 2);
   const report = {
     targetUrl,
     browser: "Chromium",
     presetCount: 4,
     bottleToneCount: 2,
     renderCount: rendered.results.length,
-    allSupportsVisiblySeparatedFromFloor: true,
-    allNonReferenceFinishesHaveDirectBottleContact: true,
+    allSupportsVisiblySeparatedFromFloor: supportChecksPassed,
+    allNonReferenceFinishesHaveDirectBottleContact: contactChecksPassed,
+    failedScenarios: failed.map(item => item.id),
     results: rendered.results.map(({ dataUrl, ...item }) => item),
     contactSheet: path.resolve(screenshotsDir, "studio-all-presets-contact-sheet.png"),
   };
   await mkdir(path.dirname(path.resolve(outputPath)), { recursive: true });
   await writeFile(path.resolve(outputPath), JSON.stringify(report, null, 2) + "\n");
-  console.log(JSON.stringify({ renderCount: report.renderCount, contactSheet: report.contactSheet, checks: report.results.map(item => ({ id: item.id, sideDeltas: item.supportSamples.map(sample => sample.delta), centerDelta: item.centerDelta, bottleContactGapPx: item.bottleContactGapPx })) }, null, 2));
+  console.log(JSON.stringify({
+    renderCount: report.renderCount,
+    contactSheet: report.contactSheet,
+    failedScenarios: report.failedScenarios,
+    checks: report.results.map(item => ({
+      id: item.id,
+      sideDeltas: item.supportSamples.map(sample => sample.delta),
+      centerDelta: item.centerDelta,
+      bottleContactGapPx: item.bottleContactGapPx,
+    })),
+  }, null, 2));
+  if (failed.length) {
+    throw new Error("La auditoría visual encontró escenarios que necesitan corrección: " +
+      failed.map(item => item.id + " (lados " + item.supportSamples.map(sample => sample.delta).join("/") +
+        ", centro " + item.centerDelta + ", contacto " + item.bottleContactGapPx + "px)").join("; "));
+  }
 } finally {
   await browser.close();
 }
