@@ -23,3 +23,12 @@ test("PWA shell refreshes the expense and saved-photo review modules", () => {
   assert.ok(serviceWorker.includes('await cache.delete("/assets/admin-v2.js")'));
   assert.match(html, /admin-v2\.js\?v=20261213-expense-installments-v1&saved-photo-review=20261213-v4/u);
 });
+
+
+test("expense installment dialog is mounted beside the dashboard navigation, not inside the credits panel",()=>{
+  const dialogIndex=html.indexOf('<dialog id="operating-expense-payment-dialog"');
+  const navEnd=html.indexOf("</nav>",html.indexOf('<nav id="admin-nav"'));
+  const creditsPanel=html.indexOf('<section id="admin-panel-credits"');
+  assert.ok(dialogIndex>navEnd);
+  assert.ok(dialogIndex<creditsPanel);
+});
