@@ -118,7 +118,7 @@ export function getProductImageStudioLayout(width, height, bottleWidth, { preset
       Math.max(w * PRODUCT_IMAGE_STUDIO_LAYOUT.minPlatformWidthRatio,
         bottleW * PRODUCT_IMAGE_STUDIO_LAYOUT.platformBottleWidthRatio),
     )
-    : Math.min(w * 0.84, Math.max(w * 0.64, bottleW * 1.82));
+    : Math.min(w * 0.88, Math.max(w * 0.80, bottleW * 1.90));
   const surfaceY = h * PRODUCT_IMAGE_STUDIO_LAYOUT.surfaceYRatio;
   const radiusY = h * (preserveReferenceFinish ? PRODUCT_IMAGE_STUDIO_LAYOUT.topDepthRatio : 0.03);
   const faceHeight = h * (preserveReferenceFinish ? PRODUCT_IMAGE_STUDIO_LAYOUT.faceHeightRatio : 0.082);
