@@ -338,7 +338,7 @@ async function prepareExistingProductImage(item){
 async function uploadExistingTransparentVariant(item){
   if(item.kind!=="existing"||!item.transparentFile||!item.useTransparentBackground||item.image?.transparentPath)return item.image;
   const key=productImageStorageKey(item);
-  if(!/^products\/[a-f0-9-]{36}\\.(?:jpg|png|webp|avif)$/iu.test(key)){
+  if(!/^products\/[a-f0-9-]{36}\.(?:jpg|png|webp|avif)$/iu.test(key)){
     throw new Error("No se pudo identificar de forma segura la fotografía guardada para asociar su transparencia.");
   }
   const form=new FormData();
