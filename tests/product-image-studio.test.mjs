@@ -9,6 +9,8 @@ import {
   PRODUCT_IMAGE_STUDIO_LAYOUT,
   getProductImageStudioLayout,
   findProductImageStudioSupportBaseline,
+  PRODUCT_IMAGE_STUDIO_QUALITY,
+  exportProductImageStudioCanvas,
 } from "../public/assets/product-image-studio.js";
 import { analyzeExistingProductTransparency } from "../public/assets/product-image-background-removal.js";
 
@@ -256,4 +258,54 @@ test("three MAISON JB finishes share the same restrained tabletop silhouette wit
   const gradients=svgs.map(svg=>{const start=svg.indexOf('<linearGradient id="surfacePlane"');const end=svg.indexOf("</linearGradient>",start);return start>=0&&end>=0?svg.slice(start,end+"</linearGradient>".length):null;});
   assert.ok(gradients.every(Boolean));
   assert.equal(new Set(gradients).size,3,"The geometry is shared while surface colors vary");
+});
+
+
+test("studio export keeps native-size detail budgets and prefers a lossless PNG",async()=>{
+  assert.deepEqual({
+    maxSourceDimension:PRODUCT_IMAGE_STUDIO_QUALITY.maxSourceDimension,
+    maxSourcePixels:PRODUCT_IMAGE_STUDIO_QUALITY.maxSourcePixels,
+    outputWidth:PRODUCT_IMAGE_STUDIO_QUALITY.outputWidth,
+    outputHeight:PRODUCT_IMAGE_STUDIO_QUALITY.outputHeight,
+  },{
+    maxSourceDimension:2400,
+    maxSourcePixels:5_000_000,
+    outputWidth:1800,
+    outputHeight:2400,
+  });
+  const calls=[];
+  const canvas={toBlob(callback,type,quality){
+    calls.push({type,quality});
+    callback(new Blob([new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])],{type}));
+  }};
+  const result=await exportProductImageStudioCanvas(canvas);
+  assert.equal(result.extension,"png");
+  assert.equal(result.blob.type,"image/png");
+  assert.equal(result.quality,null);
+  assert.deepEqual(calls,[{type:"image/png",quality:undefined}]);
+});
+
+test("studio export falls back to high-quality WebP only when PNG exceeds the storage limit",async()=>{
+  const calls=[];
+  const canvas={toBlob(callback,type,quality){
+    calls.push({type,quality});
+    if(type==="image/png"){
+      callback(new Blob([new Uint8Array(PRODUCT_IMAGE_STUDIO_QUALITY.maxOutputBytes+1)],{type}));
+      return;
+    }
+    if(quality===0.98){
+      callback(new Blob([new Uint8Array(PRODUCT_IMAGE_STUDIO_QUALITY.maxOutputBytes+1)],{type}));
+      return;
+    }
+    callback(new Blob([new Uint8Array([0x52,0x49,0x46,0x46,0x04,0x00,0x00,0x00,0x57,0x45,0x42,0x50])],{type}));
+  }};
+  const result=await exportProductImageStudioCanvas(canvas);
+  assert.equal(result.extension,"webp");
+  assert.equal(result.blob.type,"image/webp");
+  assert.equal(result.quality,0.95);
+  assert.deepEqual(calls,[
+    {type:"image/png",quality:undefined},
+    {type:"image/webp",quality:0.98},
+    {type:"image/webp",quality:0.95},
+  ]);
 });
