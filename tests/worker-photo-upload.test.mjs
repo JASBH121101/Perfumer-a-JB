@@ -277,8 +277,8 @@ test("studio PNG composition and untouched JPEG source are stored as separate R2
   const response = await worker.fetch(uploadRequest(form), env);
   assert.equal(response.status, 201, JSON.stringify(await response.clone().json()));
   const payload = await response.json();
-  assert.match(payload.image.key, /^products\\/[0-9a-f-]+\\.png$/u);
-  assert.match(payload.image.originalKey, /^products\\/[0-9a-f-]+\\.original\\.jpg$/u);
+  assert.match(payload.image.key, /^products\/[0-9a-f-]+\.png$/u);
+  assert.match(payload.image.originalKey, /^products\/[0-9a-f-]+\.original\.jpg$/u);
   assert.equal(writes.length, 2);
   assert.deepEqual(writes.find(item => item.key === payload.image.key).bytes, studioPng);
   assert.deepEqual(writes.find(item => item.key === payload.image.originalKey).bytes, sourceJpeg);
