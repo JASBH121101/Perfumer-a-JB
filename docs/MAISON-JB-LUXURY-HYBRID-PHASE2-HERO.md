@@ -222,3 +222,8 @@ La fusión de PR #304 (merge SHA `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`) pus
 - Pruebas: `tests/worker-photo-upload.test.mjs` y `tests/admin-existing-image-background-review.test.mjs`.
 - Rama: `feature/maison-jb-existing-photo-review-20261213`; HEAD actual aún requiere pasar CI/JB Expert QA antes de abrir revisión/merge. No se ha desplegado esta ampliación.
 
+
+
+### Revisión visual de fotografías históricas — 2026-12-13
+
+CI del PR #306 aprobado: JB Expert QA `49046167225`, Product Image Framing `49046167243` y Production API smoke test `49046167212` terminaron SUCCESS. En la muestra Born in Roma disponible, el analizador heurístico rechazó la imagen al detectar un perímetro no uniforme; por seguridad conserva la foto original y no persiste un recorte. Esta prueba no certifica el objeto exacto almacenado en R2, ya que no se ha abierto una sesión Admin autenticada contra esa fotografía. La ampliación permanece en borrador, sin merge, deploy ni escrituras productivas. Se eliminó además un parámetro de caché duplicado en `public/admin/index.html`.
