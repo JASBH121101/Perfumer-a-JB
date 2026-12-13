@@ -3162,6 +3162,9 @@ function renderOperatingExpenses(rows) {
     const paymentAction=expense.paymentScheduleEnabled&&Number(expense.outstanding)>0
       ?'<button type="button" class="button button-outline" data-open-operating-expense-payment="'+escapeHtml(expense.id)+'">Registrar abono</button>'
       :'';
+    const deleteAction=expense.paymentScheduleEnabled&&(expense.payments||[]).length>0
+      ?'<span class="muted">Con abonos registrados</span>'
+      :'<button type="button" data-delete-operating-expense="'+escapeHtml(expense.id)+'">Eliminar</button>';
     return '<article class="operating-expense-item"><div class="operating-expense-item-copy"><strong>'+
       escapeHtml(expense.description)+'</strong><small>'+escapeHtml(expense.expenseDate)+' · '+
       escapeHtml(operatingExpenseCategoryLabels[expense.category]||"Otros")+' · '+
@@ -3170,8 +3173,7 @@ function renderOperatingExpenses(rows) {
         ?' · Contable: '+formatMoney(expense.baseAmount,expense.baseCurrency)+' · Tasa '+Number(expense.exchangeRateToBase).toLocaleString("es-NI",{maximumFractionDigits:10})
         :' · Sin snapshot contable')+
       (expense.notes?' · '+escapeHtml(expense.notes):"")+'</small>'+schedule+'</div><strong class="operating-expense-item-amount">'+
-      formatMoney(expense.amount,expense.currency)+'</strong>'+paymentAction+'<button type="button" data-delete-operating-expense="'+
-      escapeHtml(expense.id)+'">Eliminar</button></article>';
+      formatMoney(expense.amount,expense.currency)+'</strong>'+paymentAction+deleteAction+'</article>';
   }).join("")||'<p class="muted">No hay gastos operativos registrados para este mes.</p>';
   host.querySelectorAll("[data-open-operating-expense-payment]").forEach(button=>{
     button.addEventListener("click",()=>{void openOperatingExpensePaymentDialog(button.dataset.openOperatingExpensePayment);});
@@ -3336,7 +3338,8 @@ function initializeOperatingExpenses() {
       operatingExpensesLoaded=false;
       await refreshOperatingExpenses();
       await refreshDashboardFinanceSummary().catch(()=>{});
-      message("#operating-expense-message","Gasto registrado. La utilidad neta ya incluye este movimiento.");
+      document.querySelector("#dashboard")?.dispatchEvent(new CustomEvent("jb:operating-expense-payment-saved"));
+      message("#operating-expense-message","Gasto registrado. El primer abono y el saldo pendiente quedaron actualizados.");
     } catch(error) {
       message("#operating-expense-message",error.message,true);
     } finally { submit.disabled=false; }
