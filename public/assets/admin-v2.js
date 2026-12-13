@@ -35,7 +35,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-adaptive-marble-finishes-v1").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-scene-templates-v1").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -99,6 +99,9 @@ async function prepareProductImageStudio(item){
     item.studioRecommendedPreset=studio.getProductImageStudioPreset(recommendation.preset)
       ?recommendation.preset:"charcoal-gold";
     item.studioPreset=item.studioPreset||item.studioRecommendedPreset;
+    item.studioScalePercent=Number(item.studioScalePercent)||100;
+    item.studioOffsetX=Number(item.studioOffsetX)||0;
+    item.studioOffsetY=Number(item.studioOffsetY)||0;
     const recommended=studio.getProductImageStudioPreset(item.studioRecommendedPreset);
     item.studioNote="Recomendación automática: "+(recommended?.label||"Carbón Premium")+". Podés elegir otro acabado.";
     await generateProductImageStudio(item,{variationStep:0});
@@ -123,6 +126,9 @@ async function generateProductImageStudio(item,{variationStep=0}={}){
     const result=await studio.renderProductImageStudio(item.studioCutoutFile,{
       preset:preset.id,
       variation:item.studioVariation,
+      scalePercent:item.studioScalePercent??100,
+      offsetX:item.studioOffsetX??0,
+      offsetY:item.studioOffsetY??0,
     });
     if(item.studioPreviewUrl&&item.studioPreviewUrl!==item.previewUrl)URL.revokeObjectURL(item.studioPreviewUrl);
     item.studioFile=result.file;
@@ -162,8 +168,8 @@ function applyProductImageStudio(item){
   item.kind="new";
   item.studioApplied=true;
   item.studioAppliedPreset=item.studioPreset;
-  item.studioOpen=false;
-  item.previewStudio=false;
+  item.studioOpen=true;
+  item.previewStudio=true;
   item.optimizedFile=null;
   item.useTransparentBackground=false;
   item.transparentFile=null;
@@ -672,7 +678,7 @@ function renderImagePreview(){
       const title=document.createElement("h4");
       title.textContent="Fondo de estudio MAISON JB";
       const intro=document.createElement("p");
-      intro.textContent="El sistema recomienda un acabado según el color del frasco. Elegí otro estilo, compará y aprobá antes de guardar.";
+      intro.textContent="Eliminá el fondo, elegí un escenario independiente y ajustá el tamaño y la posición. La base del frasco permanece apoyada sobre la superficie.";
       heading.append(title,intro);
       panel.append(heading);
       const selectLabel=document.createElement("label");
@@ -681,13 +687,13 @@ function renderImagePreview(){
       select.dataset.imageStudioPreset="true";
       const auto=document.createElement("option");
       auto.value="auto";
-      auto.textContent="Automático · "+(item.studioRecommendedPreset==="blue-night"?"Azul Nocturno":item.studioRecommendedPreset==="champagne-luxury"?"Champagne Luxury":item.studioRecommendedPreset==="burgundy-luxury"?"Borgoña Luxury":"Carbón Premium");
+      auto.textContent="Automático · "+(item.studioRecommendedPreset==="blue-night"?"Azul noche":item.studioRecommendedPreset==="champagne-luxury"?"Borgoña + mármol claro":item.studioRecommendedPreset==="burgundy-luxury"?"Borgoña + mármol negro":"Carbón Premium");
       select.append(auto);
       for(const option of [
-        ["burgundy-luxury","Borgoña Luxury · frascos cálidos, rojizos y tonos vino"],
-        ["blue-night","Azul Nocturno · frascos azules"],
-        ["champagne-luxury","Champagne Luxury · frascos claros"],
-        ["charcoal-gold","Carbón Premium · estilo neutro"],
+        ["champagne-luxury","Borgoña + mármol claro"],
+        ["burgundy-luxury","Borgoña + mármol negro"],
+        ["blue-night","Azul noche + mármol azul"],
+        ["charcoal-gold","Carbón Premium · diseño original"],
       ]){
         const entry=document.createElement("option");entry.value=option[0];entry.textContent=option[1];select.append(entry);
       }
@@ -719,6 +725,46 @@ function renderImagePreview(){
           figure.append(stage,label);previews.append(figure);
         }
         panel.append(previews);
+      }
+      const adjustment=document.createElement("div");
+      adjustment.className="product-image-studio__adjustments";
+      const controlsTitle=document.createElement("strong");
+      controlsTitle.textContent="Ajustar el frasco";
+      adjustment.append(controlsTitle);
+      for(const control of [
+        {key:"scale",label:"Tamaño del frasco",min:70,max:120,step:1,value:item.studioScalePercent??100,suffix:"%"},
+        {key:"x",label:"Posición horizontal",min:-90,max:90,step:1,value:item.studioOffsetX??0,suffix:" px"},
+        {key:"y",label:"Altura sobre la superficie",min:-30,max:30,step:1,value:item.studioOffsetY??0,suffix:" px"},
+      ]){
+        const field=document.createElement("label");
+        field.className="product-image-studio__adjustment";
+        const caption=document.createElement("span");
+        caption.textContent=control.label;
+        const value=document.createElement("output");
+        value.textContent=String(control.value)+control.suffix;
+        const range=document.createElement("input");
+        range.type="range";range.min=String(control.min);range.max=String(control.max);
+        range.step=String(control.step);range.value=String(control.value);
+        range.dataset.imageStudioAdjust=control.key;
+        range.setAttribute("aria-label",control.label);
+        field.append(caption,value,range);
+        adjustment.append(field);
+      }
+      panel.append(adjustment);
+      if(item.studioPreviewUrl&&item.studioPreviewReady){
+        const catalogPreview=document.createElement("figure");
+        catalogPreview.className="product-image-studio__catalog";
+        const catalogHeading=document.createElement("figcaption");
+        catalogHeading.textContent="VISTA PREVIA EN CATÁLOGO";
+        const catalogStage=document.createElement("div");
+        catalogStage.className="product-image-studio__catalog-stage";
+        const catalogImage=document.createElement("img");
+        catalogImage.src=item.studioPreviewUrl;
+        catalogImage.alt="Vista previa final de la fotografía en el catálogo público";
+        catalogImage.loading="lazy";
+        catalogStage.append(catalogImage);
+        catalogPreview.append(catalogHeading,catalogStage);
+        panel.append(catalogPreview);
       }
       const actions=document.createElement("div");
       actions.className="product-image-studio__actions";
@@ -4378,6 +4424,18 @@ $("#product-image-gallery").addEventListener("change",event=>{
     return;
   }
   void generateProductImageStudio(item,{variationStep:0});
+});
+$("#product-image-gallery").addEventListener("change",event=>{
+  const input=event.target.closest("[data-image-studio-adjust]");
+  if(!input)return;
+  const card=input.closest("[data-image-item-id]");
+  const item=editingImages.find(entry=>entry.id===card?.dataset.imageItemId);
+  if(!item)return;
+  const key=input.dataset.imageStudioAdjust;
+  if(key==="scale")item.studioScalePercent=Math.min(120,Math.max(70,Number(input.value)||100));
+  else if(key==="x")item.studioOffsetX=Math.min(90,Math.max(-90,Number(input.value)||0));
+  else if(key==="y")item.studioOffsetY=Math.min(30,Math.max(-30,Number(input.value)||0));
+  if(item.studioCutoutFile&&!item.studioBusy)void generateProductImageStudio(item,{variationStep:0});
 });
 $("#product-image-gallery").addEventListener("click",event=>{
   const card=event.target.closest("[data-image-item-id]");
