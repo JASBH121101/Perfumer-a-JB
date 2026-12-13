@@ -16,7 +16,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(196, 129, 105, 0.22)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-flat-luxury-studio-v2",
+      template: "./studio-scenes/burgundy-marble-black.svg?v=20261213-invictus-reference-framing-v3",
       surfaceYRatio: 0.94,
       maxBottleHeightRatio: 0.90,
       maxBottleWidthRatio: 0.78,
@@ -33,7 +33,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(160, 198, 229, 0.24)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/blue-night-marble.svg?v=20261213-flat-luxury-studio-v2",
+      template: "./studio-scenes/blue-night-marble.svg?v=20261213-invictus-reference-framing-v3",
       surfaceYRatio: 0.94,
       maxBottleHeightRatio: 0.90,
       maxBottleWidthRatio: 0.78,
@@ -50,7 +50,7 @@ export const PRODUCT_IMAGE_STUDIO_PRESETS = Object.freeze([
     accent: "rgba(202, 123, 132, 0.23)",
     scene: {
       architecture: "minimal",
-      template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-flat-luxury-studio-v2",
+      template: "./studio-scenes/burgundy-marble-light.svg?v=20261213-invictus-reference-framing-v3",
       surfaceYRatio: 0.94,
       maxBottleHeightRatio: 0.90,
       maxBottleWidthRatio: 0.78,
