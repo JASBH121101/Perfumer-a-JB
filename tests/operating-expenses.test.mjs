@@ -184,5 +184,8 @@ test("expense installment migration preserves old expenses and debits bank accou
   assert.match(migration, /DROP TRIGGER IF EXISTS trg_record_bank_operating_expense/u);
   assert.match(migration, /trg_record_bank_operating_expense_payment/u);
   assert.match(migration, /INSERT INTO bank_transactions/u);
-  assert.doesNotMatch(migration, /UPDATE operating_expenses/u);
+  assert.match(migration, /paid_amount_minor bigint NOT NULL DEFAULT 0/u);
+  assert.match(migration, /registered_payment_count integer NOT NULL DEFAULT 0/u);
+  assert.match(migration, /CHECK \(paid_amount_minor >= 0 AND paid_amount_minor <= amount_minor\)/u);
+  assert.doesNotMatch(migration, /UPDATE operating_expenses\s+SET[^;]*payment_schedule_enabled/u);
 });
