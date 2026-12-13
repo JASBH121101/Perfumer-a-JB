@@ -9,5 +9,5 @@
 <rect width="900" height="1200" fill="url(#halo)"/>
 <rect x="0" y="0" width="900" height="1200" fill="url(#side)" opacity=".72"/>
 <rect width="900" height="1200" fill="url(#vignette)"/>
-<ellipse cx="450" cy="1095" rx="210" ry="24" fill="#000" opacity=".12"/>
+<ellipse cx="450" cy="1128" rx="210" ry="24" fill="#000" opacity=".12"/>
 </svg>
