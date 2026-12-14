@@ -51,8 +51,11 @@ export function initializeProductImageLightbox({
     if (!savedCatalogScroll) return;
     const { x, y } = savedCatalogScroll;
     const restore = () => {
-      try { windowRef?.scrollTo?.(x, y); } catch {}
       const scrollingElement = documentRef.scrollingElement || documentRef.documentElement;
+      const currentX = Number(windowRef?.scrollX ?? windowRef?.pageXOffset ?? scrollingElement?.scrollLeft ?? 0) || 0;
+      const currentY = Number(windowRef?.scrollY ?? windowRef?.pageYOffset ?? scrollingElement?.scrollTop ?? 0) || 0;
+      if (Math.abs(currentX - x) < 1 && Math.abs(currentY - y) < 1) return;
+      try { windowRef?.scrollTo?.(x, y); } catch {}
       try {
         if (scrollingElement) {
           scrollingElement.scrollLeft = x;
