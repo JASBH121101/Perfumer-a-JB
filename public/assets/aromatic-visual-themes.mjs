@@ -1,6 +1,5 @@
 const PROFILE_ALIASES = Object.freeze({
-  citrica: "cit rico",
-  citrico: "cit rico",
+  citrica: "citrico",
   acuatica: "acuatico",
   acuatica: "acuatico",
   amaderada: "amaderado",
