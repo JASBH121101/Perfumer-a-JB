@@ -6,6 +6,7 @@ const wizardSteps=[...document.querySelectorAll("[data-product-wizard-step]")];
 const wizardProgress=document.querySelector("[data-product-wizard-progress]");
 const wizardStatus=document.querySelector("[data-product-wizard-status]");
 const wizardBar=document.querySelector("[data-product-wizard-bar]");
+const wizardProgressTrack=document.querySelector(".product-wizard-progress__track");
 const previousButton=document.querySelector("[data-product-wizard-prev]");
 const nextButton=document.querySelector("[data-product-wizard-next]");
 const saveButton=form?.querySelector('button[type="submit"]');
@@ -23,6 +24,7 @@ function setWizardStep(step,{focus=false}={}){
   if(wizardProgress)wizardProgress.hidden=!enabled;
   if(wizardStatus)wizardStatus.textContent="Paso "+currentStep+" de 3 · "+stepNames[currentStep-1];
   if(wizardBar)wizardBar.style.width=(currentStep/3*100)+"%";
+  if(wizardProgressTrack)wizardProgressTrack.setAttribute("aria-valuenow",String(currentStep));
   if(previousButton)previousButton.hidden=!enabled||currentStep===1;
   if(nextButton)nextButton.hidden=!enabled||currentStep===3;
   if(saveButton)saveButton.hidden=enabled&&currentStep!==3;
