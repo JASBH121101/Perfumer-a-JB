@@ -95,8 +95,10 @@ export function initializeProductImageLightbox({
   const close = () => {
     if (historyEntryOpen) {
       historyEntryOpen = false;
-      suppressNextPopState = true;
-      try { historyRef?.back?.(); } catch { suppressNextPopState = false; }
+      if (historyRef?.state?.jbImageLightbox === true) {
+        suppressNextPopState = true;
+        try { historyRef?.back?.(); } catch { suppressNextPopState = false; }
+      }
     }
     closeStorefrontModal(dialog);
     clearImage();
