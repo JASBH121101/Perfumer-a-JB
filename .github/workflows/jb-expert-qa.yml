@@ -56,6 +56,7 @@ on:
       - "feature/product-image-framing-foundation-isolated"
       - "feature/product-image-gallery-integration"
       - "feature/product-image-pdf-integration"
+      - "feature/maison-jb-phase4-luxury-storefront-20261214"
     paths:
       - "*.html"
       - "**/*.html"
