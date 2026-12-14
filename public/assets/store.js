@@ -600,14 +600,20 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     kind.textContent = getCatalogCategoryLabel(product.categoryName) ||
       getProductTypeLabel(product.productType) || "Producto";
 
-    const category = document.createElement("div");
-    category.className = "product-category";
-    category.textContent = attributes.brand || getProductTypeLabel(product.productType) || "Producto";
+    const brand = String(attributes.brand || "").trim();
+    const productName = String(product.name || "").trim();
+    const showBrand = Boolean(brand && catalogTagKey(brand) !== catalogTagKey(productName));
+    const category = showBrand ? document.createElement("div") : null;
+    if (category) {
+      category.className = "product-category";
+      category.textContent = brand;
+    }
 
     const title = document.createElement("h3");
-    title.textContent = String(product.name || "");
+    title.textContent = productName;
 
-    info.append(kind, category, title);
+    if (category) info.append(kind, category, title);
+    else info.append(kind, title);
 
     if (olfactoryFamily) {
       const family = document.createElement("span");
@@ -690,7 +696,7 @@ function renderAromaticDiscoverySections(products) {
     return family ? [family] : catalogTagValues(attributes.aromaticProfiles, 1);
   }, 3);
   const occasionGroups = buildDiscoveryGroups(source, product =>
-    catalogTagValues(product?.attributes?.timesOfDay, 2), 2);
+    catalogTagValues(product?.attributes?.timesOfDay, 1), 2);
 
   container.replaceChildren();
   const appendGroupBlock = (titleText, eyebrowText, groups, key) => {
