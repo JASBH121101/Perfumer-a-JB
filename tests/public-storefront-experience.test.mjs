@@ -17,6 +17,7 @@ const desktopStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-de
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
+const editorialControlsCss = readFileSync(new URL("../public/assets/catalog-editorial-controls.css", import.meta.url), "utf8");
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
@@ -446,14 +447,21 @@ test("product detail error state provides an accessible route back to the catalo
 });
 
 
-test("catalogue keeps product type and commercial classification as separate accessible chip groups", () => {
-  assert.match(html, /id="product-type-filter-wrap" class="catalog-filter-group"/u);
-  assert.match(html, /id="segment-filter-wrap" class="catalog-filter-group"/u);
-  assert.match(html, /id="product-type-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por tipo de producto"/u);
-  assert.match(html, /id="segment-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por clasificación comercial"/u);
+test("catalogue renders commercial families as accessible editorial collection tabs beside search and availability", () => {
+  assert.match(html, /id="segment-filter-wrap" class="catalog-collection-filter" aria-label="Colección" hidden/u);
+  assert.match(html, /id="segment-filter-label" class="catalog-collection-filter__label">Colección/u);
+  assert.match(html, /id="segment-filter" class="catalog-collection-tabs" role="group" aria-label="Filtrar por colección"/u);
+  assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
+  assert.match(html, /placeholder="Buscar fragancia, nota o inspiración\.\.\."/u);
+  assert.match(html, /catalog-editorial-controls\.css\?v=20261214-editorial-filters-v1/u);
   assert.match(store, /function renderProductTypes\(productTypes, visibility = "auto"\)/u);
   assert.match(store, /function renderSegments\(segments, visibility = "auto"\)/u);
-  assert.match(store, /renderCatalogFacetButtons\(/u);
+  assert.match(store, /"Todas",\s*"segment",/u);
+  assert.match(store, /if \(id === "family:arabe"\) return "Línea Árabe"/u);
+  assert.match(store, /if \(id === "family:disenador"\) return "Diseñador"/u);
+  assert.match(store, /minimumOptions,\s*false,/u);
+  assert.match(store, /showCounts && Number\.isFinite\(count\)/u);
+  assert.match(store, /secondaryFilters\.hidden = visibleOptions\.length < minimumOptions/u);
   assert.match(store, /button\.dataset\[dataAttribute\] = value/u);
   assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
@@ -462,21 +470,22 @@ test("catalogue keeps product type and commercial classification as separate acc
 
 test("catalogue renders curated collections separately and does not repeat categories or classifications", () => {
   assert.match(store, /item\.id\.startsWith\("curated:"\)/u);
-  assert.match(store, /Categories and commercial classifications have their own controls above/u);
+  assert.match(store, /Category and family tabs are shown in the compact catalog toolbar above/u);
   assert.match(html, /id="category-filter-wrap"/u);
   assert.match(html, /id="collection-navigation"/u);
   assert.match(store, /function renderCollectionNavigation\(collections\)/u);
 });
 
-test("MAISON JB catalog filter group, search and category controls meet accessible naming and contrast hooks", () => {
-  assert.ok(html.includes('class="catalog-filter-groups" role="group" aria-label="Filtros del catálogo"'));
-  assert.ok(darkLuxuryCss.includes("background:#A8893A;\n  color:#111114;"));
-  assert.ok(darkLuxuryCss.includes("#search::placeholder"));
-  assert.ok(darkLuxuryCss.includes("color:#1E1E1E;"));
-  assert.ok(darkLuxuryCss.includes(".catalog-tools #category-filter"));
-  assert.ok(darkLuxuryCss.includes("border-color:#A8893A;"));
-  assert.ok(darkLuxuryCss.includes(".availability-filter-label"));
-  assert.ok(darkLuxuryCss.includes("font-size:12px;"));
+test("MAISON JB search and catalog toolbar use a cache-versioned dark field and compact gold collection underline", () => {
+  assert.ok(html.includes('id="catalog-secondary-filters" class="catalog-filter-groups" role="group" aria-label="Filtros adicionales del catálogo" hidden'));
+  assert.ok(html.includes("catalog-editorial-controls.css?v=20261214-editorial-filters-v1"));
+  assert.ok(html.includes("&editorial-collection-filters=20261214-v1"));
+  assert.match(editorialControlsCss, /#search,[\s\S]*?background:#1E1E1E!important;[\s\S]*?color:#F3EEE9!important/u);
+  assert.match(editorialControlsCss, /#search::placeholder\{\s*color:#BDB2B7!important/u);
+  assert.match(editorialControlsCss, /\.catalog-tools \.search-wrap\{[\s\S]*?background:#1E1E1E!important/u);
+  assert.match(editorialControlsCss, /\.catalog-collection-tabs \.catalog-filter-chip\.is-active::after[\s\S]*?background:#D4AF37/u);
+  assert.match(editorialControlsCss, /\.catalog-tools \.availability-filter-wrap\{[\s\S]*?min-height:44px/u);
+  assert.match(editorialControlsCss, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
 });
 
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
