@@ -247,7 +247,7 @@ try{
     const form=document.querySelector("#product-form");
     const scroller=document.querySelector("#product-form-scroll");
     const actions=form?.querySelector(".product-form-actions");
-    const button=actions?.querySelector('button[type="submit"]');
+    const button=actions?.querySelector('[data-product-wizard-next]')||actions?.querySelector('button[type="submit"]');
     if(!panel||!form||!scroller||!actions||!button)return null;
     const panelRect=panel.getBoundingClientRect();
     const before=actions.getBoundingClientRect();
@@ -255,13 +255,15 @@ try{
     scroller.scrollTop=scroller.scrollHeight;
     const after=actions.getBoundingClientRect();
     const buttonRect=button.getBoundingClientRect();
+    const actionVisible=getComputedStyle(button).display!=="none"&&button.getBoundingClientRect().height>0;
     scroller.scrollTop=originalScroll;
     return {
       footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form,
       fieldsCanScroll:scroller.scrollHeight>scroller.clientHeight+24,
       footerVisible:after.top>=panelRect.top&&after.bottom<=panelRect.bottom+1,
       footerPositionStable:Math.abs(before.top-after.top)<=1,
-      saveButtonHeight:buttonRect.height
+      primaryActionVisible:actionVisible,
+      primaryActionHeight:buttonRect.height
     };
   });
   assert.ok(saveActionGeometry,"Product editor save action geometry must be measurable");
@@ -269,12 +271,26 @@ try{
   assert.equal(saveActionGeometry.fieldsCanScroll,true,"Product fields should scroll independently when the form is taller than the viewport");
   assert.equal(saveActionGeometry.footerVisible,true,"Save action must remain visible inside the editor");
   assert.equal(saveActionGeometry.footerPositionStable,true,"Save action must not move when product fields scroll");
-  assert.ok(saveActionGeometry.saveButtonHeight>=44,"Product save action must remain comfortably touchable");
+  assert.equal(saveActionGeometry.primaryActionVisible,true,"The active wizard action must be visible");
+  assert.ok(saveActionGeometry.primaryActionHeight>=44,"The active wizard action must remain comfortably touchable");
   check("Product editor keeps the save action visible while fields scroll",saveActionGeometry);
 
+  // Advance through the three mobile steps, capture each layout, and test the fixed footer above the keyboard.
+  await page.locator('#product-form [name="name"]').fill("QA Wizard Visual Check");
+  await page.locator("#template-category").selectOption("qa-category-perfume-fragancia");
+  await page.locator("[data-product-wizard-next]").click();
+  await page.locator('[data-product-wizard-step="2"]').waitFor({state:"visible"});
+  await page.screenshot({path:resolve(screenshots,"product-editor-step-2-mobile.png"),fullPage:true});
+  await page.locator('#product-form [name="attribute:classification"]').selectOption("Genérico");
+  await page.locator("[data-product-wizard-next]").click();
+  await page.locator('[data-product-wizard-step="3"]').waitFor({state:"visible"});
+  await page.screenshot({path:resolve(screenshots,"product-editor-step-3-mobile.png"),fullPage:true});
+  const wizardStepStatus=await page.locator("[data-product-wizard-status]").innerText();
+  assert.match(wizardStepStatus,/Paso 3 de 3/u);
+  check("Product editor advances through all three steps with visible progress",{wizardStepStatus});
   // Approximate Android's software-keyboard resize by reducing the emulated visual viewport.
   // The workflow runs this only against the isolated synthetic API preview.
-  await page.locator('#product-form [name="tags"]').focus();
+  await page.locator('#product-form [name="priceAmount"]').focus();
   await page.setViewportSize({width:390,height:430});
   await page.waitForFunction(()=>Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--admin-visual-viewport-height"))>0);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -298,7 +314,7 @@ try{
       panelInsideViewport:panelRect.top>=0&&panelRect.bottom<=viewportHeight+1,
       footerBottom:footerRect.bottom,
       footerInsideViewport:footerRect.top>=panelRect.top&&footerRect.bottom<=panelRect.bottom+1&&footerRect.bottom<=viewportHeight+1,
-      saveButtonInsideViewport:saveRect.bottom<=viewportHeight+1&&saveRect.top>=0,
+      saveButtonInsideViewport:saveRect.bottom<=viewportHeight+1&&saveRect.top>=0&&getComputedStyle(save).display!=="none",
       fieldsRemainScrollable:scroller.scrollHeight>scroller.clientHeight+24,
       focusedFieldVisible:Boolean(focusedRect&&focusedRect.top>=scrollRect.top-1&&focusedRect.bottom<=scrollRect.bottom+1),
       visualViewportVariable:getComputedStyle(document.documentElement).getPropertyValue("--admin-visual-viewport-height").trim()
@@ -319,7 +335,9 @@ try{
   assert.equal(await editor.getAttribute("aria-modal"),"true");
   const invalidProduct=await page.locator("#product-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
   assert.equal(invalidProduct,true,"Empty product form must be blocked by native required-field validation");
-  assert.match(await page.locator("#editor-message").innerText(),/Completa los campos obligatorios/u,"Invalid submit must show an explicit form validation message");
+  assert.equal(await page.locator('[data-product-wizard-step="1"]').isVisible(),true,"The first wizard step must remain visible when required fields are empty");
+  assert.equal(await page.locator('[data-product-wizard-step="2"]').isVisible(),false,"The next wizard step must remain hidden until the essential fields are valid");
+  assert.equal(await page.locator('[data-product-wizard-next]').isVisible(),true,"The first step exposes a clear Continue action");
   const categoryOptions=await page.locator("#template-category option").evaluateAll(nodes=>nodes.map(node=>({value:node.value,label:node.textContent.trim()})));
   assert.ok(categoryOptions.some(option=>option.value==="qa-category-perfume-fragancia"),"An active perfume template category must be available");
   assert.ok(categoryOptions.some(option=>option.value==="qa-category-body-mist"),"An active body-mist template category must be available");
