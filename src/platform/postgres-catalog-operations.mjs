@@ -338,17 +338,18 @@ export async function saveProduct(product) {
       ),
       upserted AS (
         INSERT INTO products (
-        id, sku, name, slug, template_category_id, catalog_category_id,
+        id, sku, name, slug, template_category_id, catalog_category_id, commercial_line_id,
         product_type, description, status, is_featured, sort_order,
         attributes_json, images_json, tags_json, purchase_cost_minor,
         purchase_cost_currency_code, stock_quantity, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         sku = excluded.sku,
         name = excluded.name,
         slug = excluded.slug,
         template_category_id = excluded.template_category_id,
         catalog_category_id = excluded.catalog_category_id,
+        commercial_line_id = excluded.commercial_line_id,
         product_type = excluded.product_type,
         description = excluded.description,
         status = excluded.status,
@@ -390,6 +391,7 @@ export async function saveProduct(product) {
       String(product.slug),
       String(product.categoryId),
       product.catalogCategoryId == null ? null : String(product.catalogCategoryId),
+      product.commercialLineId ?? null,
       String(product.productType),
       String(product.description ?? ""),
       String(product.status ?? "draft"),
