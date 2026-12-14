@@ -146,4 +146,25 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 - Mantener compatibilidad móvil, accesibilidad, rendimiento y la identidad Dark Luxury.
 - Separar siempre «implementado en rama», «fusionado en main» y «publicado».
 
-**Siguiente checkpoint:** completar la integración del contrato de línea comercial en producto/persistencia, tras auditar todos los límites del repositorio y sus pruebas.
+
+## 2026-12-14 — Diagnóstico de la puntuación JB Expert QA y correcciones añadidas
+
+**Reporte histórico inspeccionado:** workflow run `49185718123`, HEAD `50b723e4eae13725c7042ff907530099cf0bc373`, resultado 78/100 (mínimo 80). Este resultado no corresponde al HEAD final de la rama.
+
+### Desglose y causa
+
+- Ponderaciones del perfil: code-quality 30 %, security 35 %, dependencies 20 %, database 10 %, language 5 %.
+- Puntajes del reporte histórico: code-quality 40, security 95, dependencies 100, database 80, language 100. La combinación ponderada redondea a 78.
+- Los 12 hallazgos medios de tamaño de archivo (umbral 700 líneas) corresponden a módulos grandes que ya existían en `main`. Se compararon los 12 paths señalados entre `main` y la rama: ninguno de esos avisos nació únicamente de la Fase 3. Mantener los pesos y el umbral; no hacer un refactor masivo solo para cambiar la nota.
+- El hallazgo medio de seguridad sobre HTML dinámico pertenecía al renderer de tarjetas de un HEAD antiguo. En la versión actual las tarjetas se construyen con elementos DOM, `textContent` y `replaceChildren`; una prueba de regresión en `tests/maison-jb-commercial-lines-ui.test.mjs` verifica que `renderProducts` no asigne `innerHTML`.
+- Cuatro hallazgos DB fueron revisados contra el SQL: `order_deliveries.order_id` ya es `UNIQUE` inline y `admin_user_roles.user_id` ya es `PRIMARY KEY` inline; PostgreSQL crea índices btree para estas restricciones. El analizador estático actual no reconoce estas dos variantes inline y genera falsos positivos. No crear duplicados.
+- Sí faltaban índices de apoyo para `admin_webauthn_challenges.user_id` y `bank_transactions.actor_user_id`. Se añadió `migrations/0042_foreign_key_supporting_indexes.sql` con ambos índices y `tests/foreign-key-supporting-indexes-migration.test.mjs` para comprobar su carácter aditivo. La migración NO se ha ejecutado en Neon/producción.
+
+### Estado de recertificación
+
+- Migraciones 0041 y 0042 solo existen en la rama; no se han aplicado a la base de datos de producción.
+- Se agregaron guardas de seguridad y pruebas de migración.
+- No hay todavía un reporte JB Expert QA ejecutado sobre el HEAD final después de estas correcciones. El posible puntaje posterior es solo una proyección hasta contar con el resultado real.
+- PR #343 sigue en borrador, abierto, sin merge ni despliegue.
+- No modificar el tratamiento fotográfico ya aprobado.
+- Próximo paso: ejecutar el workflow **JB Expert QA — Perfumería JB** sobre el HEAD actual, con la suite completa; revisar nuevo puntaje, reglas y checks. Solo entonces decidir si la Fase 3 se certifica.
