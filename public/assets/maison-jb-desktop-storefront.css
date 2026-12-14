@@ -8,11 +8,11 @@
     height: clamp(300px, 31vw, 480px);
     min-height: 0;
     max-height: 480px;
-    padding: 16px 24px;
+    padding: 26px 24px 16px;
   }
   .hero.hero-image.hero-brand .hero-image-art {
-    width: min(100%, 760px);
-    max-width: 760px;
+    width: min(100%, 684px);
+    max-width: 684px;
     max-height: 100%;
   }
 
