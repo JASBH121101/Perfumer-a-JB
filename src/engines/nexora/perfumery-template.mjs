@@ -5,7 +5,7 @@ const f = (key, sourceKey, es, en, type, extra = {}) => ({
 
 const template = {
   id: "nexora-perfumery",
-  version: 9,
+  version: 10,
   categories: [
     {
       id: "perfumes", name: { es: "Perfumes", en: "Perfumes" },
