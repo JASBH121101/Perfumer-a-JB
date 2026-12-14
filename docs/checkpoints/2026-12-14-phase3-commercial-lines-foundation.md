@@ -1,0 +1,104 @@
+# MAISON JB — Fase 3: auditoría y fundamento de líneas comerciales
+
+**Fecha:** 2026-12-14 (UTC)  
+**Rama:** `feature/maison-jb-phase3-commercial-lines-foundation-20261214`  
+**Base auditada:** `main` en `6e154314a5b354104b9a0d60927fb376155e11b3`  
+**Estado:** auditoría inicial realizada; contrato de dominio implementado en rama; integración en Admin, API y catálogo pendiente.
+
+## 1. Objetivo del primer bloque
+
+Definir una dimensión comercial propia para las tres líneas de perfumería de MAISON JB. Esta dimensión no sustituye departamentos, plantillas, clasificaciones olfativas ni colecciones.
+
+## 2. Nombres y textos públicos acordados
+
+| ID interno | Nombre público | Subtítulo público | Función |
+|---|---|---|---|
+| `essences-privees` | ESSENCES PRIVÉES | Creaciones originales de la casa | Composiciones originales desarrolladas por MAISON JB. |
+| `maison-jb-signature` | MAISON JB SIGNATURE | Fragancias preparadas por la casa | Inspiraciones olfativas preparadas y envasadas por MAISON JB en presentaciones propias. |
+| `fragancias` | FRAGANCIAS | Inspiraciones para cada estilo | Productos terminados adquiridos a proveedores externos. |
+
+Los nombres y subtítulos son contenido público. No se muestra el nombre del proveedor ni se atribuye a MAISON JB la fabricación de productos terminados externos.
+
+## 3. Hallazgos auditados en main
+
+### 3.1 Departamentos y categorías
+
+- Existe `src/domain/catalog-departments.mjs` con los departamentos generales `beauty`, `fashion` y `lifestyle`.
+- La migración `0034_catalog_category_departments.sql` añade `department_id` a `catalog_categories`; asigna las plantillas históricas de perfumería a `beauty` y mantiene sin asignación segura las categorías genéricas.
+- Esta dimensión representa departamentos amplios de boutique. No debe reutilizarse para las tres líneas de perfumería, que son una subdivisión comercial dentro de Perfumería/Beauty.
+
+### 3.2 Plantillas y clasificación de perfume
+
+- `src/engines/nexora/perfumery-template.mjs` define las plantillas de Perfumes, Body mist, Sets y Decants.
+- La plantilla de perfumes ya contiene `classification` con opciones `Original`, `Inspiración` y `Genérico`.
+- También contiene campos como `inspiredBy`, `inspiredBrand`, `concentration`, `volumeMl`, `olfactoryFamily`, `topNotes`, `heartNotes` y `baseNotes`.
+- `classification` describe la clasificación del perfume/referencia, no las tres líneas comerciales MAISON JB. No debe sobrecargarse con ESSENCES PRIVÉES, SIGNATURE o FRAGANCIAS.
+- `olfactoryFamily` ya existe como campo de texto; el futuro campo de etiquetas «Perfil aromático» debe evaluarse sin borrar ni reinterpretar automáticamente los valores existentes.
+
+### 3.3 Productos destacados y selección del Hero
+
+- El modelo de producto ya admite `isFeatured`; el Admin lo carga y lo envía en el formulario.
+- La proyección pública devuelve `isFeatured` y el motor del catálogo lo utiliza para ordenar productos destacados.
+- La selección de productos del Hero/carrusel es una configuración distinta y administrable. No asumir que `isFeatured` agrega automáticamente un producto al Hero.
+- Antes de añadir controles nuevos, confirmar qué parte del requisito de «selección destacada» cubre el campo existente y qué comportamiento adicional hace falta.
+
+### 3.4 Colecciones curadas
+
+- La navegación pública por departamento y colección ya existe.
+- Los tests existentes verifican que Admin puede crear, editar y eliminar colecciones curadas sin eliminar los productos asociados.
+- Las colecciones son agrupaciones editoriales transversales; no deben sustituir la clasificación estable de línea comercial de cada producto.
+
+### 3.5 Protección de datos públicos
+
+- La proyección de Site Engine utiliza allowlists de campos de plantilla y respeta `showPublic` para campos personalizados.
+- Las fórmulas de ESSENCES PRIVÉES no deben guardarse como atributos ordinarios del producto confiando únicamente en ocultarlas visualmente. La fórmula y sus proporciones requieren un modelo/almacenamiento privado con controles de autorización en backend y proyección pública explícitamente excluida.
+- Los datos de proveedor, costo, proceso y fórmula no deben incluirse en respuestas de catálogo público.
+
+### 3.6 Expansión de boutique
+
+- La plantilla general ya contempla tipos como `clothing`, `accessory`, `footwear`, `cosmetic` y `physical_product`.
+- El esquema general incluye atributos reutilizables como material, color, talla, dimensiones y peso.
+- La incorporación de joyería/accesorios deberá aprovechar la arquitectura general sin forzar atributos de perfumería en dichos productos.
+
+## 4. Reglas de migración de productos actuales
+
+- No borrar, recrear ni recargar productos existentes.
+- No inferir automáticamente la línea comercial por nombre, marca, categoría o la clasificación histórica `Original / Inspiración / Genérico`.
+- Los productos existentes pueden permanecer sin línea asignada hasta que el usuario/administrador los clasifique manualmente.
+- Mientras no se clasifiquen, deben seguir disponibles en el catálogo general tal como están hoy.
+- La futura asignación de línea debe ser aditiva, reversible y probada con datos legacy.
+
+## 5. Primer artefacto implementado en esta rama
+
+Se añadió `src/domain/maison-jb-commercial-lines.mjs` con:
+- Los tres IDs internos cerrados.
+- Los nombres, subtítulos y descripciones públicos aprobados.
+- Orden de presentación.
+- Normalización estricta de ID.
+- Valor `null` para productos no clasificados.
+- Rechazo de identificadores desconocidos.
+- Ausencia intencional de inferencia automática.
+
+Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden, normalización, valores no asignados, rechazo de IDs desconocidos, consulta y protección de inmutabilidad.
+
+## 6. Trabajo siguiente previsto
+
+1. Integrar la línea comercial en el contrato de producto Admin y en la persistencia, sin confundirla con `department_id`, `classification`, `commercialFamily` ni colecciones.
+2. Añadir selector en registrar/editar producto y validar los tres valores desde backend.
+3. Diseñar el mapeo legacy: sin asignación automática; permitir clasificación manual y conservar el catálogo general.
+4. Exponer únicamente el ID/metadata pública de línea comercial en Site Engine.
+5. Preparar las tres secciones del catálogo con nombre/subtítulo y mostrar productos publicados de cada línea.
+6. Revisar y reutilizar el campo `isFeatured` donde corresponda, evitando controles duplicados.
+7. Incorporar Perfil aromático mediante etiquetas controladas y conservar las notas detalladas en la ficha.
+8. Diseñar posteriormente un módulo privado de fórmulas/lotes para ESSENCES PRIVÉES y fabricación Signature; no exponer secretos en API pública ni respuestas generales de Admin.
+
+## 7. Guardrails
+
+- No modificar `main` directamente.
+- No fusionar ni desplegar sin pruebas y aprobación.
+- No ejecutar migraciones ni escrituras en Neon/R2 de producción en esta etapa.
+- No tocar el tratamiento fotográfico aprobado ni rehacer Fases 1 y 2.
+- Mantener compatibilidad móvil, accesibilidad, rendimiento y la identidad Dark Luxury.
+- Separar siempre «implementado en rama», «fusionado en main» y «publicado».
+
+**Siguiente checkpoint:** completar la integración del contrato de línea comercial en producto/persistencia, tras auditar todos los límites del repositorio y sus pruebas.
