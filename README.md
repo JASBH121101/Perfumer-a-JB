@@ -1,96 +1,56 @@
-# MAISON JB — DOCUMENTO MAESTRO DE SEGUIMIENTO LUXURY HYBRID
+## CHECKPOINT VIGENTE — PR #349 FUSIONADO Y PUBLICADO
 
-> **Documento de continuidad para todos los chats y sesiones de trabajo.** Este checkpoint superior es la referencia vigente. Las secciones históricas inferiores se conservan como registro; si contradicen este checkpoint, prevalece el estado documentado aquí. Verificar siempre el estado real del PR, CI y producción. No confundir código implementado en una rama, código certificado, código fusionado y código publicado.
+**Estado:** FUSIONADO · CLOUDFLARE PAGES EN PRODUCCIÓN · PRUEBAS POST-MERGE EN EJECUCIÓN.  
+**Última actualización:** 2026-12-14 14:56 UTC.  
+**PR:** [#349 — renovar catálogo responsive MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/349) — CERRADO / MERGED.  
+**Rama integrada:** `fix/maison-jb-mobile-full-logo-20261214`.  
+**HEAD certificado antes del merge:** `f46971796941df3a20b6157f018d304e3e99bd1f`.  
+**Merge commit en main:** `3662de1dfeb4296104d23e61f4df24b5cc94636f`.  
+**Base main anterior:** `7993f84adf656c614078400d6f3cd293f58b63ba` (PR #348).
 
-**Última actualización:** 2026-12-14 14:31 UTC  
-**Proyecto:** MAISON JB — Perfumería JB  
-**Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
-**Documento:** `README.md` (raíz del repositorio)  
-**Dirección visual:** Luxury Hybrid / Dark Luxury
+### Publicación de producción
 
-## CHECKPOINT VIGENTE — PR #349 · RENOVACIÓN INTEGRAL DEL CATÁLOGO
+- **Cloudflare Pages deployment:** `16eb0146-14ef-47d8-9fd0-120fcc15b44a`.
+- **Resultado:** build SUCCESS y deploy SUCCESS.
+- **URL única del deployment:** https://16eb0146.perfumeria-jb.pages.dev
+- **Dominio de producción:** https://perfumeria-jb.pages.dev
+- El deployment fue activado automáticamente por el push del merge commit a `main`; no se ejecutó un despliegue manual independiente.
 
-**Estado:** IMPLEMENTADO EN RAMA · PR ABIERTA · CERTIFICACIÓN INTEGRAL EN PROCESO · NO FUSIONADO · NO DESPLEGADO.  
-**PR:** [#349 — completar portada móvil y pulir experiencia desktop MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/349)  
-**Rama:** `fix/maison-jb-mobile-full-logo-20261214`  
-**HEAD vigente al actualizar este documento:** `72e33f5bbe15febe333c8d091d08ae8d0cd59e71`  
-**Base main:** `7993f84adf656c614078400d6f3cd293f58b63ba` (merge previo de PR #348).
+### Alcance integrado
 
-### Objetivo aprobado
+1. **Encuadre fotográfico:** `product-image-framing-ui.js` usa el contenedor visual real `.product-visual`, no el wrapper inline de `<picture>`.
+2. **Sistema compartido de catálogo:** reglas aplicadas a `#product-grid` y `.commercial-line-section__grid`, que comparten las tarjetas `.product-card` y su medio `.product-visual`.
+3. **Distribución responsive:** móvil 2 columnas (351–650 px), móvil compacto 1 columna horizontal (hasta 350 px), tablet 2 columnas (651–900 px), escritorio 3 columnas (901–1535 px) y monitor amplio 4 columnas (desde 1536 px).
+4. **Fotografías:** marcos de altura controlada y `object-fit: contain` para mantener los frascos completos y reducir el tamaño excesivo en móvil.
+5. **Portada y navegación:** logotipo móvil completo; hero como primer elemento en escritorio; controles de pedido y menú en el encabezado del catálogo; asesor abajo a la derecha.
+6. **Paginación y caché:** paginación condicional según páginas reportadas por backend y versiones de recursos renovadas.
 
-Resolver de forma transversal los problemas de presentación del catálogo: fotografías ausentes en PC, imágenes demasiado grandes en celular, tarjetas inconsistentes y espacio desaprovechado en monitores amplios. La corrección debe aplicarse a la cuadrícula general y a todas las secciones comerciales que reutilizan el renderer de tarjetas, no solo a una familia.
+### Evidencia de certificación
 
-### Implementado en la rama
+- **JB Expert QA pre-merge, HEAD exacto `f469717`:** [run 49312657075 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49312657075).
+- **Product Image Cutout, Framing and Catalog Tests pre-merge:** [run 49312657134 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49312657134).
+- **Product Image Cutout, Framing and Catalog Tests post-merge:** [run 49314488359 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49314488359).
+- **JB Expert QA post-merge sobre `main`:** [run 49314488266](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49314488266) — EN EJECUCIÓN al momento de esta actualización; no registrar todavía como QA post-merge final.
+- La comparación Chromium, el centrado del hero, la auditoría responsive/accesibilidad del catálogo y las pruebas funcionales completaron SUCCESS en la certificación pre-merge.
+- La consulta de rendimiento a la API real fue de solo lectura (GET). Los cinco recursos de medios consultados respondieron HTTP 200, sin fallos de petición ni errores de consola.
 
-1. **Contenedor correcto para el encuadre fotográfico**
-   - `public/assets/product-image-framing-ui.js` busca el contenedor visual real `.product-visual` y lo utiliza como marco para el encuadre, en vez de aplicar dimensiones porcentuales al wrapper inline de `<picture>`.
-   - Se conservan los modos de encuadre y el comportamiento de apertura de fotografía; no se reemplazan ni se alteran los archivos originales de producto.
-   - Se añadió cobertura para comprobar que el encuadre del sujeto opera sobre el marco visual de la tarjeta.
+### Nota de revisión visual de fotografías
 
-2. **Sistema compartido de tarjetas y fotografías**
-   - `public/assets/maison-jb-desktop-storefront.css` incorpora reglas comunes para `#product-grid` y `.commercial-line-section__grid`.
-   - PC/escritorio: 2 columnas entre 651–900 px; 3 columnas entre 901–1535 px; 4 columnas desde 1536 px.
-   - Móvil: 2 columnas entre 391–650 px y también entre 351–390 px; por debajo de 350 px, tarjeta horizontal de una columna para conservar legibilidad.
-   - Las imágenes se mantienen dentro de un marco de dimensiones controladas, con `object-fit: contain`, sin recorte agresivo del frasco.
-   - Las tarjetas conservan su estructura de información y acciones; el contenido textual no se usa como contenedor de la fotografía.
+Las capturas de catálogo del paquete de QA usan productos sintéticos sin fotografía y muestran el placeholder JB; esas capturas sirven para revisar la geometría y el tamaño de las tarjetas, pero no representan las fotos reales del inventario. La validación de API sí confirma que los recursos de medios consultados responden correctamente. La comprobación final de las fotografías reales debe hacerse sobre el catálogo publicado en PC y celular.
 
-3. **Caché y pruebas**
-   - Se actualizaron las versiones de los recursos en `public/index.html` para invalidar caché del CSS y JavaScript modificados.
-   - Se actualizaron las expectativas de cache-busting en las pruebas afectadas.
-   - Se añadieron/ajustaron pruebas para la selección del marco visual y los breakpoints compartidos del catálogo.
+### Estado de release y siguientes controles
 
-### Archivos principales tocados en este bloque
+- [x] Certificación automatizada pre-merge satisfactoria.
+- [x] Aprobación expresa del usuario para fusionar.
+- [x] PR #349 fusionado mediante squash.
+- [x] Cloudflare Pages deployment de producción SUCCESS.
+- [x] Suite específica de imágenes/catálogo post-merge SUCCESS.
+- [ ] Confirmar conclusión final de JB Expert QA post-merge (`49314488266`).
+- [ ] Revisión del usuario con fotos reales del catálogo en PC y celular.
 
-- `public/assets/product-image-framing-ui.js`
-- `public/assets/maison-jb-desktop-storefront.css`
-- `public/assets/store.js`
-- `public/index.html`
-- `tests/product-image-framing-ui.test.mjs`
-- `tests/maison-jb-desktop-storefront.test.mjs`
-- Pruebas de regresión que verifican URLs versionadas del storefront y la presentación de líneas comerciales.
-
-### Evidencia de certificación del HEAD vigente
-
-- **Product Image Cutout, Framing and Catalog Tests:** [run 49309913060 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309913060).
-- **JB Expert QA — Perfumería JB:** [run 49309913602 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309913602).
-- **Auditoría independiente de dependencias:** SUCCESS.
-- **Auditoría de proyecto y validación del Worker sin desplegar:** SUCCESS.
-- **Chromium:** comparación de rendimiento/accesibilidad, medición de tienda con API real (solo GET), centrado geométrico del hero, render de escenarios MAISON JB y auditoría responsive/accesibilidad del catálogo público: SUCCESS.
-- **Auditoría responsive/accesibilidad del Admin, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética y auditoría móvil funcional:** SUCCESS.
-- **Catálogo:** auditorías de navegación/historial, funciones comerciales (WhatsApp/PDF), configuraciones/contactos y matriz visual de plantillas/campañas: SUCCESS.
-- **PDF A4:** auditoría visual con datos sintéticos y publicación de evidencias: SUCCESS.
-- Dos pasos auxiliares quedaron **SKIPPED**: la auditoría genérica duplicada posterior a la auditoría responsive de preview local ya completada y la galería visual completa bajo demanda. No afectan la conclusión exitosa del job.
-- La ejecución integral terminó con conclusión **SUCCESS** sobre el HEAD 2982a3268f6cd9e0450a9d9cf6d9da3c643c6b7c.
-- La suite específica de imágenes/catálogo también terminó correctamente sobre ese HEAD.
-
-### Pendiente para cerrar PR #349
-
-- [ ] Revisión visual manual final en dispositivos reales (PC y celular), en especial visibilidad/tamaño de fotografías en todas las líneas comerciales.
-- [ ] Actualizar este README con cualquier observación de esa revisión manual.
-- [ ] Obtener aprobación expresa del usuario antes de fusionar.
-- [ ] Solo tras la aprobación: merge, despliegue Pages/Worker cuando corresponda y QA post-merge.
-
-**Estado de certificación automatizada:** APROBADA. **Estado de release:** PENDIENTE de revisión visual manual y aprobación expresa.
-
-
-
-- [ ] Esperar resultado final de JB Expert QA sobre el HEAD exacto indicado.
-- [ ] Revisar el resultado de Chromium, incluyendo escritorio, portátil, tablet y móvil; confirmar fotografías visibles, dimensiones de tarjetas, overflow y legibilidad.
-- [ ] Corregir cualquier fallo real y repetir las pruebas sobre el nuevo HEAD.
-- [ ] Revisar el sitio en móvil y PC con la caché actualizada, especialmente la carga de fotografías.
-- [ ] Actualizar este README con el SHA y los resultados definitivos.
-- [ ] Obtener aprobación expresa del usuario antes de fusionar.
-- [ ] Solo tras la aprobación: merge, despliegue Pages/Worker cuando corresponda y QA post-merge.
-
-**Regla de release:** PR #349 permanece abierta. No fusionar, no desplegar y no declarar la renovación terminada hasta completar certificación y recibir aprobación expresa.
+**Regla de release:** PR #349 ya está publicada. No realizar otro merge, rollback ni cambio de producción sin una nueva revisión y autorización expresa.
 
 ---
-
-## ESTADO DE PRODUCCIÓN CONFIRMADO ANTES DE PR #349
-
-- PR #348 fue fusionada con commit `7993f84adf656c614078400d6f3cd293f58b63ba`.
-- Cloudflare Pages deployment de producción asociado: `7268644f-840e-4996-a54c-39d47697899a`, URL `https://7268644f.perfumeria-jb.pages.dev`; dominio principal `https://perfumeria-jb.pages.dev`.
-- No atribuir a producción los cambios descritos en PR #349 mientras siga abierta.
 
 ## CHECKPOINT HISTÓRICO — FASE 4 ANTERIOR / PR #344
 
