@@ -705,3 +705,55 @@ body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav
     transition: none;
   }
 }
+
+
+/* Fase 4 · legibilidad: evitar microtexto en controles y tarjetas.
+   Todo texto funcional secundario queda en 12 px o más; el buscador conserva 16 px. */
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-kind,
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-category,
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-aromatic-profile,
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-inspiration,
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-availability,
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-card-stock,
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-bottom .text-link,
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-group__label,
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip,
+body[data-storefront-template][data-storefront-campaign] .department-nav-link,
+body[data-storefront-template][data-storefront-campaign] .collection-nav-link,
+body[data-storefront-template][data-storefront-campaign] .pagination .button,
+body[data-storefront-template][data-storefront-campaign] .pagination .muted,
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a,
+body[data-storefront-template][data-storefront-campaign] .after-sales-footer-link,
+body[data-storefront-template][data-storefront-campaign] .footer-note {
+  font-size: 12px;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-info h3 {
+  font-size: clamp(14px, 1.15vw, 17px);
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-kind,
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-category,
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-aromatic-profile,
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-inspiration,
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-availability,
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-card-stock,
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-bottom .text-link,
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-group__label,
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip,
+  body[data-storefront-template][data-storefront-campaign] .department-nav-link,
+  body[data-storefront-template][data-storefront-campaign] .collection-nav-link,
+  body[data-storefront-template][data-storefront-campaign] .pagination .button,
+  body[data-storefront-template][data-storefront-campaign] .pagination .muted,
+  body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a,
+  body[data-storefront-template][data-storefront-campaign] .after-sales-footer-link,
+  body[data-storefront-template][data-storefront-campaign] .footer-note {
+    font-size: 12px;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-info h3 {
+    font-size: 14px;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-bottom .text-link {
+    min-height: 40px;
+    padding-inline: 9px;
+  }
+}
