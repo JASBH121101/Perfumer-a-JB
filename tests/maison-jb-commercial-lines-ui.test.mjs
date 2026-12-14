@@ -4,6 +4,24 @@ import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
+
+test("Admin offers the controlled aromatic profile selector and the storefront shows compact tags", () => {
+  const adminHtml = read("public/admin/index.html");
+  const admin = read("public/assets/admin-v2.js");
+  const storefront = read("public/assets/store.js");
+  const detail = read("public/assets/product-detail-page.mjs");
+  assert.match(adminHtml, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1/u);
+  assert.match(admin, /aromaticProfiles/);
+  assert.match(admin, /data-min-selections=/u);
+  assert.match(admin, /data-max-selections=/u);
+  assert.match(admin, /Elegí entre 2 y 4 perfiles/u);
+  assert.match(storefront, /product\.attributes\?\.aromaticProfiles/);
+  assert.match(storefront, /\.slice\(0, 4\)/u);
+  assert.match(storefront, /product-aromatic-profile/u);
+  assert.match(storefront, /aromaticProfiles: "Perfil aromático"/u);
+  assert.match(detail, /Array\.isArray\(value\) \? value\.join\(", "\)/u);
+});
+
 test("storefront provides an accessible host for MAISON JB commercial fragrance lines", () => {
   const html = read("public/index.html");
   assert.ok(html.includes('id="commercial-line-sections"'));
