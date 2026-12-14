@@ -66,10 +66,10 @@ test("Mobile dashboard keeps transient PWA errors visually quiet and the install
 });
 
 test("Escape closes the product editor from document focus while Tab trapping stays scoped to the editor", () => {
-  assert.match(adminJs, /document\\.addEventListener\\("keydown",event=>/u);
-  assert.match(adminJs, /nestedDialogOpen/u);
-  assert.match(adminJs, /\\$\\("#cancel-editor"\\)\\.click\\(\\)/u);
-  assert.match(adminJs, /editor\\.contains\\(document\\.activeElement\\)/u);
+  assert.ok(adminJs.includes('document.addEventListener("keydown",event=>'));
+  assert.ok(adminJs.includes('if(event.key==="Escape"){'));
+  assert.ok(adminJs.includes('$("#cancel-editor").click();'));
+  assert.ok(adminJs.includes('if(event.key!=="Tab"||!editor.contains(document.activeElement))return;'));
 });
 
 test("Mobile product editor fills the visual viewport and keeps actions reachable", () => {
