@@ -18,38 +18,16 @@ const $ = selector => document.querySelector(selector);
 
 const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
 
-// Move the existing order and menu controls into the catalogue heading on
-// phones. Keep the original nodes/listeners and restore their exact header
-// positions when returning to tablet/desktop widths.
+// The brand hero is the first visible element on every viewport. Keep the
+// existing order and navigation controls reachable by relocating them into the
+// catalogue heading instead of leaving them in the removed top header.
 function syncMobileCatalogActions() {
   const target = document.querySelector("[data-mobile-catalog-actions]");
-  const headerActions = document.querySelector(".maison-header-actions");
   const orderButton = $("#open-order-dialog");
   const mobileMenu = document.querySelector(".maison-mobile-menu");
-  if (!target || !headerActions || !orderButton || !mobileMenu) return;
-
-  const orderAnchor = document.createComment("mobile-catalog-order-anchor");
-  const menuAnchor = document.createComment("mobile-catalog-menu-anchor");
-  if (!orderButton.dataset.mobileCatalogRelocated) {
-    headerActions.insertBefore(orderAnchor, orderButton);
-    headerActions.insertBefore(menuAnchor, mobileMenu);
-    orderButton.dataset.mobileCatalogRelocated = "true";
-    mobileMenu.dataset.mobileCatalogRelocated = "true";
-  }
-
-  const media = window.matchMedia("(max-width: 650px)");
-  const sync = () => {
-    if (media.matches) {
-      target.append(orderButton, mobileMenu);
-      target.dataset.ready = "true";
-    } else {
-      if (orderAnchor.parentNode) orderAnchor.parentNode.insertBefore(orderButton, orderAnchor.nextSibling);
-      if (menuAnchor.parentNode) menuAnchor.parentNode.insertBefore(mobileMenu, menuAnchor.nextSibling);
-      delete target.dataset.ready;
-    }
-  };
-  sync();
-  media.addEventListener?.("change", sync);
+  if (!target || !orderButton || !mobileMenu) return;
+  target.append(orderButton, mobileMenu);
+  target.dataset.ready = "true";
 }
 syncMobileCatalogActions();
 initializeProductImageLightbox({ root: $("#catalogo") });
@@ -927,6 +905,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     state.page = data.page || 1;
     $("#catalog-count").textContent = (data.total || 0) + " productos";
     $("#page-label").textContent = "Página " + state.page + " de " + state.pages;
+    const pagination = document.querySelector(".pagination");
+    if (pagination) pagination.hidden = state.pages <= 1;
     $("#previous-page").disabled = state.page <= 1;
     $("#next-page").disabled = state.page >= state.pages;
     $("#catalog-status").textContent = "";
@@ -942,6 +922,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
+    const pagination = document.querySelector(".pagination");
+    if (pagination) pagination.hidden = true;
   } finally {
     if (catalogAbortController === controller) catalogAbortController = null;
   }
