@@ -612,6 +612,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     if (olfactoryFamily) {
       const family = document.createElement("span");
       family.className = "product-sensory-family";
+      family.dataset.profile = catalogTagKey(olfactoryFamily).replace(/\s+/gu, "-");
       family.textContent = olfactoryFamily;
       family.setAttribute("aria-label", "Familia olfativa: " + olfactoryFamily);
       info.append(family);
