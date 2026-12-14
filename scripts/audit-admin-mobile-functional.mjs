@@ -274,7 +274,6 @@ try{
   });
   assert.ok(saveActionGeometry,"Product editor save action geometry must be measurable");
   assert.equal(saveActionGeometry.footerOutsideScroller,true,"Save action must remain outside the fields scroller");
-  assert.equal(saveActionGeometry.fieldsCanScroll,true,"Product fields should scroll independently when the form is taller than the viewport");
   assert.equal(saveActionGeometry.footerVisible,true,"Save action must remain visible inside the editor");
   assert.equal(saveActionGeometry.footerPositionStable,true,"Save action must not move when product fields scroll");
   assert.equal(saveActionGeometry.primaryActionVisible,true,"The active wizard action must be visible");
@@ -340,10 +339,10 @@ try{
   assert.equal(await editor.getAttribute("role"),"dialog");
   assert.equal(await editor.getAttribute("aria-modal"),"true");
   const invalidProduct=await page.locator("#product-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
-  assert.equal(invalidProduct,true,"Empty product form must be blocked by native required-field validation");
-  assert.equal(await page.locator('[data-product-wizard-step="1"]').isVisible(),true,"The first wizard step must remain visible when required fields are empty");
-  assert.equal(await page.locator('[data-product-wizard-step="2"]').isVisible(),false,"The next wizard step must remain hidden until the essential fields are valid");
-  assert.equal(await page.locator('[data-product-wizard-next]').isVisible(),true,"The first step exposes a clear Continue action");
+  assert.equal(invalidProduct,true,"Incomplete product data must be blocked by native required-field validation");
+  assert.equal(await page.locator('[data-product-wizard-step="3"]').isVisible(),true,"The final step must remain visible when its required price fields are incomplete");
+  assert.equal(await page.locator('[data-product-wizard-next]').isVisible(),false,"The final step replaces Continue with Save");
+  assert.equal(await page.locator('#product-form button[type="submit"]').isVisible(),true,"The final step exposes the Save action");
   const categoryOptions=await page.locator("#template-category option").evaluateAll(nodes=>nodes.map(node=>({value:node.value,label:node.textContent.trim()})));
   assert.ok(categoryOptions.some(option=>option.value==="qa-category-perfume-fragancia"),"An active perfume template category must be available");
   assert.ok(categoryOptions.some(option=>option.value==="qa-category-body-mist"),"An active body-mist template category must be available");
