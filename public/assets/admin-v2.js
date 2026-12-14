@@ -1101,6 +1101,13 @@ function renderCatalogSettings() {
   const facetVisibility = ["auto", "show", "hide"].includes(data.settings?.catalogFacetVisibility)
     ? data.settings.catalogFacetVisibility : "auto";
   $("#catalog-facet-visibility").value = facetVisibility;
+  const ranges=data.settings?.fragrancePriceRanges||{};
+  for(const family of ["arabes","designers","niche"]){
+    for(const bound of ["base","minimum","maximum"]){
+      const input=$("#range-"+family+"-"+bound);
+      if(input)input.value=ranges[family]?.[bound]==null?"":String(ranges[family][bound]);
+    }
+  }
 }
 function renderCurrencySettings() {
   const settings=data.currencySettings||{baseCurrency:"NIO",usdToNioRate:null};
@@ -4662,6 +4669,14 @@ $("#catalog-settings-form").addEventListener("submit",async event=>{
     message("#catalog-settings-message","No hay monedas habilitadas para seleccionar.",true);
     return;
   }
+  const fragrancePriceRanges={};
+  for(const family of ["arabes","designers","niche"]){
+    fragrancePriceRanges[family]={};
+    for(const bound of ["base","minimum","maximum"]){
+      const raw=$("#range-"+family+"-"+bound).value.trim();
+      fragrancePriceRanges[family][bound]=raw===""?null:Number(raw);
+    }
+  }
   const button=$("#save-catalog-settings");
   button.disabled=true;
   message("#catalog-settings-message","Guardando configuración…");
@@ -4670,7 +4685,8 @@ $("#catalog-settings-form").addEventListener("submit",async event=>{
       primaryCurrency,
       photosEnabled:$("#catalog-photos-enabled").checked,
       stockLowThreshold,
-      catalogFacetVisibility:$("#catalog-facet-visibility").value
+      catalogFacetVisibility:$("#catalog-facet-visibility").value,
+      fragrancePriceRanges
     })});
     await refresh();
     message("#catalog-settings-message","Configuración del catálogo guardada.");
