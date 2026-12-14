@@ -21,7 +21,7 @@ test("Final storefront fixes are loaded through versioned assets", () => {
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
   assert.match(adminHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v97/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v98/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
@@ -90,6 +90,6 @@ test("Uniform product cards do not clip product names, inspiration labels or des
 
 test("Hybrid payment forms load the refreshed Admin assets and PWA shell", () => {
   assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261213-studio-template-grounding-v2"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&saved-photo-review=20261213-v5"));
-  assert.match(worker, /perfumeria-jb-admin-shell-v97/u);
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5"));
+  assert.match(worker, /perfumeria-jb-admin-shell-v98/u);
 });
