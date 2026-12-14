@@ -67,3 +67,15 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 - `aromaticProfiles` ya está implementado desde Fase 3: selección opcional de 2–4 valores de un vocabulario cerrado de 14 perfiles y chips públicos de hasta cuatro.
 - Los perfiles se diferencian de las notas de salida, corazón y fondo. Esas notas se presentan por separado en la ficha individual.
 - Aún no hay una explicación comercial en lenguaje cotidiano que traduzca los términos técnicos a cómo se percibe el perfume. La posible mejora se deja como decisión funcional posterior; no se inventan descripciones olfativas por inferencia.
+
+
+## Bloque 3 — jerarquía premium de tarjetas (implementado en rama)
+
+- Se añadió acabado Dark Luxury a las tarjetas: superficie carbón, borde ciruela discreto, radio refinado y sombra contenida.
+- Se reforzó la jerarquía de tipo de producto, marca, nombre, perfiles aromáticos, disponibilidad, precio y acción.
+- Los chips aromáticos mantienen texto claro sobre ciruela; el precio usa dorado de alto contraste; inspiración y textos secundarios usan gris claro legible.
+- La acción «Ver detalles» conserva un área táctil mínima de 34 px en móvil; los botones primarios de disponibilidad/orden mantienen sus estados semánticos.
+- El ajuste se aplica únicamente al storefront Dark Luxury y conserva el layout desktop existente. La reducción de tamaños se limita a móvil.
+- No se cambian datos, JavaScript, inventario, precios, contratos ni tratamiento de imágenes.
+- Cache busting actualizado a `20261214-phase4-mobile-b3-v1`.
+- **QA visual pendiente:** validar densidad real de tarjetas con datos y fotografías de catálogo en 320/360/390/430 px, además de desktop 768/1024/1440 px; revisar que nombres largos, chips y precio/CTA no se desborden.
