@@ -1,54 +1,60 @@
-## CHECKPOINT VIGENTE — PR #349 FUSIONADO Y PUBLICADO
+## CHECKPOINT VIGENTE — PR #350 FUSIONADA Y PUBLICADA
 
-**Estado:** FUSIONADO · CLOUDFLARE PAGES EN PRODUCCIÓN · PRUEBAS POST-MERGE EN EJECUCIÓN.  
-**Última actualización:** 2026-12-14 14:56 UTC.  
-**PR:** [#349 — renovar catálogo responsive MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/349) — CERRADO / MERGED.  
-**Rama integrada:** `fix/maison-jb-mobile-full-logo-20261214`.  
-**HEAD certificado antes del merge:** `f46971796941df3a20b6157f018d304e3e99bd1f`.  
-**Merge commit en main:** `3662de1dfeb4296104d23e61f4df24b5cc94636f`.  
-**Base main anterior:** `7993f84adf656c614078400d6f3cd293f58b63ba` (PR #348).
+**Estado:** FUSIONADA · CLOUDFLARE PAGES EN PRODUCCIÓN · JB EXPERT QA SUCCESS.  
+**Última actualización:** 2026-12-14 15:20 UTC.  
+**PR:** [#350 — separar Árabe, Diseñador y Nicho dentro de cada línea](https://github.com/JASBH121101/Perfumer-a-JB/pull/350) — CLOSED / MERGED.  
+**Rama integrada:** `fix/catalog-commercial-family-separation-20261214`.  
+**HEAD certificado antes del merge:** `4b19094e85d23ee00954a06b7f2db681acd52f60`.  
+**Merge commit en main:** `59cce11bc28efd55ced4d57be9c000a2d9ed47dc`.  
+**Base main anterior:** `257249d80cc51d95db97cd39436bc81f5908d7ca`.
 
 ### Publicación de producción
 
-- **Cloudflare Pages deployment:** `16eb0146-14ef-47d8-9fd0-120fcc15b44a`.
+- **Cloudflare Pages deployment:** `3569cba5-a02a-4e5a-8cf8-11b376e2c792`.
 - **Resultado:** build SUCCESS y deploy SUCCESS.
-- **URL única del deployment:** https://16eb0146.perfumeria-jb.pages.dev
+- **URL del deployment:** https://3569cba5.perfumeria-jb.pages.dev
 - **Dominio de producción:** https://perfumeria-jb.pages.dev
-- El deployment fue activado automáticamente por el push del merge commit a `main`; no se ejecutó un despliegue manual independiente.
+- **Commit publicado:** `59cce11bc28efd55ced4d57be9c000a2d9ed47dc`, rama `main`.
+- El deployment se activó automáticamente por el push del merge commit. No se realizó una carga manual de archivos.
 
-### Alcance integrado
+### Corrección integrada
 
-1. **Encuadre fotográfico:** `product-image-framing-ui.js` usa el contenedor visual real `.product-visual`, no el wrapper inline de `<picture>`.
-2. **Sistema compartido de catálogo:** reglas aplicadas a `#product-grid` y `.commercial-line-section__grid`, que comparten las tarjetas `.product-card` y su medio `.product-visual`.
-3. **Distribución responsive:** móvil 2 columnas (351–650 px), móvil compacto 1 columna horizontal (hasta 350 px), tablet 2 columnas (651–900 px), escritorio 3 columnas (901–1535 px) y monitor amplio 4 columnas (desde 1536 px).
-4. **Fotografías:** marcos de altura controlada y `object-fit: contain` para mantener los frascos completos y reducir el tamaño excesivo en móvil.
-5. **Portada y navegación:** logotipo móvil completo; hero como primer elemento en escritorio; controles de pedido y menú en el encabezado del catálogo; asesor abajo a la derecha.
-6. **Paginación y caché:** paginación condicional según páginas reportadas por backend y versiones de recursos renovadas.
+1. Se conserva la jerarquía superior de las tres líneas: ESSENCES PRIVÉES, MAISON JB SIGNATURE y FRAGANCIAS.
+2. Dentro de cada línea, los productos se separan en subsecciones por familia comercial: **Árabes**, **Diseñadores** y **Nicho**, en orden estable.
+3. La agrupación utiliza exclusivamente el valor persistido en `attributes.commercialFamily`; no clasifica por nombre, marca ni inferencia.
+4. Los valores de familia desconocidos se mantienen visibles con su etiqueta guardada. Los productos sin familia quedan visibles en **Sin clasificar**; no se ocultan ni se reasignan.
+5. Las subsecciones reutilizan `renderProducts`, conservando tarjetas, navegación a detalle y encuadre fotográfico existentes.
+6. Se añadieron estilos Dark Luxury para los encabezados de familia y cache-busting del módulo público.
+
+### Archivos principales
+
+- `public/assets/catalog-commercial-grouping.mjs` — agrupación determinista y orden de familias.
+- `public/assets/store.js` — subsecciones familiares dentro de cada línea comercial.
+- `public/assets/maison-jb-commercial-lines.css` — estilos de las subsecciones.
+- `public/index.html` — versión de caché del módulo público.
+- `tests/catalog-commercial-grouping.test.mjs` — orden, normalización y conservación de valores desconocidos/sin clasificar.
+- `tests/maison-jb-commercial-lines-ui.test.mjs` y `tests/product-image-framing-ui.test.mjs` — contratos de UI y caché actualizados.
 
 ### Evidencia de certificación
 
-- **JB Expert QA pre-merge, HEAD exacto `f469717`:** [run 49312657075 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49312657075).
-- **Product Image Cutout, Framing and Catalog Tests pre-merge:** [run 49312657134 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49312657134).
-- **Product Image Cutout, Framing and Catalog Tests post-merge:** [run 49314488359 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49314488359).
-- **JB Expert QA post-merge sobre `main`:** [run 49314488266](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49314488266) — EN EJECUCIÓN al momento de esta actualización; no registrar todavía como QA post-merge final.
-- La comparación Chromium, el centrado del hero, la auditoría responsive/accesibilidad del catálogo y las pruebas funcionales completaron SUCCESS en la certificación pre-merge.
-- La consulta de rendimiento a la API real fue de solo lectura (GET). Los cinco recursos de medios consultados respondieron HTTP 200, sin fallos de petición ni errores de consola.
+- **JB Expert QA pre-merge, HEAD exacto `4b19094`:** [run 49317823621 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49317823621).
+- **Product Image Cutout, Framing and Catalog Tests:** [run 49317823694 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49317823694).
+- La auditoría independiente de dependencias, contratos/migraciones, configuración del Worker, Project Auditor, Chromium, comparación de rendimiento, responsive/accesibilidad, funciones del Admin, navegación/catálogo público, WhatsApp/PDF y auditoría PDF A4 terminaron correctamente.
+- Los pasos opcionales de auditoría adicional y galería bajo demanda quedaron SKIPPED por condición del workflow; no se registran como pruebas fallidas.
+- No se modificaron precios, inventario, productos en Neon ni líneas comerciales; este cambio se limita a la presentación y agrupación por la familia ya persistida.
 
-### Nota de revisión visual de fotografías
+### Estado de release
 
-Las capturas de catálogo del paquete de QA usan productos sintéticos sin fotografía y muestran el placeholder JB; esas capturas sirven para revisar la geometría y el tamaño de las tarjetas, pero no representan las fotos reales del inventario. La validación de API sí confirma que los recursos de medios consultados responden correctamente. La comprobación final de las fotografías reales debe hacerse sobre el catálogo publicado en PC y celular.
+- [x] Certificación automatizada del HEAD exacto aprobada.
+- [x] Aprobación expresa del usuario para fusionar y desplegar.
+- [x] PR #350 fusionada mediante squash.
+- [x] Cloudflare Pages build y deploy de producción SUCCESS.
+- [x] Deployment vinculado al merge commit exacto.
+- [x] Archivos de agrupación, estilos y renderer presentes en el inventario del deployment.
+- [x] README actualizado con este checkpoint.
 
-### Estado de release y siguientes controles
+**Regla de release:** PR #350 está publicada. No realizar rollback ni cambiar la clasificación de productos sin una revisión y autorización específica.
 
-- [x] Certificación automatizada pre-merge satisfactoria.
-- [x] Aprobación expresa del usuario para fusionar.
-- [x] PR #349 fusionado mediante squash.
-- [x] Cloudflare Pages deployment de producción SUCCESS.
-- [x] Suite específica de imágenes/catálogo post-merge SUCCESS.
-- [ ] Confirmar conclusión final de JB Expert QA post-merge (`49314488266`).
-- [ ] Revisión del usuario con fotos reales del catálogo en PC y celular.
-
-**Regla de release:** PR #349 ya está publicada. No realizar otro merge, rollback ni cambio de producción sin una nueva revisión y autorización expresa.
 
 ---
 
