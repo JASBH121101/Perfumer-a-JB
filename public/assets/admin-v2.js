@@ -2234,10 +2234,13 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
   const isOlfactoryNoteField=OLFACTORY_NOTE_FIELDS.has(key);
   const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
+  const existingProduct=editingId?data.products.find(item=>String(item.id)===String(editingId)):null;
+  const legacyUnassignedFamily=isCommercialFamily&&existingProduct&&!existingProduct.attributes?.commercialFamily;
+  const familyRequired=isCommercialFamily&&!legacyUnassignedFamily;
   const conditionalRequired=definition?.requiredWhen
     && values[definition.requiredWhen.field]===definition.requiredWhen.value;
-  const required=isInspirationField||isCommercialFamily||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
-  const requiredMark=isInspirationField||isCommercialFamily||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
+  const required=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
+  const requiredMark=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
   if(type==="select"||type==="multiselect"){
     const selectedValues=Array.isArray(value)?value.map(String):[String(value??"")];
     const multiple=type==="multiselect";
