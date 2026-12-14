@@ -174,6 +174,7 @@ function publicProduct(product, {
   if (product.catalogCategoryId != null && !catalogCategory) return null;
   const templateCategory = template;
   const images = photosEnabled ? (templateProduct.images || []) : [];
+  const commercialLine = getMaisonJbCommercialLine(product.commercialLineId ?? product.commercial_line_id);
   const publicProduct = {
     id: product.id,
     slug: product.slug || slugify(product.name),
@@ -182,8 +183,8 @@ function publicProduct(product, {
     categoryId: product.catalogCategoryId ?? product.categoryId,
     categoryName: catalogCategory?.name ?? templateCategory?.name ?? "",
     categorySlug: catalogCategory?.slug ?? slugify(catalogCategory?.name ?? templateCategory?.name ?? ""),
-    commercialLine: getMaisonJbCommercialLine(product.commercialLineId ?? product.commercial_line_id)
-      ? (({ id, name, subtitle, description }) => ({ id, name, subtitle, description }))(getMaisonJbCommercialLine(product.commercialLineId ?? product.commercial_line_id))
+    commercialLine: commercialLine
+      ? { id: commercialLine.id, name: commercialLine.name, subtitle: commercialLine.subtitle, description: commercialLine.description }
       : null,
     productType: templateProduct.productType,
     price: templateProduct.price ?? null,
