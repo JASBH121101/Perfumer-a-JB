@@ -36,6 +36,13 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 - En escritorio (>650 px): no se aplican estas reglas móviles.
 - Sin cambios de JavaScript, datos, API ni migraciones.
 
+## Estado de QA
+
+- PR #344 abierto en borrador; no está fusionado.
+- JB Expert QA #4599 se canceló al recibir el nuevo commit.
+- JB Expert QA #4600 está en progreso sobre HEAD `11bf269edc7925b63ba1c9dcad19841eb96a7846`.
+- No hay certificación visual manual ni despliegue de esta fase.
+
 ## QA pendiente
 
 - Ejecutar la suite existente de CSS/HTML y JB Expert QA sobre el HEAD de esta rama.
