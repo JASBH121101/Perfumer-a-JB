@@ -334,8 +334,15 @@ export function prepareAdminProduct(input, {
     attributes.inspiredBy = asText(attributes.inspiredBy, "product.attributes.inspiredBy");
     attributes.inspiredBrand = asText(attributes.inspiredBrand, "product.attributes.inspiredBrand");
   }
-  if (categoryId === "perfumes" && attributes.classification !== "Original") {
+  if (categoryId === "perfumes" && !["Original", "Inspiración"].includes(attributes.classification)) {
     delete attributes.commercialFamily;
+  }
+  if (categoryId === "perfumes" && ["Original", "Inspiración"].includes(attributes.classification)) {
+    const family = asText(attributes.commercialFamily, "product.attributes.commercialFamily");
+    if (!["Árabe", "Diseñador", "Nicho"].includes(family)) {
+      throw new TypeError("commercialFamily must be Árabe, Diseñador or Nicho");
+    }
+    attributes.commercialFamily = family;
   }
   if (categoryId === "perfumes" && attributes.olfactoryNotes) {
     if (!attributes.topNotes && !attributes.heartNotes && !attributes.baseNotes) {
