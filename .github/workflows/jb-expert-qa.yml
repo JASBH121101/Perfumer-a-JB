@@ -86,6 +86,11 @@ on:
       - "src/**"
       - "tests/**"
       - "schemas/**"
+      - "*.sql"
+      - "**/*.sql"
+      - "migrations/**"
+      - "wrangler*.toml"
+      - "cloudflare*"
       # Changes to browser audit scripts must always rerun the full QA workflow.
       # Includes CRUD create/edit/delete, isolated fixtures, export, and logout regression checks.
       - "scripts/**"
