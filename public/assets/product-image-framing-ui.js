@@ -107,7 +107,7 @@ export async function applyProductImageFraming(image, {
  * Callers that only need fire-and-forget rendering can continue to ignore the
  * returned promise; print/export flows can await it before capturing the page.
  */
-export function frameProductImages(root) {
+export function frameProductImages(root, options = {}) {
   if (!root?.querySelectorAll) return Promise.resolve([]);
   const images = [...root.querySelectorAll("img[data-product-image-frame]")];
   return Promise.all(images.map(image => {
@@ -115,7 +115,7 @@ export function frameProductImages(root) {
     // Framing must use the visible card media box, not the zero-sized inline
     // <picture>; otherwise percentage dimensions collapse the image on desktop.
     const frameElement = image.closest?.(".product-visual") || image.parentElement;
-    const apply = () => applyProductImageFraming(image, { frameElement });
+    const apply = () => applyProductImageFraming(image, { ...options, frameElement });
     if (image.complete && image.naturalWidth > 0) return apply();
     if (image.complete) {
       clearImageFramingStyles(image);
