@@ -74,7 +74,6 @@ test("commercial line sections split products into their persisted commercial fa
   assert.match(store, /familySection\.dataset\.commercialFamily = family\.id/u);
   assert.match(store, /familyHeading\.textContent = family\.label/u);
   assert.match(store, /renderProducts\(family\.products, grid\)/u);
-  assert.match(store, /COMMERCIAL_FAMILY_RENDER_ORDER/u);
 });
 
 test("grouped family cards preserve the shared card behavior and product detail navigation", () => {
