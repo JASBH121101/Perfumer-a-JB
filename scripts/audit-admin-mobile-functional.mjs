@@ -375,6 +375,13 @@ try{
   }
 
   async function setProductWizardStep(targetStep=3,{openAdvanced=false}={}){
+    // The wizard controls are intentionally hidden on desktop; desktop keeps the complete form visible.
+    const isMobileWizard=await page.evaluate(()=>window.matchMedia("(max-width: 767px)").matches);
+    if(!isMobileWizard){
+      const advanced=page.locator(".product-advanced-fields");
+      if(openAdvanced&&await advanced.count()&&!(await advanced.evaluate(node=>node.open)))await advanced.locator("summary").click();
+      return;
+    }
     while(true){
       const activeStep=page.locator('[data-product-wizard-step][aria-current="step"]');
       const current=Number(await activeStep.getAttribute("data-product-wizard-step"));
