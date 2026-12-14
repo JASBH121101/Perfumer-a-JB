@@ -59,6 +59,11 @@ test("Olfactory usage and climate fields get touch-friendly multi-select chips",
   assert.match(wizard, /dispatchEvent\(new Event\("input"/u);
 });
 
+test("Mobile dashboard keeps transient PWA errors visually quiet and the install action compact", () => {
+  assert.match(css, /\\[data-admin-pwa-status\\][\\s\\S]*?clip-path:inset\\(50%\\)/u);
+  assert.match(css, /\\[data-admin-pwa-install\\][\\s\\S]*?flex:0 0 auto/u);
+});
+
 test("Mobile product editor fills the visual viewport and keeps actions reachable", () => {
   assert.match(css, /@media\(max-width:767px\)/u);
   assert.ok(css.includes(".admin-home-mobile-actions{display:grid"));
