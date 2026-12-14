@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — MAISON JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3&passkeys=20261212-passkeys-ui-v1&inventory-profit=20261212-v1&family-pricing=20261214-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261213-studio-template-grounding-v2&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261214-v4">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1">
   <script src="../assets/runtime-config.js"></script>
 </head>
@@ -1486,9 +1486,19 @@
                 <p class="eyebrow">PRESENTACIÓN</p>
                 <h3>Fotografías del producto</h3>
               </div>
+              <div id="product-bottle-model-field" class="field-wide">
+                <label for="product-bottle-model">Modelo de frasco
+                  <select id="product-bottle-model" name="bottleModel">
+                    <option value="">Sin especificar</option>
+                    <option value="signature-dark">Signature Dark · vidrio negro</option>
+                    <option value="signature-clear">Signature Clear · vidrio transparente con tapa dorada</option>
+                  </select>
+                  <span class="sort-order-help">Seleccioná uno de los dos envases físicos de MAISON JB. El vinil adhesivo ya aplicado forma parte del frasco: no se agrega una etiqueta superpuesta.</span>
+                </label>
+              </div>
               <section class="field-wide product-photo-field" aria-labelledby="product-photo-title">
                 <div class="product-photo-heading">
-                  <div><span class="eyebrow">GALERÍA DEL PRODUCTO</span><strong id="product-photo-title">Hasta 6 fotografías</strong><p class="muted">Selección múltiple · la primera imagen será la portada</p></div>
+                  <div><span class="eyebrow">GALERÍA DEL PRODUCTO</span><strong id="product-photo-title">Fotografía principal y ambiental</strong><p class="muted">Asigná el rol de cada foto. Principal para identificar el frasco; ambiental para transmitir sus notas olfativas. Podés conservar fotos adicionales.</p></div>
                   <span class="product-photo-limit">5 MB por foto</span>
                 </div>
                 <input id="product-images" name="images" class="product-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
@@ -1497,7 +1507,7 @@
                 <div id="product-image-gallery" class="product-image-gallery" aria-live="polite"></div>
                 <p id="image-upload-status" class="background-photo-upload-status" aria-live="polite"></p>
                 <button id="retry-photo-uploads" class="button button-outline retry-photo-uploads" type="button" hidden>Reintentar subidas</button>
-                <p class="muted">El original se conserva en R2. El recorte local solo se propone para fondos claros y uniformes; no es segmentación con IA. En frascos de vidrio transparente, líquidos, reflejos, bordes claros o etiquetas blancas puede perderse detalle. Compará siempre «Ver original» y «Ver recorte»; aplicá el transparente solo cuando el frasco y todos sus detalles estén intactos. Ante cualquier duda, conservá el original.</p>
+                <p class="muted">El original se conserva en R2. El original se conserva en R2. El recorte local solo se propone para fondos claros y uniformes; no es segmentación con IA. En frascos de vidrio transparente, líquidos, reflejos, bordes claros o etiquetas blancas puede perderse detalle. El vinil adhesivo aplicado al envase debe permanecer intacto y visible. No agregues etiquetas digitales ni apruebes recortes o fondos de estudio que alteren el vinil, la tapa, el vidrio, el líquido, los reflejos o la forma del frasco. Para la foto ambiental, usá una segunda toma real con contexto olfativo; no reemplaces el producto por una botella generada. Ante cualquier duda, conservá el original.</p>
               </section>
 
               <div class="field-wide product-form-section-heading">
@@ -1529,7 +1539,7 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261214-phase3-commercial-lines-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1"></script>
   <script type="module" src="../assets/admin-passkeys.js?v=20261212-passkeys-v1"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261213-expense-installments-v1"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>

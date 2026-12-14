@@ -116,3 +116,21 @@
   .commercial-family-section{margin-top:20px}
   .commercial-family-section__title{font-size:22px;margin-bottom:12px}
 }
+
+
+/* MAISON JB — differentiated olfactive families in muted jewel tones. */
+.product-aromatic-profile[data-profile="citrico"]{background:#454126;border-color:#887C43;color:#D8CE91;}
+.product-aromatic-profile[data-profile="dulce"]{background:#493126;border-color:#9A6B48;color:#E2B98D;}
+.product-aromatic-profile[data-profile="amaderado"]{background:#29372E;border-color:#617B65;color:#B7C8AD;}
+.product-aromatic-profile[data-profile="aromatico"]{background:#344034;border-color:#75815C;color:#C1C9A6;}
+.product-aromatic-profile[data-profile="fresco"]{background:#263C37;border-color:#638F7D;color:#A8D0BE;}
+.product-aromatic-profile[data-profile="acuatico"]{background:#263B43;border-color:#648F9B;color:#A6CCD5;}
+.product-aromatic-profile[data-profile="especiado"]{background:#493326;border-color:#9C7048;color:#D9B17F;}
+.product-aromatic-profile[data-profile="floral"]{background:#403044;border-color:#92709A;color:#D2B5D5;}
+.product-aromatic-profile[data-profile="frutal"]{background:#4B3035;border-color:#9A646B;color:#D9A6A7;}
+.product-aromatic-profile[data-profile="avainillado"]{background:#463A2B;border-color:#A58B5B;color:#E1CBA2;}
+.product-aromatic-profile[data-profile="ambarado"]{background:#49351F;border-color:#9B7137;color:#E0B66F;}
+.product-aromatic-profile[data-profile="atalcado"]{background:#393348;border-color:#8779A7;color:#C8BDDC;}
+.product-aromatic-profile[data-profile="cuero"]{background:#453027;border-color:#91674F;color:#D0A17D;}
+.product-aromatic-profile[data-profile="almizclado"]{background:#34383A;border-color:#858D90;color:#C3C8C8;}
+.product-aromatic-profile{border-width:1px;box-shadow:inset 0 1px 0 rgba(255,255,255,.035);}

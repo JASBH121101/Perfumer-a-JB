@@ -1,12 +1,12 @@
 import { groupProductsByCommercialFamily } from "./catalog-commercial-grouping.mjs?v=20261214-family-groups-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
-import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-lightbox-history-back-v2";
+import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-wheel-zoom-anchor-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-public-payment-preference-v1";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261211-public-stock-v1";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261214-two-photo-roles-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-customer-username-auth-v1";
 import {
@@ -505,6 +505,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
       for (const profile of aromaticProfiles) {
         const chip = document.createElement("span");
         chip.className = "product-aromatic-profile";
+        chip.dataset.profile = String(profile).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
         chip.textContent = profile;
         profileList.append(chip);
       }

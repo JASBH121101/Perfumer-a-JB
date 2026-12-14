@@ -231,6 +231,10 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const API_SETUP_MESSAGE = "La API segura de Neon/R2 no está configurada para este entorno. No ingresés tu contraseña hasta que el servicio de API esté conectado."
+const AROMATIC_PROFILE_OPTIONS = Object.freeze([
+  "Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado",
+  "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado",
+]);
 const templateFields = {
   perfumes: [
     ["classification","Clasificación comercial","select",["Original","Inspiración","Genérico"]],
@@ -530,6 +534,8 @@ function productImageReviewMarkup(items){
   const list=Array.isArray(items)?items:[];
   if(!list.length)return '<section class="admin-product-review-images" aria-label="Fotografías del producto"><p class="muted">Este producto no tiene fotografías.</p></section>';
   const cards=list.map((item,index)=>{
+    const role=item.role||(index===0?"primary":index===1?"ambient":"gallery");
+    const roleLabel=role==="primary"?"FOTOGRAFÍA PRINCIPAL":role==="ambient"?"FOTOGRAFÍA AMBIENTAL":"FOTOGRAFÍA ADICIONAL";
     const approved=item.useTransparentBackground===true&&Boolean(item.transparentPreviewUrl&&item.transparentFile);
     const source=approved?item.transparentPreviewUrl:item.kind==="new"?(item.previewUrl||""):imageItemSource(item);
     const name=String(item.name||item.file?.name||item.image?.alt||("Fotografía "+(index+1)));
@@ -539,7 +545,7 @@ function productImageReviewMarkup(items){
     const visual=source
       ? '<img data-product-review-image src="'+escapeHtml(source)+'" alt="'+escapeHtml("Vista final de "+name)+'" loading="lazy">'
       : '<span class="admin-product-review-placeholder">Vista previa no disponible</span>';
-    return '<figure class="admin-product-review-image"><div class="admin-product-review-image__stage">'+visual+'</div><figcaption><strong>'+escapeHtml(index===0?"PORTADA":"FOTOGRAFÍA "+(index+1))+'</strong><span>'+escapeHtml(name)+'</span><small>'+escapeHtml(variant)+'</small></figcaption></figure>';
+    return '<figure class="admin-product-review-image"><div class="admin-product-review-image__stage">'+visual+'</div><figcaption><strong>'+escapeHtml(roleLabel)+'</strong><span>'+escapeHtml(name)+'</span><small>'+escapeHtml(variant)+'</small></figcaption></figure>';
   }).join("");
   return '<section class="admin-product-review-images" aria-label="Fotografías que se guardarán"><div class="admin-product-review-images__heading"><h3>Así se verá el producto</h3><p>La primera fotografía será la portada. Estas son las imágenes seleccionadas para guardar.</p></div><div class="admin-product-review-gallery">'+cards+'</div></section>';
 }
@@ -574,8 +580,8 @@ function renderImagePreview(){
   gallery.replaceChildren();
   const count=editingImages.length;
   summary.textContent=count
-    ? count+" de "+MAX_PRODUCT_IMAGES+" fotografías · la primera será la portada"
-    : "Podés agregar hasta 6 imágenes (JPG, PNG, WebP o AVIF; máximo 5 MB cada una).";
+    ? count+" de "+MAX_PRODUCT_IMAGES+" fotografías · asigná una principal y una ambiental"
+    : "Agregá la fotografía principal y la ambiental (hasta 6 fotos por producto; máximo 5 MB cada una).";
   editingImages.forEach((item,index)=>{
     const card=document.createElement("figure");
     card.className="product-image-card";
@@ -623,9 +629,30 @@ function renderImagePreview(){
         :"Pendiente de aprobación. Se conservará la fotografía original.";
       comparison.append(decision);
     }
+    const role=item.role||(index===0?"primary":index===1?"ambient":"gallery");
+    item.role=role;
     const badge=document.createElement("span");
-    badge.className="product-image-cover"+(index===0?" is-active":"");
-    badge.textContent=index===0?"PORTADA":String(index+1);
+    badge.className="product-image-cover"+(role==="primary"?" is-active":"");
+    badge.textContent=role==="primary"?"PRINCIPAL":role==="ambient"?"AMBIENTAL":"ADICIONAL";
+    const roleLabel=document.createElement("label");
+    roleLabel.className="product-image-role-control";
+    roleLabel.textContent="Uso de la fotografía";
+    const roleSelect=document.createElement("select");
+    roleSelect.dataset.imageRole="true";
+    roleSelect.setAttribute("aria-label","Uso de la fotografía "+(index+1));
+    for(const [value,label] of [["primary","Principal"],["ambient","Ambiental"],["gallery","Adicional"]]){
+      const option=document.createElement("option");option.value=value;option.textContent=label;roleSelect.append(option);
+    }
+    roleSelect.value=role;
+    roleSelect.addEventListener("change",()=>{
+      const nextRole=roleSelect.value;
+      if(nextRole==="primary"||nextRole==="ambient"){
+        editingImages.forEach(other=>{if(other!==item&&other.role===nextRole)other.role="gallery";});
+      }
+      item.role=nextRole;
+      renderImagePreview();
+    });
+    roleLabel.append(roleSelect);
     const caption=document.createElement("figcaption");
     caption.textContent=(item.name||item.file?.name||item.image?.alt||"Fotografía "+(index+1))+(item.optimizationNote?" · "+item.optimizationNote:"")+(item.backgroundRemovalNote?" · "+item.backgroundRemovalNote:"");
     const progress=document.createElement("div");
@@ -688,7 +715,7 @@ function renderImagePreview(){
     visual.append(image);
     card.append(visual);
     if(comparison)card.append(comparison);
-    card.append(badge,caption,progress,controls);
+    card.append(badge,caption,roleLabel,progress,controls);
     if(item.studioOpen){
       const panel=document.createElement("section");
       panel.className="product-image-studio";
@@ -917,7 +944,10 @@ async function uploadAllProductImages(){
   for(const item of editingImages.filter(entry=>entry.kind==="existing"&&entry.useTransparentBackground&&entry.transparentFile&&!entry.image?.transparentPath)){
     await uploadExistingTransparentVariant(item);
   }
-  return editingImages.filter(item=>item.kind==="existing"&&item.image?.path).map(item=>item.image);
+  const roleOrder={primary:0,ambient:1,gallery:2};
+  return editingImages.filter(item=>item.kind==="existing"&&item.image?.path)
+    .map(item=>({...item.image,role:item.role||"gallery"}))
+    .sort((a,b)=>(roleOrder[a.role]??2)-(roleOrder[b.role]??2));
 }
 async function discardNewProductImages(){
   const items=[...editingImages];
@@ -980,8 +1010,9 @@ function handleProductImageSelection(files){
       :" "+invalid.name+" supera el límite de 5 MB o está vacío.",true);
     return;
   }
-  const added=selected.map(file=>({
+  const added=selected.map((file,index)=>({
     id:crypto.randomUUID(),kind:"new",file,name:file.name,
+    role:editingImages.length+index===0?"primary":editingImages.length+index===1?"ambient":"gallery",
     previewUrl:URL.createObjectURL(file),uploadState:"processing-background",uploadStage:"processing",uploadProgress:0,
   }));
   editingImages.push(...added);
@@ -2227,6 +2258,24 @@ async function deleteBusinessContact(id) {
     message("#contact-message","Contacto eliminado.");
   }catch(error){message("#contact-message",error.message,true);}
 }
+function syncAromaticProfilePicker(picker){
+  if(!picker)return;
+  const options=picker.querySelector(".aromatic-profile-options");
+  if(!options)return;
+  const inputs=[...options.querySelectorAll('input[name="attribute:aromaticProfiles"]')];
+  const selectedCount=inputs.filter(input=>input.checked).length;
+  const minimum=Number(options.dataset.minSelections||2);
+  const maximum=Number(options.dataset.maxSelections||4);
+  inputs.forEach(input=>{input.disabled=!input.checked&&selectedCount>=maximum;});
+  const count=picker.querySelector("[data-aromatic-profile-count]");
+  if(count)count.textContent=selectedCount+" de "+maximum+" seleccionados";
+  const intro=picker.querySelector(".aromatic-profile-picker__intro");
+  if(intro)intro.textContent=selectedCount===1
+    ?"Falta una selección: elegí al menos 2 perfiles o dejá todos sin seleccionar."
+    :"Elegí las familias que mejor describen cómo se percibe esta fragancia.";
+  const help=picker.querySelector(".aromatic-profiles-help");
+  if(help)help.textContent="Podés elegir entre "+minimum+" y "+maximum+" perfiles. Tocá cada etiqueta para seleccionarla.";
+}
 function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
@@ -2242,6 +2291,23 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
     && values[definition.requiredWhen.field]===definition.requiredWhen.value;
   const required=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
   const requiredMark=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
+  if(key==="aromaticProfiles"&&type==="multiselect"){
+    const selectedValues=Array.isArray(value)?value.map(String):[];
+    const minimum=Number(definition?.minSelections??2);
+    const maximum=Number(definition?.maxSelections??4);
+    const optionsMarkup=(options||[]).map(option=>{
+      const selected=selectedValues.includes(String(option))?" checked":"";
+      const profileKey=String(option).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
+      return `<label class="aromatic-profile-option"><input type="checkbox" name="attribute:aromaticProfiles" value="${escapeHtml(option)}"${selected}><span data-profile="${escapeHtml(profileKey)}">${escapeHtml(option)}</span></label>`;
+    }).join("");
+    return `<fieldset class="aromatic-profile-picker field-wide" aria-describedby="aromatic-profiles-help">
+      <legend>${escapeHtml(label)}</legend>
+      <p class="aromatic-profile-picker__intro">Elegí las familias que mejor describen cómo se percibe esta fragancia.</p>
+      <div class="aromatic-profile-options" data-min-selections="${escapeHtml(minimum)}" data-max-selections="${escapeHtml(maximum)}">${optionsMarkup}</div>
+      <small id="aromatic-profiles-help" class="muted aromatic-profiles-help">Podés elegir entre ${escapeHtml(minimum)} y ${escapeHtml(maximum)} perfiles. Tocá cada etiqueta para seleccionarla.</small>
+      <output class="aromatic-profile-picker__count" data-aromatic-profile-count aria-live="polite">${selectedValues.length} de ${escapeHtml(maximum)} seleccionados</output>
+    </fieldset>`;
+  }
   if(type==="select"||type==="multiselect"){
     const selectedValues=Array.isArray(value)?value.map(String):[String(value??"")];
     const multiple=type==="multiselect";
@@ -2279,7 +2345,15 @@ function resolveTemplateFieldTuples(categoryId){
       field.key,field.label||field.key,field.type||"text",Array.isArray(field.options)?field.options:[],field.required===true,field,
     ]))
     : [];
-  return storedFields.length?storedFields:(templateFields[categoryId]||[]);
+  const fields=storedFields.length?storedFields:[...(templateFields[categoryId]||[])];
+  // Older persisted templates may predate aromatic profiles. Preserve their fields while
+  // adding the current perfume profile selector so the Admin never silently omits it.
+  if(categoryId==="perfumes"&&!fields.some(([key])=>key==="aromaticProfiles")){
+    const aromaticField=["aromaticProfiles","Perfil aromático","multiselect",[...AROMATIC_PROFILE_OPTIONS],false,{minSelections:2,maxSelections:4}];
+    const profileIndex=fields.findIndex(([key])=>key==="olfactoryFamily");
+    fields.splice(profileIndex<0?fields.length:profileIndex,0,aromaticField);
+  }
+  return fields;
 }
 function resolveTemplateProductTypes(categoryId){
   const storedTemplate=(data.productTemplates||[]).find(item=>String(item?.id)===String(categoryId)&&item?.isActive!==false);
@@ -2311,7 +2385,7 @@ function renderTemplateFields(categoryId, values={}){
       </section>`
     : "";
   const isPerfumeryTemplate=["perfumes","body-mist","sets","decants"].includes(categoryId);
-  return $("#attribute-fields").innerHTML=
+  const markup=
     '<p class="eyebrow field-wide">'+(isPerfumeryTemplate?"DETALLES DE LA FRAGANCIA":"DETALLES DEL PRODUCTO")+'</p>'+
     presentation+
     regularMarkup+
@@ -2320,9 +2394,16 @@ function renderTemplateFields(categoryId, values={}){
       ?'<p class="field-wide muted inspiration-help">Indicá el perfume y la marca originales para mostrar “Inspirado en…” en el catálogo público.</p>':"")+
     (fields.some(([key])=>key==="concentration")
       ?'<p class="field-wide muted concentration-note">Elegí la denominación que aparece en la etiqueta del fabricante.</p>':"");
+  $("#attribute-fields").innerHTML=markup;
+  syncAromaticProfilePicker($("#attribute-fields .aromatic-profile-picker"));
+  return markup;
 }
 function readTemplateControlValue(field){
   if(!field)return undefined;
+  if(field.name==="attribute:aromaticProfiles"&&field.type==="checkbox"){
+    const picker=field.closest(".aromatic-profile-picker");
+    return [...(picker?.querySelectorAll('input[name="attribute:aromaticProfiles"]:checked')||[])].map(item=>item.value);
+  }
   if(field.type==="checkbox")return Boolean(field.checked);
   if(field instanceof HTMLSelectElement&&field.multiple)return [...field.selectedOptions].map(option=>option.value);
   if(field.type==="number")return field.value===""?"":Number(field.value);
@@ -2415,7 +2496,12 @@ function updateProductPriceRangeWarning(){
   }
 }
 $("#attribute-fields").addEventListener("input",updateProductPriceRangeWarning);
-$("#attribute-fields").addEventListener("change",updateProductPriceRangeWarning);
+$("#attribute-fields").addEventListener("change",event=>{
+  if(event.target instanceof HTMLInputElement&&event.target.name==="attribute:aromaticProfiles"){
+    syncAromaticProfilePicker(event.target.closest(".aromatic-profile-picker"));
+  }
+  updateProductPriceRangeWarning();
+});
 $("#price-fields").addEventListener("change",updateProductPriceRangeWarning);
 function closeProductEditorUI(){
   const editor=$("#product-editor");
@@ -2504,13 +2590,16 @@ function openEditor(product=null) {
   editingId=product?.id??null;
   const form=$("#product-form");
   form.reset();
-  editingImages = Array.isArray(product?.images) ? product.images.map(image=>{
+  editingImages = Array.isArray(product?.images) ? product.images.map((image,index)=>{
     const normalized=typeof image==="string"?{path:image,alt:"Fotografía guardada"}:{...image};
-    return {id:crypto.randomUUID(),kind:"existing",image:normalized,name:normalized.alt||normalized.path||"Imagen guardada"};
+    const role=normalized.role||(index===0?"primary":index===1?"ambient":"gallery");
+    return {id:crypto.randomUUID(),kind:"existing",image:normalized,role,name:normalized.alt||normalized.path||"Imagen guardada"};
   }) : [];
   renderImagePreview();
   $("#editor-title").textContent=product?"Editar producto":"Nuevo producto";
   const preferredTemplateId=product?.categoryId||"perfumes";
+  form.elements.bottleModel.value=product?.attributes?.bottleModel||"";
+  $("#product-bottle-model-field").hidden=preferredTemplateId!=="perfumes";
   inspirationDraftValues={inspiredBy:product?.attributes?.inspiredBy||"",inspiredBrand:product?.attributes?.inspiredBrand||""};
   commercialFamilyDraftValue=product?.attributes?.commercialFamily||"";
   renderTemplateCategories(product?.catalogCategoryId||null,preferredTemplateId);
@@ -4482,19 +4571,34 @@ $("#product-editor").addEventListener("keydown",event=>{
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 });
-$("#template-category").addEventListener("change",()=>syncTemplateCategoryFields());
+$("#template-category").addEventListener("change",()=>{
+  syncTemplateCategoryFields();
+  $("#product-bottle-model-field").hidden=$("#template-category").selectedOptions[0]?.dataset.templateId!=="perfumes";
+});
 $("#attribute-fields").addEventListener("change",event=>{
   if(event.target.name==="attribute:classification")refreshInspirationFields();
-  if(event.target.name==="attribute:aromaticProfiles"&&event.target instanceof HTMLSelectElement){
-    const selectedCount=event.target.selectedOptions.length;
-    const minimum=Number(event.target.dataset.minSelections||0);
-    const maximum=Number(event.target.dataset.maxSelections||0);
-    const message=selectedCount>0&&minimum>0&&selectedCount<minimum
-      ? "Seleccioná al menos "+minimum+" perfiles aromáticos."
-      : maximum>0&&selectedCount>maximum
-        ? "Seleccioná como máximo "+maximum+" perfiles aromáticos."
-        : "";
-    event.target.setCustomValidity(message);
+  if(event.target.name==="attribute:aromaticProfiles"){
+    const picker=event.target.closest(".aromatic-profile-picker");
+    if(picker){
+      const options=picker.querySelector(".aromatic-profile-options");
+      const controls=[...picker.querySelectorAll('input[name="attribute:aromaticProfiles"]')];
+      const selected=controls.filter(control=>control.checked);
+      const minimum=Number(options?.dataset.minSelections||2);
+      const maximum=Number(options?.dataset.maxSelections||4);
+      if(selected.length>maximum&&event.target instanceof HTMLInputElement){
+        event.target.checked=false;
+      }
+      const count=controls.filter(control=>control.checked).length;
+      controls.forEach(control=>{control.disabled=!control.checked&&count>=maximum;});
+      const counter=picker.querySelector("[data-aromatic-profile-count]");
+      if(counter)counter.textContent=count+" de "+maximum+" seleccionados";
+      const help=picker.querySelector(".aromatic-profile-picker__intro");
+      if(help)help.textContent=count>0&&count<minimum
+        ?"Elegí al menos "+minimum+" perfiles para completar la clasificación."
+        :count>=maximum
+          ?"Ya seleccionaste el máximo permitido. Podés quitar una etiqueta para cambiarla."
+          :"Elegí las familias que mejor describen cómo se percibe esta fragancia.";
+    }
   }
 });
 $("#product-images").addEventListener("change",event=>{
@@ -4585,14 +4689,32 @@ $("#product-form").addEventListener("input",clearProductFieldError);
 $("#product-form").addEventListener("change",clearProductFieldError);
 $("#product-form").addEventListener("submit",async event=>{
   event.preventDefault(); if(busy)return; busy=true;
-  const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
+  const form=event.currentTarget;
+  const aromaticPicker=form.querySelector(".aromatic-profile-picker");
+  const selectedAromaticProfiles=[...(aromaticPicker?.querySelectorAll('input[name="attribute:aromaticProfiles"]:checked')||[])];
+  if(selectedAromaticProfiles.length===1){
+    const intro=aromaticPicker.querySelector(".aromatic-profile-picker__intro");
+    if(intro)intro.textContent="Falta una selección: elegí al menos 2 perfiles o dejá todos sin seleccionar.";
+    aromaticPicker.scrollIntoView({behavior:"smooth",block:"center"});
+    message("#editor-message","El perfil aromático debe quedar vacío o incluir entre 2 y 4 etiquetas.",true);
+    busy=false;
+    return;
+  }
+  if(selectedAromaticProfiles.length>4){
+    message("#editor-message","Seleccioná como máximo 4 perfiles aromáticos.",true);
+    busy=false;
+    return;
+  }
+  const values=new FormData(form); const attributes={}; const prices={};
   const submittedTemplateId=String(values.get("categoryId")||"");
   for(const [fieldKey,,fieldType] of resolveTemplateFieldTuples(submittedTemplateId)){
     const control=form.elements["attribute:"+fieldKey];
     const value=fieldType==="boolean" ? Boolean(control?.checked)
-      : fieldType==="multiselect" && control instanceof HTMLSelectElement
-        ? [...control.selectedOptions].map(option=>option.value)
-        : fieldType==="number" ? (control?.value===""||!control ? undefined : Number(control.value))
+      : fieldType==="multiselect" && fieldKey==="aromaticProfiles"
+        ? [...form.querySelectorAll('input[name="attribute:aromaticProfiles"]:checked')].map(option=>option.value)
+        : fieldType==="multiselect" && control instanceof HTMLSelectElement
+          ? [...control.selectedOptions].map(option=>option.value)
+          : fieldType==="number" ? (control?.value===""||!control ? undefined : Number(control.value))
         : control ? (OLFACTORY_NOTE_FIELDS.has(fieldKey)?serializeOlfactoryNotes(control.value):control.value)
         : undefined;
     if(value!==undefined&&(value!==""||["topNotes","heartNotes","baseNotes"].includes(fieldKey)))attributes[fieldKey]=value;
@@ -4605,6 +4727,9 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
+  const bottleModel=String(values.get("bottleModel")||"");
+  if(submittedTemplateId==="perfumes"&&["signature-dark","signature-clear"].includes(bottleModel))attributes.bottleModel=bottleModel;
+  else delete attributes.bottleModel;
   const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,commercialLineId:submittedTemplateId==="perfumes"?(values.get("commercialLineId")||null):null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
   const saveButton=form.querySelector('button[type="submit"]');
@@ -4651,7 +4776,8 @@ $("#product-form").addEventListener("submit",async event=>{
       ["Línea comercial",payload.commercialLineId||"Sin asignar · catálogo general"],
       ["Producto destacado",payload.isFeatured?"Sí":"No"],
       ["Orden en catálogo",String(payload.sortOrder)],
-      ["Fotografías",editingImages.length+" en total · "+pendingImages+" nuevas"],
+      ["Modelo de frasco",payload.attributes.bottleModel==="signature-dark"?"Signature Dark":payload.attributes.bottleModel==="signature-clear"?"Signature Clear":"Sin especificar"],
+      ["Fotografías",editingImages.length+" en total · "+pendingImages+" nuevas · "+editingImages.filter(item=>item.role==="primary").length+" principal(es) · "+editingImages.filter(item=>item.role==="ambient").length+" ambiental(es)"],
       ["Movimiento de stock",payload.stockMovementReason||"Sin movimiento adicional"],
       ["Etiquetas",payload.tags.join(", ")||"Ninguna"],
       ...(payload.attributes?.inspiredBy?[["Inspirado en",payload.attributes.inspiredBy]]:[]),

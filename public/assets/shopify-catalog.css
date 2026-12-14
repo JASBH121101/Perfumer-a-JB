@@ -403,3 +403,7 @@ body.is-product-page > #advisor-fab{display:none!important}
     max-width:260px;
   }
 }
+
+/* MAISON JB — role labels for the two-photo product story */
+.detail-gallery-thumb{position:relative;gap:5px;padding:7px 7px 5px}
+.detail-gallery-thumb span{display:block;max-width:100%;overflow:hidden;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.06em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}

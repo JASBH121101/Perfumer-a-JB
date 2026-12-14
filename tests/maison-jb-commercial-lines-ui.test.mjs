@@ -10,11 +10,17 @@ test("Admin offers the controlled aromatic profile selector and the storefront s
   const admin = read("public/assets/admin-v2.js");
   const storefront = read("public/assets/store.js");
   const detail = read("public/assets/product-detail-page.mjs");
-  assert.match(adminHtml, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1[^"]*aromatic-profiles=20261214-v4&visual-picker=20261214-v1/u);
   assert.match(admin, /aromaticProfiles/);
+  assert.match(admin, /aromatic-profile-picker/u);
+  assert.match(admin, /aromatic-profile-option/u);
+  assert.match(admin, /type="checkbox" name="attribute:aromaticProfiles"/u);
   assert.match(admin, /data-min-selections=/u);
   assert.match(admin, /data-max-selections=/u);
-  assert.match(admin, /Elegí entre 2 y 4 perfiles/u);
+  assert.match(admin, /Podés elegir entre /u);
+  assert.match(admin, /Tocá cada etiqueta para seleccionarla/u);
+  assert.match(admin, /selectedAromaticProfiles\.length===1/u);
+  assert.match(admin, /field\.closest\("\.aromatic-profile-picker"\)/u);
   assert.match(storefront, /Array\.isArray\(attributes\.aromaticProfiles\)/u);
   assert.match(storefront, /\.slice\(0, 4\)/u);
   assert.match(storefront, /product-aromatic-profile/u);
@@ -29,8 +35,8 @@ test("storefront provides an accessible host for MAISON JB commercial fragrance 
   const html = read("public/index.html");
   assert.ok(html.includes('id="commercial-line-sections"'));
   assert.ok(html.includes('aria-label="Líneas de perfumería MAISON JB"'));
-  assert.ok(html.includes("maison-jb-commercial-lines.css?v=20261214-phase3-commercial-lines-v1&aromatic-profiles=20261214-v1"));
-  assert.ok(html.includes("store.js?v=20261214-unified-product-media-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v1&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
+  assert.ok(html.includes("maison-jb-commercial-lines.css?v=20261214-phase3-commercial-lines-v1&aromatic-profiles=20261214-v3"));
+  assert.ok(html.includes("store.js?v=20261214-unified-product-media-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v3&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
 });
 
 test("storefront groups classified products in the approved order and keeps legacy products in the general grid", () => {
@@ -90,4 +96,18 @@ test("product detail identifies each approved MAISON JB commercial line", () => 
   assert.match(detail, /PUBLIC_COMMERCIAL_LINE_IDS\.has\(product\.commercialLine\?\.id\)/u);
   assert.match(detail, /data-commercial-line=/u);
   assert.match(detail, /escapeHtml\(commercialLine\.name \|\| ""\)/u);
+});
+
+
+test("aromatic profiles carry distinct premium color identities in Admin and public cards", () => {
+  const admin = read("public/assets/admin-v2.js");
+  const adminCss = read("public/assets/admin-mobile-pwa.css");
+  const store = read("public/assets/store.js");
+  const publicCss = read("public/assets/maison-jb-commercial-lines.css");
+  assert.match(admin, /data-profile=/u);
+  assert.match(store, /chip\.dataset\.profile/u);
+  for (const key of ["citrico","dulce","amaderado","aromatico","fresco","acuatico","especiado","floral","frutal","avainillado","ambarado","atalcado","cuero","almizclado"]) {
+    assert.ok(adminCss.includes('[data-profile="'+key+'"]'), "Admin palette missing: "+key);
+    assert.ok(publicCss.includes('[data-profile="'+key+'"]'), "Storefront palette missing: "+key);
+  }
 });

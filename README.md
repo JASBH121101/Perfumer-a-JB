@@ -1,3 +1,67 @@
+## CHECKPOINT EN CURSO — REPARACIÓN DE ABONOS, PERFIL AROMÁTICO Y RESPONSIVE
+
+**Estado:** IMPLEMENTADO · JB EXPERT QA SUCCESS · PR ABIERTO · NO FUSIONADO NI DESPLEGADO.  
+**Fecha:** 2026-12-14.  
+**Rama:** `fix/desktop-responsive-catalog-layout-20261214`.  
+**Base:** `b5c94fe00c4c0323026cf1f8fade55ff85fc82e3`.
+
+### 1. Abonos de ventas a crédito — error PostgreSQL corregido
+
+- Diagnóstico confirmado con la captura: PostgreSQL devolvía `could not determine data type of parameter $4`.
+- La causa era el parámetro de importe contable base usado en `? IS NOT NULL` sin tipo explícito.
+- Se cambió la condición en `saveCreditPayment` y `saveCreditPayments` a `?::bigint IS NOT NULL`, coherente con el campo monetario `base_received_minor`.
+- Se conserva la operación atómica: actualización del saldo, acumulado contable e inserción del movimiento de pago siguen dentro de la misma sentencia protegida por saldo pendiente.
+- Se añadieron aserciones para la ruta de abono único y la ruta de abono dividido. No se alteraron pagos existentes ni se ejecutó ninguna operación sobre datos de producción.
+
+### 2. Perfil aromático — selector táctil del Admin
+
+- El selector se presenta como etiquetas seleccionables, en lugar de la lista múltiple nativa del navegador.
+- Vocabulario cerrado: Cítrico, Dulce, Amaderado, Aromático, Fresco, Acuático, Especiado, Floral, Frutal, Avainillado, Ambarado, Atalcado, Cuero y Almizclado.
+- El perfil queda opcional; si se usa, admite de 2 a 4 selecciones.
+- El contador se actualiza al tocar las etiquetas y las opciones restantes se deshabilitan al alcanzar cuatro.
+- Se incorpora una definición de respaldo para perfumes cuando una plantilla persistida antigua no incluya `aromaticProfiles`; los campos ya guardados se conservan.
+- La selección se serializa como arreglo `attributes.aromaticProfiles`; el catálogo público mantiene sus chips existentes.
+- Se incrementaron las versiones de las URLs de CSS y JavaScript para invalidar los recursos del formulario. Se conserva el identificador de caché del service worker: este usa red primero y actualiza la copia estática cuando hay conexión.
+
+### 3. Adaptación responsive
+
+- Esta rama también contiene el trabajo pendiente de adaptación de storefront para distintos anchos de escritorio, tabletas y móviles, incluidos los ajustes de cuadrícula de productos y cabecera.
+- Auditoría responsive y accesibilidad aprobada para catálogo público y Admin; matriz de los ocho módulos Admin aprobada.
+
+### 4. Zoom con rueda del ratón y corrección de anclaje
+
+- Se corrigió el cálculo del zoom del visor de fotografías: ahora se toma el centro de la imagen sin su traslación CSS y se conserva exactamente el punto que queda bajo el cursor.
+- El límite de desplazamiento utiliza la escala que está realmente renderizada antes de aplicar el nuevo transform.
+- Se añadió una prueba de regresión con dos aumentos consecutivos en puntos distintos del visor; valida que las coordenadas de imagen bajo el cursor no se desplacen.
+- Se versionaron el módulo del lightbox y el entrypoint del catálogo para evitar que una copia anterior en caché oculte la corrección.
+
+### 5. Hero de escritorio — corrección del fallo QA
+
+- La auditoría detectó 641.88 px de alto en 1920×1080, superando el umbral compacto de 620.5 px.
+- Se redujo el padding vertical fluido a `clamp(18px, 2.2vw, 30px)`, conservando el SVG completo y su eslogan.
+- Se añadió una prueba de regresión para la regla responsive del hero.
+
+### 6. Certificación automatizada del HEAD actual
+
+**HEAD:** `2bb8a5df7190422e602fdb0cf5422b6399dcf0c6`.
+
+- [x] JB Expert QA — workflow 4707: SUCCESS. Incluye auditoría estática, bundle del Worker, comparación Chromium de rendimiento/accesibilidad, lectura GET del catálogo real, medición del hero a 1920×1080, matrices responsive del catálogo/Admin, navegación, PWA, ocho módulos, formularios móviles, catálogo, WhatsApp/PDF y accesibilidad final.
+- [x] Product Image Cutout, Framing and Catalog Tests — workflow 1861: SUCCESS; 153 pruebas aprobadas y 0 fallidas. Incluye la regresión de zoom anclado al cursor con dos aumentos consecutivos.
+- [x] Production API smoke test — workflow 2430: SUCCESS.
+- [x] Auditoría de dependencias: SUCCESS.
+- [x] Preview local aislada y auditoría visual A4 del catálogo PDF: SUCCESS.
+- [x] No se realizaron escrituras de prueba en Neon/R2 ni mutaciones en producción; la medición de la tienda publicada fue GET-only.
+- [ ] Revisión manual final con ratón físico y aprobación del responsable antes de fusionar.
+
+**Evidencias CI:**
+- [JB Expert QA #4707](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49335960815)
+- [Imágenes/PDF #1861](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49335960114)
+- [API smoke #2430](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49335960153)
+
+**Release:** PR #351 sigue OPEN, sin merge y sin despliegue. Los cambios de abonos, perfiles aromáticos, responsive, hero y zoom todavía no están publicados en `https://perfumeria-jb.pages.dev`.
+
+---
+
 ## CHECKPOINT VIGENTE — PR #350 FUSIONADA Y PUBLICADA
 
 **Estado:** FUSIONADA · CLOUDFLARE PAGES EN PRODUCCIÓN · JB EXPERT QA SUCCESS.  
@@ -2305,3 +2369,104 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 
 **Importante:** al momento de escribir este checkpoint, lo anterior está documentado como trabajo pendiente. No afirmar que se implementó, certificó, fusionó o publicó hasta contar con evidencia verificable.
 
+
+
+## CHECKPOINT — MAISON JB: DOS ENVASES Y DOBLE FOTOGRAFÍA — 2026-12-14
+
+**Estado:** IMPLEMENTACIÓN EN RAMA · CERTIFICACIÓN PENDIENTE · PR #351 ABIERTO · SIN MERGE NI DESPLIEGUE.
+
+### Decisión física confirmada
+- MAISON JB trabajará con dos modelos reales: `signature-dark` (vidrio negro) y `signature-clear` (vidrio transparente con tapa dorada).
+- Los viniles adhesivos ya fueron encargados y se aplicarán directamente al envase. **No se diseñan, imprimen ni superponen etiquetas adicionales.**
+- El vinil aplicado forma parte de la identidad física del producto y debe permanecer intacto y visible en las fotografías.
+
+### Alcance implementado en esta rama
+- Admin: selector persistente de modelo en `attributes.bottleModel`; no requiere migración SQL porque los atributos ya se guardan en `attributes_json`.
+- Admin: cada foto admite rol Principal, Ambiental o Adicional. Solo puede haber una principal y una ambiental; al duplicar un rol, la asignación anterior pasa a Adicional.
+- Las imágenes históricas sin rol conservan compatibilidad: primera = principal, segunda = ambiental, resto = adicional.
+- El rol se conserva en el objeto de imagen junto a la metadata R2 dentro de `images_json`; no se crean rutas ni almacenamiento paralelos.
+- Catálogo público: ordena Principal, Ambiental y Adicional, con miniaturas accesibles que identifican cada fotografía.
+- La guía de Admin prohíbe alterar el vinil, tapa, vidrio, líquido, reflejos o forma del frasco; la foto ambiental debe ser una segunda toma contextual del producto real.
+- No se exige borrar ni volver a subir fotos existentes. No se modifican datos de producción.
+
+### Archivos modificados
+- `public/admin/index.html`, `public/assets/admin-v2.js`, `public/assets/admin-mobile-pwa.css`
+- `public/assets/product-detail-page.mjs`, `public/assets/shopify-catalog.css`, `public/assets/store.js`, `public/index.html`, `public/admin/sw.js`
+- `tests/product-photo-presentation.test.mjs` y pruebas de caché relacionadas.
+
+### Certificación pendiente
+- [ ] Ejecutar pruebas dirigidas de modelo, roles, persistencia y galería pública.
+- [ ] Ejecutar `node --test tests/*.test.mjs`.
+- [ ] Ejecutar JB Expert QA sobre el HEAD que incluya estos cambios.
+- [ ] Revisar Admin y catálogo en móvil, tablet y escritorio.
+- [ ] Comprobar visualmente que el vinil físico permanece fiel en ambas fotografías.
+- [ ] Registrar SHA y resultados reales de CI.
+
+**Release:** integrar exclusivamente en PR #351. No ejecutar migraciones ni escrituras de producción. No fusionar ni desplegar hasta certificar el HEAD final y recibir aprobación.
+
+
+## CHECKPOINT — IDENTIDAD CROMÁTICA PREMIUM DE PERFILES AROMÁTICOS — 2026-12-14
+
+**Estado:** IMPLEMENTADO EN PR #351 · CERTIFICACIÓN PENDIENTE · SIN MERGE NI DESPLIEGUE.
+
+### Decisión visual
+- Los 14 perfiles aromáticos mantienen el vocabulario aprobado y la regla de selección de 2–4 perfiles.
+- Cada perfil recibe identidad cromática propia con tonos profundos, apagados y de baja saturación, coherentes con Dark Luxury.
+- El dorado MAISON JB #D4AF37 permanece como acento de marca; no se usa como fondo uniforme para todas las etiquetas.
+- Se evitan neones, colores estridentes, degradados llamativos y bordes gruesos.
+
+### Implementación en esta rama
+- Admin: cada opción del selector táctil incluye una clave data-profile estable; los estados normal, seleccionado, deshabilitado y foco conservan tratamiento premium.
+- Catálogo público: cada chip recibe la misma clave normalizada y un fondo, texto y borde específicos por familia.
+- Las etiquetas siguen siendo texto real y accesible; el color no es el único medio para distinguirlas.
+- No se modifican los valores guardados, los IDs, la clasificación olfativa ni las notas de salida/corazón/base. Sin migración SQL ni escrituras de datos.
+
+### Paleta aplicada
+| Perfil | Fondo | Texto | Borde |
+|---|---|---|---|
+| Cítrico | #454126 | #D8CE91 | #887C43 |
+| Dulce | #493126 | #E2B98D | #9A6B48 |
+| Amaderado | #29372E | #B7C8AD | #617B65 |
+| Aromático | #344034 | #C1C9A6 | #75815C |
+| Fresco | #263C37 | #A8D0BE | #638F7D |
+| Acuático | #263B43 | #A6CCD5 | #648F9B |
+| Especiado | #493326 | #D9B17F | #9C7048 |
+| Floral | #403044 | #D2B5D5 | #92709A |
+| Frutal | #4B3035 | #D9A6A7 | #9A646B |
+| Avainillado | #463A2B | #E1CBA2 | #A58B5B |
+| Ambarado | #49351F | #E0B66F | #9B7137 |
+| Atalcado | #393348 | #C8BDDC | #8779A7 |
+| Cuero | #453027 | #D0A17D | #91674F |
+| Almizclado | #34383A | #C3C8C8 | #858D90 |
+
+### Archivos
+- public/assets/admin-v2.js, public/assets/admin-mobile-pwa.css
+- public/assets/store.js, public/assets/maison-jb-commercial-lines.css, public/admin/index.html, public/index.html
+- tests/maison-jb-commercial-lines-ui.test.mjs, tests/product-image-framing-ui.test.mjs
+
+### Certificación automatizada
+- [x] Regresión de perfiles aromáticos y regresión de Admin/catálogo.
+- [x] Suite Node completa y pruebas contractuales/migración.
+- [x] Contraste, foco, accesibilidad y responsive en catálogo público y Admin.
+- [x] Matriz responsive de los ocho módulos Admin, navegación fija y PWA.
+- [x] Recorridos funcionales de Admin móvil, catálogo, historial, WhatsApp/PDF y configuración comercial.
+- [x] Comparación de rendimiento/accesibilidad con Chromium y auditoría visual PDF A4.
+- [x] Smoke test de API (CORS + Access) y auditoría independiente de dependencias.
+- [x] 153 pruebas de imágenes, encuadre, catálogo y PDF; 0 fallidas.
+
+**HEAD certificado en CI:** `f0f00f331082f4626fa23f57e636ff5287b1ee56` (certificación registrada el 2026-12-14).
+- JB Expert QA #4735: SUCCESS.
+- Product Image Cutout, Framing and Catalog Tests #1890: SUCCESS (153/153).
+- Production API smoke test #2459: SUCCESS.
+- La medición del catálogo publicado fue GET-only; las pruebas funcionales del Admin utilizaron configuración y datos sintéticos.
+- No se ejecutaron migraciones ni escrituras de prueba en Neon/R2.
+
+**Pendiente de release:** revisión visual final y aprobación del propietario. PR #351 permanece abierta. No fusionar ni desplegar a producción sin autorización.
+
+
+### Ajuste de QA — perfiles aromáticos y caché (2026-12-14)
+- Causa del fallo en JB Expert QA: la regresión de perfiles aromáticos tenía una expresión regular sobreescapada; buscaba barras invertidas literales en `chip.dataset.profile`. Se corrigió la aserción para validar el atributo real.
+- Se incrementaron los parámetros de caché de los estilos de perfiles aromáticos del Admin y del catálogo público, así como del módulo público que genera los chips.
+- El marcado `data-profile` y las paletas diferenciadas permanecen intactos. No hay cambios de datos, API, esquema ni escrituras en producción.
+- La siguiente ejecución encontró dos aserciones históricas que seguían esperando `aromatic-profiles=v2` tras actualizar CSS/JS a `v3`. Se sincronizaron ambas regresiones (`maison-jb-commercial-lines-ui` y `product-image-framing-ui`).
+- La segunda pasada corrigió la aserción del atributo y sincronizó las expectativas de caché. La certificación automatizada final quedó aprobada en el HEAD registrado arriba.
