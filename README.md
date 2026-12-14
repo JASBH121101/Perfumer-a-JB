@@ -1,28 +1,85 @@
 # MAISON JB — DOCUMENTO MAESTRO DE SEGUIMIENTO LUXURY HYBRID
 
-> **Documento de continuidad para todos los chats y sesiones de trabajo.** Leer esta sección antes de trabajar en MAISON JB. Verificar siempre el estado real del PR, CI y producción; este documento registra la última evidencia confirmada y debe actualizarse tras cada avance importante. No confundir código implementado en una rama, código fusionado y código publicado.
+> **Documento de continuidad para todos los chats y sesiones de trabajo.** Este checkpoint superior es la referencia vigente. Las secciones históricas inferiores se conservan como registro; si contradicen este checkpoint, prevalece el estado documentado aquí. Verificar siempre el estado real del PR, CI y producción. No confundir código implementado en una rama, código certificado, código fusionado y código publicado.
 
-**Última actualización:** 2026-12-14 (UTC)  
+**Última actualización:** 2026-12-14 14:31 UTC  
 **Proyecto:** MAISON JB — Perfumería JB  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
 **Documento:** `README.md` (raíz del repositorio)  
-**Dirección visual:** Luxury Hybrid
+**Dirección visual:** Luxury Hybrid / Dark Luxury
 
-## CHECKPOINT ACTUAL — FASE 4 · LUXURY STOREFRONT EXPERIENCE — 2026-12-14
+## CHECKPOINT VIGENTE — PR #349 · RENOVACIÓN INTEGRAL DEL CATÁLOGO
 
-**Estado:** EN PROGRESO — Bloque 1 implementado; Bloque 2 (tarjetas y fotografías móviles) en desarrollo.  
-**Rama:** `feature/maison-jb-phase4-luxury-storefront-20261214`  
-**Base main:** `5bb385c3600e9e024d28c9a54aeeb3602c9b8536`
+**Estado:** IMPLEMENTADO EN RAMA · PR ABIERTA · CERTIFICACIÓN INTEGRAL EN PROCESO · NO FUSIONADO · NO DESPLEGADO.  
+**PR:** [#349 — completar portada móvil y pulir experiencia desktop MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/349)  
+**Rama:** `fix/maison-jb-mobile-full-logo-20261214`  
+**HEAD vigente al actualizar este documento:** `72e33f5bbe15febe333c8d091d08ae8d0cd59e71`  
+**Base main:** `7993f84adf656c614078400d6f3cd293f58b63ba` (merge previo de PR #348).
 
-**Restricción visual confirmada:** el Hero de 160–200 px de alto y el encabezado compacto son exclusivamente para celular. En escritorio se conserva la composición amplia, sin límites móviles.
+### Objetivo aprobado
 
-**Implementación en rama:** hoja `public/assets/maison-jb-phase4-mobile-storefront.css`, cargada desde `public/index.html`. Bloque 1 ajusta header y Hero estático/carrusel solo hasta 650 px. Bloque 2 reestructura tarjetas en vertical, imagen 4:5 a ancho completo y corrige la cascada heredada que forzaba `object-fit: cover`; el marco vuelve a `contain` para no recortar ni deformar el frasco. Desktop queda fuera de estos cambios. No se toca JavaScript funcional, lógica comercial, APIs, Neon ni R2.
+Resolver de forma transversal los problemas de presentación del catálogo: fotografías ausentes en PC, imágenes demasiado grandes en celular, tarjetas inconsistentes y espacio desaprovechado en monitores amplios. La corrección debe aplicarse a la cuadrícula general y a todas las secciones comerciales que reutilizan el renderer de tarjetas, no solo a una familia.
 
-**PR:** [#344 — borrador](https://github.com/JASBH121101/Perfumer-a-JB/pull/344).  
-**HEAD de código actual:** `ca8316cb081bbfb48c776d1aa6e7d0140a9101d8`.  
-**QA:** las ejecuciones iniciales #4599 y #4600 no llegaron a certificar la rama; la nueva ejecución #4602 está pendiente sobre el HEAD actual. No hay certificación visual manual. No merge ni deploy hasta completar QA y obtener aprobación.
+### Implementado en la rama
 
-**Checkpoint detallado:** `docs/checkpoints/2026-12-14-phase4-luxury-storefront.md`.
+1. **Contenedor correcto para el encuadre fotográfico**
+   - `public/assets/product-image-framing-ui.js` busca el contenedor visual real `.product-visual` y lo utiliza como marco para el encuadre, en vez de aplicar dimensiones porcentuales al wrapper inline de `<picture>`.
+   - Se conservan los modos de encuadre y el comportamiento de apertura de fotografía; no se reemplazan ni se alteran los archivos originales de producto.
+   - Se añadió cobertura para comprobar que el encuadre del sujeto opera sobre el marco visual de la tarjeta.
+
+2. **Sistema compartido de tarjetas y fotografías**
+   - `public/assets/maison-jb-desktop-storefront.css` incorpora reglas comunes para `#product-grid` y `.commercial-line-section__grid`.
+   - PC/escritorio: 2 columnas entre 651–900 px; 3 columnas entre 901–1535 px; 4 columnas desde 1536 px.
+   - Móvil: 2 columnas entre 391–650 px y también entre 351–390 px; por debajo de 350 px, tarjeta horizontal de una columna para conservar legibilidad.
+   - Las imágenes se mantienen dentro de un marco de dimensiones controladas, con `object-fit: contain`, sin recorte agresivo del frasco.
+   - Las tarjetas conservan su estructura de información y acciones; el contenido textual no se usa como contenedor de la fotografía.
+
+3. **Caché y pruebas**
+   - Se actualizaron las versiones de los recursos en `public/index.html` para invalidar caché del CSS y JavaScript modificados.
+   - Se actualizaron las expectativas de cache-busting en las pruebas afectadas.
+   - Se añadieron/ajustaron pruebas para la selección del marco visual y los breakpoints compartidos del catálogo.
+
+### Archivos principales tocados en este bloque
+
+- `public/assets/product-image-framing-ui.js`
+- `public/assets/maison-jb-desktop-storefront.css`
+- `public/assets/store.js`
+- `public/index.html`
+- `tests/product-image-framing-ui.test.mjs`
+- `tests/maison-jb-desktop-storefront.test.mjs`
+- Pruebas de regresión que verifican URLs versionadas del storefront y la presentación de líneas comerciales.
+
+### Evidencia de certificación del HEAD vigente
+
+- **Product Image Cutout, Framing and Catalog Tests:** [run 49309447840 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309447840).
+- **Auditoría independiente de dependencias:** SUCCESS dentro de JB Expert QA [run 49309447588](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309447588).
+- **JB Expert QA integral:** run [49309447588](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309447588) seguía EN PROCESO al momento de actualizar este documento; no registrar como aprobado hasta que finalice el job principal y la comparación Chromium.
+- Las ejecuciones anteriores que fallaron por referencias de caché obsoletas se corrigieron y no se consideran certificación del HEAD actual.
+- La prueba específica de imágenes/catálogo pasó en el HEAD actual; eso no sustituye la auditoría integral ni una revisión visual manual en dispositivos reales.
+
+### Pendiente para cerrar PR #349
+
+- [ ] Esperar resultado final de JB Expert QA sobre el HEAD exacto indicado.
+- [ ] Revisar el resultado de Chromium, incluyendo escritorio, portátil, tablet y móvil; confirmar fotografías visibles, dimensiones de tarjetas, overflow y legibilidad.
+- [ ] Corregir cualquier fallo real y repetir las pruebas sobre el nuevo HEAD.
+- [ ] Revisar el sitio en móvil y PC con la caché actualizada, especialmente la carga de fotografías.
+- [ ] Actualizar este README con el SHA y los resultados definitivos.
+- [ ] Obtener aprobación expresa del usuario antes de fusionar.
+- [ ] Solo tras la aprobación: merge, despliegue Pages/Worker cuando corresponda y QA post-merge.
+
+**Regla de release:** PR #349 permanece abierta. No fusionar, no desplegar y no declarar la renovación terminada hasta completar certificación y recibir aprobación expresa.
+
+---
+
+## ESTADO DE PRODUCCIÓN CONFIRMADO ANTES DE PR #349
+
+- PR #348 fue fusionada con commit `7993f84adf656c614078400d6f3cd293f58b63ba`.
+- Cloudflare Pages deployment de producción asociado: `7268644f-840e-4996-a54c-39d47697899a`, URL `https://7268644f.perfumeria-jb.pages.dev`; dominio principal `https://perfumeria-jb.pages.dev`.
+- No atribuir a producción los cambios descritos en PR #349 mientras siga abierta.
+
+## CHECKPOINT HISTÓRICO — FASE 4 ANTERIOR / PR #344
+
+La documentación histórica de PR #344 y sus bloques se conserva debajo para trazabilidad. Su estado ya no representa el trabajo vigente del catálogo; el seguimiento activo se realiza en PR #349 y en el checkpoint superior de este README.
 
 ---
 
