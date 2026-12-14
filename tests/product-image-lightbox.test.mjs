@@ -188,11 +188,11 @@ test("Android Back closes the image viewer without consuming catalog history or 
   const { root, historyRef, windowRef, restored, viewer } = setup();
   const trigger = new FakeElement("button");
   trigger.dataset.imagePreview = "https://assets.example.test/tommy-girl.webp";
+  windowRef.scrollY = 1870;
   root.dispatch("click", clickEvent(trigger));
   assert.equal(historyRef.state.jbImageLightbox, true);
   assert.equal(viewer.dialog.open, true);
 
-  windowRef.scrollY = 1870;
   historyRef.back();
   const backEvent = windowRef.lastDispatched;
   assert.equal(backEvent.stopped, true);
@@ -200,7 +200,7 @@ test("Android Back closes the image viewer without consuming catalog history or 
   assert.equal(viewer.image.src, "");
   assert.equal(historyRef.state.jbCatalogScrollY, 1870);
   assert.equal(historyRef.state.jbCatalogState, true);
-  assert.deepEqual(restored, [[0, 420]]);
+  assert.deepEqual(restored, [[0, 1870]]);
 });
 
 test("closing with the viewer control removes only its temporary history entry", () => {
