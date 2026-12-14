@@ -1228,6 +1228,15 @@
                 </select>
                 <small class="muted">En modo automático, cada filtro aparece solo cuando hay al menos dos opciones reales en productos activos y publicados.</small>
               </label>
+              <fieldset class="field-wide fragrance-price-ranges-setting">
+                <legend>Rangos de precio por familia comercial</legend>
+                <p class="muted">Usan la moneda de referencia del catálogo. Dejá los campos vacíos si todavía no querés definir un límite. No cambian precios ya registrados.</p>
+                <div class="fragrance-price-range-grid">
+                  <section><h3>Árabes</h3><label>Precio base<input id="range-arabes-base" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label>Mínimo<input id="range-arabes-minimum" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label>Máximo<input id="range-arabes-maximum" type="number" min="0.01" step="0.01" inputmode="decimal"></label></section>
+                  <section><h3>Diseñadores</h3><label>Precio base<input id="range-designers-base" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label>Mínimo<input id="range-designers-minimum" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label>Máximo<input id="range-designers-maximum" type="number" min="0.01" step="0.01" inputmode="decimal"></label></section>
+                  <section><h3>Nicho</h3><label>Precio base<input id="range-niche-base" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label>Mínimo<input id="range-niche-minimum" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label>Máximo<input id="range-niche-maximum" type="number" min="0.01" step="0.01" inputmode="decimal"></label></section>
+                </div>
+              </fieldset>
               <div class="field-wide inventory-stock-threshold-setting">
                 <p class="eyebrow">INVENTARIO</p>
                 <h3>Alerta naranja de stock bajo</h3>
