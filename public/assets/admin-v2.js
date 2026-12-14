@@ -2155,6 +2155,15 @@ function renderTemplateCategories(selectedCatalogCategoryId=null,preferredTempla
   if(save)save.disabled=options.length===0;
   return options;
 }
+function syncCommercialLineField(categoryId) {
+  const field=$("#commercial-line-field");
+  const select=$("#product-form")?.elements["commercialLineId"];
+  if(!field||!select)return;
+  const visible=categoryId==="perfumes";
+  field.hidden=!visible;
+  select.disabled=!visible;
+  if(!visible)select.value="";
+}
 function syncTemplateCategoryFields() {
   const select=$("#template-category");
   const selectedOption=select.selectedOptions[0];
@@ -2163,6 +2172,7 @@ function syncTemplateCategoryFields() {
   const selectedProductType=$("#product-type")?.value;
   $("#template-category-id").value=categoryId;
   $("#catalog-category").value=selectedCatalogCategoryId;
+  syncCommercialLineField(categoryId);
   renderTemplateFields(categoryId);
   renderProductTypes(categoryId,selectedProductType);
 }
@@ -2224,7 +2234,14 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
   if(type==="select"||type==="multiselect"){
     const selectedValues=Array.isArray(value)?value.map(String):[String(value??"")];
     const multiple=type==="multiselect";
-    return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}" ${multiple?'multiple size="4"':""}${required}>${multiple?"":'<option value="">Seleccionar</option>'}${(options||[]).map(option=>`<option value="${escapeHtml(option)}" ${selectedValues.includes(String(option))?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
+    const selectionLimits=multiple&&definition?.maxSelections
+      ? ' data-min-selections="'+escapeHtml(definition.minSelections||0)+'" data-max-selections="'+escapeHtml(definition.maxSelections)+'"'
+      : "";
+    const help=key==="aromaticProfiles"
+      ? '<small id="aromatic-profiles-help" class="muted aromatic-profiles-help">Elegí entre 2 y 4 perfiles que describan cómo huele la fragancia.</small>'
+      : "";
+    const describedBy=key==="aromaticProfiles"?' aria-describedby="aromatic-profiles-help"':"";
+    return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}" ${multiple?'multiple size="4"':""}${selectionLimits}${describedBy}${required}>${multiple?"":'<option value="">Seleccionar</option>'}${(options||[]).map(option=>`<option value="${escapeHtml(option)}" ${selectedValues.includes(String(option))?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select>${help}</label>`;
   }
   if(type==="boolean"){
     return `<label class="field-checkbox"><span>${escapeHtml(label)}${requiredMark}</span><input name="attribute:${key}" type="checkbox" ${value===true||value==="true"?"checked":""}${required}></label>`;
@@ -2266,7 +2283,7 @@ function renderTemplateFields(categoryId, values={}){
   const presentation=availableTypes.length
     ? '<input type="hidden" name="productType" id="product-type" value="'+escapeHtml(values.productType||availableTypes[0])+'">'
     : "";
-  const profileKeys=new Set(["olfactoryFamily","topNotes","heartNotes","baseNotes","characterTraits","intensityLevel","projectionLevel","sillageLevel","timesOfDay","climateTags"]);
+  const profileKeys=new Set(["aromaticProfiles","olfactoryFamily","topNotes","heartNotes","baseNotes","characterTraits","intensityLevel","projectionLevel","sillageLevel","timesOfDay","climateTags"]);
   const legacyKeys=new Set(["olfactoryNotes"]);
   const regularFields=fields.filter(([key])=>!profileKeys.has(key)&&!legacyKeys.has(key));
   const regularMarkup=regularFields.map(field=>renderTemplateField(field,values)).join("");
@@ -2454,6 +2471,8 @@ function openEditor(product=null) {
   form.elements.name.value=product?.name||"";
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
+  form.elements.commercialLineId.value=product?.commercialLineId||"";
+  syncCommercialLineField(categoryId);
   const availability=String(product?.attributes?.availability??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es").replace(/[\s-]+/gu,"_");
   const manualAvailability=["on_order","bajo_pedido","por_encargo","pedido","out_of_stock","agotado","sin_stock"].includes(availability);
   form.elements["attribute:availabilityMode"].value=product?.attributes?.availabilityMode==="manual"||(!product?.attributes?.availabilityMode&&manualAvailability)?"manual":"automatic";
@@ -4418,6 +4437,17 @@ $("#product-editor").addEventListener("keydown",event=>{
 $("#template-category").addEventListener("change",()=>syncTemplateCategoryFields());
 $("#attribute-fields").addEventListener("change",event=>{
   if(event.target.name==="attribute:classification")refreshInspirationFields();
+  if(event.target.name==="attribute:aromaticProfiles"&&event.target instanceof HTMLSelectElement){
+    const selectedCount=event.target.selectedOptions.length;
+    const minimum=Number(event.target.dataset.minSelections||0);
+    const maximum=Number(event.target.dataset.maxSelections||0);
+    const message=selectedCount>0&&minimum>0&&selectedCount<minimum
+      ? "Seleccioná al menos "+minimum+" perfiles aromáticos."
+      : maximum>0&&selectedCount>maximum
+        ? "Seleccioná como máximo "+maximum+" perfiles aromáticos."
+        : "";
+    event.target.setCustomValidity(message);
+  }
 });
 $("#product-images").addEventListener("change",event=>{
   const selected=[...event.target.files||[]];
@@ -4527,7 +4557,7 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
-  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,commercialLineId:submittedTemplateId==="perfumes"?(values.get("commercialLineId")||null):null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
   const saveButton=form.querySelector('button[type="submit"]');
   const previousSaveLabel=saveButton?.textContent||"Guardar producto";
@@ -4570,6 +4600,7 @@ $("#product-form").addEventListener("submit",async event=>{
       ["Existencias",String(payload.stockQuantity)],
       ["Disponibilidad",availabilityLabels[payload.attributes?.availability]||payload.attributes?.availability||"No indicada"],
       ["Control de disponibilidad",payload.attributes?.availabilityMode==="manual"?"Manual":"Automático"],
+      ["Línea comercial",payload.commercialLineId||"Sin asignar · catálogo general"],
       ["Producto destacado",payload.isFeatured?"Sí":"No"],
       ["Orden en catálogo",String(payload.sortOrder)],
       ["Fotografías",editingImages.length+" en total · "+pendingImages+" nuevas"],

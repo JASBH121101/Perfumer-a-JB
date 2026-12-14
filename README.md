@@ -2,7 +2,7 @@
 
 > **Documento de continuidad para todos los chats y sesiones de trabajo.** Leer esta sección antes de trabajar en MAISON JB. Verificar siempre el estado real del PR, CI y producción; este documento registra la última evidencia confirmada y debe actualizarse tras cada avance importante. No confundir código implementado en una rama, código fusionado y código publicado.
 
-**Última actualización:** 2026-12-13 (UTC)  
+**Última actualización:** 2026-12-14 (UTC)  
 **Proyecto:** MAISON JB — Perfumería JB  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
 **Documento:** `README.md` (raíz del repositorio)  
@@ -10,19 +10,122 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. La Fase 1 está completada, fusionada y desplegada. La implementación técnica de la Fase 2 también está fusionada y desplegada en `main`: incluye Hero/carrusel, fotografía de producto, revisión de recortes históricos y generador local de escenarios MAISON JB con superficies de apoyo, sombras de contacto y reflejos. PR #306 (fotos históricas) y PR #308 (generador de fondos) están fusionadas; la composición escénica mejorada quedó en el commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9`, con Cloudflare Pages y los checks asociados en SUCCESS. El cierre de aceptación visual de la fotografía de estudio sigue pendiente de comprobar desde el Admin autenticado con fotografías reales recuperadas de R2. Las fases 3–8 del rediseño público siguen pendientes.**
+**Estado global: FASE 3 CERTIFICADA EN PRE-MERGE; RELEASE EN CURSO.** Fases 1 y 2 están completadas, fusionadas y desplegadas. La Fase 3 (tres líneas comerciales) superó JB Expert QA sobre el HEAD `293a1fd7a69de2b333cbe0cbea9e4cbd935f3a3a`: 1,185 pruebas aprobadas, cero fallidas; Project Auditor 82/100 (mínimo 80); API GET real y CORS/Access SUCCESS. Las migraciones 0041 y 0042 ya están aplicadas en Neon principal, con los 7 productos legacy conservados en `NULL` y sin clasificación automática. PR #343 está lista para pasar a revisión/merge; el despliegue de Pages y Worker se verificará después de la fusión. La Fase 4 será el rediseño visual Luxury Storefront Experience, en una rama separada.
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero principal + carrusel de productos + tratamiento de fotografías + escenarios de estudio | IMPLEMENTADA EN MAIN · FUSIONADA · PUBLICADA · QA AUTOMATIZADA SUCCESS · VALIDACIÓN VISUAL MANUAL PENDIENTE | PR #304: base del Hero/carrusel y tratamiento de nuevas fotografías; merge `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`, Pages deployment `918747f2` SUCCESS. PR #306: revisión individual de recortes en fotos históricas; merge `81d870d48d27d3a096d794247c9953b4af14acea`. PR #308: selector local de fondos de estudio; merge `4d146c9a7e2d704fedc22c22d22b1a4088c94a09`. El commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9` amplió la composición con pedestales de distintas geometrías, superficie visible, sombra de contacto y reflejo sutil; incluye cuatro acabados coordinados (Borgoña, Azul Nocturno, Champagne y Carbón). Checks de dependencias, auditoría estática/visual opcional, framing/PDF, API smoke y Cloudflare Pages: SUCCESS. Pendiente únicamente la comprobación visual manual desde el Admin autenticado con fotografías recuperadas de R2; no confundir QA automatizada con esa validación manual. |
-| 3 — Selección destacada | PENDIENTE | No iniciada. |
-| 4 — Familias olfativas | PENDIENTE | No iniciada. |
-| 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
-| 6 — Ficha individual del perfume | PENDIENTE | No iniciada. |
-| 7 — Experiencia de marca | PENDIENTE | No iniciada. |
-| 8 — Footer y acabado integral | PENDIENTE | Incluye auditoría global final. |
+| 2 — Hero principal + carrusel de productos + tratamiento de fotografías + escenarios de estudio | COMPLETADA · FUSIONADA · PUBLICADA · QA SUCCESS · ACEPTACIÓN VISUAL DEL USUARIO CONFIRMADA 2026-12-13 | PR #304: base del Hero/carrusel y tratamiento de nuevas fotografías; merge `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`, Pages deployment `918747f2` SUCCESS. PR #306: revisión individual de recortes en fotos históricas; merge `81d870d48d27d3a096d794247c9953b4af14acea`. PR #308: selector local de fondos de estudio; merge `4d146c9a7e2d704fedc22c22d22b1a4088c94a09`. El commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9` amplió la composición con pedestales de distintas geometrías, superficie visible, sombra de contacto y reflejo sutil; incluye cuatro acabados coordinados (Borgoña, Azul Nocturno, Champagne y Carbón). Checks de dependencias, auditoría estática/visual opcional, framing/PDF, API smoke y Cloudflare Pages: SUCCESS. El usuario confirmó que ya probó los recursos visuales y acepta el acabado actual. No repetir la validación ni reabrir el tratamiento fotográfico sin solicitud expresa. |
+| 3 — Estructura comercial, líneas y catálogo | QA APROBADO · MIGRACIONES APLICADAS · LISTA PARA MERGE | PR #343; run #4596 SUCCESS, 1,185/1,185 tests. Neon 0041/0042 aplicadas; 7 productos legacy permanecen sin clasificar. Merge y despliegue son el siguiente gate. |
+| 4 — Luxury Storefront Experience | PENDIENTE · SIGUIENTE FASE | Hero compacto, buscador/filtros, cuadrícula móvil 2 columnas, fotografía 4:5, tarjetas premium, tipografía, header/footer, contraste y accesibilidad. Rama independiente después del release de Fase 3. |
+| 5 — Familias olfativas | PENDIENTE | Definir y certificar filtros/familias olfativas sobre la estructura comercial estable. |
+| 6 — Ficha individual del perfume | PENDIENTE | Evolución de la ficha de producto después del rediseño del catálogo. |
+| 7 — Experiencia de marca | PENDIENTE | Contenido editorial y experiencia de marca. |
+| 8 — Cierre integral | PENDIENTE | Auditoría global final de navegación, catálogo, ficha, footer, rendimiento y accesibilidad. |
+
+## CHECKPOINT ACTUAL — FASE 3 · ESTRUCTURA COMERCIAL MAISON JB — 2026-12-14
+
+**PR:** [#343 — feat(phase3): establish MAISON JB commercial lines](https://github.com/JASBH121101/Perfumer-a-JB/pull/343)  
+**Rama:** `feature/maison-jb-phase3-commercial-lines-foundation-20261214`  
+**Base de PR:** `main` en `432c6bb31d475d26fd3d9b08f4f1bc2ef4c67cdf`  
+**HEAD de código validado:** `293a1fd7a69de2b333cbe0cbea9e4cbd935f3a3a`  
+**JB Expert QA:** [run #4596 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49193773001)  
+**Estado:** pre-merge certificado; Neon migrada; PR lista para revisión y merge. Pages/Worker aún pendientes de publicar.
+
+### Nombres comerciales aprobados
+
+| ID | Nombre | Subtítulo |
+|---|---|---|
+| `essences-privees` | ESSENCES PRIVÉES | Creaciones originales de la casa |
+| `maison-jb-signature` | MAISON JB SIGNATURE | Fragancias preparadas por la casa |
+| `fragancias` | FRAGANCIAS | Inspiraciones para cada estilo |
+
+### Estado por bloque
+
+| Bloque | Estado | Alcance |
+|---|---|---|
+| 3.1 Contrato comercial | CERTIFICADO | IDs cerrados; normalización estricta; sin inferencia legacy. |
+| 3.2 Persistencia PostgreSQL | CERTIFICADO · MIGRACIÓN APLICADA | `commercial_line_id` nullable, CHECK e índice parcial. |
+| 3.3 Selector Admin | CERTIFICADO | Alta/edición de perfumes; oculto en plantillas no-perfumería. |
+| 3.4 Site Engine | CERTIFICADO | Proyecta solo ID/nombre/subtítulo/descripción autorizados. |
+| 3.5 Contrato e integración | CERTIFICADO | Las tres líneas recorren Admin → dominio → PostgreSQL → Site Engine → catálogo → ficha. |
+| 3.6 Secciones públicas | CERTIFICADO | Orden ESSENCES PRIVÉES → MAISON JB SIGNATURE → FRAGANCIAS; líneas vacías ocultas; legacy NULL sigue en cuadrícula general. |
+| 3.7 Perfil aromático | CERTIFICADO | Campo `aromaticProfiles` con vocabulario cerrado y reglas 2–4; legacy sin perfil sigue válido. |
+| 3.8 Clasificación manual de legacy | PENDIENTE OPERATIVO | No hay backfill. Los 7 productos existentes continúan sin línea; se pueden clasificar manualmente después. |
+| 3.9 Fórmulas privadas y lotes | FUERA DE ALCANCE DE FASE 3 | Requiere diseño de seguridad y almacenamiento privado. |
+| 3.10 Futuras categorías boutique | FUERA DE ALCANCE DE FASE 3 | Mantener modelo genérico para cosméticos, joyería y ropa. |
+
+### Certificación JB Expert QA — HEAD 293a1fd
+
+- Run [#4596](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49193773001): SUCCESS; 39 pasos completados, 0 fallos.
+- Suite Node: **1,185 passed / 0 failed / 0 skipped**.
+- Wrangler Worker `dry-run`, auditoría de dependencias, Project Auditor y Chromium/performance/accesibilidad: SUCCESS.
+- Project Auditor 0.8.0: **82/100** (mínimo 80), 35 reglas ejecutadas, 0 errores y 53 hallazgos. Especialistas: code-quality 40; security 100; dependencies 100; database 100; language 100.
+- API pública GET-only real, CORS y Access: SUCCESS; [smoke run #2373](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49193773067).
+- Product Image Framing/PDF: SUCCESS; [run #1780](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49193773043).
+- Auditoría responsive del catálogo: 6/6 viewports aprobados. Matriz de plantillas/campañas: 240 escenarios, 0 fallos de contraste, overflow, recorte, runtime o solicitudes externas bloqueadas. Admin móvil: 69/69 checks; configuración de tienda: 12/12; catálogo/configuración/contactos: 25/25.
+- Pedido público, WhatsApp/PDF, navegación, PWA, PDF A4 y auditoría responsive final: SUCCESS.
+- Deuda visual conservada: el texto de inspiración de algunas tarjetas reales tuvo una medición WCAG AA de 3.245:1 en el reporte anterior. La nueva matriz sintética de variantes no encontró fallos de contraste. Mejorar ese texto y la jerarquía de tarjetas queda en Fase 4, sin ocultar el hallazgo anterior.
+- Los 12 hallazgos medios de code-quality son alertas por archivos de más de 700 líneas; 41 hallazgos informativos. No se rebajaron umbrales ni pesos.
+
+### Migraciones Neon — aplicadas y verificadas
+
+- Proyecto: `perfumeria-jb` (`curly-forest-40059962`), DB `perfumeria_jb`, rama principal `main` (`br-solitary-pond-bdtld6xn`).
+- Migración 0041: columna nullable `products.commercial_line_id`, CHECK de los tres IDs e índice parcial `idx_products_commercial_line_public`.
+- Migración 0042: índices `idx_admin_webauthn_challenges_user_id` y `idx_bank_transactions_actor_user_id`.
+- Ambas migraciones se probaron primero dentro de una transacción con `ROLLBACK` en la rama principal; las verificaciones confirmaron que se podían crear sin error.
+- Después se aplicaron de forma persistente en Neon principal y se verificaron: columna nullable, CHECK e índices presentes.
+- Productos existentes: **7**; productos con `commercial_line_id IS NULL`: **7**. No hubo backfill ni cambios de productos, stock o inventario.
+
+### Release y guardrails
+
+- La PR #343 está certificada y lista para merge. El merge se hará con squash, sujeto a que GitHub confirme los checks sobre el HEAD esperado.
+- Cloudflare Pages está conectado a GitHub con `main` como rama de producción; el push del merge debe disparar el deployment de Pages.
+- El workflow `.github/workflows/build-worker-bundle.yml` construye y prueba el Worker y despliega `perfumeria-jb-stage` en el push a `main` si existe `CLOUDFLARE_API_TOKEN`; verificar el resultado y no confundir el dry-run con un deploy.
+- Tras el merge, verificar Pages, Worker, API GET/CORS/Access y catálogo real antes de declarar Fase 3 publicada.
+- No se han escrito objetos en R2. Los 7 productos legacy no fueron clasificados automáticamente.
+- La Fase 4 — Luxury Storefront Experience — comenzará en una rama separada después de confirmar el despliegue de Fase 3.
+
+
+### Reglas de integridad
+
+- No inferir línea comercial desde `classification` (Original/Inspiración/Genérico), marca, nombre, proveedor ni departamento.
+- Los productos históricos conservan sus datos y quedan sin línea asignada hasta clasificación manual.
+- Las líneas comerciales son independientes de `beauty/fashion/lifestyle`, plantillas y colecciones curadas.
+- La marca/proveedor externo no se expone en el catálogo.
+- Fórmulas, proporciones, materias primas y costos no deben entrar en la proyección pública ni guardarse como atributos visibles de producto.
+- Las secciones públicas deben mostrar productos publicados y activos; categorías vacías no deben aparecer.
+- No duplicar `isFeatured`: revisar su semántica ya existente antes de crear otro control de destacado.
+- No ejecutar migraciones/escrituras en Neon ni cambios de R2 producción en esta fase sin autorización específica.
+- No tocar el tratamiento fotográfico aprobado de Fase 2.
+
+### Archivos añadidos/modificados en la rama
+
+- `src/domain/maison-jb-commercial-lines.mjs` — contrato de líneas.
+- `migrations/0041_product_commercial_line.sql` — columna nullable, check e índice.
+- `src/engines/admin-engine.mjs` — validación y asignación.
+- `src/platform/postgres-catalog-mappers.mjs` — lectura del ID.
+- `src/platform/postgres-catalog-operations.mjs` — persistencia.
+- `src/engines/site-engine.mjs` — proyección pública explícita.
+- `public/index.html`, `public/assets/store.js` y `public/assets/maison-jb-commercial-lines.css` — secciones del catálogo agrupadas por línea.
+- `tests/maison-jb-commercial-lines-ui.test.mjs` — pruebas de presentación y agrupación.
+- `public/admin/index.html` y `public/assets/admin-v2.js` — selector de Admin.
+- `tests/maison-jb-commercial-lines.test.mjs` y `tests/maison-jb-commercial-line-integration.test.mjs`.
+- `tests/postgres-catalog-repository.test.mjs` — regresiones de lectura/escritura.
+- `docs/checkpoints/2026-12-14-phase3-commercial-lines-foundation.md` — checkpoint detallado.
+
+### Siguiente trabajo
+
+1. Obtener resultado de CI del HEAD actual; corregir cualquier fallo y volver a certificar.
+2. Completar pruebas de migración, creación/edición, lectura legacy, persistencia y exposición pública.
+3. Implementar las tres secciones del catálogo y conectar el filtro/consulta por línea.
+4. Completar perfil aromático y tarjetas/fichas.
+5. Actualizar este README tras cada avance importante; mantener estado IMPLEMENTADO EN RAMA separado de FUSIONADO y PUBLICADO.
+
+**No merge / no deploy:** el PR debe permanecer en borrador hasta que los bloques incluidos estén probados y revisados.
+
+---
 
 **PR #301:** [abrir Pull Request](https://github.com/JASBH121101/Perfumer-a-JB/pull/301)  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase1-20261212`  
@@ -1922,3 +2025,97 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - Bottle scale, horizontal placement, and vertical contact offset remain adjustable in the Admin preview before approval.
 - Carbón Premium remains on its original gallery scene; Born in Roma's saved catalog photo is not modified.
 - Admin preview shows the composed image in the public catalog's square image frame before saving.
+
+## CHECKPOINT — RECERTIFICACIÓN JB EXPERT QA · DIAGNÓSTICO Y CI — 2026-12-14
+
+- Se inspeccionaron los reportes reales de JB Expert QA de los runs [49185718123](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49185718123) y [49185777758](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49185777758). Ambos pertenecen a HEADs anteriores (`50b723e4...` y `90cceee5...`) y registran 78/100; no representan el código actual.
+- Desglose histórico: code-quality 40, security 95, dependencies 100, database 80 y language 100; pesos 30/35/20/10/5. Los 12 hallazgos medios por superar 700 líneas son heredados de `main`, no introducidos por Fase 3. No bajar el umbral ni alterar los pesos.
+- El hallazgo de HTML dinámico correspondía al antiguo renderer de tarjetas. En el HEAD actual, `renderProducts` crea nodos DOM, usa `textContent` y `replaceChildren`; `tests/maison-jb-commercial-lines-ui.test.mjs` protege ese comportamiento.
+- De cuatro alertas FK, dos eran falsos positivos por `UNIQUE`/`PRIMARY KEY` inline; las dos faltantes reales recibieron índices en `migrations/0042_foreign_key_supporting_indexes.sql`. La migración sigue sin aplicarse a Neon/producción.
+- Corrección de cobertura CI: en el workflow `.github/workflows/jb-expert-qa.yml` se añadieron patrones `*.sql`, `**/*.sql`, `migrations/**`, `wrangler*.toml` y `cloudflare*` al filtro `pull_request.paths`. Commit: [18d9af0](https://github.com/JASBH121101/Perfumer-a-JB/commit/18d9af0c806a8b18518f506db69b85f4383ba0b0).
+- La suite Node y el dry-run del Worker pasaron en los runs históricos; la auditoría de puntuación terminó con exit code 1 por quedar bajo el mínimo, y por eso los pasos posteriores de Chromium se omitieron en esos runs. Una ejecución visual anterior fue cancelada durante las actualizaciones de la rama.
+- **Estado:** sin certificación nueva sobre el HEAD posterior a estas correcciones. Al momento de este checkpoint no aparece un run nuevo asociado al commit 18d9af0. Ejecutar manualmente `workflow_dispatch` con `run_full_qa=true` para obtener la auditoría integral; revisar el reporte y Chromium antes de certificar.
+- PR #343 permanece en borrador, sin merge ni deploy. Las migraciones 0041/0042 no se han ejecutado en producción. No tocar Neon, R2 ni el tratamiento fotográfico aprobado.
+
+## CHECKPOINT — FASE 3 · INTEGRACIÓN DEL CATÁLOGO Y ENDURECIMIENTO QA — 2026-12-14
+
+**PR:** [#343 — feat(phase3): establish MAISON JB commercial lines](https://github.com/JASBH121101/Perfumer-a-JB/pull/343)  
+**HEAD documentado:** `c897e3b6cae4b9c4f112f1cb9fbc5de785fe8712` al momento de preparar este checkpoint; verificar el HEAD posterior a este commit documental.
+
+### Correcciones funcionales
+
+- La consulta paginada PostgreSQL `getPublicCatalogPage` omitía `p.commercial_line_id` del SELECT final, aunque `groupProductRows` ya lo mapeaba. Se corrigió el SELECT para conservar la línea comercial en el catálogo público y se agregó una prueba de repositorio que valida tanto el dato como la proyección SQL.
+- El renderer público `public/assets/store.js` ya no asigna `.innerHTML`: el selector de categorías crea elementos `<option>` mediante `document.createElement`, usa `textContent` y reemplaza opciones con `replaceChildren`; el estado de error limpia la cuadrícula con `replaceChildren`.
+- Se añadió una prueba que prohíbe asignaciones `innerHTML` en todo `store.js`, además de proteger la tarjeta y sus chips aromáticos.
+- Se versionó la URL del módulo público con `storefront-dom=20261214-v1` y se actualizaron las expectativas de cache-busting de los tests.
+- Se agregó una prueba de clasificación manual de perfumes legacy: un producto sin línea puede asignarse explícitamente a `fragancias`, y una edición posterior que omite el selector conserva la asignación. No existe inferencia automática ni backfill.
+- `site-engine.mjs` resuelve la definición de línea comercial una sola vez por producto y proyecta únicamente `id`, `name`, `subtitle` y `description` aprobados.
+
+### Motor JB Expert QA
+
+- Se creó la PR independiente [JB Expert QA #315](https://github.com/JASBH121101/JB-Expert-QA/pull/315) para corregir el detector PostgreSQL de FK sin índice: ahora reconoce `PRIMARY KEY` y `UNIQUE` inline como índices btree implícitos de una sola columna.
+- La corrección conserva las alertas para claves foráneas realmente no indexadas; el umbral, pesos y penalizaciones del auditor no se modificaron.
+- CI del HEAD `3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9`: Core Validation SUCCESS; Block 7 — Auditor False-Positive and Quality Gate SUCCESS; JB Engines Certification SUCCESS; Security QA SUCCESS; Security Guard multi-runtime SUCCESS.
+- PR #315 sigue abierta y en borrador, sin merge. Para probar la regla en esta rama de MAISON JB, `.github/workflows/jb-expert-qa.yml` quedó fijado al commit exacto `3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9`, que ya superó la matriz de validación.
+
+### Estado de certificación MAISON JB — actualización 2026-12-14
+
+- **JB Expert QA:** ejecución #4595 / run [49191514025](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49191514025) terminó **SUCCESS** sobre el HEAD de código `2efe69ea208e1a810a5b0611a7889508f2edbdaa`.
+- Suite Node completa: **1,185 tests passed, 0 failed, 0 skipped**. Wrangler Worker `dry-run`: SUCCESS. Auditoría de dependencias: SUCCESS.
+- Auditoría del proyecto JB Expert QA 0.8.0: **82/100**, mínimo configurado 80; 35 reglas ejecutadas, 0 errores de reglas, 53 hallazgos. Desglose: code-quality 40, security 100, dependencies 100, database 100, language 100. No se bajaron umbrales ni se alteraron los pesos.
+- La auditoría de catálogo público pasó en 6/6 viewports (mobile/tablet/desktop, light/dark), sin requests bloqueados. La matriz responsive de Admin, navegación fija, PWA, pruebas móviles funcionales, catálogo, pedido WhatsApp/PDF y PDF A4 terminaron SUCCESS. Admin móvil: 69 checks passed, 0 failed.
+- El auditor visual informa un hallazgo de contraste WCAG en el texto de tarjeta heredado `p.product-inspiration`: 3.245:1 frente al mínimo 4.5:1 en el tema claro. No es el encabezado ni el subtítulo de las nuevas secciones comerciales (`commercial-line-section__*)); queda como remediación visual separada. La auditoría de navegador conservó `passed=true`, 6/6 viewports aprobados y 28 hallazgos totales.
+- El paso opcional «Medir tienda pública con API real (solo GET)» quedó SKIPPED porque no se proporcionó `target_url`; no afirmar que ese smoke GET se ejecutó. Las comprobaciones browser/funcionales completadas utilizaron previews controladas o el target reportado por sus propios informes.
+- **Migración 0041 validada de forma transaccional** en la rama Neon de QA existente `verify-maison-jb-0034-20261210` (`br-blue-grass-bdo4kuw3`), proyecto `perfumeria-jb`, DB `perfumeria_jb`: columna nullable, CHECK e índice creados correctamente dentro de la transacción; los tres IDs aprobados fueron aceptados y un ID no permitido fue rechazado. El test terminó con `ROLLBACK`; verificación posterior: no quedó columna ni índice y las 7 filas permanecieron. La rama principal de Neon fue consultada en solo lectura y sigue sin columna ni índice.
+- **Estado de release:** código y CI de Fase 3 certificados en rama. La migración 0041 todavía no está aplicada a Neon principal/producción; aplicar la migración, hacer smoke GET al API con URL configurada y corregir el hallazgo de contraste antes de afirmar que todo el storefront está libre de hallazgos.
+- PR #343 permanece abierta y en borrador. Sin merge, deploy, cambios en `main` ni escrituras en R2/Neon principal.
+
+
+## CHECKPOINT — FASE 3 · FLUJO COMPLETO DE LAS TRES LÍNEAS COMERCIALES — 2026-12-14
+
+- Contrato cerrado: `essences-privees` (ESSENCES PRIVÉES), `maison-jb-signature` (MAISON JB SIGNATURE) y `fragancias` (FRAGANCIAS).
+- Recorrido implementado: selector Admin y validación de dominio → escritura/lectura PostgreSQL → proyección de Site Engine → secciones del catálogo → ficha pública individual.
+- La ficha individual ahora muestra el nombre de la línea comercial aprobada, sin aceptar IDs arbitrarios y reutilizando el estilo Dark Luxury existente.
+- Se amplió `tests/maison-jb-commercial-line-integration.test.mjs` para recorrer las tres líneas desde `prepareAdminProduct` hasta `buildPublicCatalog` y `getPublicProductDetail`, y comprobar que costo de compra y moneda de costo no se exponen.
+- `tests/maison-jb-commercial-lines-ui.test.mjs` protege la presentación de la línea en la ficha; las pruebas existentes cubren secciones agrupadas, accesibilidad, render DOM seguro y conservación de productos legacy sin clasificar.
+- Las pruebas PostgreSQL ya cubren lectura paginada de `commercial_line_id`, mapeo de productos y escritura parametrizada (incluye MAISON JB SIGNATURE); el contrato de dominio acepta exclusivamente las tres claves aprobadas.
+- **Certificación condicionada:** no marcar Fase 3 como certificada hasta que el CI integral de JB Expert QA pase sobre el HEAD final de PR #343 y se verifique la aplicación controlada de la migración `0041_product_commercial_line.sql` en un entorno de base de datos objetivo.
+- PR #343 permanece abierta/en borrador, sin merge ni deploy. La migración 0041 no se aplica a Neon/producción desde este bloque; no se modifica `main` ni se realizan escrituras en R2.
+
+
+## CHECKPOINT — FASE 3 · CERTIFICACIÓN JB EXPERT QA Y VALIDACIÓN DE MIGRACIÓN — 2026-12-14
+
+**HEAD de código validado:** `2efe69ea208e1a810a5b0611a7889508f2edbdaa`  
+**Workflow:** [JB Expert QA #4595 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49191514025)
+
+### Resultado de CI
+
+- Suite Node: 1,185 passed, 0 failed, 0 skipped.
+- Wrangler Worker dry-run: SUCCESS.
+- Auditoría de dependencias: SUCCESS.
+- JB Expert QA Project Auditor 0.8.0: 82/100 (mínimo 80); 35 reglas ejecutadas, 0 errores, 53 hallazgos. Especialistas: code-quality 40, security 100, dependencies 100, database 100, language 100.
+- Chromium catálogo público: 6/6 viewports aprobados; mobile/tablet/desktop en light y dark; 0 viewports fallidos y 0 solicitudes bloqueadas.
+- Responsive Admin: ocho módulos comprobados en mobile/tablet/desktop y ambos temas, sin fallos. Admin móvil funcional: 69 checks passed, 0 failed. PWA y catálogo/configuración Admin: SUCCESS.
+- Navegación, flujo comercial público, Hero MAISON JB, render de escenarios, PDF A4 y auditoría responsive final: SUCCESS.
+- Artefactos de la ejecución: `perfumeria-jb-qa-reports` y `product-image-pdf-a4-evidence` (disponibles desde el run de GitHub Actions).
+
+### Hallazgos que se conservan explícitamente
+
+- Los 12 hallazgos de severidad media del Project Auditor son alertas de tamaño de archivos existentes por encima de 700 líneas. Hay 41 hallazgos informativos adicionales. No se rebajó el umbral para obtener 82/100.
+- Browser Auditor informa 28 hallazgos totales y un hallazgo alto de contraste en `p.product-inspiration` (3.245:1, foreground `#8a673d` sobre `#1e1e1e`, tema claro; WCAG AA requiere 4.5:1 para texto normal). Ese selector corresponde al texto de inspiración de la tarjeta, no al encabezado/subtítulo añadido para las líneas comerciales. El reporte general marca 6/6 viewports como aprobados; la corrección de contraste queda como remediación separada.
+- La comprobación opcional de API pública con GET real fue SKIPPED por no haberse proporcionado `target_url`; no registrarla como smoke test completado.
+
+### Validación SQL de migración 0041
+
+- Proyecto Neon: `perfumeria-jb`; DB `perfumeria_jb`.
+- Rama QA utilizada: `verify-maison-jb-0034-20261210` (`br-blue-grass-bdo4kuw3`), basada en la rama principal.
+- En una transacción aislada se creó la columna nullable `products.commercial_line_id`, el CHECK de los tres IDs y `idx_products_commercial_line_public`.
+- Se probaron los tres valores válidos y el rechazo de `unauthorized-line`.
+- La transacción terminó con `ROLLBACK`. Una lectura posterior confirmó que columna e índice no existen en la rama QA y que continúan las 7 filas originales.
+- Una consulta de solo lectura en la rama principal confirmó que no se ha aplicado 0041: columna e índice ausentes, 7 productos existentes.
+
+### Estado
+
+- **Fase 3 de código/CI: certificada en la rama**, incluyendo Admin → dominio → PostgreSQL → Site Engine → secciones públicas → ficha individual para las tres líneas.
+- **Release/deploy: pendiente** de aplicar 0041 de manera controlada a la base principal, configurar el smoke GET real y decidir la remediación del contraste heredado.
+- PR #343 sigue abierta/en borrador; sin merge, deploy, cambios en `main` ni escrituras en R2/Neon principal.

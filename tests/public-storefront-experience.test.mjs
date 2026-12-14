@@ -131,11 +131,15 @@ test("storefront has a semantic main heading and a named fragrance search contro
 });
 
 test("product card buttons use their visible content as the accessible name", () => {
-  const buttonStart = store.indexOf('<button class="product-open"');
-  const buttonEnd = store.indexOf(">", buttonStart);
-  assert.ok(buttonStart >= 0 && buttonEnd > buttonStart);
-  assert.equal(store.slice(buttonStart, buttonEnd).includes("aria-label="), false);
-  assert.ok(store.includes('<span class="text-link">Ver detalles ↗</span>'));
+  const start = store.indexOf("function renderProducts(");
+  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
+  const renderer = store.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(renderer, /const openProduct = document\.createElement\("button"\)/u);
+  assert.match(renderer, /openProduct\.className = "product-open"/u);
+  assert.match(renderer, /title\.textContent = String\(product\.name \|\| ""\)/u);
+  assert.match(renderer, /details\.textContent = "Ver detalles ↗"/u);
+  assert.doesNotMatch(renderer, /openProduct\.setAttribute\("aria-label"/u);
 });
 
 test("catalogue skeletons are constructed through DOM APIs without HTML sinks", () => {
@@ -206,8 +210,8 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
 });
 
 test("storefront product cards keep long descriptions inside the detail view and prioritize photography", () => {
-  const start = store.indexOf("function renderProducts(products)");
-  const end = store.indexOf("\nfunction renderCategories", start);
+  const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.equal(renderer.includes("product.description"), false);
@@ -221,8 +225,8 @@ test("storefront product cards keep long descriptions inside the detail view and
 
 
 test("storefront product category label renders beside product details, never over the image", () => {
-  const start = store.indexOf("function renderProducts(products)");
-  const end = store.indexOf("\nfunction renderCategories", start);
+  const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(renderer, /product-kind[\s\S]*?product\.categoryName/u);
@@ -235,9 +239,12 @@ test("storefront product category label renders beside product details, never ov
 test("product photo opens a separate fullscreen viewer while details remain a distinct action", () => {
   const viewer = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
   const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
-  assert.ok(store.includes('<picture class="product-image-frame"'));
-  assert.ok(store.includes("data-image-preview="));
-  assert.ok(store.includes('<button class="product-open" data-product='));
+  assert.match(store, /const imageOpen = document\.createElement\("button"\)/u);
+  assert.match(store, /imageOpen\.dataset\.imagePreview = cover/u);
+  assert.match(store, /const picture = document\.createElement\("picture"\)/u);
+  assert.match(store, /picture\.className = "product-image-frame"/u);
+  assert.match(store, /const openProduct = document\.createElement\("button"\)/u);
+  assert.match(store, /openProduct\.dataset\.product = String\(product\.slug \|\| ""\)/u);
   assert.ok(viewer.includes('IMAGE_TRIGGER = "[data-image-preview]"'));
   assert.ok(viewer.includes("event.stopPropagation?.()"));
   assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
@@ -247,7 +254,8 @@ test("product photo opens a separate fullscreen viewer while details remain a di
 
 test("storefront cards and product details disclose available stock without exposing raw inventory", () => {
   assert.match(detailPage, /getAvailabilityPresentation\(product\.availability\)/u);
-  assert.match(store, /class="product-availability" data-availability=/u);
+  assert.match(store, /availabilityLabel\.className = "product-availability"/u);
+  assert.match(store, /availabilityLabel\.dataset\.availability = availability\.key/u);
   assert.match(store, /product-card-stock/u);
   assert.match(detailPage, /product-detail-availability/u);
   assert.match(detailPage, /product-stock-quantity/u);

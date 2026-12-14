@@ -7,6 +7,7 @@ on:
       - "integration/**"
       - "feature/hybrid-sales-payments-recertification"
       - "feature/tienda-jb-block-*"
+      - "feature/maison-jb-phase3-commercial-lines-foundation-20261214"
     paths:
       - "*.html"
       - "**/*.html"
@@ -86,6 +87,11 @@ on:
       - "src/**"
       - "tests/**"
       - "schemas/**"
+      - "*.sql"
+      - "**/*.sql"
+      - "migrations/**"
+      - "wrangler*.toml"
+      - "cloudflare*"
       # Changes to browser audit scripts must always rerun the full QA workflow.
       # Includes CRUD create/edit/delete, isolated fixtures, export, and logout regression checks.
       - "scripts/**"
@@ -135,7 +141,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
-          FORCE_FULL_QA: ${{ inputs.run_full_qa || false }}
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' }}
         run: node scripts/select-qa-scope.mjs
 
       - name: Detectar código fuente
@@ -160,7 +166,7 @@ jobs:
       - name: Obtener JB Expert QA (fuente pública fijada)
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         env:
-          ENGINE_SHA: dc4ab8906588cd0e93193040049522c97e3404ef
+          ENGINE_SHA: 3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9
         run: |
           set -euo pipefail
           engine_dir="$RUNNER_TEMP/jb-expert-qa"
@@ -613,7 +619,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
-          FORCE_FULL_QA: ${{ inputs.run_full_qa || false }}
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' }}
         run: node scripts/select-qa-scope.mjs
 
       - name: Detectar manifiesto de dependencias

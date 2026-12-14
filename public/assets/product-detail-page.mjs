@@ -1,5 +1,11 @@
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 
+const PUBLIC_COMMERCIAL_LINE_IDS = new Set([
+  "essences-privees",
+  "maison-jb-signature",
+  "fragancias",
+]);
+
 function dispatchAnalyticsEvent(detail) {
   if (typeof window === "undefined" || typeof window.dispatchEvent !== "function" ||
       typeof CustomEvent !== "function") return;
@@ -123,6 +129,9 @@ export function initializeProductDetailPage(dependencies) {
       const product = data.product;
       dispatchAnalyticsEvent({ type: "product_view", productId: product.id });
       const productAttributes = product.attributes || {};
+      const commercialLine = PUBLIC_COMMERCIAL_LINE_IDS.has(product.commercialLine?.id)
+        ? product.commercialLine
+        : null;
       const inspiration = getInspirationLabel(productAttributes);
       const availability = getAvailabilityPresentation(product.availability);
       const inquiryMessage = buildProductInquiryMessage({
@@ -190,6 +199,10 @@ export function initializeProductDetailPage(dependencies) {
           '<section class="product-detail-summary" aria-label="Información del producto">' +
             '<p class="eyebrow">' + escapeHtml(getCatalogCategoryLabel(product.categoryName) || "Producto") + '</p>' +
             '<h1 id="product-page-title" class="detail-title">' + escapeHtml(product.name) + '</h1>' +
+            (commercialLine
+              ? '<p class="product-inspiration detail-product-inspiration product-detail-commercial-line" data-commercial-line="' +
+                escapeHtml(commercialLine.id) + '">' + escapeHtml(commercialLine.name || "") + '</p>'
+              : "") +
             (product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(product.attributes.commercialFamily) + '</p>' : "") +
             (inspiration ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(inspiration) + '</p>' : "") +
             '<p class="product-availability product-detail-availability" data-availability="' + availability.key + '">' + availability.label + '</p>' +

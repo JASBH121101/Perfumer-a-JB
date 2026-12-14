@@ -26,8 +26,10 @@ test("Final Admin stylesheet and PWA shell versions are aligned", () => {
 });
 
 test("Dynamic storefront product and detail images reserve intrinsic dimensions", () => {
-  assert.ok(storeScript.includes(`loading="' + (index < 2 ? "eager" : "lazy") + '" decoding="async"`));
-  assert.ok(storeScript.includes(`index === 0 ? ' fetchpriority="high"' : ""`));
+  assert.match(storeScript, /image\.loading = index < 2 \? "eager" : "lazy"/u);
+  assert.match(storeScript, /image\.decoding = "async"/u);
+  assert.match(storeScript, /if \(index === 0\) image\.fetchPriority = "high"/u);
+  assert.match(storeScript, /image\.width = 1000;[\s\S]*?image\.height = 1000;/u);
   assert.match(productDetailPageScript, /escapeHtml\(images\[0\]\)[\s\S]*?width="1200" height="1200" fetchpriority="high"/u);
 });
 
@@ -88,6 +90,6 @@ test("Uniform product cards do not clip product names, inspiration labels or des
 
 test("Hybrid payment forms load the refreshed Admin assets and PWA shell", () => {
   assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261213-studio-template-grounding-v2"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261213-shared-surface-v4&saved-photo-review=20261213-v5"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&saved-photo-review=20261213-v5"));
   assert.match(worker, /perfumeria-jb-admin-shell-v96/u);
 });

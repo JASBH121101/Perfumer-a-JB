@@ -16,7 +16,7 @@ import {
 } from "./shopify-catalog.mjs?v=20261210-dynamic-filters-v2";
 const $ = selector => document.querySelector(selector);
 const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
-initializeProductImageLightbox({ root: $("#product-grid") });
+initializeProductImageLightbox({ root: $("#catalogo") });
 initializeProductImageLightbox({ root: $("#product-detail") });
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -392,45 +392,225 @@ function applyStorefrontSettings(settings = {}, heroProducts = []) {
   else delete banner.dataset.campaignMotif;
   banner.hidden = !campaignActive;
 }
-function renderProducts(products) {
-  const grid = $("#product-grid");
+function renderProducts(products, targetGrid = $("#product-grid")) {
+  if (!targetGrid) return;
   if (!products.length) {
-    grid.innerHTML = '<div class="empty-state">No encontramos productos con esos filtros.</div>';
+    if (targetGrid.id === "product-grid") {
+      const emptyState = document.createElement("div");
+      emptyState.className = "empty-state";
+      emptyState.textContent = "No encontramos productos con esos filtros.";
+      targetGrid.replaceChildren(emptyState);
+      scheduleAdvisorFabObstructionCheck();
+    } else {
+      targetGrid.replaceChildren();
+    }
+    return;
+  }
+
+  const cards = products.map((product, index) => {
+    const attributes = product.attributes || {};
+    const inspiration = getInspirationLabel(attributes);
+    const aromaticProfiles = Array.isArray(attributes.aromaticProfiles)
+      ? attributes.aromaticProfiles.filter(value => typeof value === "string" && value.trim()).slice(0, 4)
+      : [];
+    const availability = getAvailabilityPresentation(product.availability);
+    const cover = (product.images || []).map(publicImageUrl).find(Boolean);
+
+    const article = document.createElement("article");
+    article.className = "product-card";
+
+    let visual;
+    if (cover) {
+      visual = document.createElement("div");
+      visual.className = "product-visual has-image";
+
+      const imageOpen = document.createElement("button");
+      imageOpen.type = "button";
+      imageOpen.className = "product-image-open";
+      imageOpen.dataset.imagePreview = cover;
+      imageOpen.dataset.imageAlt = String(product.name || "Fotografía del producto");
+      imageOpen.setAttribute("aria-label", "Ampliar fotografía de " + String(product.name || "producto"));
+
+      const picture = document.createElement("picture");
+      picture.className = "product-image-frame";
+      picture.dataset.productImageFrame = "";
+
+      const image = document.createElement("img");
+      image.dataset.productImageFrame = "";
+      image.src = cover;
+      image.alt = "";
+      image.width = 1000;
+      image.height = 1000;
+      image.loading = index < 2 ? "eager" : "lazy";
+      image.decoding = "async";
+      if (index === 0) image.fetchPriority = "high";
+
+      picture.append(image);
+      imageOpen.append(picture);
+      visual.append(imageOpen);
+    } else {
+      visual = document.createElement("div");
+      visual.className = "product-visual";
+      visual.setAttribute("aria-hidden", "true");
+    }
+
+    const openProduct = document.createElement("button");
+    openProduct.type = "button";
+    openProduct.className = "product-open";
+    openProduct.dataset.product = String(product.slug || "");
+    openProduct.dataset.productId = String(product.id || "");
+    openProduct.style.display = "block";
+    openProduct.style.width = "100%";
+    openProduct.style.padding = "0";
+    openProduct.style.border = "0";
+    openProduct.style.background = "none";
+    openProduct.style.textAlign = "left";
+
+    const info = document.createElement("div");
+    info.className = "product-info";
+
+    const kind = document.createElement("div");
+    kind.className = "product-kind";
+    kind.textContent = getCatalogCategoryLabel(product.categoryName) ||
+      getProductTypeLabel(product.productType) || "Producto";
+
+    const category = document.createElement("div");
+    category.className = "product-category";
+    category.textContent = attributes.brand || getProductTypeLabel(product.productType) || "Producto";
+
+    const title = document.createElement("h3");
+    title.textContent = String(product.name || "");
+
+    info.append(kind, category, title);
+
+    if (aromaticProfiles.length) {
+      const profileList = document.createElement("div");
+      profileList.className = "product-aromatic-profiles";
+      profileList.setAttribute("aria-label", "Perfil aromático");
+      for (const profile of aromaticProfiles) {
+        const chip = document.createElement("span");
+        chip.className = "product-aromatic-profile";
+        chip.textContent = profile;
+        profileList.append(chip);
+      }
+      info.append(profileList);
+    }
+
+    const inspirationText = document.createElement("p");
+    inspirationText.className = "product-inspiration" + (inspiration ? "" : " is-empty");
+    if (!inspiration) inspirationText.setAttribute("aria-hidden", "true");
+    inspirationText.textContent = inspiration || "";
+    info.append(inspirationText);
+
+    const availabilityLabel = document.createElement("span");
+    availabilityLabel.className = "product-availability";
+    availabilityLabel.dataset.availability = availability.key;
+    availabilityLabel.textContent = availability.label;
+    info.append(availabilityLabel);
+
+    if (Number.isSafeInteger(product.availableQuantity)) {
+      const stock = document.createElement("span");
+      stock.className = "product-card-stock";
+      stock.textContent = "Disponibles: " + product.availableQuantity + " " +
+        (product.availableQuantity === 1 ? "unidad" : "unidades");
+      info.append(stock);
+    }
+
+    const bottom = document.createElement("div");
+    bottom.className = "product-bottom";
+    const price = document.createElement("span");
+    price.className = "product-price";
+    price.textContent = priceText(product);
+    const details = document.createElement("span");
+    details.className = "text-link";
+    details.textContent = "Ver detalles ↗";
+    bottom.append(price, details);
+    info.append(bottom);
+
+    openProduct.append(info);
+    article.append(visual, openProduct);
+    openProduct.addEventListener("click", () => {
+      window.dispatchEvent(new CustomEvent("jb:analytics-track", {
+        detail: { type: "product_click", productId: openProduct.dataset.productId || null },
+      }));
+      showDetail(openProduct.dataset.product);
+    });
+    return article;
+  });
+
+  targetGrid.replaceChildren(...cards);
+  frameProductImages(targetGrid);
+  scheduleAdvisorFabObstructionCheck();
+}
+
+const COMMERCIAL_LINE_RENDER_ORDER = Object.freeze([
+  "essences-privees",
+  "maison-jb-signature",
+  "fragancias",
+]);
+
+function renderCommercialLineSections(products) {
+  const container = $("#commercial-line-sections");
+  if (!container) return;
+  const grouped = new Map();
+  for (const product of Array.isArray(products) ? products : []) {
+    const line = product?.commercialLine;
+    if (!line || !COMMERCIAL_LINE_RENDER_ORDER.includes(line.id)) continue;
+    if (!grouped.has(line.id)) grouped.set(line.id, { line, products: [] });
+    grouped.get(line.id).products.push(product);
+  }
+
+  container.replaceChildren();
+  if (!grouped.size) {
+    container.hidden = true;
     scheduleAdvisorFabObstructionCheck();
     return;
   }
-  grid.innerHTML = products.map((product, index) => {
-    const inspiration = getInspirationLabel(product.attributes || {});
-    const availability = getAvailabilityPresentation(product.availability);
-    const cover = (product.images || []).map(publicImageUrl).find(Boolean);
-    const visual = cover
-      ? '<div class="product-visual has-image"><button class="product-image-open" type="button" data-image-preview="' + escapeHtml(cover) + '" data-image-alt="' + escapeHtml(product.name) + '" aria-label="Ampliar fotografía de ' + escapeHtml(product.name) + '"><picture class="product-image-frame" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="" width="1000" height="1000" loading="' + (index < 2 ? "eager" : "lazy") + '" decoding="async"' + (index === 0 ? ' fetchpriority="high"' : "") + '></picture></button></div>'
-      : '<div class="product-visual" aria-hidden="true"></div>';
-    return `
-      <article class="product-card">
-        ${visual}
-        <button class="product-open" data-product="${escapeHtml(product.slug)}" data-product-id="${escapeHtml(product.id)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
-          <div class="product-info">
-            <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Producto")}</div>
-            <div class="product-category">${escapeHtml(product.attributes?.brand || getProductTypeLabel(product.productType) || "Producto")}</div>
-            <h3>${escapeHtml(product.name)}</h3>
-            <p class="product-inspiration${inspiration ? "" : " is-empty"}"${inspiration ? "" : ' aria-hidden="true"'}>${inspiration ? escapeHtml(inspiration) : ""}</p>
-            <span class="product-availability" data-availability="${availability.key}">${availability.label}</span>
-            ${Number.isSafeInteger(product.availableQuantity) ? `<span class="product-card-stock">Disponibles: ${product.availableQuantity} ${product.availableQuantity === 1 ? "unidad" : "unidades"}</span>` : ""}
-            <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
-          </div>
-        </button>
-      </article>`;
-  }).join("");
-  grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => {
-    window.dispatchEvent(new CustomEvent("jb:analytics-track", {
-      detail: { type: "product_click", productId: button.dataset.productId || null },
-    }));
-    showDetail(button.dataset.product);
-  }));
-  frameProductImages(grid);
+  container.hidden = false;
+  for (const lineId of COMMERCIAL_LINE_RENDER_ORDER) {
+    const group = grouped.get(lineId);
+    if (!group?.products.length) continue;
+    const section = document.createElement("section");
+    section.className = "commercial-line-section";
+    section.dataset.commercialLine = lineId;
+    const heading = document.createElement("header");
+    heading.className = "commercial-line-section__heading";
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "commercial-line-section__eyebrow";
+    eyebrow.textContent = "LÍNEA DE PERFUMERÍA MAISON JB";
+    const title = document.createElement("h2");
+    title.className = "commercial-line-section__title";
+    title.id = "commercial-line-" + lineId;
+    title.textContent = String(group.line.name || "");
+    const subtitle = document.createElement("p");
+    subtitle.className = "commercial-line-section__subtitle";
+    subtitle.textContent = String(group.line.subtitle || "");
+    section.setAttribute("aria-labelledby", title.id);
+    heading.append(eyebrow, title, subtitle);
+    if (group.line.description) {
+      const description = document.createElement("p");
+      description.className = "commercial-line-section__description";
+      description.textContent = String(group.line.description);
+      heading.append(description);
+    }
+    const grid = document.createElement("div");
+    grid.className = "product-grid commercial-line-section__grid";
+    grid.setAttribute("aria-label", String(group.line.name || "Productos"));
+    section.append(heading, grid);
+    container.append(section);
+    renderProducts(group.products, grid);
+  }
+  container.hidden = container.childElementCount === 0;
   scheduleAdvisorFabObstructionCheck();
 }
+
+function createCategoryOption(value, label) {
+  const option = document.createElement("option");
+  option.value = String(value ?? "");
+  option.textContent = String(label ?? "");
+  return option;
+}
+
 function renderCategories(categories) {
   const select = $("#category-filter");
   const wrapper = $("#category-filter-wrap");
@@ -441,13 +621,20 @@ function renderCategories(categories) {
   else select.hidden = !visible;
   if (!visible) {
     state.category = "";
-    select.innerHTML = '<option value="">Todas las categorías</option>';
+    select.replaceChildren(createCategoryOption("", "Todas las categorías"));
     select.value = "";
     return;
   }
   const isCurrentAvailable = categories.some(item => item.slug === current || item.id === current);
   state.category = isCurrentAvailable ? current : "";
-  select.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(item => `<option value="${escapeHtml(item.slug)}">${escapeHtml(getCatalogCategoryLabel(item.name || item.slug))}</option>`).join("");
+  const options = [
+    createCategoryOption("", "Todas las categorías"),
+    ...categories.map(item => createCategoryOption(
+      item.slug,
+      getCatalogCategoryLabel(item.name || item.slug),
+    )),
+  ];
+  select.replaceChildren(...options);
   select.value = state.category;
 }
 
@@ -678,7 +865,24 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     }
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
     catalogCommercialUi.setProducts(currentCatalogProducts);
-    renderProducts(currentCatalogProducts);
+    const classifiedProducts = currentCatalogProducts.filter(product =>
+      COMMERCIAL_LINE_RENDER_ORDER.includes(product?.commercialLine?.id)
+    );
+    const generalProducts = currentCatalogProducts.filter(product =>
+      !COMMERCIAL_LINE_RENDER_ORDER.includes(product?.commercialLine?.id)
+    );
+    renderCommercialLineSections(classifiedProducts);
+    const generalProductGrid = $("#product-grid");
+    if (generalProducts.length) {
+      generalProductGrid.hidden = false;
+      renderProducts(generalProducts);
+    } else if (classifiedProducts.length) {
+      generalProductGrid.replaceChildren();
+      generalProductGrid.hidden = true;
+    } else {
+      generalProductGrid.hidden = false;
+      renderProducts([]);
+    }
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);
@@ -693,7 +897,9 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
   } catch (error) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
-    $("#product-grid").innerHTML = "";
+    renderCommercialLineSections([]);
+    $("#product-grid")?.replaceChildren();
+    $("#product-grid").hidden = false;
     renderDepartmentNavigation([]);
     renderSegments([]);
     renderProductTypes([]);
@@ -709,6 +915,7 @@ const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
   concentration: "Concentración",
   volumeMl: "Contenido",
   audience: "Público",
+  aromaticProfiles: "Perfil aromático",
   olfactoryFamily: "Familia olfativa",
   topNotes: "Notas de salida",
   heartNotes: "Notas de corazón",

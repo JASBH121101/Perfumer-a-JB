@@ -35,6 +35,17 @@ function validateAttributes(attributes, category) {
     } else if (definition.type === "select" &&
       (typeof value !== "string" || !definition.options.includes(value))) {
       throw new TypeError("product.attributes." + definition.key + " is not an allowed option");
+    } else if (definition.type === "multiselect") {
+      if (!Array.isArray(value) || value.some(item => typeof item !== "string" || !definition.options.includes(item)) ||
+          new Set(value).size !== value.length) {
+        throw new TypeError("product.attributes." + definition.key + " must be an array of unique allowed options");
+      }
+      if (value.length > 0 && definition.minSelections !== undefined && value.length < definition.minSelections) {
+        throw new TypeError("product.attributes." + definition.key + " must contain at least " + definition.minSelections + " selections");
+      }
+      if (definition.maxSelections !== undefined && value.length > definition.maxSelections) {
+        throw new TypeError("product.attributes." + definition.key + " must contain at most " + definition.maxSelections + " selections");
+      }
     }
   }
   return definitions;

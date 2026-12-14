@@ -3,7 +3,7 @@
  */
 export const PRODUCT_SELECT = `
   SELECT
-    p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
+    p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id, p.commercial_line_id,
     p.product_type, p.description, p.status, p.is_featured, p.sort_order,
     p.attributes_json, p.images_json, p.tags_json, p.created_at, p.updated_at,
     p.stock_quantity, p.purchase_cost_minor, p.purchase_cost_currency_code,
@@ -96,6 +96,7 @@ export function groupProductRows(rows, primaryCurrency = "USD") {
         slug: row.slug,
         categoryId: row.template_category_id,
         catalogCategoryId: row.catalog_category_id ?? null,
+        commercialLineId: row.commercial_line_id ?? null,
         productType: row.product_type,
         description: row.description ?? "",
         status: row.status,

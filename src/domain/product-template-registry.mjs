@@ -27,10 +27,24 @@ function normalizeField(field, seenKeys) {
   if (new Set(options).size !== options.length) throw new TypeError("Template field " + key + " contains duplicate options");
   const minimum = field.minimum;
   const maximum = field.maximum;
+  const minSelections = field.minSelections;
+  const maxSelections = field.maxSelections;
   if (minimum !== undefined && !Number.isFinite(minimum)) throw new TypeError("Template field " + key + " has an invalid minimum");
   if (maximum !== undefined && !Number.isFinite(maximum)) throw new TypeError("Template field " + key + " has an invalid maximum");
   if (minimum !== undefined && maximum !== undefined && minimum > maximum) {
     throw new TypeError("Template field " + key + " has a minimum greater than its maximum");
+  }
+  if ((minSelections !== undefined || maxSelections !== undefined) && type !== "multiselect") {
+    throw new TypeError("Template field " + key + " selection limits require multiselect");
+  }
+  if (minSelections !== undefined && (!Number.isSafeInteger(minSelections) || minSelections < 1 || minSelections > options.length)) {
+    throw new TypeError("Template field " + key + " has an invalid minimum selection count");
+  }
+  if (maxSelections !== undefined && (!Number.isSafeInteger(maxSelections) || maxSelections < 1 || maxSelections > options.length)) {
+    throw new TypeError("Template field " + key + " has an invalid maximum selection count");
+  }
+  if (minSelections !== undefined && maxSelections !== undefined && minSelections > maxSelections) {
+    throw new TypeError("Template field " + key + " has a minimum selection count greater than its maximum");
   }
   let requiredWhen;
   if (field.requiredWhen !== undefined && field.requiredWhen !== null) {
@@ -48,6 +62,8 @@ function normalizeField(field, seenKeys) {
     options,
     ...(minimum !== undefined ? { minimum } : {}),
     ...(maximum !== undefined ? { maximum } : {}),
+    ...(minSelections !== undefined ? { minSelections } : {}),
+    ...(maxSelections !== undefined ? { maxSelections } : {}),
     ...(field.exclusiveMinimum === true ? { exclusiveMinimum: true } : {}),
     ...(field.unitCode ? { unitCode: cleanText(field.unitCode, "field.unitCode", 24) } : {}),
     ...(requiredWhen ? { requiredWhen } : {}),
@@ -148,8 +164,15 @@ function validateFieldValue(field, value, attributes) {
       if (typeof value !== "string" || !field.options.includes(value)) throw new TypeError(field.key + " is not an allowed option");
       break;
     case "multiselect":
-      if (!Array.isArray(value) || value.some(item => typeof item !== "string" || !field.options.includes(item))) {
-        throw new TypeError(field.key + " must be an array of allowed options");
+      if (!Array.isArray(value) || value.some(item => typeof item !== "string" || !field.options.includes(item)) ||
+          new Set(value).size !== value.length) {
+        throw new TypeError(field.key + " must be an array of unique allowed options");
+      }
+      if (value.length > 0 && field.minSelections !== undefined && value.length < field.minSelections) {
+        throw new TypeError(field.key + " must contain at least " + field.minSelections + " selections");
+      }
+      if (field.maxSelections !== undefined && value.length > field.maxSelections) {
+        throw new TypeError(field.key + " must contain at most " + field.maxSelections + " selections");
       }
       break;
     case "boolean":

@@ -75,6 +75,36 @@ test("admin product preparation validates template, category, status and multi-c
   assert.equal(unpublished.status, "inactive");
 });
 
+
+test("Admin validates aromatic profile tags and preserves legacy perfumes without profiles", () => {
+  const context = { catalogCategories: categories, currencies };
+  const legacy = prepareAdminProduct({ ...perfume, attributes: { ...perfume.attributes } }, context);
+  assert.equal(legacy.attributes.aromaticProfiles, undefined);
+
+  const valid = prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: ["Dulce", "Avainillado", "Ambarado"] },
+  }, context);
+  assert.deepEqual(valid.attributes.aromaticProfiles, ["Dulce", "Avainillado", "Ambarado"]);
+
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: ["Cítrico"] },
+  }, context), /at least 2 selections/u);
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: ["Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco"] },
+  }, context), /at most 4 selections/u);
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: ["Cítrico", "Cítrico"] },
+  }, context), /unique allowed options/u);
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: ["Cítrico", "Aquatic"] },
+  }, context), /unique allowed options/u);
+});
+
 test("admin availability defaults to automatic and supports explicit manual overrides", () => {
   const automaticEmpty = prepareAdminProduct({ ...perfume, stockQuantity: 0 }, {
     catalogCategories: categories, currencies,
