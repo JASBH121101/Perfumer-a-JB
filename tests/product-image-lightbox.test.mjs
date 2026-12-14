@@ -61,13 +61,28 @@ function setup() {
     classList: new FakeClassList(),
     clientWidth: 980,
   };
+  const windowListeners = new Map();
   const windowRef = {
     scrollX: 0,
     scrollY: 420,
     innerWidth: 980,
     getComputedStyle: () => ({ paddingRight: "0px" }),
     scrollTo: (x, y) => restored.push([x, y]),
+    addEventListener(name, callback) { const list = windowListeners.get(name) || []; list.push(callback); windowListeners.set(name, list); },
+    removeEventListener(name, callback) { windowListeners.set(name, (windowListeners.get(name) || []).filter(item => item !== callback)); },
+    dispatch(name, event = {}) {
+      const dispatched = { stopped: false, stopImmediatePropagation() { this.stopped = true; }, ...event };
+      for (const callback of windowListeners.get(name) || []) callback(dispatched);
+      return dispatched;
+    },
   };
+  const historyRef = {
+    state: { jbCatalogState: true, jbCatalogScrollY: 1870 },
+    entries: [],
+    pushState(state) { this.entries.push(this.state); this.state = state; },
+    back() { this.state = this.entries.pop() || null; windowRef.dispatch("popstate"); },
+  };
+  windowRef.history = historyRef;
   const documentRef = {
     baseURI: "https://perfumeria-jb.pages.dev/",
     body,
@@ -78,8 +93,8 @@ function setup() {
       return item;
     },
   };
-  const viewer = initializeProductImageLightbox({ root, documentRef, windowRef });
-  return { root, documentRef, body, documentElement, windowRef, restored, viewer, created };
+  const viewer = initializeProductImageLightbox({ root, documentRef, windowRef, historyRef });
+  return { root, documentRef, body, documentElement, windowRef, historyRef, restored, viewer, created };
 }
 function clickEvent(target) {
   return {
@@ -163,5 +178,36 @@ test("destroy closes an open viewer, releases the background and removes listene
   assert.equal(viewer.image.src, "");
   assert.equal(body.style.position, "");
   assert.equal(documentElement.style.overflow, "");
+  assert.deepEqual(restored, [[0, 420]]);
+});
+
+
+test("Android Back closes the image viewer without consuming catalog history or scroll", () => {
+  const { root, historyRef, windowRef, restored, viewer } = setup();
+  const trigger = new FakeElement("button");
+  trigger.dataset.imagePreview = "https://assets.example.test/tommy-girl.webp";
+  root.dispatch("click", clickEvent(trigger));
+  assert.equal(historyRef.state.jbImageLightbox, true);
+  assert.equal(viewer.dialog.open, true);
+
+  const backEvent = windowRef.dispatch("popstate");
+  assert.equal(backEvent.stopped, true);
+  assert.equal(viewer.dialog.open, false);
+  assert.equal(viewer.image.src, "");
+  assert.equal(historyRef.state.jbCatalogScrollY, 1870);
+  assert.equal(historyRef.state.jbCatalogState, true);
+  assert.deepEqual(restored, [[0, 420]]);
+});
+
+test("closing with the viewer control removes only its temporary history entry", () => {
+  const { root, historyRef, restored, viewer } = setup();
+  const trigger = new FakeElement("button");
+  trigger.dataset.imagePreview = "https://assets.example.test/tommy-girl.webp";
+  root.dispatch("click", clickEvent(trigger));
+  viewer.close();
+  assert.equal(viewer.dialog.open, false);
+  assert.equal(historyRef.state.jbCatalogScrollY, 1870);
+  assert.equal(historyRef.state.jbCatalogState, true);
+  assert.equal(historyRef.state.jbImageLightbox, undefined);
   assert.deepEqual(restored, [[0, 420]]);
 });
