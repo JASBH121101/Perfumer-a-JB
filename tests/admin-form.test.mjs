@@ -77,10 +77,15 @@ test("inspiration reference fields appear conditionally and are required in the 
   assert.match(source, /inspiredBrand/u);
 });
 
-test("storefront renders the inspiration label in product cards and product detail", () => {
-  assert.match(storefrontSource, /getInspirationLabel\(attributes\)/u);
+test("storefront keeps short product cards sensory and the full inspiration reference in product detail", () => {
+  const cardStart = storefrontSource.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const cardEnd = storefrontSource.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", cardStart);
+  const cardRenderer = storefrontSource.slice(cardStart, cardEnd);
+  assert.ok(cardStart >= 0 && cardEnd > start);
+  assert.doesNotMatch(cardRenderer, /getInspirationLabel|product-inspiration/u);
+  assert.match(cardRenderer, /product-sensory-family/u);
+  assert.match(cardRenderer, /product-key-notes/u);
   assert.match(productDetailSource, /getInspirationLabel\(productAttributes\)/u);
-  assert.match(storefrontSource, /product-inspiration/u);
   assert.match(productDetailSource, /detail-product-inspiration/u);
   assert.match(productDetailSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
 });
