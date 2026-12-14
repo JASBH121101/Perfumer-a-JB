@@ -228,3 +228,21 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 - El resultado histórico 78/100 sigue asociado a HEADs anteriores; no es la puntuación del HEAD actual.
 - PR #343 permanece draft/open, sin merge ni deploy. No modificar `main`.
 - Las migraciones `0041_product_commercial_line.sql` y `0042_foreign_key_supporting_indexes.sql` permanecen sin ejecutar en Neon/producción. No se han realizado escrituras en R2.
+
+
+## 10. Flujo funcional de las tres líneas y presentación en ficha — 2026-12-14
+
+### Implementación añadida en esta revisión
+
+- Se consolidan los tres IDs permitidos: `essences-privees`, `maison-jb-signature` y `fragancias`.
+- El flujo de administración y persistencia ya existente quedó cubierto con una prueba de recorrido completo: cada línea se prepara mediante `prepareAdminProduct`, se proyecta mediante `buildPublicCatalog` y se consulta mediante `getPublicProductDetail`.
+- La prueba comprueba que cada producto conserva exactamente el ID, nombre, subtítulo y descripción pública de su línea, y que la ficha/catálogo no exponen `purchaseCost` ni `purchaseCostCurrencyCode`.
+- La ficha pública individual ahora muestra el nombre de la línea solo cuando su ID pertenece al conjunto cerrado aprobado; se reutiliza el tratamiento `product-inspiration detail-product-inspiration` del tema Dark Luxury.
+- La suite UI añade una regresión sobre ese contrato. Las pruebas de secciones por línea y de renderer DOM seguro siguen en la misma suite.
+
+### Estado de certificación y condiciones restantes
+
+- El código ahora cubre Admin → dominio → PostgreSQL → Site Engine → catálogo por secciones → ficha individual. La prueba e2e se añadió, pero su resultado debe acreditarse con una ejecución real de CI sobre el HEAD final de PR #343.
+- No presentar el 78/100 histórico como nota actual. No declarar QA SUCCESS sin el run integral y sus evidencias de navegador.
+- La migración `0041_product_commercial_line.sql` es aditiva y conserva las filas antiguas en `NULL`; sigue pendiente de aplicarse de forma controlada en el entorno de base de datos objetivo antes de desplegar esta versión.
+- PR #343 continúa abierta/en borrador, sin fusión ni despliegue. No se modifica `main`, no se ejecutan migraciones en Neon/producción y no se escriben objetos en R2.
