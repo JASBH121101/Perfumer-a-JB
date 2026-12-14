@@ -53,6 +53,31 @@ test("legacy perfume products remain unassigned and keep their existing classifi
   assert.equal(prepared.attributes.inspiredBy, "Invictus");
 });
 
+test("legacy perfumes can be classified manually and retain their line on later edits", () => {
+  const options = {
+    products: [],
+    catalogCategories: [],
+    currencies,
+    primaryCurrency: "NIO",
+    clock: () => new Date("2026-12-14T00:00:00.000Z"),
+  };
+  const legacy = prepareAdminProduct(baseProduct, options);
+  assert.equal(legacy.commercialLineId, null);
+
+  const classified = prepareAdminProduct({
+    ...baseProduct,
+    commercialLineId: "fragancias",
+  }, { ...options, existingProduct: legacy });
+  assert.equal(classified.id, legacy.id);
+  assert.equal(classified.commercialLineId, "fragancias");
+
+  const editedWithoutSelectorField = prepareAdminProduct({
+    ...baseProduct,
+    name: "Invictus Inspiración — edición",
+  }, { ...options, existingProduct: classified });
+  assert.equal(editedWithoutSelectorField.commercialLineId, "fragancias");
+});
+
 test("admin product preparation accepts only the three approved commercial lines", () => {
   for (const id of ["essences-privees", "maison-jb-signature", "fragancias"]) {
     assert.equal(prepare(id).commercialLineId, id);
