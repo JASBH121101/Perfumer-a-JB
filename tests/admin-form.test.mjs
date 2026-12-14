@@ -103,9 +103,9 @@ test("admin form renders the requested olfactory profile as a separate section",
   assert.match(adminStyles, /grid-template-columns:minmax\(0,1fr\)/u);
 });
 
-test("admin displays commercial family only for Original classification", () => {
+test("admin displays commercial family for Original and Inspiración classifications", () => {
   assert.match(source, /\["commercialFamily","Familia comercial","select",\["Árabe","Diseñador","Nicho"\]\]/u);
-  assert.match(source, /key==="commercialFamily"&&values\.classification!=="Original"/u);
+  assert.match(source, /key==="commercialFamily"&&!\["Original","Inspiración"\]\.includes\(values\.classification\)/u);
   assert.match(source, /const isCommercialFamily=key==="commercialFamily"/u);
   assert.match(source, /event\.target\.name==="attribute:classification"/u);
   assert.match(source, /commercialFamilyDraftValue/u);

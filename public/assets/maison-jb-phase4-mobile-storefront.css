@@ -761,3 +761,198 @@ body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .com
 /* QA snapshot: Phase 4 Blocks 1–4 + readable type scale, 2026-12-14. */
 
 /* QA snapshot final: all Phase 4 storefront and commercial-line card scopes frozen. */
+
+
+/* MAISON JB — unified mobile brand header and compact two-column product cards. */
+@media (max-width: 650px) {
+  /* The hero logo becomes the single brand signature on mobile. */
+  #site-header.maison-header {
+    display: none !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section-heading {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .catalog-heading-copy {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-heading-copy h2 {
+    font-size: clamp(27px, 7.5vw, 34px);
+    line-height: 1.08;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-heading-copy #catalog-count {
+    margin: 0;
+    font-size: 12px;
+  }
+  .catalog-heading-actions[data-ready="true"] {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    min-width: 0;
+  }
+  #open-order-dialog.maison-header-order {
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid #D4AF37;
+    border-radius: 6px;
+    background: #5A0D1C;
+    color: #F3EEE9;
+    font-size: 12px;
+    font-weight: 750;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .catalog-heading-actions .maison-mobile-menu {
+    display: block;
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .catalog-heading-actions .maison-mobile-menu summary {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #A8893A;
+    border-radius: 6px;
+    background: #1E1E1E;
+    color: #D4AF37;
+    font-size: 18px;
+    list-style: none;
+  }
+  .catalog-heading-actions .maison-mobile-menu nav {
+    z-index: 120;
+    inset-block-start: calc(100% + 8px);
+    inset-inline-end: 0;
+    min-width: min(230px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    border: 1px solid #A8893A;
+    border-radius: 10px;
+    background: #1E1E1E;
+    box-shadow: 0 18px 38px rgba(0,0,0,.48);
+  }
+
+  /* Tighten card copy without removing the aromatic family or availability. */
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info {
+    gap: 3px;
+    padding: 8px 9px 9px;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-kind {
+    min-height: 22px;
+    max-height: 24px;
+    padding: 3px 7px;
+    line-height: 1.2;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-category {
+    min-height: 0;
+    max-height: 2.2em;
+    line-height: 1.15;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info h3 {
+    min-height: 0;
+    max-height: 2.3em;
+    margin: 1px 0;
+    font-size: 14px;
+    line-height: 1.16;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-aromatic-profiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 2px 0;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-aromatic-profile {
+    min-height: 22px;
+    padding: 3px 7px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-aromatic-profile:nth-child(n+4) {
+    display: none;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-inspiration {
+    display: -webkit-box;
+    min-height: 0;
+    max-height: 2.55em;
+    margin: 1px 0 3px !important;
+    overflow: hidden;
+    font-size: 12px !important;
+    line-height: 1.27;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-availability {
+    align-self: flex-start;
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-card-stock {
+    margin: 1px 0;
+    font-size: 12px;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 0;
+    margin-top: auto;
+    padding-top: 7px;
+    border-top: 1px solid #493740;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-price {
+    display: block;
+    width: 100%;
+    text-align: center;
+    font-size: 14px;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom .text-link {
+    display: inline-flex;
+    width: min(100%, 170px);
+    min-height: 40px;
+    align-self: center;
+    justify-content: center;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  /* Softly blend the lower edge of tabletop reflections into the dark card.
+     This is a CSS presentation layer; it does not rewrite uploaded photos. */
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card > .product-visual.has-image::after {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    inset-block-end: 0;
+    height: 12%;
+    background: linear-gradient(
+      to bottom,
+      rgba(17,17,20,0) 0%,
+      rgba(17,17,20,.08) 42%,
+      rgba(17,17,20,.22) 100%
+    );
+    content: "";
+    pointer-events: none;
+  }
+}
+@media (min-width: 651px) {
+  .catalog-heading-actions { display: none; }
+}
+@media (max-width: 370px) {
+  .catalog-heading-actions[data-ready="true"] { gap: 5px; }
+  #open-order-dialog.maison-header-order { padding-inline: 8px; font-size: 12px; }
+  .catalog-heading-actions .maison-mobile-menu summary { width: 40px; height: 42px; }
+}

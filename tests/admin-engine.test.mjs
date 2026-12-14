@@ -353,6 +353,7 @@ test("admin requires reference perfume and original brand only for inspiration c
     attributes: {
       ...perfume.attributes,
       classification: "Inspiración",
+      commercialFamily: "Árabe",
       inspiredBy: "Sauvage",
       inspiredBrand: "Dior",
     },
@@ -415,16 +416,38 @@ test("editing a legacy product can intentionally clear its migrated top notes", 
   assert.equal(updated.attributes.olfactoryNotes, undefined);
 });
 
-test("admin removes commercial family when classification changes away from Original", () => {
+test("admin preserves commercial family for inspirations and removes it for generics", () => {
   const original = {
     ...perfume,
     attributes: { ...perfume.attributes, classification: "Original", commercialFamily: "Árabe" },
   };
-  const prepared = prepareAdminProduct({
+  const inspired = prepareAdminProduct({
     ...original,
     attributes: { ...original.attributes, classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
   }, { catalogCategories: categories, currencies });
+  assert.equal(inspired.attributes.commercialFamily, "Árabe");
+  const generic = prepareAdminProduct({
+    ...original,
+    attributes: { ...original.attributes, classification: "Genérico" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(generic.attributes.commercialFamily, undefined);
+});
+
+test("legacy inspirations without a family remain editable without automatic classification", () => {
+  const legacy = {
+    ...perfume,
+    attributes: { ...perfume.attributes, classification: "Inspiración", commercialFamily: undefined, inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+  };
+  const prepared = prepareAdminProduct({
+    ...legacy,
+    attributes: { ...legacy.attributes, topNotes: "Bergamota" },
+  }, { catalogCategories: categories, currencies, existingProduct: legacy });
   assert.equal(prepared.attributes.commercialFamily, undefined);
+  assert.equal(prepared.attributes.topNotes, "Bergamota");
+  assert.throws(() => prepareAdminProduct({
+    ...legacy,
+    attributes: { ...legacy.attributes, classification: "Original" },
+  }, { catalogCategories: categories, currencies, existingProduct: legacy }), /commercialFamily is required/u);
 });
 
 test("admin requires commercial family when an original perfume is saved", () => {
@@ -440,6 +463,18 @@ test("admin requires commercial family when an original perfume is saved", () =>
     attributes: { ...original.attributes, commercialFamily: "Nicho" },
   }, { catalogCategories: categories, currencies });
   assert.equal(valid.attributes.commercialFamily, "Nicho");
+  const inspiredWithoutFamily = {
+    ...original,
+    attributes: { ...original.attributes, classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+  };
+  assert.throws(() => prepareAdminProduct(inspiredWithoutFamily, {
+    catalogCategories: categories, currencies,
+  }), /commercialFamily is required/u);
+  const validInspired = prepareAdminProduct({
+    ...inspiredWithoutFamily,
+    attributes: { ...inspiredWithoutFamily.attributes, commercialFamily: "Árabe" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(validInspired.attributes.commercialFamily, "Árabe");
 });
 
 test("custom active category can save a perfume using the existing perfume template", () => {

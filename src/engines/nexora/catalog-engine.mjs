@@ -66,7 +66,11 @@ export function validateNexoraPerfumeryProduct(product, { products = [] } = {}) 
   const attributes = product.attributes === undefined ? {} : product.attributes;
   if (!isRecord(attributes)) throw new TypeError("product.attributes must be an object");
   validateAttributes(attributes, category);
-  if (categoryId === "perfumes" && attributes.classification !== "Original") {
+  if (categoryId === "perfumes" && attributes.classification === "Original" &&
+      !["Árabe", "Diseñador", "Nicho"].includes(attributes.commercialFamily)) {
+    throw new TypeError("commercialFamily is required for Original perfumes");
+  }
+  if (categoryId === "perfumes" && !["Original", "Inspiración"].includes(attributes.classification)) {
     delete attributes.commercialFamily;
   }
   if (categoryId === "perfumes" && attributes.classification === "Inspiración") {
@@ -116,7 +120,7 @@ export function projectNexoraPublicProduct(product, locale = "es") {
     delete projectedAttributes.inspiredBy;
     delete projectedAttributes.inspiredBrand;
   }
-  if (category.id === "perfumes" && projectedAttributes.classification !== "Original") {
+  if (category.id === "perfumes" && !["Original", "Inspiración"].includes(projectedAttributes.classification)) {
     delete projectedAttributes.commercialFamily;
   }
   return {

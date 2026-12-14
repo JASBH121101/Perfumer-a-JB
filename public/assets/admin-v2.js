@@ -1101,6 +1101,13 @@ function renderCatalogSettings() {
   const facetVisibility = ["auto", "show", "hide"].includes(data.settings?.catalogFacetVisibility)
     ? data.settings.catalogFacetVisibility : "auto";
   $("#catalog-facet-visibility").value = facetVisibility;
+  const ranges=data.settings?.fragrancePriceRanges||{};
+  for(const family of ["arabes","designers","niche"]){
+    for(const bound of ["base","minimum","maximum"]){
+      const input=$("#range-"+family+"-"+bound);
+      if(input)input.value=ranges[family]?.[bound]==null?"":String(ranges[family][bound]);
+    }
+  }
 }
 function renderCurrencySettings() {
   const settings=data.currencySettings||{baseCurrency:"NIO",usdToNioRate:null};
@@ -2223,14 +2230,18 @@ async function deleteBusinessContact(id) {
 function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
-  if(key==="commercialFamily"&&values.classification!=="Original")return "";
+  if(key==="commercialFamily"&&!["Original","Inspiración"].includes(values.classification))return "";
   const isOlfactoryNoteField=OLFACTORY_NOTE_FIELDS.has(key);
   const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
+  const existingProduct=editingId?data.products.find(item=>String(item.id)===String(editingId)):null;
+  const legacyUnassignedFamily=isCommercialFamily&&existingProduct&&!existingProduct.attributes?.commercialFamily
+    &&existingProduct.attributes?.classification===values.classification;
+  const familyRequired=isCommercialFamily&&!legacyUnassignedFamily;
   const conditionalRequired=definition?.requiredWhen
     && values[definition.requiredWhen.field]===definition.requiredWhen.value;
-  const required=isInspirationField||isCommercialFamily||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
-  const requiredMark=isInspirationField||isCommercialFamily||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
+  const required=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
+  const requiredMark=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
   if(type==="select"||type==="multiselect"){
     const selectedValues=Array.isArray(value)?value.map(String):[String(value??"")];
     const multiple=type==="multiselect";
@@ -2334,13 +2345,14 @@ function refreshInspirationFields(){
   if(values.inspiredBy!==undefined)inspirationDraftValues.inspiredBy=values.inspiredBy;
   if(values.inspiredBrand!==undefined)inspirationDraftValues.inspiredBrand=values.inspiredBrand;
   if(values.commercialFamily!==undefined)commercialFamilyDraftValue=values.commercialFamily;
-  if(values.classification==="Original")values.commercialFamily=values.commercialFamily??commercialFamilyDraftValue;
+  if(["Original","Inspiración"].includes(values.classification))values.commercialFamily=values.commercialFamily??commercialFamilyDraftValue;
   if(isInspirationClassification(values.classification)){
     values.inspiredBy=values.inspiredBy??inspirationDraftValues.inspiredBy??"";
     values.inspiredBrand=values.inspiredBrand??inspirationDraftValues.inspiredBrand??"";
   }
   renderTemplateFields(categoryId,values);
   renderProductTypes(categoryId,selectedProductType);
+  updateProductPriceRangeWarning();
 }
 function renderProductTypes(categoryId, selected) {
   const input=$("#product-type");
@@ -2371,7 +2383,40 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
   };
   $("#price-fields").querySelectorAll('input[name="priceAmount"],input[name="purchaseCost"]').forEach(input=>input.addEventListener("input",updateProfit));
   updateProfit();
+  updateProductPriceRangeWarning();
 }
+function updateProductPriceRangeWarning(){
+  const warning=$("#product-price-range-warning");
+  if(!warning)return;
+  const attributes=collectTemplateAttributeValues();
+  const family=String(attributes.commercialFamily||"");
+  const familyKey=family==="Árabe"?"arabes":family==="Diseñador"?"designers":family==="Nicho"?"niche":"";
+  const range=data.settings?.fragrancePriceRanges?.[familyKey];
+  const amount=Number($("#price-fields [name=priceAmount]")?.value);
+  const currency=String($("#price-fields [name=priceCurrency]")?.value||"").toUpperCase();
+  const primary=String(data.settings?.primaryCurrency||currency).toUpperCase();
+  warning.hidden=true;
+  warning.textContent="";
+  if(!familyKey||!range||!Number.isFinite(amount)||amount<=0||
+     (range.minimum==null&&range.maximum==null))return;
+  let comparable=amount;
+  if(currency!==primary){
+    const rate=Number(data.currencySettings?.usdToNioRate);
+    if(!Number.isFinite(rate)||rate<=0)return;
+    if(currency==="USD"&&primary==="NIO")comparable=amount*rate;
+    else if(currency==="NIO"&&primary==="USD")comparable=amount/rate;
+    else return;
+  }
+  if((range.minimum!=null&&comparable<range.minimum)||(range.maximum!=null&&comparable>range.maximum)){
+    const minimum=range.minimum==null?"sin mínimo":formatMoney(range.minimum,primary);
+    const maximum=range.maximum==null?"sin máximo":formatMoney(range.maximum,primary);
+    warning.textContent="Advertencia: el precio asignado está fuera del rango configurado para "+family+" ("+minimum+" – "+maximum+"). El precio no se modificará automáticamente.";
+    warning.hidden=false;
+  }
+}
+$("#attribute-fields").addEventListener("input",updateProductPriceRangeWarning);
+$("#attribute-fields").addEventListener("change",updateProductPriceRangeWarning);
+$("#price-fields").addEventListener("change",updateProductPriceRangeWarning);
 function closeProductEditorUI(){
   const editor=$("#product-editor");
   if(editor.hidden)return;
@@ -4662,6 +4707,14 @@ $("#catalog-settings-form").addEventListener("submit",async event=>{
     message("#catalog-settings-message","No hay monedas habilitadas para seleccionar.",true);
     return;
   }
+  const fragrancePriceRanges={};
+  for(const family of ["arabes","designers","niche"]){
+    fragrancePriceRanges[family]={};
+    for(const bound of ["base","minimum","maximum"]){
+      const raw=$("#range-"+family+"-"+bound).value.trim();
+      fragrancePriceRanges[family][bound]=raw===""?null:Number(raw);
+    }
+  }
   const button=$("#save-catalog-settings");
   button.disabled=true;
   message("#catalog-settings-message","Guardando configuración…");
@@ -4670,7 +4723,8 @@ $("#catalog-settings-form").addEventListener("submit",async event=>{
       primaryCurrency,
       photosEnabled:$("#catalog-photos-enabled").checked,
       stockLowThreshold,
-      catalogFacetVisibility:$("#catalog-facet-visibility").value
+      catalogFacetVisibility:$("#catalog-facet-visibility").value,
+      fragrancePriceRanges
     })});
     await refresh();
     message("#catalog-settings-message","Configuración del catálogo guardada.");

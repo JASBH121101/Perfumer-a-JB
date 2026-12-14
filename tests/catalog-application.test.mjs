@@ -222,6 +222,7 @@ test("fragrance advice reads only publicly projected catalog fields and applies 
     status: "published",
     attributes: {
       classification: "Inspiración",
+      commercialFamily: "Diseñador",
       inspiredBy: "Light Blue",
       inspiredBrand: "Dolce & Gabbana",
       olfactoryFamily: "Cítrica",

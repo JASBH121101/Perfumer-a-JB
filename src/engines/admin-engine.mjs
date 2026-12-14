@@ -334,8 +334,26 @@ export function prepareAdminProduct(input, {
     attributes.inspiredBy = asText(attributes.inspiredBy, "product.attributes.inspiredBy");
     attributes.inspiredBrand = asText(attributes.inspiredBrand, "product.attributes.inspiredBrand");
   }
-  if (categoryId === "perfumes" && attributes.classification !== "Original") {
+  if (categoryId === "perfumes" && !["Original", "Inspiración"].includes(attributes.classification)) {
     delete attributes.commercialFamily;
+  }
+  if (categoryId === "perfumes" && ["Original", "Inspiración"].includes(attributes.classification)) {
+    const familyInput = attributes.commercialFamily ?? existingProduct?.attributes?.commercialFamily;
+    if (familyInput == null || familyInput === "") {
+      const preservesLegacyClassification = Boolean(existingProduct &&
+        !existingProduct.attributes?.commercialFamily &&
+        existingProduct.attributes?.classification === attributes.classification);
+      if (!preservesLegacyClassification) {
+        throw new TypeError("commercialFamily is required for new Original and Inspiración perfumes");
+      }
+      delete attributes.commercialFamily;
+    } else {
+      const family = asText(familyInput, "product.attributes.commercialFamily");
+    if (!["Árabe", "Diseñador", "Nicho"].includes(family)) {
+      throw new TypeError("commercialFamily must be Árabe, Diseñador or Nicho");
+    }
+      attributes.commercialFamily = family;
+    }
   }
   if (categoryId === "perfumes" && attributes.olfactoryNotes) {
     if (!attributes.topNotes && !attributes.heartNotes && !attributes.baseNotes) {

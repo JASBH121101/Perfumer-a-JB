@@ -16,7 +16,7 @@ const perfume = {
 
 test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
   const result = getNexoraPerfumeryTemplate();
-  assert.equal(result.version, 9);
+  assert.equal(result.version, 10);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.type === "text" && item.searchable));
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "aromaticProfiles" && item.type === "multiselect" && item.minSelections === 2 && item.maxSelections === 4));
@@ -28,7 +28,7 @@ test("loads the perfume, body mist, set and decant definitions from NEXORA", () 
   assert.equal(aromaticProfiles.showPublic, true);
 
   assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").options, ["Árabe", "Diseñador", "Nicho"]);
-  assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").requiredWhen, { field: "classification", value: "Original" });
+  assert.equal(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").requiredWhen, undefined);
   for (const key of ["topNotes", "heartNotes", "baseNotes"]) {
     assert.ok(result.categories[0].groups[0].fields.some(item => item.key === key && item.type === "textarea" && item.showPublic));
   }
@@ -147,7 +147,7 @@ test("engine metadata identifies the improved motor branch and adapted runtime",
 test("inspiration products require both the reference perfume and its original brand", () => {
   const inspired = {
     ...perfume,
-    attributes: { ...perfume.attributes, classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+    attributes: { ...perfume.attributes, classification: "Inspiración", commercialFamily: "Diseñador", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
   };
   const result = validateNexoraPerfumeryProduct(inspired);
   assert.equal(result.attributes.inspiredBy, "Sauvage");
@@ -188,15 +188,20 @@ test("original perfumes require an Arabic, designer or niche commercial family",
   }), /not an allowed option/u);
 });
 
-test("inspired and generic perfumes do not retain an original commercial family", () => {
+test("inspirations retain their own commercial family while generic products do not", () => {
   const inspired = validateNexoraPerfumeryProduct({
     ...perfume,
-    attributes: { ...perfume.attributes, classification: "Inspiración", commercialFamily: undefined, inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+    attributes: { ...perfume.attributes, classification: "Inspiración", commercialFamily: "Nicho", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
   });
-  assert.equal(inspired.attributes.commercialFamily, undefined);
+  assert.equal(inspired.attributes.commercialFamily, "Nicho");
   const projected = projectNexoraPublicProduct({
     ...perfume,
-    attributes: { ...perfume.attributes, classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+    attributes: { ...perfume.attributes, classification: "Inspiración", commercialFamily: "Nicho", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
   });
-  assert.equal(projected.attributes.commercialFamily, undefined);
+  assert.equal(projected.attributes.commercialFamily, "Nicho");
+  const generic = validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, classification: "Genérico", commercialFamily: "Nicho" },
+  });
+  assert.equal(generic.attributes.commercialFamily, undefined);
 });

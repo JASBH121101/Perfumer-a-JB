@@ -49,11 +49,16 @@ function publicCommercialSegment(product) {
   const commercialFamily = String(attributes.commercialFamily ?? "").trim();
   const normalizedClassification = normalizeText(classification);
 
-  if (normalizedClassification === "inspiracion") {
-    return { id: "classification:inspiracion", label: "Inspiraciones" };
+  if (normalizedClassification === "generico") {
+    return { id: "classification:generico", label: "Genéricos" };
   }
   if (commercialFamily) {
-    return { id: "family:" + slugify(commercialFamily), label: commercialFamily };
+    const familyLabel = commercialFamily === "Árabe" ? "Árabes"
+      : commercialFamily === "Diseñador" ? "Diseñadores" : commercialFamily;
+    return { id: "family:" + slugify(commercialFamily), label: familyLabel };
+  }
+  if (normalizedClassification === "inspiracion") {
+    return { id: "classification:inspiracion", label: "Inspiraciones" };
   }
   if (!classification) return null;
 
