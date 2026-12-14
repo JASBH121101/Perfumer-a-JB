@@ -69,21 +69,25 @@ test("Admin reloads the new form assets and invalidates the previous PWA shell c
 });
 
 
-test("Block 7 fixes Save Product to the visible phone viewport without covering scrollable fields", () => {
+test("Block 7 anchors Save Product to the fixed editor panel without covering scrollable fields", () => {
   const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
-  assert.match(block, /#product-editor \.product-form-actions\s*\{[\s\S]*?position:fixed/u);
-  assert.match(block, /--admin-visual-viewport-bottom-inset/u);
+  const panel = css.slice(css.lastIndexOf("/* Block 5 — keep the product editor"));
+  assert.match(panel, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position:fixed/u);
+  assert.match(panel, /height:min\(880px,calc\(var\(--admin-visual-viewport-height,100dvh\) - 12px\)\)/u);
+  assert.match(block, /#product-editor \.product-form-actions\s*\{[\s\S]*?position:absolute;[\s\S]*?inset-block-end:0/u);
+  assert.match(block, /inset-inline:0/u);
   assert.match(block, /margin-block-end:calc\(104px \+ env\(safe-area-inset-bottom,0px\)\)/u);
-  assert.match(js, /const bottomInset=Math\.max\(0,layoutHeight-\(offsetTop\+height\)\)/u);
-  assert.match(js, /setProperty\("--admin-visual-viewport-bottom-inset"/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",syncAdminVisualViewport/u);
   assert.match(html, /type="submit" class="button button-dark" aria-describedby="editor-message"/u);
 });
 
 
-test("Mobile product editor stacks above the fixed Admin navigation while Save remains viewport-fixed", () => {
+test("Mobile product editor stacks above the fixed Admin navigation while Save stays attached to its panel", () => {
   const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
+  const panel = css.slice(css.lastIndexOf("/* Block 5 — keep the product editor"));
   assert.ok(block.includes("z-index:140;"));
-  assert.ok(block.includes("position:fixed;"));
-  assert.ok(block.includes("--admin-visual-viewport-bottom-inset"));
+  assert.match(panel, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position:fixed/u);
+  assert.ok(block.includes("position:absolute;"));
+  assert.ok(block.includes("inset-block-end:0;"));
   assert.ok(css.includes(".admin-body .admin-nav{\n    position:fixed;\n    z-index:90;"));
 });
