@@ -3961,3 +3961,29 @@
   .admin-body #product-editor .product-image-studio__catalog-stage{max-height:220px}
   .admin-body #product-editor .product-image-studio__adjustments{padding:10px}
 }
+
+
+/* Block 7 — keep product-save actions attached to the phone's visible viewport. */
+@media(max-width:650px){
+  #product-editor:not([hidden]){
+    z-index:140;
+  }
+  #product-editor .product-form-scroll{
+    margin-block-end:calc(104px + env(safe-area-inset-bottom,0px));
+    scroll-padding-block-end:calc(104px + env(safe-area-inset-bottom,0px));
+  }
+  #product-editor .product-form-actions{
+    position:absolute;
+    inset-inline:0;
+    inset-block-end:0;
+    z-index:100;
+    box-sizing:border-box;
+    flex:0 0 auto;
+    margin:0;
+    padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--white);
+    box-shadow:0 -8px 28px rgba(0,0,0,.2);
+  }
+}

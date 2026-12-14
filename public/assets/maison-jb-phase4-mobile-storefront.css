@@ -1,0 +1,763 @@
+/* MAISON JB — Fase 4 / Bloque 1
+   Compactación estrictamente mobile-first del primer viewport.
+   Desktop/tablet amplia conserva la composición aprobada de Fases 1–3. */
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .maison-header {
+    min-height: 58px;
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 7px 10px;
+  }
+  .maison-header-brand { gap: 7px; }
+  .maison-header-brand > img { width: 30px; height: 30px; }
+  .maison-header-wordmark strong { font-size: 13px; letter-spacing: .09em; }
+  .maison-header-wordmark small { display: none; }
+  .maison-header-actions { gap: 5px; }
+  #open-order-dialog.maison-header-order {
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+  .maison-mobile-menu summary { width: 34px; height: 36px; }
+
+  /* Hero compacto: 160–200 px de alto, solo en móvil. */
+  .hero.hero-image.hero-brand {
+    display: grid;
+    width: 100%;
+    height: clamp(160px, 48vw, 200px);
+    min-height: 160px;
+    max-height: 200px;
+    aspect-ratio: auto;
+    margin: 0;
+    padding: 8px 14px;
+    overflow: hidden;
+    background: #5A0D1C;
+  }
+  .hero.hero-image.hero-brand .maison-hero-static {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .hero.hero-image.hero-brand .hero-image-art {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  /* El carrusel conserva controles y contenido sin recuperar el hero gigante. */
+  #inicio[data-hero-mode="carousel"] {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
+    display: block;
+    min-height: 0;
+    height: 190px;
+    max-height: 200px;
+    overflow: hidden;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-rows: 1fr;
+    align-items: center;
+    height: 190px;
+    min-height: 0;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide[hidden] { display: none; }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
+    min-height: 0;
+    height: 100%;
+    padding: 10px 4px 10px 10px;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media::after { display: none; }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__image {
+    width: 100%;
+    height: 100%;
+    max-height: 170px;
+    object-fit: contain;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
+    align-self: center;
+    max-width: none;
+    padding: 12px 12px 36px 4px;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
+    margin: 0 0 6px;
+    font-size: 8px;
+    letter-spacing: .14em;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
+    font-size: clamp(17px, 5vw, 23px);
+    line-height: 1.05;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__brand {
+    margin: 6px 0 0;
+    font-size: 8px;
+    letter-spacing: .07em;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__description {
+    display: none;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta {
+    min-height: 30px;
+    margin-top: 8px;
+    padding: 0 9px;
+    font-size: 8px;
+    letter-spacing: .05em;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__controls {
+    inset-inline: auto 10px;
+    inset-block-end: 8px;
+    gap: 6px;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__arrow {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dots { gap: 5px; margin-inline: 2px; }
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dot { width: 6px; height: 6px; }
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dot[aria-current="true"] { width: 16px; }
+
+
+  /* Card media returns above the copy: portrait 4:5 instead of legacy horizontal cards. */
+  #product-grid .product-card { height: 100%; }
+  #product-grid .product-card .product-open {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch;
+    height: 100%;
+  }
+  #product-grid .product-visual {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+    align-self: stretch;
+    overflow: hidden;
+  }
+  #product-grid .product-visual img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: contain;
+  }
+  #product-grid .product-info { min-width: 0; }
+
+  /* Catálogo móvil: dos columnas estables; no altera el layout de escritorio. */
+  #product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: stretch;
+  }
+  #product-grid > * { min-width: 0; }
+}
+@media (max-width: 370px) {
+  body[data-storefront-template][data-storefront-campaign] .maison-header {
+    padding-inline: 8px;
+  }
+  .maison-header-wordmark strong { font-size: 12px; letter-spacing: .06em; }
+  #open-order-dialog.maison-header-order { padding-inline: 7px; font-size: 10px; }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta,
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__arrow,
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dot { transition: none; }
+}
+
+/* Fase 4 · Bloque 2: catálogo móvil y fotografía sin recortes.
+   Este bloque tiene la misma/ mayor especificidad que los estilos móviles
+   heredados de catalog-sharing.css y se carga después de ellos. */
+@media (max-width: 650px) {
+  :is(#product-grid, .commercial-line-section__grid) > .product-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    align-items: stretch;
+    min-width: 0;
+    height: 100%;
+  }
+
+  :is(#product-grid, .commercial-line-section__grid) > .product-card > .product-visual {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+
+  :is(#product-grid, .commercial-line-section__grid) > .product-card > .product-open {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+  }
+
+  :is(#product-grid, .commercial-line-section__grid) > .product-card > .product-open > .product-info {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 10px;
+  }
+
+  /* No recortar el frasco para llenar el marco: el encuadre inteligente ya
+     ajusta el sujeto cuando el fondo permite hacerlo sin riesgo. */
+  :is(#product-grid, .commercial-line-section__grid) > .product-card .product-image-frame > img {
+    width: 100%;
+    height: 100%;
+    padding: 0 !important;
+    object-fit: contain !important;
+    object-position: center;
+  }
+}
+
+
+/* Fase 4 · Bloque 3: jerarquía premium de las tarjetas MAISON JB.
+   Se limita al storefront Dark Luxury y conserva la geometría desktop existente. */
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card {
+  overflow: hidden;
+  border: 1px solid #493740;
+  border-radius: 12px;
+  background: #1E1E1E;
+  color: #F3EEE9;
+  box-shadow: 0 8px 22px rgba(0,0,0,.18);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card:hover {
+  border-color: #A8893A;
+  box-shadow: 0 12px 28px rgba(0,0,0,.26);
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-visual {
+  background: #111114;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 14px;
+  background: #1E1E1E;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-kind {
+  min-height: 24px;
+  padding: 4px 8px;
+  border-color: rgba(212,175,55,.52);
+  border-radius: 999px;
+  background: #30242A;
+  color: #D4AF37;
+  font-size: 9px;
+  letter-spacing: .08em;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-category {
+  color: #D4AF37;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info h3 {
+  margin: 2px 0;
+  color: #F3EEE9;
+  font-family: var(--sans);
+  font-size: clamp(14px, 1.15vw, 17px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .01em;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-aromatic-profiles {
+  gap: 5px;
+  margin: 5px 0 3px;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-aromatic-profile {
+  min-height: 24px;
+  padding: 4px 9px;
+  border-color: rgba(212,175,55,.5);
+  background: #30242A;
+  color: #F3EEE9;
+  font-size: 10px;
+  font-weight: 650;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-inspiration {
+  min-height: 0;
+  margin: 3px 0 7px !important;
+  color: #BDB2B7 !important;
+  font-size: 11px !important;
+  line-height: 1.45;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-availability {
+  min-height: 27px;
+  padding: 5px 9px;
+  border-color: #A8893A;
+  background: #30242A;
+  color: #F3EEE9;
+  font-size: 10px;
+  letter-spacing: .02em;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-card-stock {
+  margin: 2px 0;
+  color: #D4AF37;
+  font-size: 11px;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom {
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #493740;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-price {
+  color: #D4AF37;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom .text-link {
+  width: auto;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 10px;
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card {
+    border-radius: 10px;
+    box-shadow: 0 5px 16px rgba(0,0,0,.16);
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info {
+    gap: 4px;
+    padding: 10px;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info h3 {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-aromatic-profile {
+    min-height: 22px;
+    padding: 3px 7px;
+    font-size: 9px;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-inspiration {
+    font-size: 10px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-price {
+    font-size: 13px;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom .text-link {
+    min-height: 34px;
+    padding: 6px 8px;
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card {
+    transition: none;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card:hover {
+    transform: none;
+  }
+}
+
+
+/* Fase 4 · Bloque 4: navegación, filtros y footer con interacción táctil clara.
+   La geometría compacta se limita a móvil; escritorio conserva su layout amplio. */
+body[data-storefront-template][data-storefront-campaign] .site-footer {
+  border-top: 1px solid rgba(212,175,55,.55);
+}
+body[data-storefront-template][data-storefront-campaign] .site-footer .brand-footer {
+  min-width: 44px;
+  min-height: 44px;
+}
+body[data-storefront-template][data-storefront-campaign] .footer-contact p {
+  margin: 0;
+  color: #F3EEE9;
+  line-height: 1.55;
+}
+body[data-storefront-template][data-storefront-campaign] .after-sales-footer-link {
+  text-decoration: underline;
+  text-decoration-color: rgba(212,175,55,.65);
+  text-underline-offset: 4px;
+}
+body[data-storefront-template][data-storefront-campaign] .contact-links .button {
+  min-height: 44px;
+  border: 1px solid #D4AF37;
+  background: #30242A;
+  color: #F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .contact-links .button:hover {
+  background: #1E1E1E;
+  color: #D4AF37;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-section-heading {
+  align-items: end;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-section-heading h2 {
+  color: #F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-section-heading #catalog-count {
+  color: #BDB2B7;
+  font-variant-numeric: tabular-nums;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-group {
+  border: 1px solid #493740;
+  border-radius: 10px;
+  background: #1E1E1E;
+  padding: 12px;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-group__label {
+  color: #D4AF37;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+body[data-storefront-template][data-storefront-campaign] .department-nav-link,
+body[data-storefront-template][data-storefront-campaign] .collection-nav-link,
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip {
+  min-height: 44px;
+  border-color: #A8893A;
+  background: #30242A;
+  color: #F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .department-nav-link:hover,
+body[data-storefront-template][data-storefront-campaign] .collection-nav-link:hover,
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip:hover {
+  border-color: #D4AF37;
+  background: #493740;
+  color: #F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .department-nav-link.is-active,
+body[data-storefront-template][data-storefront-campaign] .department-nav-link[aria-pressed="true"],
+body[data-storefront-template][data-storefront-campaign] .collection-nav-link.is-active,
+body[data-storefront-template][data-storefront-campaign] .collection-nav-link[aria-pressed="true"],
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip.is-active,
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip[aria-pressed="true"] {
+  border-color: #D4AF37;
+  background: #5A0D1C;
+  color: #F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-status,
+body[data-storefront-template][data-storefront-campaign] .status-line {
+  color: #BDB2B7;
+}
+body[data-storefront-template][data-storefront-campaign] .pagination {
+  gap: 12px;
+}
+body[data-storefront-template][data-storefront-campaign] .pagination .button {
+  min-height: 44px;
+  border-color: #A8893A;
+  background: #30242A;
+  color: #F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .pagination .button:disabled {
+  border-color: #493740;
+  color: #BDB2B7;
+}
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav {
+  z-index: 100;
+  border-color: #A8893A;
+  border-radius: 10px;
+  background: #1E1E1E;
+}
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .maison-header {
+    z-index: 100;
+  }
+  body[data-storefront-template][data-storefront-campaign] .maison-header-actions {
+    gap: 6px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .maison-header-order,
+  body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu summary {
+    min-height: 44px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu summary {
+    width: 44px;
+    border-radius: 6px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav {
+    min-width: min(250px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    inset-block-start: calc(100% + 8px);
+    padding: 10px 14px;
+    box-shadow: 0 18px 38px rgba(0,0,0,.48);
+  }
+  body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a {
+    padding: 10px 4px;
+    font-size: 11px;
+    letter-spacing: .09em;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section {
+    padding-inline: 14px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section-heading {
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section-heading h2 {
+    font-size: clamp(27px, 7.5vw, 34px);
+    line-height: 1.08;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section-heading #catalog-count {
+    margin: 0;
+    font-size: 11px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools {
+    gap: 8px;
+    margin: 12px 0 9px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap {
+    display: flex;
+    width: 100%;
+    max-width: none;
+    min-height: 48px;
+    height: 48px;
+    padding-inline: 12px;
+    border: 1px solid #A8893A;
+    border-radius: 8px;
+    background: #1E1E1E;
+    color: #D4AF37;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap input,
+  body[data-storefront-template][data-storefront-campaign] #search {
+    min-width: 0;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+    color: #F3EEE9;
+    font-size: 16px;
+    box-shadow: none;
+  }
+  body[data-storefront-template][data-storefront-campaign] #search::placeholder {
+    color: #BDB2B7;
+    opacity: 1;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap {
+    min-width: 0;
+    min-height: 44px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: 44px;
+    border: 1px solid #493740;
+    border-radius: 7px;
+    background: #1E1E1E;
+    color: #F3EEE9;
+    font-size: 13px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    border: 1px solid #493740;
+    border-radius: 8px;
+    background: #1E1E1E;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter {
+    min-height: 40px;
+    height: 40px;
+    font-size: 13px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-groups {
+    grid-template-columns: minmax(0,1fr);
+    gap: 9px;
+    margin: 10px 0;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-group {
+    gap: 7px;
+    padding: 10px;
+    border-radius: 8px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-group__label {
+    font-size: 10px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip-group {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 7px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip {
+    min-height: 44px;
+    padding: 8px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  body[data-storefront-template][data-storefront-campaign] .department-navigation,
+  body[data-storefront-template][data-storefront-campaign] .collection-navigation {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 7px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    padding: 3px 2px 9px;
+    margin: 10px 0 13px;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  body[data-storefront-template][data-storefront-campaign] .department-nav-link,
+  body[data-storefront-template][data-storefront-campaign] .collection-nav-link {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding-inline: 14px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  body[data-storefront-template][data-storefront-campaign] .pagination {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .pagination .button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 7px;
+    font-size: 11px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .pagination .muted {
+    white-space: nowrap;
+    font-size: 10px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .site-footer {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    justify-items: center;
+    gap: 14px;
+    padding: 28px 18px calc(28px + env(safe-area-inset-bottom,0px));
+    text-align: center;
+  }
+  body[data-storefront-template][data-storefront-campaign] .site-footer .brand-footer,
+  body[data-storefront-template][data-storefront-campaign] .site-footer .brand-logo {
+    width: 68px;
+    height: 68px;
+    margin-inline: auto;
+  }
+  body[data-storefront-template][data-storefront-campaign] .footer-contact {
+    justify-items: center;
+    gap: 10px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .contact-links {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    width: min(100%,320px);
+    gap: 8px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .contact-links .button {
+    width: 100%;
+    min-height: 44px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .after-sales-footer-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .footer-note {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section {
+    padding-inline: 11px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip-group {
+    grid-template-columns: minmax(0,1fr);
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-storefront-template][data-storefront-campaign] .department-navigation,
+  body[data-storefront-template][data-storefront-campaign] .collection-navigation,
+  body[data-storefront-template][data-storefront-campaign] .site-footer *,
+  body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
+
+
+/* Fase 4 · legibilidad: evitar microtexto en controles y tarjetas.
+   Todo texto funcional secundario queda en 12 px o más; el buscador conserva 16 px. */
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-kind,
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-category,
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-aromatic-profile,
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-inspiration,
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-availability,
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-card-stock,
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom .text-link,
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-group__label,
+body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip,
+body[data-storefront-template][data-storefront-campaign] .department-nav-link,
+body[data-storefront-template][data-storefront-campaign] .collection-nav-link,
+body[data-storefront-template][data-storefront-campaign] .pagination .button,
+body[data-storefront-template][data-storefront-campaign] .pagination .muted,
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a,
+body[data-storefront-template][data-storefront-campaign] .after-sales-footer-link,
+body[data-storefront-template][data-storefront-campaign] .footer-note {
+  font-size: 12px;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info h3 {
+  font-size: clamp(14px, 1.15vw, 17px);
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-kind,
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-category,
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-aromatic-profile,
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-inspiration,
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-availability,
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-card-stock,
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom .text-link,
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-group__label,
+  body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip,
+  body[data-storefront-template][data-storefront-campaign] .department-nav-link,
+  body[data-storefront-template][data-storefront-campaign] .collection-nav-link,
+  body[data-storefront-template][data-storefront-campaign] .pagination .button,
+  body[data-storefront-template][data-storefront-campaign] .pagination .muted,
+  body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a,
+  body[data-storefront-template][data-storefront-campaign] .after-sales-footer-link,
+  body[data-storefront-template][data-storefront-campaign] .footer-note {
+    font-size: 12px;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info h3 {
+    font-size: 14px;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom .text-link {
+    min-height: 40px;
+    padding-inline: 9px;
+  }
+}
+
+/* QA snapshot: Phase 4 Blocks 1–4 + readable type scale, 2026-12-14. */
+
+/* QA snapshot final: all Phase 4 storefront and commercial-line card scopes frozen. */

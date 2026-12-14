@@ -19,6 +19,9 @@ class FakeElement {
     this.open = false;
     this.src = "";
     this.alt = "";
+    this.style = {};
+    this.clientWidth = 320;
+    this.clientHeight = 480;
     this.nodeType = 1;
   }
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
@@ -128,6 +131,21 @@ test("rejects unsafe or malformed image URLs", () => {
   assert.equal(viewer.open("javascript:alert(1)", "bad"), false);
   assert.equal(viewer.open("https://[", "bad"), false);
   assert.equal(viewer.dialog.open, false);
+});
+
+
+test("supports pointer zoom, pan and gesture reset for touchscreens", () => {
+  const { viewer } = setup();
+  assert.equal(viewer.open("https://assets.example.test/divine.webp", "Divine"), true);
+  const image = viewer.image;
+  image.dispatch("pointerdown", { pointerId: 1, clientX: 120, clientY: 180 });
+  image.dispatch("pointerdown", { pointerId: 2, clientX: 220, clientY: 180 });
+  image.dispatch("pointermove", { pointerId: 2, clientX: 300, clientY: 180, preventDefault() {} });
+  assert.match(image.style.transform, /scale\((?!1\))/u);
+  image.dispatch("pointerup", { pointerId: 2, clientX: 300, clientY: 180 });
+  image.dispatch("pointerup", { pointerId: 1, clientX: 120, clientY: 180 });
+  viewer.close();
+  assert.equal(image.style.transform, "translate3d(0px,0px,0) scale(1)");
 });
 
 test("destroy closes an open viewer, releases the background and removes listeners", () => {

@@ -64,6 +64,30 @@ test("Block 2 improves validation and save feedback without losing product form 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261213-studio-template-grounding-v2/u);
   assert.match(html, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1&saved-photo-review=20261213-v5/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v96/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v97/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
+});
+
+
+test("Block 7 anchors Save Product to the fixed editor panel without covering scrollable fields", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
+  const panel = css.slice(css.lastIndexOf("/* Block 5 — keep the product editor"));
+  assert.match(panel, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position:fixed/u);
+  assert.match(panel, /height:min\(880px,calc\(var\(--admin-visual-viewport-height,100dvh\) - 12px\)\)/u);
+  assert.match(block, /#product-editor \.product-form-actions\s*\{[\s\S]*?position:absolute;[\s\S]*?inset-block-end:0/u);
+  assert.match(block, /inset-inline:0/u);
+  assert.match(block, /margin-block-end:calc\(104px \+ env\(safe-area-inset-bottom,0px\)\)/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",syncAdminVisualViewport/u);
+  assert.match(html, /type="submit" class="button button-dark" aria-describedby="editor-message"/u);
+});
+
+
+test("Mobile product editor stacks above the fixed Admin navigation while Save stays attached to its panel", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
+  const panel = css.slice(css.lastIndexOf("/* Block 5 — keep the product editor"));
+  assert.ok(block.includes("z-index:140;"));
+  assert.match(panel, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position:fixed/u);
+  assert.ok(block.includes("position:absolute;"));
+  assert.ok(block.includes("inset-block-end:0;"));
+  assert.ok(css.includes(".admin-body .admin-nav{\n    position:fixed;\n    z-index:90;"));
 });

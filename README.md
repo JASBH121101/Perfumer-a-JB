@@ -8,6 +8,24 @@
 **Documento:** `README.md` (raíz del repositorio)  
 **Dirección visual:** Luxury Hybrid
 
+## CHECKPOINT ACTUAL — FASE 4 · LUXURY STOREFRONT EXPERIENCE — 2026-12-14
+
+**Estado:** EN PROGRESO — Bloque 1 implementado; Bloque 2 (tarjetas y fotografías móviles) en desarrollo.  
+**Rama:** `feature/maison-jb-phase4-luxury-storefront-20261214`  
+**Base main:** `5bb385c3600e9e024d28c9a54aeeb3602c9b8536`
+
+**Restricción visual confirmada:** el Hero de 160–200 px de alto y el encabezado compacto son exclusivamente para celular. En escritorio se conserva la composición amplia, sin límites móviles.
+
+**Implementación en rama:** hoja `public/assets/maison-jb-phase4-mobile-storefront.css`, cargada desde `public/index.html`. Bloque 1 ajusta header y Hero estático/carrusel solo hasta 650 px. Bloque 2 reestructura tarjetas en vertical, imagen 4:5 a ancho completo y corrige la cascada heredada que forzaba `object-fit: cover`; el marco vuelve a `contain` para no recortar ni deformar el frasco. Desktop queda fuera de estos cambios. No se toca JavaScript funcional, lógica comercial, APIs, Neon ni R2.
+
+**PR:** [#344 — borrador](https://github.com/JASBH121101/Perfumer-a-JB/pull/344).  
+**HEAD de código actual:** `ca8316cb081bbfb48c776d1aa6e7d0140a9101d8`.  
+**QA:** las ejecuciones iniciales #4599 y #4600 no llegaron a certificar la rama; la nueva ejecución #4602 está pendiente sobre el HEAD actual. No hay certificación visual manual. No merge ni deploy hasta completar QA y obtener aprobación.
+
+**Checkpoint detallado:** `docs/checkpoints/2026-12-14-phase4-luxury-storefront.md`.
+
+---
+
 ## Estado general del rediseño
 
 **Estado global: FASE 3 FUSIONADA, DESPLEGADA Y CERTIFICADA POST-MERGE.** Fases 1 y 2 continúan completadas y aceptadas. La Fase 3 (ESSENCES PRIVÉES, MAISON JB SIGNATURE y FRAGANCIAS) quedó fusionada en main mediante PR #343, merge commit c52912acb472f5cd53b6460f3c265bb61ec28c78. Neon 0041/0042 están aplicadas y verificadas; Cloudflare Pages deployment 294661c6 y Worker perfumeria-jb-stage versión 244d9e22 están publicados. API smoke post-deploy y JB Expert QA post-merge #4598: SUCCESS. La Fase 4 será el rediseño visual Luxury Storefront Experience, en rama independiente.
@@ -18,8 +36,8 @@
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
 | 2 — Hero principal + carrusel de productos + tratamiento de fotografías + escenarios de estudio | COMPLETADA · FUSIONADA · PUBLICADA · QA SUCCESS · ACEPTACIÓN VISUAL DEL USUARIO CONFIRMADA 2026-12-13 | PR #304: base del Hero/carrusel y tratamiento de nuevas fotografías; merge `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`, Pages deployment `918747f2` SUCCESS. PR #306: revisión individual de recortes en fotos históricas; merge `81d870d48d27d3a096d794247c9953b4af14acea`. PR #308: selector local de fondos de estudio; merge `4d146c9a7e2d704fedc22c22d22b1a4088c94a09`. El commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9` amplió la composición con pedestales de distintas geometrías, superficie visible, sombra de contacto y reflejo sutil; incluye cuatro acabados coordinados (Borgoña, Azul Nocturno, Champagne y Carbón). Checks de dependencias, auditoría estática/visual opcional, framing/PDF, API smoke y Cloudflare Pages: SUCCESS. El usuario confirmó que ya probó los recursos visuales y acepta el acabado actual. No repetir la validación ni reabrir el tratamiento fotográfico sin solicitud expresa. |
 | 3 — Estructura comercial, líneas y catálogo | FUSIONADA · DESPLEGADA · QA POST-MERGE SUCCESS | PR #343; merge c52912ac; JB Expert QA #4598 SUCCESS (1,185/1,185); Pages deployment 294661c6; Worker versión 244d9e22; Neon 0041/0042 aplicadas. Los 7 productos legacy permanecen sin clasificar. |
-| 4 — Luxury Storefront Experience | PENDIENTE · SIGUIENTE FASE | Hero compacto, buscador/filtros, cuadrícula móvil 2 columnas, fotografía 4:5, tarjetas premium, tipografía, header/footer, contraste y accesibilidad. Rama independiente después del release de Fase 3. |
-| 5 — Familias olfativas | PENDIENTE | Definir y certificar filtros/familias olfativas sobre la estructura comercial estable. |
+| 4 — Luxury Storefront Experience | EN PROGRESO · PR #344 | Bloques 1–2: header/Hero compacto móvil, cuadrícula de dos columnas, tarjetas verticales e imágenes 4:5 sin recortes/deformación. Bloque 3: tarjetas premium Dark Luxury con jerarquía tipográfica, perfiles, disponibilidad, precio y CTA. Bloque 4: menú, buscador/filtros, navegación, paginación y footer móvil con targets táctiles de 44 px. Ajuste 4.1: escala tipográfica funcional mínima de 12 px (buscador 16 px; título móvil 14 px). La cuadrícula 2-col, tarjetas 4:5 y acabado premium también cubren las tres líneas comerciales (`.commercial-line-section__grid`). QA responsive/visual final pendiente; escritorio conserva su composición amplia. |
+| 5 — Familias olfativas | PENDIENTE | El campo `aromaticProfiles` y los chips ya existen. Pendiente mejorar el lenguaje comercial para explicar al cliente cómo se percibe el aroma, sin reemplazar ni confundir perfiles aromáticos con notas de salida/corazón/fondo. |
 | 6 — Ficha individual del perfume | PENDIENTE | Evolución de la ficha de producto después del rediseño del catálogo. |
 | 7 — Experiencia de marca | PENDIENTE | Contenido editorial y experiencia de marca. |
 | 8 — Cierre integral | PENDIENTE | Auditoría global final de navegación, catálogo, ficha, footer, rendimiento y accesibilidad. |
@@ -2118,3 +2136,11 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - **Fase 3 de código/CI: certificada en la rama**, incluyendo Admin → dominio → PostgreSQL → Site Engine → secciones públicas → ficha individual para las tres líneas.
 - **Release/deploy: pendiente** de aplicar 0041 de manera controlada a la base principal, configurar el smoke GET real y decidir la remediación del contraste heredado.
 - PR #343 sigue abierta/en borrador; sin merge, deploy, cambios en `main` ni escrituras en R2/Neon principal.
+
+
+### 2026-12-14 — reparación QA del botón Guardar móvil
+
+- JB Expert QA #4622 falló únicamente en la auditoría funcional móvil del Admin: la barra Guardar no se mantenía dentro del editor al desplazar los campos.
+- Se ancló la barra al borde inferior del panel fijado al visual viewport, manteniendo el safe-area y el scroll independiente.
+- No se cambió el comportamiento de guardado ni la API.
+- Reparación en `fix/admin-product-save-viewport-qa-20261214`; requiere pruebas dirigidas y certificación integral completa antes de merge/deploy.
