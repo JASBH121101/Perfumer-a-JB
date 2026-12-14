@@ -61,6 +61,8 @@ test("Olfactory usage and climate fields get touch-friendly multi-select chips",
 
 test("Mobile product editor fills the visual viewport and keeps actions reachable", () => {
   assert.match(css, /@media\(max-width:767px\)/u);
+  assert.ok(css.includes(".admin-home-mobile-actions{display:grid"));
+  assert.equal(css.includes("\\n"),false,"Stylesheet must not contain escaped newline tokens");
   assert.match(css, /height:var\(--admin-visual-viewport-height,100dvh\)!important/u);
   assert.match(css, /product-wizard-actions/u);
   assert.match(css, /admin-home-mobile-actions/u);
