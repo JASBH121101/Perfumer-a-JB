@@ -22,7 +22,7 @@ test("Block 2 groups product data, photos and publication fields without removin
     assert.ok(editor.includes(field), "Existing product field remains: " + field);
   }
   const scrollStart = editor.indexOf('id="product-form-scroll"');
-  const actionsStart = editor.indexOf('class="form-actions product-form-actions"');
+  const actionsStart = editor.indexOf('class="form-actions product-form-actions product-wizard-actions"');
   assert.ok(actionsStart > scrollStart, "Save actions follow the independently scrollable form content");
   assert.match(editor, /aria-describedby="editor-message"/u);
   assert.match(editor, /aria-live="polite" aria-atomic="true"/u);
