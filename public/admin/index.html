@@ -541,7 +541,7 @@
           <button class="admin-quick-action" type="button" data-admin-nav="orders"><span aria-hidden="true">▣</span><strong>Pedidos pendientes</strong></button>
           <button class="admin-quick-action" type="button" data-operation-open="inventory"><span aria-hidden="true">▤</span><strong>Inventario / stock</strong></button>
         </div>
-        <details class="admin-home-secondary" open>
+        <details class="admin-home-secondary">
           <summary>Ver resumen y más herramientas</summary>
           <div class="admin-home-secondary-content">
             <div class="stats-grid" aria-label="Indicadores del catálogo">
@@ -1505,7 +1505,7 @@
                 </div>
                 <section class="field-wide product-photo-field" aria-labelledby="product-photo-title">
                   <div class="product-photo-heading">
-                    <div><span class="eyebrow">FOTOGRAFÍAS</span><strong id="product-photo-title">Foto principal y ambiental</strong><p class="muted">Principal: identificar el frasco. Ambiental: mostrar su contexto olfativo.</p></div>
+                    <div><span class="eyebrow">FOTOGRAFÍAS</span><strong id="product-photo-title">Foto principal y ambiental</strong><p class="muted">Principal: identificar el frasco. Ambiental: mostrar su contexto olfativo. El vinil adhesivo ya aplicado forma parte del frasco; debe permanecer intacto y visible, sin agregar una etiqueta superpuesta.</p></div>
                     <span class="product-photo-limit">5 MB por foto</span>
                   </div>
                   <input id="product-images" name="images" class="product-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
@@ -1532,8 +1532,8 @@
                 <details class="product-advanced-fields field-wide">
                   <summary>Opciones avanzadas</summary>
                   <div class="product-advanced-fields__content">
-                    <label>Etiquetas<textarea name="tags" rows="2"></textarea></label>
-                    <label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"></label>
+                    <label>Etiquetas<textarea name="tags" rows="3"></textarea><small>Presioná Enter para agregar la siguiente</small></label>
+                    <label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"><small>Los destacados aparecen primero; el número menor va antes.</small></label>
                     <label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label>
                     <label>Publicación<select name="status"><option value="inactive">No publicar</option><option value="published">Publicar</option><option value="draft">Borrador</option></select></label>
                     <label>Control de disponibilidad<select name="attribute:availabilityMode"><option value="automatic">Automático</option><option value="manual">Manual</option></select></label>
