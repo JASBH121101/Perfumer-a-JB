@@ -357,7 +357,7 @@ export async function registerPurchasePayment(orderId, payment) {
     WITH updated AS (
       UPDATE purchase_orders
       SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?, updated_at = ?
-      WHERE id = ? AND balance_minor >= ?
+      WHERE id = CAST(? AS text) AND balance_minor >= ?
       RETURNING id
     ),
     inserted AS (
