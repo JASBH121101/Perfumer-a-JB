@@ -403,6 +403,14 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
   }
   targetGrid.innerHTML = products.map((product, index) => {
     const inspiration = getInspirationLabel(product.attributes || {});
+    const aromaticProfiles = Array.isArray(product.attributes?.aromaticProfiles)
+      ? product.attributes.aromaticProfiles.filter(value => typeof value === "string" && value.trim()).slice(0, 4)
+      : [];
+    const aromaticProfilesMarkup = aromaticProfiles.length
+      ? '<div class="product-aromatic-profiles" aria-label="Perfil aromático">' +
+        aromaticProfiles.map(profile => '<span class="product-aromatic-profile">' + escapeHtml(profile) + '</span>').join("") +
+        '</div>'
+      : "";
     const availability = getAvailabilityPresentation(product.availability);
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
@@ -416,6 +424,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
             <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Producto")}</div>
             <div class="product-category">${escapeHtml(product.attributes?.brand || getProductTypeLabel(product.productType) || "Producto")}</div>
             <h3>${escapeHtml(product.name)}</h3>
+            ${aromaticProfilesMarkup}
             <p class="product-inspiration${inspiration ? "" : " is-empty"}"${inspiration ? "" : ' aria-hidden="true"'}>${inspiration ? escapeHtml(inspiration) : ""}</p>
             <span class="product-availability" data-availability="${availability.key}">${availability.label}</span>
             ${Number.isSafeInteger(product.availableQuantity) ? `<span class="product-card-stock">Disponibles: ${product.availableQuantity} ${product.availableQuantity === 1 ? "unidad" : "unidades"}</span>` : ""}
@@ -792,6 +801,7 @@ const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
   concentration: "Concentración",
   volumeMl: "Contenido",
   audience: "Público",
+  aromaticProfiles: "Perfil aromático",
   olfactoryFamily: "Familia olfativa",
   topNotes: "Notas de salida",
   heartNotes: "Notas de corazón",
