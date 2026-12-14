@@ -2480,4 +2480,20 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - Las tarjetas del catálogo y la galería principal del detalle reciben una escena de iluminación/fondo distinta, manteniendo la base Dark Luxury.
 - No se cambia el frasco Signature Dark/Clear, su etiqueta, tapa, forma ni los píxeles de la fotografía. La escena se pinta detrás del recurso visual; se aprovecha `transparentPath` cuando existe. Una foto totalmente opaca conserva su fondo original.
 - Se añade prueba unitaria para los 14 perfiles, prioridad de etiqueta, compatibilidad histórica y fallback neutral.
-- **Estado:** implementación en rama; pendiente certificación automatizada y revisión visual antes de integrar. No desplegado en producción.
+- **Estado final:** PR #353 FUSIONADA · DESPLEGADA EN PRODUCCIÓN · CERTIFICACIÓN PRE-MERGE Y POST-MERGE SUCCESS.
+- **Merge commit:** `9f90aa9b9bd716210e3744b097d663b6142fe9c0`.
+- **Certificación pre-merge:** [JB Expert QA #4740](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49363733428) — SUCCESS.
+- **Certificación post-merge:** [JB Expert QA](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49365497429) — SUCCESS; ambos jobs aprobados, sin pasos fallidos.
+- **Cloudflare Pages:** deployment `b2f42116` — SUCCESS; [release de producción](https://b2f42116.perfumeria-jb.pages.dev).
+
+## Checkpoint — Correcciones de buscador y visor del catálogo (PR #352, 14-dic-2026)
+
+- Se elimina el relleno dorado del buscador y se conserva el campo carbón Dark Luxury.
+- El visor guarda y restaura la coordenada exacta del catálogo al cerrar la fotografía, incluyendo Escape y Atrás de Android.
+- **Estado final:** PR #352 FUSIONADA · DESPLEGADA EN PRODUCCIÓN · CERTIFICACIÓN PRE-MERGE Y POST-MERGE SUCCESS.
+- **Merge commit:** `83a8fff770078639de5e68fd2b8f74e28de470d4`.
+- **JB Expert QA post-merge:** [run](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49363753762) — SUCCESS.
+- **Product Image Cutout, Framing and Catalog Tests:** [run](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49363753708) — SUCCESS.
+- **Cloudflare Pages:** deployment `28dd5120` — SUCCESS; [release de producción](https://28dd5120.perfumeria-jb.pages.dev).
+
+
