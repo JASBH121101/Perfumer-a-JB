@@ -2054,13 +2054,17 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - CI del HEAD `3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9`: Core Validation SUCCESS; Block 7 — Auditor False-Positive and Quality Gate SUCCESS; JB Engines Certification SUCCESS; Security QA SUCCESS; Security Guard multi-runtime SUCCESS.
 - PR #315 sigue abierta y en borrador, sin merge. Para probar la regla en esta rama de MAISON JB, `.github/workflows/jb-expert-qa.yml` quedó fijado al commit exacto `3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9`, que ya superó la matriz de validación.
 
-### Estado de certificación MAISON JB
+### Estado de certificación MAISON JB — actualización 2026-12-14
 
-- El 78/100 histórico pertenece a commits anteriores y no debe mostrarse como nota del HEAD actual.
-- Las correcciones de línea comercial paginada, renderer DOM, índices 0042 y nueva versión de motor aún requieren una ejecución JB Expert QA integral sobre el HEAD final de PR #343, incluyendo Chromium, rendimiento, accesibilidad y pruebas responsive.
-- El conector no expuso una acción de dispatch para lanzar `workflow_dispatch`; al consultar GitHub no había ejecución nueva de Perfumería JB asociada al HEAD actualizado. No marcar la recertificación como SUCCESS hasta que haya evidencia real.
-- PR #343 sigue abierta y en borrador, sin merge ni deploy.
-- Las migraciones 0041 y 0042 no se han ejecutado en Neon/producción; no se han hecho escrituras en R2, ni se ha modificado `main`.
+- **JB Expert QA:** ejecución #4595 / run [49191514025](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49191514025) terminó **SUCCESS** sobre el HEAD de código `2efe69ea208e1a810a5b0611a7889508f2edbdaa`.
+- Suite Node completa: **1,185 tests passed, 0 failed, 0 skipped**. Wrangler Worker `dry-run`: SUCCESS. Auditoría de dependencias: SUCCESS.
+- Auditoría del proyecto JB Expert QA 0.8.0: **82/100**, mínimo configurado 80; 35 reglas ejecutadas, 0 errores de reglas, 53 hallazgos. Desglose: code-quality 40, security 100, dependencies 100, database 100, language 100. No se bajaron umbrales ni se alteraron los pesos.
+- La auditoría de catálogo público pasó en 6/6 viewports (mobile/tablet/desktop, light/dark), sin requests bloqueados. La matriz responsive de Admin, navegación fija, PWA, pruebas móviles funcionales, catálogo, pedido WhatsApp/PDF y PDF A4 terminaron SUCCESS. Admin móvil: 69 checks passed, 0 failed.
+- El auditor visual informa un hallazgo de contraste WCAG en el texto de tarjeta heredado `p.product-inspiration`: 3.245:1 frente al mínimo 4.5:1 en el tema claro. No es el encabezado ni el subtítulo de las nuevas secciones comerciales (`commercial-line-section__*)); queda como remediación visual separada. La auditoría de navegador conservó `passed=true`, 6/6 viewports aprobados y 28 hallazgos totales.
+- El paso opcional «Medir tienda pública con API real (solo GET)» quedó SKIPPED porque no se proporcionó `target_url`; no afirmar que ese smoke GET se ejecutó. Las comprobaciones browser/funcionales completadas utilizaron previews controladas o el target reportado por sus propios informes.
+- **Migración 0041 validada de forma transaccional** en la rama Neon de QA existente `verify-maison-jb-0034-20261210` (`br-blue-grass-bdo4kuw3`), proyecto `perfumeria-jb`, DB `perfumeria_jb`: columna nullable, CHECK e índice creados correctamente dentro de la transacción; los tres IDs aprobados fueron aceptados y un ID no permitido fue rechazado. El test terminó con `ROLLBACK`; verificación posterior: no quedó columna ni índice y las 7 filas permanecieron. La rama principal de Neon fue consultada en solo lectura y sigue sin columna ni índice.
+- **Estado de release:** código y CI de Fase 3 certificados en rama. La migración 0041 todavía no está aplicada a Neon principal/producción; aplicar la migración, hacer smoke GET al API con URL configurada y corregir el hallazgo de contraste antes de afirmar que todo el storefront está libre de hallazgos.
+- PR #343 permanece abierta y en borrador. Sin merge, deploy, cambios en `main` ni escrituras en R2/Neon principal.
 
 
 ## CHECKPOINT — FASE 3 · FLUJO COMPLETO DE LAS TRES LÍNEAS COMERCIALES — 2026-12-14
@@ -2073,3 +2077,41 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - Las pruebas PostgreSQL ya cubren lectura paginada de `commercial_line_id`, mapeo de productos y escritura parametrizada (incluye MAISON JB SIGNATURE); el contrato de dominio acepta exclusivamente las tres claves aprobadas.
 - **Certificación condicionada:** no marcar Fase 3 como certificada hasta que el CI integral de JB Expert QA pase sobre el HEAD final de PR #343 y se verifique la aplicación controlada de la migración `0041_product_commercial_line.sql` en un entorno de base de datos objetivo.
 - PR #343 permanece abierta/en borrador, sin merge ni deploy. La migración 0041 no se aplica a Neon/producción desde este bloque; no se modifica `main` ni se realizan escrituras en R2.
+
+
+## CHECKPOINT — FASE 3 · CERTIFICACIÓN JB EXPERT QA Y VALIDACIÓN DE MIGRACIÓN — 2026-12-14
+
+**HEAD de código validado:** `2efe69ea208e1a810a5b0611a7889508f2edbdaa`  
+**Workflow:** [JB Expert QA #4595 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49191514025)
+
+### Resultado de CI
+
+- Suite Node: 1,185 passed, 0 failed, 0 skipped.
+- Wrangler Worker dry-run: SUCCESS.
+- Auditoría de dependencias: SUCCESS.
+- JB Expert QA Project Auditor 0.8.0: 82/100 (mínimo 80); 35 reglas ejecutadas, 0 errores, 53 hallazgos. Especialistas: code-quality 40, security 100, dependencies 100, database 100, language 100.
+- Chromium catálogo público: 6/6 viewports aprobados; mobile/tablet/desktop en light y dark; 0 viewports fallidos y 0 solicitudes bloqueadas.
+- Responsive Admin: ocho módulos comprobados en mobile/tablet/desktop y ambos temas, sin fallos. Admin móvil funcional: 69 checks passed, 0 failed. PWA y catálogo/configuración Admin: SUCCESS.
+- Navegación, flujo comercial público, Hero MAISON JB, render de escenarios, PDF A4 y auditoría responsive final: SUCCESS.
+- Artefactos de la ejecución: `perfumeria-jb-qa-reports` y `product-image-pdf-a4-evidence` (disponibles desde el run de GitHub Actions).
+
+### Hallazgos que se conservan explícitamente
+
+- Los 12 hallazgos de severidad media del Project Auditor son alertas de tamaño de archivos existentes por encima de 700 líneas. Hay 41 hallazgos informativos adicionales. No se rebajó el umbral para obtener 82/100.
+- Browser Auditor informa 28 hallazgos totales y un hallazgo alto de contraste en `p.product-inspiration` (3.245:1, foreground `#8a673d` sobre `#1e1e1e`, tema claro; WCAG AA requiere 4.5:1 para texto normal). Ese selector corresponde al texto de inspiración de la tarjeta, no al encabezado/subtítulo añadido para las líneas comerciales. El reporte general marca 6/6 viewports como aprobados; la corrección de contraste queda como remediación separada.
+- La comprobación opcional de API pública con GET real fue SKIPPED por no haberse proporcionado `target_url`; no registrarla como smoke test completado.
+
+### Validación SQL de migración 0041
+
+- Proyecto Neon: `perfumeria-jb`; DB `perfumeria_jb`.
+- Rama QA utilizada: `verify-maison-jb-0034-20261210` (`br-blue-grass-bdo4kuw3`), basada en la rama principal.
+- En una transacción aislada se creó la columna nullable `products.commercial_line_id`, el CHECK de los tres IDs y `idx_products_commercial_line_public`.
+- Se probaron los tres valores válidos y el rechazo de `unauthorized-line`.
+- La transacción terminó con `ROLLBACK`. Una lectura posterior confirmó que columna e índice no existen en la rama QA y que continúan las 7 filas originales.
+- Una consulta de solo lectura en la rama principal confirmó que no se ha aplicado 0041: columna e índice ausentes, 7 productos existentes.
+
+### Estado
+
+- **Fase 3 de código/CI: certificada en la rama**, incluyendo Admin → dominio → PostgreSQL → Site Engine → secciones públicas → ficha individual para las tres líneas.
+- **Release/deploy: pendiente** de aplicar 0041 de manera controlada a la base principal, configurar el smoke GET real y decidir la remediación del contraste heredado.
+- PR #343 sigue abierta/en borrador; sin merge, deploy, cambios en `main` ni escrituras en R2/Neon principal.

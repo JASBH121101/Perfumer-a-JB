@@ -246,3 +246,34 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 - No presentar el 78/100 histórico como nota actual. No declarar QA SUCCESS sin el run integral y sus evidencias de navegador.
 - La migración `0041_product_commercial_line.sql` es aditiva y conserva las filas antiguas en `NULL`; sigue pendiente de aplicarse de forma controlada en el entorno de base de datos objetivo antes de desplegar esta versión.
 - PR #343 continúa abierta/en borrador, sin fusión ni despliegue. No se modifica `main`, no se ejecutan migraciones en Neon/producción y no se escriben objetos en R2.
+
+
+## 11. Certificación integral y prueba transaccional de 0041 — 2026-12-14
+
+### 11.1 CI sobre el código final de Fase 3
+
+- HEAD de código probado: `2efe69ea208e1a810a5b0611a7889508f2edbdaa`.
+- Workflow [JB Expert QA — run #4595](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49191514025): **SUCCESS**, jobs estático/visual y dependencias en SUCCESS.
+- Suite Node: 1,185 tests passed, 0 failed, 0 skipped.
+- Wrangler Worker dry-run, Project Auditor y dependency audit terminaron SUCCESS.
+- Project Auditor 0.8.0: 82/100 contra mínimo 80; 35 reglas ejecutadas, 0 errores, 53 hallazgos. Puntuaciones por especialista: code-quality 40, security 100, dependencies 100, database 100 y language 100.
+- Browser audit de catálogo: 6/6 viewports aprobados, tres tamaños (mobile/tablet/desktop) y dos temas, 0 viewports fallidos y 0 solicitudes bloqueadas. Auditoría responsive Admin, PWA, navegación, pruebas móviles funcionales, catálogo comercial y PDF A4 terminaron SUCCESS.
+- Admin mobile functional report: 69 checks passed, 0 failed, 0 runtime errors. El reporte de catálogo de configuración Admin también reportó 25 checks passed, 0 failed.
+- Hallazgo abierto: Browser Auditor informa insuficiencia WCAG AA en la etiqueta de tarjeta `p.product-inspiration` del tema claro, contraste 3.245:1 (`#8a673d` sobre `#1e1e1e`, ratio requerido 4.5:1). No corresponde a `commercial-line-section__title`, `__subtitle` ni a la nueva agrupación comercial. Mantenerlo como remediación visual separada y no describir el storefront como libre de hallazgos.
+- El paso de medición de la API pública real por GET fue SKIPPED porque no se pasó `target_url`; las auditorías locales/sintéticas sí se ejecutaron. No afirmar que el smoke GET real haya pasado.
+
+### 11.2 Validación transaccional de migración 0041 (sin persistencia)
+
+- Proyecto Neon correcto: `perfumeria-jb` (`curly-forest-40059962`), base `perfumeria_jb`.
+- Laboratorio QA utilizado: rama existente `verify-maison-jb-0034-20261210` (`br-blue-grass-bdo4kuw3`). No se creó una rama adicional porque el proyecto había alcanzado su límite de ramas.
+- La transacción creó `commercial_line_id TEXT` nullable, `products_commercial_line_id_check` y `idx_products_commercial_line_public`.
+- El CHECK aceptó `essences-privees`, `maison-jb-signature` y `fragancias`; rechazó `unauthorized-line`.
+- El test terminó con `ROLLBACK`; verificación de seguimiento: `commercial_line_id` ausente, índice ausente, productos = 7.
+- Consulta de solo lectura en la rama Neon principal `main`: columna ausente, índice ausente, productos = 7. No se aplicó 0041 a la base principal/producción.
+- La migración 0041 está validada sintáctica/funcionalmente en el laboratorio, pero **su aplicación a Neon principal sigue siendo una tarea de release posterior**.
+
+### 11.3 Estado de cierre
+
+- La Fase 3 de código y CI está certificada en la rama para las tres líneas comerciales. La cobertura de integración recorre Admin Engine → Site Engine → catálogo y ficha individual para los tres IDs.
+- La puesta en producción sigue bloqueada hasta aplicar 0041 con procedimiento de release aprobado. Además, queda la remediación independiente del contraste heredado y la ejecución opcional del smoke GET real.
+- PR #343 sigue abierta/en borrador, sin merge ni deploy. No se modificó `main`, no hubo escrituras en R2 ni en Neon principal.
