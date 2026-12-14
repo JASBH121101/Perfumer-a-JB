@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-14 (UTC)  
 **Rama:** `feature/maison-jb-phase3-commercial-lines-foundation-20261214`  
 **Base auditada:** `main` en `6e154314a5b354104b9a0d60927fb376155e11b3`  
-**Estado:** auditoría inicial realizada; contrato de dominio implementado en rama; integración en Admin, API y catálogo pendiente.
+**Estado actualizado:** contrato de dominio, migración de columna, selector de Admin, persistencia PostgreSQL y metadata pública implementados en rama. PR #343 sigue en borrador; QA del HEAD más reciente pendiente. Sin merge ni despliegue.
 
 ## 1. Objetivo del primer bloque
 
@@ -68,7 +68,7 @@ Los nombres y subtítulos son contenido público. No se muestra el nombre del pr
 - Mientras no se clasifiquen, deben seguir disponibles en el catálogo general tal como están hoy.
 - La futura asignación de línea debe ser aditiva, reversible y probada con datos legacy.
 
-## 5. Primer artefacto implementado en esta rama
+## 5. Implementación realizada en esta rama
 
 Se añadió `src/domain/maison-jb-commercial-lines.mjs` con:
 - Los tres IDs internos cerrados.
@@ -80,6 +80,28 @@ Se añadió `src/domain/maison-jb-commercial-lines.mjs` con:
 - Ausencia intencional de inferencia automática.
 
 Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden, normalización, valores no asignados, rechazo de IDs desconocidos, consulta y protección de inmutabilidad.
+
+
+### 5.1 Persistencia y formulario (implementados en rama; QA pendiente)
+
+- Se creó la migración aditiva `migrations/0041_product_commercial_line.sql`.
+- La columna `products.commercial_line_id` admite NULL para conservar intactos los productos históricos.
+- El CHECK acepta exclusivamente `essences-privees`, `maison-jb-signature` y `fragancias`.
+- Se añadió índice parcial para consultas futuras por línea/estado.
+- `src/engines/admin-engine.mjs` valida el identificador y solo permite asignarlo a la plantilla de perfumes. Al cambiar a una plantilla no-perfumería, la línea se normaliza a NULL.
+- El formulario Admin ofrece el selector «Línea comercial» únicamente para perfumes y permite «Sin asignar · mantener en catálogo general».
+- El flujo de guardar/editar envía la línea comercial al backend y la incluye en la confirmación previa.
+- `src/platform/postgres-catalog-mappers.mjs` y `src/platform/postgres-catalog-operations.mjs` leen/escriben la columna.
+- `src/engines/site-engine.mjs` proyecta solamente los metadatos públicos aprobados (ID, nombre, subtítulo y descripción). No proyecta proveedor ni fórmula.
+- Se actualizaron pruebas de persistencia y se añadió `tests/maison-jb-commercial-line-integration.test.mjs`.
+- Se actualizó el test de caché del Admin para la nueva referencia de `admin-v2.js`.
+
+### 5.2 Ejecución QA y corrección observada
+
+- El smoke test de API del commit `a57b6a58a0cdac72afe260277d8eb60a41a412f5` terminó SUCCESS.
+- La suite de imagen/framing en ese mismo commit detectó una única expectativa de caché antigua en `tests/product-image-framing-ui.test.mjs`, porque el recurso Admin recibió una nueva versión de caché para esta fase.
+- La expectativa se actualizó en el commit `8e7cd982334e5f6263783bd23cd0bc8f262a058b`.
+- **No considerar la QA certificada todavía:** hay que validar el nuevo HEAD `8e7cd982334e5f6263783bd23cd0bc8f262a058b` y corregir cualquier otro fallo antes de marcar el bloque como certificado.
 
 ## 6. Trabajo siguiente previsto
 
