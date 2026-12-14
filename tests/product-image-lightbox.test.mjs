@@ -215,3 +215,17 @@ test("closing with the viewer control removes only its temporary history entry",
   assert.equal(historyRef.state.jbImageLightbox, undefined);
   assert.deepEqual(restored, [[0, 420]]);
 });
+
+
+test("native dialog dismissal removes its history marker without leaving the catalog", () => {
+  const { root, historyRef, restored, viewer } = setup();
+  const trigger = new FakeElement("button");
+  trigger.dataset.imagePreview = "https://assets.example.test/tommy-girl.webp";
+  root.dispatch("click", clickEvent(trigger));
+  assert.equal(historyRef.state.jbImageLightbox, true);
+  viewer.dialog.close();
+  assert.equal(viewer.dialog.open, false);
+  assert.equal(historyRef.state.jbCatalogScrollY, 1870);
+  assert.equal(historyRef.state.jbImageLightbox, undefined);
+  assert.deepEqual(restored, [[0, 420]]);
+});
