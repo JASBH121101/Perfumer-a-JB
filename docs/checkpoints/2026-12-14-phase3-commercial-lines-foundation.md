@@ -104,6 +104,17 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 - La prueba `product-image-framing-ui` también quedó alineada con el nuevo identificador en el commit `8e7cd982334e5f6263783bd23cd0bc8f262a058b`.
 - **No considerar la QA certificada todavía:** la nueva ejecución debe validar el HEAD que incluye las nueve correcciones.
 
+### 5.2 Secciones públicas del catálogo (implementadas en rama; QA pendiente)
+
+- `public/index.html` incluye el contenedor accesible `#commercial-line-sections` y carga la hoja `maison-jb-commercial-lines.css`.
+- `public/assets/store.js` agrupa los productos publicados que contienen metadata comercial reconocida en el orden oficial: ESSENCES PRIVÉES, MAISON JB SIGNATURE y FRAGANCIAS.
+- Cada sección muestra nombre, subtítulo y descripción pública mediante `textContent`, con encabezado tipográfico coherente con Dark Luxury.
+- Se reutiliza el render de tarjetas existente, la apertura de ficha de producto, analytics y el helper compartido de encuadre fotográfico.
+- Los productos sin línea comercial asignada permanecen en la cuadrícula general; no se duplican en las secciones ni se eliminan.
+- Las secciones que no contienen productos se ocultan. Los estados de error limpian el contenido anterior y restauran la cuadrícula general.
+- El agrupamiento se realiza sobre la página de catálogo ya paginada; los controles de búsqueda, filtros y paginación existentes siguen siendo la fuente de productos y no se introduce una segunda consulta.
+- Pruebas añadidas en `tests/maison-jb-commercial-lines-ui.test.mjs`; tests de experiencia de storefront y framing actualizados para el renderer reutilizable por cuadrícula.
+- **QA pendiente:** las primeras ejecuciones encontraron aserciones acopladas al selector/firma anterior. Se actualizaron para verificar el renderer reutilizable y el uso de `frameProductImages(targetGrid)`. Revalidar el HEAD actual antes de certificar.
 ## 6. Trabajo siguiente previsto
 
 1. Integrar la línea comercial en el contrato de producto Admin y en la persistencia, sin confundirla con `department_id`, `classification`, `commercialFamily` ni colecciones.
