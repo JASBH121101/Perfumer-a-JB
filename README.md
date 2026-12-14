@@ -28,7 +28,20 @@
 - Esta rama también contiene el trabajo pendiente de adaptación de storefront para distintos anchos de escritorio, tabletas y móviles, incluidos los ajustes de cuadrícula de productos y cabecera.
 - Los cambios siguen en revisión; no se certifican como producción hasta completar las pruebas de la rama.
 
-### 4. Verificación y release pendientes
+### 4. Zoom con rueda del ratón y corrección de anclaje
+
+- Se corrigió el cálculo del zoom del visor de fotografías: ahora se toma el centro de la imagen sin su traslación CSS y se conserva exactamente el punto que queda bajo el cursor.
+- El límite de desplazamiento utiliza la escala que está realmente renderizada antes de aplicar el nuevo transform.
+- Se añadió una prueba de regresión con dos aumentos consecutivos en puntos distintos del visor; valida que las coordenadas de imagen bajo el cursor no se desplacen.
+- Se versionaron el módulo del lightbox y el entrypoint del catálogo para evitar que una copia anterior en caché oculte la corrección.
+
+### 5. Hero de escritorio — corrección del fallo QA
+
+- La auditoría detectó 641.88 px de alto en 1920×1080, superando el umbral compacto de 620.5 px.
+- Se redujo el padding vertical fluido a `clamp(18px, 2.2vw, 30px)`, conservando el SVG completo y su eslogan.
+- Se añadió una prueba de regresión para la regla responsive del hero.
+
+### 6. Verificación y release pendientes
 
 - [ ] Ejecutar suite completa `node --test tests/*.test.mjs` en CI.
 - [ ] Verificar JB Expert QA y los workflows visuales/responsive sobre el HEAD exacto de la rama.
