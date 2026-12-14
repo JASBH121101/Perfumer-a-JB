@@ -865,8 +865,10 @@ function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, cu
 }
 
 function renderSegments(segments, visibility = "auto") {
-  const options = Array.isArray(segments) ? segments : [];
-  const minimumOptions = visibility === "show" ? 1 : visibility === "hide" ? Number.MAX_SAFE_INTEGER : 2;
+  const sourceOptions = Array.isArray(segments) ? segments : [];
+  const allowedSegmentIds = new Set(["family:arabe", "family:disenador", "tag:edicion-limitada"]);
+  const options = sourceOptions.filter(item => item && allowedSegmentIds.has(String(item.id ?? "")));
+  const minimumOptions = visibility === "show" ? 1 : visibility === "hide" ? Number.MAX_SAFE_INTEGER : 1;
   const isCurrentAvailable = options.some(item => item && String(item.id) === String(state.segment));
   const nextSegment = options.length >= minimumOptions && isCurrentAvailable ? state.segment : "";
   const selectionCleared = nextSegment !== state.segment;
