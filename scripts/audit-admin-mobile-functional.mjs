@@ -434,7 +434,9 @@ try{
   assert.equal((await page.locator("#products-table").innerText()).includes("QA Simulated API Failure"),false,"Failed product must not appear in the list");
   check("Product-create API failure keeps form data/editor available and shows an error");
 
+  await setProductWizardStep(1);
   await page.locator('#product-form [name="name"]').fill("QA Perfume Create Success");
+  await setProductWizardStep(3);
   await page.locator("#product-form button[type=submit]").click();
   const successReview=page.locator("#admin-record-review-dialog");
   await successReview.waitFor({state:"visible",timeout:5000});
