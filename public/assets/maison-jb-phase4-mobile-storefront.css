@@ -125,6 +125,32 @@
   #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dot { width: 6px; height: 6px; }
   #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dot[aria-current="true"] { width: 16px; }
 
+
+  /* Card media returns above the copy: portrait 4:5 instead of legacy horizontal cards. */
+  #product-grid .product-card { height: 100%; }
+  #product-grid .product-card .product-open {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch;
+    height: 100%;
+  }
+  #product-grid .product-visual {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+    align-self: stretch;
+    overflow: hidden;
+  }
+  #product-grid .product-visual img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: contain;
+  }
+  #product-grid .product-info { min-width: 0; }
+
   /* Catálogo móvil: dos columnas estables; no altera el layout de escritorio. */
   #product-grid {
     display: grid;
