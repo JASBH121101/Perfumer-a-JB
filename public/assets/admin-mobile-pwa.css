@@ -3966,7 +3966,7 @@
 /* Block 7 — keep product-save actions attached to the phone's visible viewport. */
 @media(max-width:650px){
   #product-editor:not([hidden]){
-    z-index:60;
+    z-index:140;
   }
   #product-editor .product-form-scroll{
     margin-block-end:calc(104px + env(safe-area-inset-bottom,0px));

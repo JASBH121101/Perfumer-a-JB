@@ -112,3 +112,13 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 - El ajuste de legibilidad mínima de 12 px se aplica también a las tarjetas de las tres líneas.
 - Asset versionado como `20261214-phase4-mobile-commercial-v3`.
 - La certificación #4612 quedó cancelada por este nuevo cambio; ejecutar la nueva revisión sobre el HEAD congelado final.
+
+
+## Auditoría y correcciones tras QA — 14 dic 2026
+
+- HEAD auditado: `9a6901b2404881be7b516d4392f49153914e6f2e`.
+- Contratos/migraciones, Worker bundle, motor QA, Chromium comparación, medición GET de tienda, hero, escenarios de estudio y responsive/accesibilidad de catálogo y Admin simulado finalizaron en SUCCESS.
+- La matriz responsive de ocho módulos detectó que el editor de producto quedaba por detrás de la capa del dashboard al intentar cerrar la ficha. El resultado fue timeout del botón «Cerrar» en `scripts/audit-admin-responsive-modules.mjs:165`. Se sube el editor a z-index 140, por encima de navegación fija (z-index 90), y se agrega regresión.
+- El visor tenía implementada la nueva interacción, pero el HTML público y el import de `store.js` conservaban URLs versionadas anteriores. Se actualizan el cache-bust del CSS público, `store.js`, el módulo del visor y el CSS referenciado en Admin; se cubre con test de regresión.
+- QA #49202919890: FAIL únicamente en la matriz de ocho módulos; los pasos siguientes quedaron skipped por dependencia. No desplegar ni fusionar ese HEAD.
+- Ejecutar nuevamente la certificación completa sobre el HEAD posterior a estas correcciones. Solo con todos los controles positivos, dejar PR #344 listo, fusionar por squash y comprobar el deploy automático de Pages.

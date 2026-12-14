@@ -78,3 +78,12 @@ test("Block 7 fixes Save Product to the visible phone viewport without covering 
   assert.match(js, /setProperty\("--admin-visual-viewport-bottom-inset"/u);
   assert.match(html, /type="submit" class="button button-dark" aria-describedby="editor-message"/u);
 });
+
+
+test("Mobile product editor stacks above the fixed Admin navigation while Save remains viewport-fixed", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
+  assert.ok(block.includes("z-index:140;"));
+  assert.ok(block.includes("position:fixed;"));
+  assert.ok(block.includes("--admin-visual-viewport-bottom-inset"));
+  assert.ok(css.includes("position:fixed; z-index:90;"));
+});
