@@ -513,7 +513,7 @@ test("MAISON JB product-detail surfaces and olfactory notes use Dark Luxury inst
 
 test("MAISON JB about section and SEO copy describe the current fragrance business", () => {
   assert.match(html, /Perfumería MAISON JB: fragancias que dejan huella\. Esencias para cada ocasión\./u);
-  assert.match(html, /data-brand-about-description>Fragancias que dejan huella\. Esencias para cada ocasión\.</u);
+  assert.match(html, /data-brand-about-description>Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada\.</u);
 });
 
 
