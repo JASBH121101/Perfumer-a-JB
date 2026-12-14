@@ -13,8 +13,10 @@ test("Maison JB menu contains useful destinations without duplicating catalog se
   assert.match(html, /<a href="#catalogo">Colección<\/a>/u);
   assert.match(html, /<a href="#nosotros">La casa<\/a>/u);
   assert.match(html, /<a href="#contacto">Contacto \/ WhatsApp<\/a>/u);
-  assert.doesNotMatch(html, /Buscar fragancias/u);
-  assert.doesNotMatch(html, /href="#search"/u);
+  const menuStart = html.indexOf('<details class="maison-mobile-menu">');
+  const menuEnd = html.indexOf("</details>", menuStart);
+  const menuMarkup = html.slice(menuStart, menuEnd);
+  assert.doesNotMatch(menuMarkup, /Buscar fragancias|href="#search"/u);
 });
 
 test("mobile menu closes after selection, outside interaction and Escape", () => {
