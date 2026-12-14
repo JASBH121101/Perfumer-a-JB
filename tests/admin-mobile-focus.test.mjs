@@ -63,6 +63,7 @@ test("Mobile dashboard keeps transient PWA errors visually quiet and the install
   assert.ok(css.includes("[data-admin-pwa-status]"), "PWA status selector remains available to assistive tech");
   assert.ok(css.includes("clip-path:inset(50%)"), "PWA status remains visually unobtrusive on mobile");
   assert.ok(css.includes("[data-admin-pwa-install]") && css.includes("flex:0 0 auto"), "Install action stays compact");
+});
 
 test("Mobile product editor fills the visual viewport and keeps actions reachable", () => {
   assert.match(css, /@media\(max-width:767px\)/u);
