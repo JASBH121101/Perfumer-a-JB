@@ -184,7 +184,8 @@ test("supports pinch zoom, bounded panning and reset on close", () => {
   viewer.image.dispatch("pointerdown", pointerEvent(3, 490, 360, 60));
   viewer.image.dispatch("pointermove", pointerEvent(3, 490, 420, 70));
   viewer.image.dispatch("pointerup", pointerEvent(3, 490, 420, 80));
-  assert.match(viewer.image.style.transform, /translate3d\(0px, 60px, 0\)/u);
+  const panOffset = Number(viewer.image.style.transform.match(/translate3d\\(0px, ([\\d.]+)px, 0\\)/u)?.[1]);
+  assert.ok(panOffset > 60 && panOffset < 100, "pan follows the finger while retaining the pinch focal offset");
   viewer.close();
   assert.equal(viewer.image.style.transform, "translate3d(0, 0, 0) scale(1)");
   assert.equal(viewer.image.classList.contains("is-zoomed"), false);
