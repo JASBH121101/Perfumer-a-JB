@@ -133,7 +133,10 @@ test("subject framing targets the visible product card instead of its inline pic
   image.parentElement = pictureFrame;
   image.closest = selector => selector === ".product-visual" ? visualFrame : null;
   const root = { querySelectorAll: () => [image] };
-  const result = await frameProductImages(root);
+  const result = await frameProductImages(root, {
+    analyze: async () => ({ canAutoFrame: true, contentBounds: { left: .3, top: .1, right: .7, bottom: .9 } }),
+    frameCalculator: () => ({ mode: "subject", zoom: 1.35, leftPercent: -4.2, topPercent: -18.5, reason: "safe-subject-fill" }),
+  });
   assert.equal(result[0].mode, "subject");
   assert.equal(visualFrame.style.position, "relative");
   assert.equal(visualFrame.style.overflow, "hidden");
