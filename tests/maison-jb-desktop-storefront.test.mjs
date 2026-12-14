@@ -47,3 +47,11 @@ test("responsive catalog adapts column density from compact phones to large moni
   assert.match(desktop, /\.product-inspiration\s*\{[^}]*-webkit-line-clamp:\s*2/su);
 });
 
+
+test("all commercial-line sections share compact, visible product photography on desktop and mobile", () => {
+  assert.match(desktop, /:is\(#product-grid, \.commercial-line-section__grid\) > \.product-card > \.product-visual/u);
+  assert.match(desktop, /\.product-image-frame\s*\{\s*position:\s*absolute;\s*inset:\s*0;\s*display:\s*block;\s*width:\s*100%;\s*height:\s*100%/u);
+  assert.match(desktop, /\.product-image-open\s*\{\s*position:\s*absolute;\s*inset:\s*0/u);
+  assert.match(desktop, /@media \(min-width: 1536px\)[\s\S]*?:is\(#product-grid, \.commercial-line-section__grid\)\s*\{\s*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/u);
+  assert.match(desktop, /@media \(max-width: 390px\)[\s\S]*?:is\(#product-grid, \.commercial-line-section__grid\)\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(2,/u);
+});
