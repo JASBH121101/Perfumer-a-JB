@@ -2452,3 +2452,10 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - [ ] Registrar SHA y resultados reales de CI.
 
 **Release:** PR #351 permanece abierta. No fusionar ni desplegar hasta certificar el HEAD final y recibir autorización.
+
+
+### Ajuste de QA — perfiles aromáticos y caché (2026-12-14)
+- Causa del fallo en JB Expert QA: la regresión de perfiles aromáticos tenía una expresión regular sobreescapada; buscaba barras invertidas literales en `chip.dataset.profile`. Se corrigió la aserción para validar el atributo real.
+- Se incrementaron los parámetros de caché de los estilos de perfiles aromáticos del Admin y del catálogo público, así como del módulo público que genera los chips.
+- El marcado `data-profile` y las paletas diferenciadas permanecen intactos. No hay cambios de datos, API, esquema ni escrituras en producción.
+- **Pendiente:** repetir suite contractual, JB Expert QA completo y revisión visual sobre el nuevo HEAD. Este ajuste todavía no se considera certificado.
