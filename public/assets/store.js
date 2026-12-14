@@ -452,6 +452,12 @@ function renderCommercialLineSections(products) {
   }
 
   container.replaceChildren();
+  if (!grouped.size) {
+    container.hidden = true;
+    scheduleAdvisorFabObstructionCheck();
+    return;
+  }
+  container.hidden = false;
   for (const lineId of COMMERCIAL_LINE_RENDER_ORDER) {
     const group = grouped.get(lineId);
     if (!group?.products.length) continue;
@@ -470,7 +476,7 @@ function renderCommercialLineSections(products) {
     const subtitle = document.createElement("p");
     subtitle.className = "commercial-line-section__subtitle";
     subtitle.textContent = String(group.line.subtitle || "");
-    heading.setAttribute("aria-labelledby", title.id);
+    section.setAttribute("aria-labelledby", title.id);
     heading.append(eyebrow, title, subtitle);
     if (group.line.description) {
       const description = document.createElement("p");
@@ -768,7 +774,9 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
   } catch (error) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
+    renderCommercialLineSections([]);
     $("#product-grid").innerHTML = "";
+    $("#product-grid").hidden = false;
     renderDepartmentNavigation([]);
     renderSegments([]);
     renderProductTypes([]);
