@@ -6,6 +6,7 @@ import {
   inferCatalogDepartmentId,
   normalizeCatalogDepartmentId,
 } from "../domain/catalog-departments.mjs";
+import { normalizeMaisonJbCommercialLineId } from "../domain/maison-jb-commercial-lines.mjs";
 import {
   createProductTemplateRegistry,
   GENERAL_PRODUCT_TEMPLATE_DEFINITION,
@@ -307,6 +308,12 @@ export function prepareAdminProduct(input, {
 
   const status = input.status ?? "draft";
   if (!PRODUCT_STATUSES.has(status)) throw new TypeError("status must be draft, published or inactive");
+  const commercialLineInput = input.commercialLineId !== undefined
+    ? input.commercialLineId
+    : existingProduct?.commercialLineId ?? null;
+  const commercialLineId = categoryId === "perfumes"
+    ? normalizeMaisonJbCommercialLineId(commercialLineInput)
+    : null;
   if (input.isFeatured !== undefined && typeof input.isFeatured !== "boolean") {
     throw new TypeError("isFeatured must be boolean");
   }
@@ -464,6 +471,7 @@ export function prepareAdminProduct(input, {
     id,
     slug,
     catalogCategoryId,
+    commercialLineId,
     description,
     status,
     isFeatured: Boolean(input.isFeatured),
