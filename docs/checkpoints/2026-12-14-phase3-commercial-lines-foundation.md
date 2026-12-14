@@ -168,3 +168,29 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 - PR #343 sigue en borrador, abierto, sin merge ni despliegue.
 - No modificar el tratamiento fotográfico ya aprobado.
 - Próximo paso: ejecutar el workflow **JB Expert QA — Perfumería JB** sobre el HEAD actual, con la suite completa; revisar nuevo puntaje, reglas y checks. Solo entonces decidir si la Fase 3 se certifica.
+
+
+## 8. Recertificación de JB Expert QA y cobertura del workflow — 2026-12-14
+
+### Evidencia histórica revisada
+
+- Run `49185718123`, HEAD `50b723e4eae13725c7042ff907530099cf0bc373`: 78/100; mínimo 80. El job de auditoría estática/visual falló exclusivamente en el paso de auditoría del proyecto (exit code 1 por el umbral), mientras que la suite de contratos/migraciones seleccionada, bundle Worker dry-run y auditoría de dependencias finalizaron correctamente. Los pasos Chromium posteriores quedaron omitidos por la condición de éxito.
+- Run `49185777758`, HEAD `90cceee589cf3a73f10fe01bf053f048ef892bcb`: volvió a registrar 78/100. También es anterior a las correcciones de renderer y migración 0042.
+- Desglose histórico: code-quality 40, security 95, dependencies 100, database 80, language 100; pesos 30/35/20/10/5. La combinación ponderada produce 78.25, mostrada como 78.
+- Los 12 hallazgos medios de tamaño de archivo (>700 líneas) ya existían en `main`. No representan regresión de Fase 3. No reducir el umbral ni manipular pesos; tratarlos como deuda de mantenibilidad para refactor gradual y aislado.
+
+### Correcciones comprobadas en la rama
+
+- El renderer de tarjetas `renderProducts` fue reescrito para crear nodos DOM y usar `textContent`/`replaceChildren`. Se comprobó que no contiene asignaciones `.innerHTML`; la prueba `tests/maison-jb-commercial-lines-ui.test.mjs` protege el contrato.
+- Dos alertas FK eran falsos positivos porque `order_deliveries.order_id` ya tiene `UNIQUE` inline y `admin_user_roles.user_id` es `PRIMARY KEY` inline. PostgreSQL crea índices para ambas restricciones.
+- Se confirmaron dos faltantes reales y se añadió `migrations/0042_foreign_key_supporting_indexes.sql` con índices para `admin_webauthn_challenges.user_id` y `bank_transactions.actor_user_id`, además de prueba de migración aditiva. No ejecutar en Neon/producción en este bloque.
+- El flujo de auditoría de dependencias se mantuvo en 100 en los reportes observados; no hay evidencia que justifique cambiar paquetes o versiones para subir la nota.
+
+### Mejora del disparador CI
+
+- El filtro `pull_request.paths` de `.github/workflows/jb-expert-qa.yml` no incluía archivos SQL ni `migrations/**`, aunque el filtro `push` sí. Se añadieron `*.sql`, `**/*.sql`, `migrations/**`, `wrangler*.toml` y `cloudflare*` para que cambios de esquema/configuración activen QA.
+- Commit del workflow: `18d9af0c806a8b18518f506db69b85f4383ba0b0`.
+- El README maestro y este checkpoint documentan el diagnóstico y el cambio. En la última consulta no se encontró una ejecución nueva asociada al commit del workflow; la recertificación integral sigue pendiente.
+- Ejecutar manualmente el workflow `JB Expert QA — Perfumería JB` mediante `workflow_dispatch`, con `run_full_qa=true`. Revisar la puntuación detallada, jobs Chromium, accesibilidad/responsive y evidencias antes de certificar.
+
+**Estado final de este checkpoint:** PR #343 continúa en borrador, abierto, sin merge ni deploy. No se ha aplicado ninguna migración a Neon ni se han realizado escrituras en R2. La nota 78/100 es histórica y no debe presentarse como resultado del HEAD actual. No marcar QA SUCCESS hasta contar con un nuevo reporte integral.
