@@ -14,7 +14,9 @@ export function groupProductsByCommercialFamily(products = []) {
     const id = knownFamily
       ? "family:" + normalizeFamily(knownFamily).normalize("NFD").replace(/[\u0300-\u036f]/gu, "").replace(/[^a-z0-9]+/gu, "-")
       : rawFamily ? "other:" + normalizeFamily(rawFamily) : "unclassified";
-    const label = knownFamily || rawFamily || "Sin clasificar";
+    const label = knownFamily === "Árabe" ? "Árabes"
+      : knownFamily === "Diseñador" ? "Diseñadores"
+      : knownFamily || rawFamily || "Sin clasificar";
     if (!groups.has(id)) groups.set(id, { id, label, products: [] });
     groups.get(id).products.push(product);
   }
