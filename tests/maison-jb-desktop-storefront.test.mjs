@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const html = read("../public/index.html");
+const store = read("../public/assets/store.js");
+const css = read("../public/assets/styles.css");
+const desktop = read("../public/assets/maison-jb-desktop-storefront.css");
+
+test("desktop brand hero starts the page without a separate top navigation bar", () => {
+  assert.match(desktop, /#site-header\.maison-header\s*\{\s*display:\s*none\s*!important/u);
+  assert.match(desktop, /\.hero\.hero-image\.hero-brand\s*\{[^}]*height:\s*clamp\(300px,\s*31vw,\s*480px\)/su);
+  assert.match(html, /maison-jb-desktop-storefront\.css\?v=20261214-desktop-luxury-polish-v1/u);
+});
+
+test("desktop keeps order and navigation reachable below the hero", () => {
+  assert.match(store, /target\.append\(orderButton, mobileMenu\)/u);
+  assert.match(desktop, /\.catalog-heading-actions #open-order-dialog/u);
+  assert.match(desktop, /\.catalog-heading-actions \.maison-mobile-menu nav/u);
+});
+
+test("advisor floats at the bottom-right on desktop, never bottom-left", () => {
+  assert.match(css, /#advisor-fab\s*\{\s*right:\s*24px;\s*left:\s*auto;/u);
+  assert.doesNotMatch(css, /\.advisor-fab\s*\{\s*right:\s*auto;\s*left:\s*8px/u);
+});
+
+test("single-page catalog hides pagination and multi-page responses reveal it", () => {
+  assert.match(html, /<div class="pagination" hidden>/u);
+  assert.match(store, /if \(pagination\) pagination\.hidden = state\.pages <= 1/u);
+  assert.match(store, /if \(pagination\) pagination\.hidden = true/u);
+  assert.match(desktop, /\.pagination\[hidden\]\s*\{\s*display:\s*none\s*!important/u);
+});
+
+test("desktop cards, imagery and footer use the MAISON JB luxury layout", () => {
+  assert.match(desktop, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/u);
+  assert.match(desktop, /aspect-ratio:\s*4\s*\/\s*5/u);
+  assert.match(desktop, /background:\s*#5A0D1C/u);
+  assert.match(desktop, /background:\s*#30242A/u);
+});
