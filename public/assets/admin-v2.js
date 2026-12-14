@@ -2297,7 +2297,8 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
     const maximum=Number(definition?.maxSelections??4);
     const optionsMarkup=(options||[]).map(option=>{
       const selected=selectedValues.includes(String(option))?" checked":"";
-      return `<label class="aromatic-profile-option"><input type="checkbox" name="attribute:aromaticProfiles" value="${escapeHtml(option)}"${selected}><span>${escapeHtml(option)}</span></label>`;
+      const profileKey=String(option).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
+      return `<label class="aromatic-profile-option"><input type="checkbox" name="attribute:aromaticProfiles" value="${escapeHtml(option)}"${selected}><span data-profile="${escapeHtml(profileKey)}">${escapeHtml(option)}</span></label>`;
     }).join("");
     return `<fieldset class="aromatic-profile-picker field-wide" aria-describedby="aromatic-profiles-help">
       <legend>${escapeHtml(label)}</legend>
