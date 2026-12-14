@@ -2021,3 +2021,14 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - Bottle scale, horizontal placement, and vertical contact offset remain adjustable in the Admin preview before approval.
 - Carbón Premium remains on its original gallery scene; Born in Roma's saved catalog photo is not modified.
 - Admin preview shows the composed image in the public catalog's square image frame before saving.
+
+## CHECKPOINT — RECERTIFICACIÓN JB EXPERT QA · DIAGNÓSTICO Y CI — 2026-12-14
+
+- Se inspeccionaron los reportes reales de JB Expert QA de los runs [49185718123](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49185718123) y [49185777758](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49185777758). Ambos pertenecen a HEADs anteriores (`50b723e4...` y `90cceee5...`) y registran 78/100; no representan el código actual.
+- Desglose histórico: code-quality 40, security 95, dependencies 100, database 80 y language 100; pesos 30/35/20/10/5. Los 12 hallazgos medios por superar 700 líneas son heredados de `main`, no introducidos por Fase 3. No bajar el umbral ni alterar los pesos.
+- El hallazgo de HTML dinámico correspondía al antiguo renderer de tarjetas. En el HEAD actual, `renderProducts` crea nodos DOM, usa `textContent` y `replaceChildren`; `tests/maison-jb-commercial-lines-ui.test.mjs` protege ese comportamiento.
+- De cuatro alertas FK, dos eran falsos positivos por `UNIQUE`/`PRIMARY KEY` inline; las dos faltantes reales recibieron índices en `migrations/0042_foreign_key_supporting_indexes.sql`. La migración sigue sin aplicarse a Neon/producción.
+- Corrección de cobertura CI: en el workflow `.github/workflows/jb-expert-qa.yml` se añadieron patrones `*.sql`, `**/*.sql`, `migrations/**`, `wrangler*.toml` y `cloudflare*` al filtro `pull_request.paths`. Commit: [18d9af0](https://github.com/JASBH121101/Perfumer-a-JB/commit/18d9af0c806a8b18518f506db69b85f4383ba0b0).
+- La suite Node y el dry-run del Worker pasaron en los runs históricos; la auditoría de puntuación terminó con exit code 1 por quedar bajo el mínimo, y por eso los pasos posteriores de Chromium se omitieron en esos runs. Una ejecución visual anterior fue cancelada durante las actualizaciones de la rama.
+- **Estado:** sin certificación nueva sobre el HEAD posterior a estas correcciones. Al momento de este checkpoint no aparece un run nuevo asociado al commit 18d9af0. Ejecutar manualmente `workflow_dispatch` con `run_full_qa=true` para obtener la auditoría integral; revisar el reporte y Chromium antes de certificar.
+- PR #343 permanece en borrador, sin merge ni deploy. Las migraciones 0041/0042 no se han ejecutado en producción. No tocar Neon, R2 ni el tratamiento fotográfico aprobado.
