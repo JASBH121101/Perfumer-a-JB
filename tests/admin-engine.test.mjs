@@ -443,6 +443,10 @@ test("legacy inspirations without a family remain editable without automatic cla
   }, { catalogCategories: categories, currencies, existingProduct: legacy });
   assert.equal(prepared.attributes.commercialFamily, undefined);
   assert.equal(prepared.attributes.topNotes, "Bergamota");
+  assert.throws(() => prepareAdminProduct({
+    ...legacy,
+    attributes: { ...legacy.attributes, classification: "Original" },
+  }, { catalogCategories: categories, currencies, existingProduct: legacy }), /commercialFamily is required/u);
 });
 
 test("admin requires commercial family when an original perfume is saved", () => {
