@@ -13,6 +13,7 @@
   <title>Administración — MAISON JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3&passkeys=20261212-passkeys-ui-v1&inventory-profit=20261212-v1&family-pricing=20261214-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261214-v4">
+  <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1">
   <script src="../assets/runtime-config.js"></script>
 </head>
@@ -534,20 +535,30 @@
           <div><p class="eyebrow">VISTA GENERAL</p><h2>Resumen general</h2></div>
           <div class="admin-home-actions"><button class="button button-outline" type="button" data-admin-nav="catalog">Gestionar productos</button><button class="button button-dark" type="button" data-admin-nav="sales" data-open-sale-form>Registrar venta</button></div>
         </div>
-        <div class="stats-grid" aria-label="Indicadores del catálogo">
-          <article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article>
-          <article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article>
-          <article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article>
+        <div class="admin-home-mobile-actions" aria-label="Acciones rápidas">
+          <button class="admin-quick-action admin-quick-action--primary" type="button" data-admin-nav="sales" data-open-sale-form><span aria-hidden="true">＋</span><strong>Registrar venta</strong></button>
+          <button class="admin-quick-action" id="admin-quick-new-product" type="button"><span aria-hidden="true">＋</span><strong>Nuevo producto</strong></button>
+          <button class="admin-quick-action" type="button" data-admin-nav="orders"><span aria-hidden="true">▣</span><strong>Pedidos pendientes</strong></button>
+          <button class="admin-quick-action" type="button" data-operation-open="inventory"><span aria-hidden="true">▤</span><strong>Inventario / stock</strong></button>
         </div>
-        
-        <div class="admin-operation-menu-intro"><h2 id="home-summary-menu-title">¿Qué querés consultar?</h2></div>
-        <div class="catalog-module-grid home-summary-module-grid">
+        <details class="admin-home-secondary" open>
+          <summary>Ver resumen y más herramientas</summary>
+          <div class="admin-home-secondary-content">
+            <div class="stats-grid" aria-label="Indicadores del catálogo">
+              <article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article>
+              <article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article>
+              <article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article>
+            </div>
+            <div class="admin-operation-menu-intro"><h2 id="home-summary-menu-title">¿Qué querés consultar?</h2></div>
+            <div class="catalog-module-grid home-summary-module-grid">
           <button class="catalog-module-card" type="button" data-operation-open="analytics"><span class="catalog-module-icon" aria-hidden="true">▥</span><span><strong>Análisis del negocio</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           <button class="catalog-module-card" type="button" data-operation-open="finance"><span class="catalog-module-icon" aria-hidden="true">$</span><span><strong>Ventas y finanzas</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           <button class="catalog-module-card" type="button" data-operation-open="cash"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Caja y arqueo</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           <button class="catalog-module-card" type="button" data-operation-open="bank-accounts"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cuentas bancarias</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
-          <button class="catalog-module-card" type="button" data-operation-open="inventory"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Inventario</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
-        </div>
+              <button class="catalog-module-card" type="button" data-operation-open="inventory"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Inventario</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            </div>
+          </div>
+        </details>
         </section>
 
         <section class="admin-operation-view" data-operation-view="analytics" hidden role="region" aria-labelledby="home-analytics-title">
@@ -1459,75 +1470,88 @@
           <button id="cancel-editor" type="button" class="button button-outline">Cerrar</button>
         </div>
         <form id="product-form" class="product-form">
+          <div class="product-wizard-progress" data-product-wizard-progress aria-label="Progreso del formulario">
+            <span class="product-wizard-progress__track"><span data-product-wizard-bar></span></span>
+            <strong data-product-wizard-status>Paso 1 de 3 · Esencial</strong>
+          </div>
           <div id="product-form-scroll" class="product-form-scroll">
             <div class="form-grid product-form-fields">
-              <div class="field-wide product-form-section-heading">
-                <p class="eyebrow">INFORMACIÓN PRINCIPAL</p>
-                <h3>Producto y clasificación</h3>
-              </div>
-              <label>Nombre del producto<input name="name" required maxlength="120"></label>
-              <label>Tipo<select id="template-category" required><option value="">Cargando tipos…</option></select></label>
-              <input type="hidden" name="categoryId" id="template-category-id" value="perfumes">
-              <input type="hidden" name="catalogCategoryId" id="catalog-category" value="">
-              <label class="field-wide">Descripción<textarea name="description" rows="3" maxlength="5000"></textarea></label>
-              <label id="commercial-line-field" class="field-wide" hidden>Línea comercial
-                <select name="commercialLineId">
-                  <option value="">Sin asignar · mantener en catálogo general</option>
-                  <option value="essences-privees">ESSENCES PRIVÉES · Creaciones originales de la casa</option>
-                  <option value="maison-jb-signature">MAISON JB SIGNATURE · Fragancias preparadas por la casa</option>
-                  <option value="fragancias">FRAGANCIAS · Inspiraciones para cada estilo</option>
-                </select>
-                <span class="sort-order-help">Clasifica esta fragancia en una de las líneas comerciales de MAISON JB. Los productos existentes pueden permanecer sin asignación.</span>
-              </label>
-              <div id="attribute-fields" class="field-grid field-wide"></div>
-              <div id="price-fields" class="field-grid field-wide"></div>
-
-              <div class="field-wide product-form-section-heading">
-                <p class="eyebrow">PRESENTACIÓN</p>
-                <h3>Fotografías del producto</h3>
-              </div>
-              <div id="product-bottle-model-field" class="field-wide">
-                <label for="product-bottle-model">Modelo de frasco
-                  <select id="product-bottle-model" name="bottleModel">
-                    <option value="">Sin especificar</option>
-                    <option value="signature-dark">Signature Dark · vidrio negro</option>
-                    <option value="signature-clear">Signature Clear · vidrio transparente con tapa dorada</option>
-                  </select>
-                  <span class="sort-order-help">Seleccioná uno de los dos envases físicos de MAISON JB. El vinil adhesivo ya aplicado forma parte del frasco: no se agrega una etiqueta superpuesta.</span>
-                </label>
-              </div>
-              <section class="field-wide product-photo-field" aria-labelledby="product-photo-title">
-                <div class="product-photo-heading">
-                  <div><span class="eyebrow">GALERÍA DEL PRODUCTO</span><strong id="product-photo-title">Fotografía principal y ambiental</strong><p class="muted">Asigná el rol de cada foto. Principal para identificar el frasco; ambiental para transmitir sus notas olfativas. Podés conservar fotos adicionales.</p></div>
-                  <span class="product-photo-limit">5 MB por foto</span>
+              <section class="product-wizard-step" data-product-wizard-step="1" aria-labelledby="product-step-one-title">
+                <div class="field-wide product-form-section-heading">
+                  <p class="eyebrow">PASO 1 DE 3</p>
+                  <h3 id="product-step-one-title">Producto y fotografías</h3>
                 </div>
-                <input id="product-images" name="images" class="product-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
-                <label class="product-photo-picker" for="product-images"><span aria-hidden="true">＋</span><span><strong>Seleccionar fotografías</strong><small>JPG, PNG, WebP o AVIF · podés elegir varias a la vez</small></span></label>
-                <p id="image-summary" class="admin-product-gallery-summary" aria-live="polite">Podés agregar hasta 6 fotografías.</p>
-                <div id="product-image-gallery" class="product-image-gallery" aria-live="polite"></div>
-                <p id="image-upload-status" class="background-photo-upload-status" aria-live="polite"></p>
-                <button id="retry-photo-uploads" class="button button-outline retry-photo-uploads" type="button" hidden>Reintentar subidas</button>
-                <p class="muted">El original se conserva en R2. El original se conserva en R2. El recorte local solo se propone para fondos claros y uniformes; no es segmentación con IA. En frascos de vidrio transparente, líquidos, reflejos, bordes claros o etiquetas blancas puede perderse detalle. El vinil adhesivo aplicado al envase debe permanecer intacto y visible. No agregues etiquetas digitales ni apruebes recortes o fondos de estudio que alteren el vinil, la tapa, el vidrio, el líquido, los reflejos o la forma del frasco. Para la foto ambiental, usá una segunda toma real con contexto olfativo; no reemplaces el producto por una botella generada. Ante cualquier duda, conservá el original.</p>
+                <label>Nombre del producto<input name="name" required maxlength="120"></label>
+                <label>Tipo<select id="template-category" required><option value="">Cargando tipos…</option></select></label>
+                <input type="hidden" name="categoryId" id="template-category-id" value="perfumes">
+                <input type="hidden" name="catalogCategoryId" id="catalog-category" value="">
+                <label class="field-wide">Descripción<textarea name="description" rows="2" maxlength="5000"></textarea></label>
+                <label id="commercial-line-field" class="field-wide" hidden>Línea comercial
+                  <select name="commercialLineId">
+                    <option value="">Sin asignar · catálogo general</option>
+                    <option value="essences-privees">ESSENCES PRIVÉES</option>
+                    <option value="maison-jb-signature">MAISON JB SIGNATURE</option>
+                    <option value="fragancias">FRAGANCIAS</option>
+                  </select>
+                </label>
+                <div id="product-bottle-model-field" class="field-wide">
+                  <label for="product-bottle-model">Modelo de frasco
+                    <select id="product-bottle-model" name="bottleModel">
+                      <option value="">Sin especificar</option>
+                      <option value="signature-dark">Signature Dark · vidrio negro</option>
+                      <option value="signature-clear">Signature Clear · vidrio transparente</option>
+                    </select>
+                  </label>
+                </div>
+                <section class="field-wide product-photo-field" aria-labelledby="product-photo-title">
+                  <div class="product-photo-heading">
+                    <div><span class="eyebrow">FOTOGRAFÍAS</span><strong id="product-photo-title">Foto principal y ambiental</strong><p class="muted">Principal: identificar el frasco. Ambiental: mostrar su contexto olfativo.</p></div>
+                    <span class="product-photo-limit">5 MB por foto</span>
+                  </div>
+                  <input id="product-images" name="images" class="product-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
+                  <label class="product-photo-picker" for="product-images"><span aria-hidden="true">＋</span><span><strong>Seleccionar fotografías</strong><small>JPG, PNG, WebP o AVIF</small></span></label>
+                  <p id="image-summary" class="admin-product-gallery-summary" aria-live="polite">Podés agregar hasta 6 fotografías.</p>
+                  <div id="product-image-gallery" class="product-image-gallery" aria-live="polite"></div>
+                  <p id="image-upload-status" class="background-photo-upload-status" aria-live="polite"></p>
+                  <button id="retry-photo-uploads" class="button button-outline retry-photo-uploads" type="button" hidden>Reintentar subidas</button>
+                </section>
               </section>
-
-              <div class="field-wide product-form-section-heading">
-                <p class="eyebrow">ORGANIZACIÓN</p>
-                <h3>Publicación y catálogo</h3>
-              </div>
-              <label>Etiquetas<textarea name="tags" rows="3"></textarea><span class="sort-order-help">Una etiqueta por línea. Presioná Enter para agregar la siguiente.</span></label>
-              <label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"><span class="sort-order-help">Los destacados aparecen primero; dentro de cada grupo, el número menor va antes. 0 aparece primero.</span></label>
-              <label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label>
-              <label>Publicación<select name="status"><option value="inactive">No publicar</option><option value="published">Publicar</option><option value="draft">Borrador</option></select></label>
-              <label>Control de disponibilidad<select name="attribute:availabilityMode"><option value="automatic">Automático según existencias</option><option value="manual">Manual</option></select><span class="sort-order-help">Automático cambia a Bajo pedido al llegar a cero y vuelve a Disponible cuando se repone inventario. En Manual conservás el estado que elegís.</span></label>
-              <label>Disponibilidad manual<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option><option value="out_of_stock">Agotado</option></select><span class="sort-order-help">Solo se usa cuando el control está en Manual.</span></label>
+              <section class="product-wizard-step" data-product-wizard-step="2" aria-labelledby="product-step-two-title">
+                <div class="field-wide product-form-section-heading">
+                  <p class="eyebrow">PASO 2 DE 3</p>
+                  <h3 id="product-step-two-title">Perfil olfativo</h3>
+                </div>
+                <div id="attribute-fields" class="field-grid field-wide"></div>
+              </section>
+              <section class="product-wizard-step" data-product-wizard-step="3" aria-labelledby="product-step-three-title">
+                <div class="field-wide product-form-section-heading">
+                  <p class="eyebrow">PASO 3 DE 3</p>
+                  <h3 id="product-step-three-title">Inventario y publicación</h3>
+                </div>
+                <div id="price-fields" class="field-grid field-wide"></div>
+                <details class="product-advanced-fields field-wide">
+                  <summary>Opciones avanzadas</summary>
+                  <div class="product-advanced-fields__content">
+                    <label>Etiquetas<textarea name="tags" rows="2"></textarea></label>
+                    <label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"></label>
+                    <label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label>
+                    <label>Publicación<select name="status"><option value="inactive">No publicar</option><option value="published">Publicar</option><option value="draft">Borrador</option></select></label>
+                    <label>Control de disponibilidad<select name="attribute:availabilityMode"><option value="automatic">Automático</option><option value="manual">Manual</option></select></label>
+                    <label>Disponibilidad manual<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option><option value="out_of_stock">Agotado</option></select></label>
+                  </div>
+                </details>
+              </section>
             </div>
           </div>
-          <div class="form-actions product-form-actions">
+          <div class="form-actions product-form-actions product-wizard-actions">
+            <button type="button" class="button button-outline" data-product-wizard-prev hidden>Anterior</button>
+            <span class="product-wizard-actions__spacer" data-product-wizard-spacer></span>
+            <button type="button" class="button button-dark" data-product-wizard-next hidden>Continuar</button>
             <button type="submit" class="button button-dark" aria-describedby="editor-message">Guardar producto</button>
             <p id="editor-message" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
           </div>
         </form>
-      </section>
+      </section></section>
     </section>
   </main>
   <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-procurement-insights-v1&summary=20261206-compact-v1"></script>
