@@ -74,7 +74,11 @@ export function initializeProductImageLightbox({
       offsetY = 0;
     } else if (centerX != null && centerY != null && previous > 0) {
       const rect = image.getBoundingClientRect?.();
-      const center = rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: 0, y: 0 };
+      // getBoundingClientRect includes the current CSS translation. Remove it
+      // to recover the stable, untransformed image center before anchoring zoom.
+      const center = rect
+        ? { x: rect.left + rect.width / 2 - offsetX, y: rect.top + rect.height / 2 - offsetY }
+        : { x: 0, y: 0 };
       const ratio = scale / previous;
       offsetX = centerX - (centerX - center.x - offsetX) * ratio;
       offsetY = centerY - (centerY - center.y - offsetY) * ratio;
