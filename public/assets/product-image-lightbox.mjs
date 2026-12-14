@@ -57,10 +57,12 @@ export function initializeProductImageLightbox({
     pinchStart = null;
     renderTransform();
   };
-  const constrainPan = () => {
+  const constrainPan = (renderedScale = scale) => {
     const rect = image.getBoundingClientRect?.();
-    const baseWidth = (Number(rect?.width) || image.clientWidth || 1) / Math.max(scale, 1);
-    const baseHeight = (Number(rect?.height) || image.clientHeight || 1) / Math.max(scale, 1);
+    // The DOM rectangle still reflects the last rendered transform until
+    // renderTransform runs, so divide by that scale rather than the target.
+    const baseWidth = (Number(rect?.width) || image.clientWidth || 1) / Math.max(renderedScale, 1);
+    const baseHeight = (Number(rect?.height) || image.clientHeight || 1) / Math.max(renderedScale, 1);
     const maxX = Math.max(0, (baseWidth * scale - (dialog.clientWidth || windowRef.innerWidth || baseWidth)) / 2);
     const maxY = Math.max(0, (baseHeight * scale - (dialog.clientHeight || windowRef.innerHeight || baseHeight)) / 2);
     offsetX = clamp(offsetX, -maxX, maxX);
@@ -80,10 +82,10 @@ export function initializeProductImageLightbox({
         ? { x: rect.left + rect.width / 2 - offsetX, y: rect.top + rect.height / 2 - offsetY }
         : { x: 0, y: 0 };
       const ratio = scale / previous;
-      offsetX = centerX - (centerX - center.x - offsetX) * ratio;
-      offsetY = centerY - (centerY - center.y - offsetY) * ratio;
+      offsetX = centerX - center.x - (centerX - center.x - offsetX) * ratio;
+      offsetY = centerY - center.y - (centerY - center.y - offsetY) * ratio;
     }
-    constrainPan();
+    constrainPan(previous);
     renderTransform();
   };
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
