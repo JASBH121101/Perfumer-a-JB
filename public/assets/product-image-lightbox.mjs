@@ -9,6 +9,7 @@ export function initializeProductImageLightbox({
   root,
   documentRef = globalThis.document,
   windowRef = globalThis.window,
+  historyRef = windowRef?.history ?? globalThis.history,
 } = {}) {
   if (!root?.addEventListener || !documentRef?.createElement || !documentRef?.body) {
     return { open: () => false, close: () => false, destroy: () => {} };
@@ -42,6 +43,8 @@ export function initializeProductImageLightbox({
   let pinchStart = null;
   let lastTapAt = 0;
   let lastTapPoint = null;
+  let historyEntryOpen = false;
+  let suppressNextPopState = false;
 
   const renderTransform = () => {
     image.style.transform = `translate3d(${offsetX}px,${offsetY}px,0) scale(${scale})`;
@@ -90,9 +93,43 @@ export function initializeProductImageLightbox({
   };
 
   const close = () => {
+    if (historyEntryOpen) {
+      historyEntryOpen = false;
+      suppressNextPopState = true;
+      try { historyRef?.back?.(); } catch { suppressNextPopState = false; }
+    }
     closeStorefrontModal(dialog);
     clearImage();
     return true;
+  };
+
+  // Treat the image viewer as a temporary history layer. Android's system
+  // Back button then closes the viewer instead of navigating away from the
+  // catalog entry and losing its scroll position.
+  const onPopState = event => {
+    if (suppressNextPopState) {
+      suppressNextPopState = false;
+      event?.stopImmediatePropagation?.();
+      return;
+    }
+    if (!historyEntryOpen) return;
+    historyEntryOpen = false;
+    if (dialog.open) {
+      closeStorefrontModal(dialog);
+      clearImage();
+    }
+    event?.stopImmediatePropagation?.();
+  };
+  const onDialogClose = () => {
+    clearImage();
+    // Escape or a native dialog dismissal closes the visual layer first;
+    // remove its matching history entry without exposing that popstate to
+    // the storefront's product/catalog navigation handlers.
+    if (historyEntryOpen) {
+      historyEntryOpen = false;
+      suppressNextPopState = true;
+      try { historyRef?.back?.(); } catch { suppressNextPopState = false; }
+    }
   };
 
   const open = (source, alt = "") => {
@@ -109,7 +146,17 @@ export function initializeProductImageLightbox({
     resetZoom();
     image.src = url.href;
     image.alt = String(alt ?? "").trim().slice(0, 200);
-    if (!dialog.open) showStorefrontModal(dialog, { documentRef, windowRef });
+    if (!dialog.open) {
+      if (typeof historyRef?.pushState === "function") {
+        try {
+          historyRef.pushState({ ...(historyRef.state || {}), jbImageLightbox: true }, "");
+          historyEntryOpen = true;
+        } catch {
+          historyEntryOpen = false;
+        }
+      }
+      showStorefrontModal(dialog, { documentRef, windowRef });
+    }
     return true;
   };
 
@@ -182,7 +229,8 @@ export function initializeProductImageLightbox({
   root.addEventListener("click", onRootClick);
   dialog.addEventListener("click", onDialogClick);
   closeButton.addEventListener("click", close);
-  dialog.addEventListener("close", clearImage);
+  dialog.addEventListener("close", onDialogClose);
+  windowRef?.addEventListener?.("popstate", onPopState, true);
   image.addEventListener("pointerdown", onPointerDown);
   image.addEventListener("pointermove", onPointerMove);
   image.addEventListener("pointerup", onPointerUp);
@@ -198,7 +246,8 @@ export function initializeProductImageLightbox({
       close();
       root.removeEventListener?.("click", onRootClick);
       dialog.removeEventListener?.("click", onDialogClick);
-      dialog.removeEventListener?.("close", clearImage);
+      dialog.removeEventListener?.("close", onDialogClose);
+      windowRef?.removeEventListener?.("popstate", onPopState, true);
       image.removeEventListener("pointerdown", onPointerDown);
       image.removeEventListener("pointermove", onPointerMove);
       image.removeEventListener("pointerup", onPointerUp);
