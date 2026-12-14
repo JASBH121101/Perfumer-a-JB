@@ -21,7 +21,9 @@ export function groupProductsByCommercialFamily(products = []) {
     groups.get(id).products.push(product);
   }
   const rank = group => {
-    const index = COMMERCIAL_FAMILY_ORDER.findIndex(item => normalizeFamily(item) === normalizeFamily(group.label));
+    const index = COMMERCIAL_FAMILY_ORDER.findIndex(item =>
+      group.id === "family:" + normalizeFamily(item).normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").replace(/[^a-z0-9]+/gu, "-")
+    );
     return index >= 0 ? index : group.id === "unclassified" ? 1000 : 500;
   };
   return [...groups.values()].sort((a, b) =>
