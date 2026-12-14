@@ -61,7 +61,8 @@ test("product cards do not interpolate catalog data into dynamic HTML sinks", ()
   assert.match(store, /function createCategoryOption\(value, label\)/u);
   assert.match(store, /select\.replaceChildren\(\.\.\.options\)/u);
   assert.match(renderer, /title\.textContent = String\(product\.name \|\| ""\)/u);
-  assert.match(renderer, /chip\.textContent = profile/u);
+  assert.match(renderer, /family\.textContent = olfactoryFamily/u);
+  assert.match(renderer, /notes\.textContent = keyNotes\.join/u);
   assert.match(renderer, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
 });
 
