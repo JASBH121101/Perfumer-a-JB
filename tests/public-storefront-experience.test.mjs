@@ -669,7 +669,9 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
   assert.match(desktopStorefrontCss, /catalog-heading-actions #open-order-dialog/u);
   assert.match(mobileStorefrontCss, /#site-header\.maison-header\s*\{\s*display: none !important;/u);
   assert.match(mobileStorefrontCss, /\.catalog-heading-actions \.maison-mobile-menu summary/u);
-  assert.match(store, /catalogTagValues\(attributes\.aromaticProfiles, 4\)/u);\n  assert.match(store, /product-sensory-family/u);\n  assert.match(store, /product-key-notes/u);
+  assert.match(store, /catalogTagValues\(attributes\.aromaticProfiles, 4\)/u);
+  assert.match(store, /product-sensory-family/u);
+  assert.match(store, /product-key-notes/u);
   assert.match(mobileStorefrontCss, /\.product-aromatic-profile:nth-child\(n\+4\)\s*\{\s*display: none;/u);
   assert.match(mobileStorefrontCss, /\.product-price\s*\{[^}]*text-align: center;/u);
   assert.match(mobileStorefrontCss, /\.product-bottom \.text-link\s*\{[^}]*align-self: center;/u);
