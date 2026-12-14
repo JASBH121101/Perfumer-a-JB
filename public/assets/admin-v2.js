@@ -2402,8 +2402,11 @@ function syncAdminVisualViewport(){
   const viewport=window.visualViewport;
   const height=Number(viewport?.height)||window.innerHeight||document.documentElement.clientHeight;
   const offsetTop=Math.max(0,Number(viewport?.offsetTop)||0);
+  const layoutHeight=Math.max(0,Number(document.documentElement.clientHeight)||window.innerHeight||height);
+  const bottomInset=Math.max(0,layoutHeight-(offsetTop+height));
   document.documentElement.style.setProperty("--admin-visual-viewport-height",Math.round(height*100)/100+"px");
   document.documentElement.style.setProperty("--admin-visual-viewport-offset-top",Math.round(offsetTop*100)/100+"px");
+  document.documentElement.style.setProperty("--admin-visual-viewport-bottom-inset",Math.round(bottomInset*100)/100+"px");
   requestAnimationFrame(()=>requestAnimationFrame(alignFocusedProductEditorField));
 }
 window.addEventListener("resize",syncAdminVisualViewport,{passive:true});

@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { initializeProductImageLightbox } from "../public/assets/product-image-lightbox.mjs";
+
+const lightboxStyles = await readFile(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
 
 class FakeClassList {
   constructor() { this.values = new Set(); }
@@ -12,6 +15,12 @@ class FakeClassList {
 class FakeElement {
   constructor(tagName) {
     this.tagName = tagName;
+    this.style = {};
+    this.classList = new FakeClassList();
+    this.clientWidth = tagName === "dialog" ? 980 : 0;
+    this.clientHeight = tagName === "dialog" ? 720 : 0;
+    this.naturalWidth = tagName === "img" ? 1200 : 0;
+    this.naturalHeight = tagName === "img" ? 1800 : 0;
     this.listeners = new Map();
     this.attributes = new Map();
     this.children = [];
@@ -62,6 +71,7 @@ function setup() {
     scrollX: 0,
     scrollY: 420,
     innerWidth: 980,
+    innerHeight: 720,
     getComputedStyle: () => ({ paddingRight: "0px" }),
     scrollTo: (x, y) => restored.push([x, y]),
   };
@@ -146,4 +156,54 @@ test("destroy closes an open viewer, releases the background and removes listene
   assert.equal(body.style.position, "");
   assert.equal(documentElement.style.overflow, "");
   assert.deepEqual(restored, [[0, 420]]);
+});
+
+
+function pointerEvent(pointerId, clientX, clientY, timeStamp = 0) {
+  return {
+    pointerId,
+    pointerType: "touch",
+    button: 0,
+    clientX,
+    clientY,
+    timeStamp,
+    preventDefault() { this.defaultPrevented = true; },
+  };
+}
+
+test("supports pinch zoom, bounded panning and reset on close", () => {
+  const { viewer } = setup();
+  viewer.open("https://assets.example.test/atelier.webp", "Atelier");
+  viewer.image.dispatch("pointerdown", pointerEvent(1, 350, 350, 10));
+  viewer.image.dispatch("pointerdown", pointerEvent(2, 630, 350, 20));
+  viewer.image.dispatch("pointermove", pointerEvent(2, 760, 350, 30));
+  assert.match(viewer.image.style.transform, /scale\(\d\.\d+\)/u);
+  assert.ok(viewer.image.classList.contains("is-zoomed"), "zoom state is exposed for the viewer cursor");
+  viewer.image.dispatch("pointerup", pointerEvent(1, 350, 350, 40));
+  viewer.image.dispatch("pointerup", pointerEvent(2, 760, 350, 50));
+  viewer.image.dispatch("pointerdown", pointerEvent(3, 490, 360, 60));
+  viewer.image.dispatch("pointermove", pointerEvent(3, 490, 420, 70));
+  viewer.image.dispatch("pointerup", pointerEvent(3, 490, 420, 80));
+  assert.match(viewer.image.style.transform, /translate3d\(0px, 60px, 0\)/u);
+  viewer.close();
+  assert.equal(viewer.image.style.transform, "translate3d(0, 0, 0) scale(1)");
+  assert.equal(viewer.image.classList.contains("is-zoomed"), false);
+});
+
+test("double tap toggles zoom and reopening a different image starts at fit-to-screen", () => {
+  const { viewer } = setup();
+  viewer.open("https://assets.example.test/first.webp", "First");
+  viewer.image.dispatch("pointerdown", pointerEvent(1, 490, 360, 100));
+  viewer.image.dispatch("pointerup", pointerEvent(1, 490, 360, 110));
+  viewer.image.dispatch("pointerdown", pointerEvent(1, 490, 360, 220));
+  viewer.image.dispatch("pointerup", pointerEvent(1, 490, 360, 230));
+  assert.match(viewer.image.style.transform, /scale\(2\.4\)/u);
+  viewer.open("https://assets.example.test/second.webp", "Second");
+  assert.equal(viewer.image.style.transform, "translate3d(0, 0, 0) scale(1)");
+  assert.equal(viewer.image.alt, "Second");
+});
+
+test("lightbox image disables browser touch gestures so pinch and drag stay in the viewer", () => {
+  assert.match(lightboxStyles, /\.product-image-lightbox__image\s*\{[\s\S]*?touch-action:none/u);
+  assert.match(lightboxStyles, /\.product-image-lightbox__image\.is-zoomed\s*\{\s*cursor:grab/u);
 });

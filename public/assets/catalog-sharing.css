@@ -276,3 +276,17 @@
   font-size:14px;
 }
 .order-cart-stock{font-size:12px}
+
+
+/* Product image viewer gestures: pinch/double-tap zoom and drag-to-pan on touchscreens. */
+.product-image-lightbox__image{
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-user-drag:none;
+  transform-origin:center center;
+  will-change:transform;
+  cursor:zoom-in;
+}
+.product-image-lightbox__image.is-zoomed{cursor:grab}
+.product-image-lightbox__image.is-dragging{cursor:grabbing}

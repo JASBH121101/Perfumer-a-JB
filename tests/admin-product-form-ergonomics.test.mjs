@@ -67,3 +67,14 @@ test("Admin reloads the new form assets and invalidates the previous PWA shell c
   assert.match(worker, /perfumeria-jb-admin-shell-v96/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });
+
+
+test("Block 7 fixes Save Product to the visible phone viewport without covering scrollable fields", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
+  assert.match(block, /#product-editor \.product-form-actions\s*\{[\s\S]*?position:fixed/u);
+  assert.match(block, /--admin-visual-viewport-bottom-inset/u);
+  assert.match(block, /margin-block-end:calc\(104px \+ env\(safe-area-inset-bottom,0px\)\)/u);
+  assert.match(js, /const bottomInset=Math\.max\(0,layoutHeight-\(offsetTop\+height\)\)/u);
+  assert.match(js, /setProperty\("--admin-visual-viewport-bottom-inset"/u);
+  assert.match(html, /type="submit" class="button button-dark" aria-describedby="editor-message"/u);
+});
