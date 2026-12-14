@@ -21,9 +21,10 @@ test("Admin offers the controlled aromatic profile selector and the storefront s
   assert.match(admin, /Tocá cada etiqueta para seleccionarla/u);
   assert.match(admin, /selectedAromaticProfiles\.length===1/u);
   assert.match(admin, /field\.closest\("\.aromatic-profile-picker"\)/u);
-  assert.match(storefront, /Array\.isArray\(attributes\.aromaticProfiles\)/u);
-  assert.match(storefront, /\.slice\(0, 4\)/u);
-  assert.match(storefront, /product-aromatic-profile/u);
+  assert.match(storefront, /catalogTagValues\(attributes\.aromaticProfiles, 4\)/u);
+  assert.match(storefront, /catalogTagValues\(attributes\.aromaticProfiles, 4\)/u);
+  assert.match(storefront, /product-sensory-family/u);
+  assert.match(storefront, /product-key-notes/u);
   assert.match(storefront, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
   assert.doesNotMatch(storefront, /targetGrid\.innerHTML\s*=/u);
   assert.match(storefront, /openProduct\.addEventListener\("click"/u);
