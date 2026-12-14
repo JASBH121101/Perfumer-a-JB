@@ -1461,6 +1461,15 @@
               <input type="hidden" name="categoryId" id="template-category-id" value="perfumes">
               <input type="hidden" name="catalogCategoryId" id="catalog-category" value="">
               <label class="field-wide">Descripción<textarea name="description" rows="3" maxlength="5000"></textarea></label>
+              <label id="commercial-line-field" class="field-wide" hidden>Línea comercial
+                <select name="commercialLineId">
+                  <option value="">Sin asignar · mantener en catálogo general</option>
+                  <option value="essences-privees">ESSENCES PRIVÉES · Creaciones originales de la casa</option>
+                  <option value="maison-jb-signature">MAISON JB SIGNATURE · Fragancias preparadas por la casa</option>
+                  <option value="fragancias">FRAGANCIAS · Inspiraciones para cada estilo</option>
+                </select>
+                <span class="sort-order-help">Clasifica esta fragancia en una de las líneas comerciales de MAISON JB. Los productos existentes pueden permanecer sin asignación.</span>
+              </label>
               <div id="attribute-fields" class="field-grid field-wide"></div>
               <div id="price-fields" class="field-grid field-wide"></div>
 
@@ -1511,7 +1520,7 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261213-shared-surface-v4&saved-photo-review=20261213-v5&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261214-phase3-commercial-lines-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2"></script>
   <script type="module" src="../assets/admin-passkeys.js?v=20261212-passkeys-v1"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261213-expense-installments-v1"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
