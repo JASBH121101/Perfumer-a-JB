@@ -289,3 +289,18 @@ test("Admin category creation can select a product template and dynamic fields s
   assert.match(source, /JSON\.stringify\(payload\)/u);
   assert.match(source, /body:JSON\.stringify\(\{name,templateId,departmentId\}\)/u);
 });
+
+test("perfume aromatic profiles are visible as accessible chips and survive legacy template schemas", () => {
+  assert.ok(source.includes("const AROMATIC_PROFILE_OPTIONS = Object.freeze(["));
+  for (const profile of ["Cítrico","Dulce","Amaderado","Aromático","Fresco","Acuático","Especiado","Floral","Frutal","Avainillado","Ambarado","Atalcado","Cuero","Almizclado"]) {
+    assert.ok(source.includes(JSON.stringify(profile)), "The Admin picker exposes " + profile);
+  }
+  assert.ok(source.includes('if(categoryId==="perfumes"&&!fields.some(([key])=>key==="aromaticProfiles"))'));
+  assert.ok(source.includes('class="aromatic-profile-picker field-wide"'));
+  assert.ok(source.includes('name="attribute:aromaticProfiles" value='));
+  assert.ok(source.includes("function syncAromaticProfilePicker(picker)"));
+  assert.ok(source.includes("input.disabled=!input.checked&&selectedCount>=maximum;"));
+  assert.ok(source.includes('data-aromatic-profile-count'));
+  assert.ok(source.includes('fieldType==="multiselect" && fieldKey==="aromaticProfiles"'));
+  assert.ok(source.includes('syncAromaticProfilePicker(event.target.closest(".aromatic-profile-picker"))'));
+});
