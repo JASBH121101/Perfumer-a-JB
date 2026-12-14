@@ -63,6 +63,51 @@ test("validates field types, required options, ranges and conditional fields", (
   assert.throws(() => validateProductTemplateAttributes({ kind: "Other", unknown: "x" }, template), /Unknown product template field/u);
 });
 
+
+test("multiselect fields enforce unique options and configured selection limits", () => {
+  const template = {
+    id: "aromatic-products",
+    name: "Perfumes",
+    productTypes: ["perfume"],
+    groups: [{
+      id: "aromatic-profile",
+      name: "Perfil aromático",
+      fields: [{
+        key: "aromaticProfiles",
+        label: "Perfil aromático",
+        type: "multiselect",
+        options: ["Cítrico", "Dulce", "Amaderado", "Aromático"],
+        minSelections: 2,
+        maxSelections: 3,
+      }],
+    }],
+  };
+  assert.deepEqual(
+    validateProductTemplateAttributes({ aromaticProfiles: ["Cítrico", "Amaderado"] }, template),
+    { aromaticProfiles: ["Cítrico", "Amaderado"] },
+  );
+  assert.deepEqual(validateProductTemplateAttributes({ aromaticProfiles: [] }, template), { aromaticProfiles: [] });
+  assert.throws(
+    () => validateProductTemplateAttributes({ aromaticProfiles: ["Cítrico"] }, template),
+    /at least 2 selections/u,
+  );
+  assert.throws(
+    () => validateProductTemplateAttributes({ aromaticProfiles: ["Cítrico", "Dulce", "Amaderado", "Aromático"] }, template),
+    /at most 3 selections/u,
+  );
+  assert.throws(
+    () => validateProductTemplateAttributes({ aromaticProfiles: ["Cítrico", "Cítrico"] }, template),
+    /unique allowed options/u,
+  );
+  assert.throws(
+    () => normalizeProductTemplateDefinition({
+      ...template,
+      groups: [{ ...template.groups[0], fields: [{ ...template.groups[0].fields[0], minSelections: 4, maxSelections: 2 }] }],
+    }),
+    /minimum selection count greater than its maximum/u,
+  );
+});
+
 test("supports explicit extension fields without weakening the template allowlist", () => {
   const result = validateProductTemplateAttributes(
     { size: "M", sizeCode: "M-REG" },
