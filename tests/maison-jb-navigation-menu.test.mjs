@@ -6,6 +6,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("../public/index.html");
 const store = read("../public/assets/store.js");
 const phase4 = read("../public/assets/maison-jb-phase4-mobile-storefront.css");
+const desktop = read("../public/assets/maison-jb-desktop-storefront.css");
 
 test("Maison JB menu contains useful destinations without duplicating catalog search", () => {
   assert.match(html, /<a href="#inicio">Inicio<\/a>/u);
@@ -27,8 +28,8 @@ test("mobile menu closes after selection, outside interaction and Escape", () =>
 });
 
 test("desktop turns the same destinations into an inline navigation row", () => {
-  assert.match(phase4, /@media \(min-width: 901px\)[\s\S]*?\.catalog-heading-actions \.maison-mobile-menu > nav[\s\S]*?position: static;[\s\S]*?display: flex !important;/u);
-  assert.match(phase4, /\.catalog-heading-actions \.maison-mobile-menu > summary\s*\{\s*display: none !important;/u);
+  assert.match(desktop, /@media \\(min-width: 901px\\)[\\s\\S]*?\\.catalog-heading-actions \\.maison-mobile-menu > nav[\\s\\S]*?position: static;[\\s\\S]*?display: flex !important;/u);
+  assert.match(desktop, /\\.catalog-heading-actions \\.maison-mobile-menu > summary\\s*\\{\\s*display: none !important;/u);
 });
 
 test("dropdown items use consistent spacing without divider lines or double focus rings", () => {
