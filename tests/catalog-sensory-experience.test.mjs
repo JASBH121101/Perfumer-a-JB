@@ -16,6 +16,16 @@ test("Storefront keeps its existing search, collection and availability controls
   assert.match(css, /availability-filter-wrap[\s\S]*?position:static/u);
 });
 
+test("Quick catalogue filters expose only all, Arabic, designer and tag-backed limited-edition choices", async () => {
+  const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(store, /allowedSegmentIds = new Set\(\["family:arabe", "family:disenador", "tag:edicion-limitada"\]\)/u);
+  assert.match(store, /const minimumOptions = visibility === "show" \? 1 : visibility === "hide" \? Number\.MAX_SAFE_INTEGER : 1/u);
+  assert.match(store, /id === "family:arabe"/u);
+  assert.match(store, /id === "family:disenador"/u);
+  assert.match(store, /Edición Limitada/u);
+  assert.match(adminHtml, /Usá «Edición Limitada» para incluir el producto en ese filtro público/u);
+});
+
 test("Sensory discovery groups are derived from existing olfactory profile and occasion attributes", () => {
   assert.match(html, /id="aromatic-discovery-sections"/u);
   assert.match(store, /attributes\.olfactoryFamily/u);
