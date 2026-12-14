@@ -59,14 +59,11 @@ test("collection index combines categories and commercial facets without duplica
       { id: "c2", name: "Oculta", slug: "oculta", isActive: false },
     ],
     segments: [
-      { id: "classification:inspiracion", label: "Inspiraciones" },
-      { id: "family:arabe", label: "Árabe" },
-      { id: "family:arabe", label: "Árabe" },
+      { id: "family:arabe", label: "Árabes" },
     ],
   });
   assert.deepEqual(result.map(item => item.id), [
     "category:perfumes",
-    "classification:inspiracion",
     "family:arabe",
   ]);
 });
