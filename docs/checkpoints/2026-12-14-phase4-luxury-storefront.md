@@ -92,3 +92,13 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 - Ajustes de layout compactos limitados a ≤650 px; escritorio conserva su distribución amplia.
 - CSS cache busting actualizado a `20261214-phase4-mobile-b4-v1`.
 - **QA pendiente:** comprobar solapamientos de header/menu, scroll horizontal controlado, filtros, paginación, targets táctiles, contraste y footer en viewports 320/360/390/430 px y 768/1024/1440 px. No certificar hasta que la suite final sobre el HEAD actual termine SUCCESS.
+
+
+## Bloque 4.1 — legibilidad de texto (ajuste previo a QA)
+
+- Se eliminaron los tamaños menores a 12 px en perfiles aromáticos, categorías, disponibilidad, acciones, filtros, navegación, paginación y footer.
+- El buscador conserva 16 px para evitar zoom automático en navegadores móviles.
+- Títulos de tarjeta mantienen un mínimo de 14 px en móvil.
+- Se preservaron los targets táctiles de 44 px de los controles principales.
+- Cache busting actualizado a `20261214-phase4-mobile-b4-readable-v2`.
+- Requiere nueva certificación completa sobre el HEAD posterior a este ajuste.
