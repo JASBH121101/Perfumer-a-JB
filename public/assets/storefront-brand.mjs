@@ -5,7 +5,7 @@ export const DEFAULT_STOREFRONT_BRAND = Object.freeze({
   description: "Perfumería MAISON JB: fragancias que dejan huella. Esencias para cada ocasión. Consultá disponibilidad y recibí atención personalizada.",
   catalogTitle: "Catálogo",
   aboutTitle: "Tu estilo, tu esencia.",
-  aboutDescription: "Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada.",
+  aboutDescription: "Fragancias que dejan huella. Esencias para cada ocasión.",
   contactMessage: "Hola, MAISON JB. Me gustaría realizar una consulta.",
   logoPath: "./assets/logo-jb-mark.svg",
   logoAlt: "Isotipo JB de MAISON JB",

@@ -12,7 +12,7 @@ const navigationRefinement = read("../public/assets/maison-jb-navigation-refinem
 test("Maison JB menu contains useful destinations without duplicating catalog search", () => {
   assert.match(html, /<a href="#inicio">Inicio<\/a>/u);
   assert.match(html, /<a href="#catalogo">Colección<\/a>/u);
-  assert.match(html, /<a href="#la-casa">La casa<\/a>/u);
+  assert.match(html, /<a href="#nosotros">La casa<\/a>/u);
   assert.match(html, /<a href="#contacto">Contacto \/ WhatsApp<\/a>/u);
   const menuStart = html.indexOf('<details class="maison-mobile-menu">');
   const menuEnd = html.indexOf("</details>", menuStart);

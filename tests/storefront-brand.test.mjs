@@ -14,7 +14,7 @@ test("brand defaults position MAISON JB as a fragrance house", () => {
   assert.equal(brand.tagline, "Tu estilo, tu esencia.");
   assert.equal(brand.catalogTitle, "Catálogo");
   assert.equal(brand.description, "Perfumería MAISON JB: fragancias que dejan huella. Esencias para cada ocasión. Consultá disponibilidad y recibí atención personalizada.");
-  assert.equal(brand.aboutDescription, "Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada.");
+  assert.equal(brand.aboutDescription, "Fragancias que dejan huella. Esencias para cada ocasión.");
   assert.equal(brand.logoPath, "./assets/logo-jb-mark.svg");
 });
 

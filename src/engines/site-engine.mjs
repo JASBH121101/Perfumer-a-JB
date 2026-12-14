@@ -48,15 +48,7 @@ function publicCommercialSegment(product) {
   const classification = String(attributes.classification ?? "").trim();
   const commercialFamily = String(attributes.commercialFamily ?? "").trim();
   const normalizedClassification = normalizeText(classification);
-  const productTags = Array.isArray(product?.tags) ? product.tags : [];
-  const isLimitedEdition = productTags.some(tag => {
-    const normalizedTag = normalizeText(tag).replace(/[^a-z0-9]+/gu, " ").trim();
-    return normalizedTag === "edicion limitada" || normalizedTag === "limited edition";
-  });
 
-  if (isLimitedEdition) {
-    return { id: "tag:edicion-limitada", label: "Edición Limitada" };
-  }
   if (normalizedClassification === "generico") {
     return { id: "classification:generico", label: "Genéricos" };
   }

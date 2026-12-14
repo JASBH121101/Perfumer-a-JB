@@ -140,8 +140,7 @@ test("product card buttons use their visible content as the accessible name", ()
   assert.ok(start >= 0 && end > start);
   assert.match(renderer, /const openProduct = document\.createElement\("button"\)/u);
   assert.match(renderer, /openProduct\.className = "product-open"/u);
-  assert.match(renderer, /const productName = String\(product\.name \|\| ""\)\.trim\(\)/u);
-  assert.match(renderer, /title\.textContent = productName/u);
+  assert.match(renderer, /title\.textContent = String\(product\.name \|\| ""\)/u);
   assert.match(renderer, /details\.textContent = "Ver detalles ↗"/u);
   assert.doesNotMatch(renderer, /openProduct\.setAttribute\("aria-label"/u);
 });
@@ -514,7 +513,7 @@ test("MAISON JB product-detail surfaces and olfactory notes use Dark Luxury inst
 
 test("MAISON JB about section and SEO copy describe the current fragrance business", () => {
   assert.match(html, /Perfumería MAISON JB: fragancias que dejan huella\. Esencias para cada ocasión\./u);
-  assert.match(html, /data-brand-about-description>Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada\.</u);
+  assert.match(html, /data-brand-about-description>Fragancias que dejan huella\. Esencias para cada ocasión\.</u);
 });
 
 
@@ -670,9 +669,7 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
   assert.match(desktopStorefrontCss, /catalog-heading-actions #open-order-dialog/u);
   assert.match(mobileStorefrontCss, /#site-header\.maison-header\s*\{\s*display: none !important;/u);
   assert.match(mobileStorefrontCss, /\.catalog-heading-actions \.maison-mobile-menu summary/u);
-  assert.match(store, /catalogTagValues\(attributes\.aromaticProfiles, 4\)/u);
-  assert.match(store, /product-sensory-family/u);
-  assert.match(store, /product-key-notes/u);
+  assert.match(store, /aromaticProfiles\.filter\(value => typeof value === "string" && value\.trim\(\)\)\.slice\(0, 4\)/u);
   assert.match(mobileStorefrontCss, /\.product-aromatic-profile:nth-child\(n\+4\)\s*\{\s*display: none;/u);
   assert.match(mobileStorefrontCss, /\.product-price\s*\{[^}]*text-align: center;/u);
   assert.match(mobileStorefrontCss, /\.product-bottom \.text-link\s*\{[^}]*align-self: center;/u);

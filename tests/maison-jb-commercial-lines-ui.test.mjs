@@ -21,10 +21,9 @@ test("Admin offers the controlled aromatic profile selector and the storefront s
   assert.match(admin, /Tocá cada etiqueta para seleccionarla/u);
   assert.match(admin, /selectedAromaticProfiles\.length===1/u);
   assert.match(admin, /field\.closest\("\.aromatic-profile-picker"\)/u);
-  assert.match(storefront, /catalogTagValues\(attributes\.aromaticProfiles, 4\)/u);
-  assert.match(storefront, /catalogTagValues\(attributes\.aromaticProfiles, 4\)/u);
-  assert.match(storefront, /product-sensory-family/u);
-  assert.match(storefront, /product-key-notes/u);
+  assert.match(storefront, /Array\.isArray\(attributes\.aromaticProfiles\)/u);
+  assert.match(storefront, /\.slice\(0, 4\)/u);
+  assert.match(storefront, /product-aromatic-profile/u);
   assert.match(storefront, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
   assert.doesNotMatch(storefront, /targetGrid\.innerHTML\s*=/u);
   assert.match(storefront, /openProduct\.addEventListener\("click"/u);
@@ -60,10 +59,8 @@ test("product cards do not interpolate catalog data into dynamic HTML sinks", ()
   assert.doesNotMatch(store, /\.innerHTML\s*=/u, "storefront must not assign HTML strings anywhere");
   assert.match(store, /function createCategoryOption\(value, label\)/u);
   assert.match(store, /select\.replaceChildren\(\.\.\.options\)/u);
-  assert.match(renderer, /const productName = String\(product\.name \|\| ""\)\.trim\(\)/u);
-  assert.match(renderer, /title\.textContent = productName/u);
-  assert.match(renderer, /family\.textContent = olfactoryFamily/u);
-  assert.match(renderer, /notes\.textContent = keyNotes\.join/u);
+  assert.match(renderer, /title\.textContent = String\(product\.name \|\| ""\)/u);
+  assert.match(renderer, /chip\.textContent = profile/u);
   assert.match(renderer, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
 });
 
@@ -106,11 +103,11 @@ test("aromatic profiles carry distinct premium color identities in Admin and pub
   const admin = read("public/assets/admin-v2.js");
   const adminCss = read("public/assets/admin-mobile-pwa.css");
   const store = read("public/assets/store.js");
-  const publicCss = read("public/assets/catalog-experience.css");
+  const publicCss = read("public/assets/maison-jb-commercial-lines.css");
   assert.match(admin, /data-profile=/u);
-  assert.match(store, /family\.dataset\.profile = catalogTagKey\(olfactoryFamily\)/u);
+  assert.match(store, /chip\.dataset\.profile/u);
   for (const key of ["citrico","dulce","amaderado","aromatico","fresco","acuatico","especiado","floral","frutal","avainillado","ambarado","atalcado","cuero","almizclado"]) {
     assert.ok(adminCss.includes('[data-profile="'+key+'"]'), "Admin palette missing: "+key);
-    assert.ok(publicCss.includes('.product-sensory-family[data-profile="'+key+'"]'), "Storefront palette missing: "+key);
+    assert.ok(publicCss.includes('[data-profile="'+key+'"]'), "Storefront palette missing: "+key);
   }
 });
