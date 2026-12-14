@@ -11,7 +11,7 @@ const nextButton=document.querySelector("[data-product-wizard-next]");
 const saveButton=form?.querySelector('button[type="submit"]');
 const mobileWizard=window.matchMedia("(max-width: 767px)");
 let currentStep=1;
-const stepNames=["Esencial","Perfil olfativo","Inventario y publicación"];
+const stepNames=["Esencial","Detalles y perfil","Inventario y publicación"];
 function setWizardStep(step,{focus=false}={}){
   currentStep=Math.max(1,Math.min(3,Number(step)||1));
   const enabled=mobileWizard.matches;
@@ -37,13 +37,16 @@ function firstInvalidWithin(root){
 }
 function syncResponsiveMode(){
   if(!editor)return;
+  const advanced=editor.querySelector(".product-advanced-fields");
   if(!mobileWizard.matches){
+    if(advanced)advanced.open=true;
     wizardSteps.forEach(section=>section.hidden=false);
     if(wizardProgress)wizardProgress.hidden=true;
     if(previousButton)previousButton.hidden=true;
     if(nextButton)nextButton.hidden=true;
     if(saveButton)saveButton.hidden=false;
   }else if(!editor.hidden){
+    if(advanced)advanced.open=false;
     setWizardStep(currentStep);
   }
 }
