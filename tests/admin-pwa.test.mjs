@@ -51,7 +51,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /"\/assets\/campaign-templates\.js"/);
   assert.match(adminHtml, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1&saved-photo-review=20261213-v5/u);
   assert.match(adminHtml, /catalog-share-qr\.js\?v=20261203-treinta-catalog-v1/u);
-  assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261213-studio-template-grounding-v2/u);
+  assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(adminJs, /catalog-pdf\.js\?v=20261210-maison-jb-brand-v1/u);
   assert.match(catalogPdf, /campaign-templates\.js\?v=20261204-pdf-clean-v1/u);
   assert.ok(adminJs.includes("admin-session.js?v=20261122-remember-me-v2"));
