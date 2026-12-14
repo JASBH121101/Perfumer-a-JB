@@ -338,6 +338,9 @@ export function prepareAdminProduct(input, {
     delete attributes.commercialFamily;
   }
   if (categoryId === "perfumes" && ["Original", "Inspiración"].includes(attributes.classification)) {
+    if (attributes.commercialFamily == null || attributes.commercialFamily === "") {
+      throw new TypeError("commercialFamily is required for Original and Inspiración perfumes");
+    }
     const family = asText(attributes.commercialFamily, "product.attributes.commercialFamily");
     if (!["Árabe", "Diseñador", "Nicho"].includes(family)) {
       throw new TypeError("commercialFamily must be Árabe, Diseñador or Nicho");
