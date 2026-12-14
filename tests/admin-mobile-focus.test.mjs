@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
 const wizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
+const adminJs = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
 test("Product editor is a three-step mobile flow and retains core product fields", () => {
   const start = html.indexOf('<section id="product-editor"');
@@ -12,9 +13,11 @@ test("Product editor is a three-step mobile flow and retains core product fields
   assert.ok(start >= 0 && end > start);
   const editor = html.slice(start, end);
   for (const step of ["1", "2", "3"]) assert.match(editor, new RegExp('data-product-wizard-step="' + step + '"'));
-  for (const field of ['name="name"', 'id="template-category"', 'id="product-images"', 'id="attribute-fields"', 'id="price-fields"', 'name="purchaseCost"', 'name="stockQuantity"', 'name="status"']) {
+  for (const field of ['name="name"', 'id="template-category"', 'id="product-images"', 'id="attribute-fields"', 'id="price-fields"', 'name="status"']) {
     assert.ok(editor.includes(field), "Retains " + field);
   }
+  assert.ok(adminJs.includes('name="purchaseCost"'));
+  assert.ok(adminJs.includes('name="stockQuantity"'));
   assert.match(editor, /data-product-wizard-prev/u);
   assert.match(editor, /data-product-wizard-next/u);
   assert.match(editor, /Guardar producto/u);
