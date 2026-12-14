@@ -136,11 +136,11 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(admin.includes("card.append(badge,caption,progress,controls);"));
   assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";'));
   assert.ok(storefront.includes('import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261211-keyboard-viewport-v1";'));
-  assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#product-grid\") })"));
+  assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#catalogo\") })"));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#product-detail\") })"));
-  assert.ok(storefront.includes("data-image-preview"));
+  assert.ok(storefront.includes("dataset.imagePreview"));
   assert.ok(storefront.includes("frameProductImages(targetGrid)"));
-  assert.ok(storefront.includes("data-product-image-frame"));
+  assert.ok(storefront.includes("dataset.productImageFrame"));
   assert.ok(productDetailPage.includes("detail-image-frame"));
   assert.ok(productDetailPage.includes("data-image-preview"));
   assert.ok(productDetailPage.includes('previewButton.setAttribute("data-image-preview", images[index])'));
