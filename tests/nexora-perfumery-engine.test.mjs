@@ -147,7 +147,7 @@ test("engine metadata identifies the improved motor branch and adapted runtime",
 test("inspiration products require both the reference perfume and its original brand", () => {
   const inspired = {
     ...perfume,
-    attributes: { ...perfume.attributes, classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+    attributes: { ...perfume.attributes, classification: "Inspiración", commercialFamily: "Diseñador", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
   };
   const result = validateNexoraPerfumeryProduct(inspired);
   assert.equal(result.attributes.inspiredBy, "Sauvage");
