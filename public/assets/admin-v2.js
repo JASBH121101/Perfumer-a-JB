@@ -534,6 +534,8 @@ function productImageReviewMarkup(items){
   const list=Array.isArray(items)?items:[];
   if(!list.length)return '<section class="admin-product-review-images" aria-label="Fotografías del producto"><p class="muted">Este producto no tiene fotografías.</p></section>';
   const cards=list.map((item,index)=>{
+    const role=item.role||(index===0?"primary":index===1?"ambient":"gallery");
+    const roleLabel=role==="primary"?"FOTOGRAFÍA PRINCIPAL":role==="ambient"?"FOTOGRAFÍA AMBIENTAL":"FOTOGRAFÍA ADICIONAL";
     const approved=item.useTransparentBackground===true&&Boolean(item.transparentPreviewUrl&&item.transparentFile);
     const source=approved?item.transparentPreviewUrl:item.kind==="new"?(item.previewUrl||""):imageItemSource(item);
     const name=String(item.name||item.file?.name||item.image?.alt||("Fotografía "+(index+1)));
@@ -543,7 +545,7 @@ function productImageReviewMarkup(items){
     const visual=source
       ? '<img data-product-review-image src="'+escapeHtml(source)+'" alt="'+escapeHtml("Vista final de "+name)+'" loading="lazy">'
       : '<span class="admin-product-review-placeholder">Vista previa no disponible</span>';
-    return '<figure class="admin-product-review-image"><div class="admin-product-review-image__stage">'+visual+'</div><figcaption><strong>'+escapeHtml(index===0?"PORTADA":"FOTOGRAFÍA "+(index+1))+'</strong><span>'+escapeHtml(name)+'</span><small>'+escapeHtml(variant)+'</small></figcaption></figure>';
+    return '<figure class="admin-product-review-image"><div class="admin-product-review-image__stage">'+visual+'</div><figcaption><strong>'+escapeHtml(roleLabel)+'</strong><span>'+escapeHtml(name)+'</span><small>'+escapeHtml(variant)+'</small></figcaption></figure>';
   }).join("");
   return '<section class="admin-product-review-images" aria-label="Fotografías que se guardarán"><div class="admin-product-review-images__heading"><h3>Así se verá el producto</h3><p>La primera fotografía será la portada. Estas son las imágenes seleccionadas para guardar.</p></div><div class="admin-product-review-gallery">'+cards+'</div></section>';
 }
@@ -578,8 +580,8 @@ function renderImagePreview(){
   gallery.replaceChildren();
   const count=editingImages.length;
   summary.textContent=count
-    ? count+" de "+MAX_PRODUCT_IMAGES+" fotografías · la primera será la portada"
-    : "Podés agregar hasta 6 imágenes (JPG, PNG, WebP o AVIF; máximo 5 MB cada una).";
+    ? count+" de "+MAX_PRODUCT_IMAGES+" fotografías · asigná una principal y una ambiental"
+    : "Agregá la fotografía principal y la ambiental (hasta 6 fotos por producto; máximo 5 MB cada una).";
   editingImages.forEach((item,index)=>{
     const card=document.createElement("figure");
     card.className="product-image-card";
@@ -627,9 +629,30 @@ function renderImagePreview(){
         :"Pendiente de aprobación. Se conservará la fotografía original.";
       comparison.append(decision);
     }
+    const role=item.role||(index===0?"primary":index===1?"ambient":"gallery");
+    item.role=role;
     const badge=document.createElement("span");
-    badge.className="product-image-cover"+(index===0?" is-active":"");
-    badge.textContent=index===0?"PORTADA":String(index+1);
+    badge.className="product-image-cover"+(role==="primary"?" is-active":"");
+    badge.textContent=role==="primary"?"PRINCIPAL":role==="ambient"?"AMBIENTAL":"ADICIONAL";
+    const roleLabel=document.createElement("label");
+    roleLabel.className="product-image-role-control";
+    roleLabel.textContent="Uso de la fotografía";
+    const roleSelect=document.createElement("select");
+    roleSelect.dataset.imageRole="true";
+    roleSelect.setAttribute("aria-label","Uso de la fotografía "+(index+1));
+    for(const [value,label] of [["primary","Principal"],["ambient","Ambiental"],["gallery","Adicional"]]){
+      const option=document.createElement("option");option.value=value;option.textContent=label;roleSelect.append(option);
+    }
+    roleSelect.value=role;
+    roleSelect.addEventListener("change",()=>{
+      const nextRole=roleSelect.value;
+      if(nextRole==="primary"||nextRole==="ambient"){
+        editingImages.forEach(other=>{if(other!==item&&other.role===nextRole)other.role="gallery";});
+      }
+      item.role=nextRole;
+      renderImagePreview();
+    });
+    roleLabel.append(roleSelect);
     const caption=document.createElement("figcaption");
     caption.textContent=(item.name||item.file?.name||item.image?.alt||"Fotografía "+(index+1))+(item.optimizationNote?" · "+item.optimizationNote:"")+(item.backgroundRemovalNote?" · "+item.backgroundRemovalNote:"");
     const progress=document.createElement("div");
@@ -692,7 +715,7 @@ function renderImagePreview(){
     visual.append(image);
     card.append(visual);
     if(comparison)card.append(comparison);
-    card.append(badge,caption,progress,controls);
+    card.append(badge,caption,roleLabel,progress,controls);
     if(item.studioOpen){
       const panel=document.createElement("section");
       panel.className="product-image-studio";
@@ -921,7 +944,10 @@ async function uploadAllProductImages(){
   for(const item of editingImages.filter(entry=>entry.kind==="existing"&&entry.useTransparentBackground&&entry.transparentFile&&!entry.image?.transparentPath)){
     await uploadExistingTransparentVariant(item);
   }
-  return editingImages.filter(item=>item.kind==="existing"&&item.image?.path).map(item=>item.image);
+  const roleOrder={primary:0,ambient:1,gallery:2};
+  return editingImages.filter(item=>item.kind==="existing"&&item.image?.path)
+    .map(item=>({...item.image,role:item.role||"gallery"}))
+    .sort((a,b)=>(roleOrder[a.role]??2)-(roleOrder[b.role]??2));
 }
 async function discardNewProductImages(){
   const items=[...editingImages];
@@ -984,8 +1010,9 @@ function handleProductImageSelection(files){
       :" "+invalid.name+" supera el límite de 5 MB o está vacío.",true);
     return;
   }
-  const added=selected.map(file=>({
+  const added=selected.map((file,index)=>({
     id:crypto.randomUUID(),kind:"new",file,name:file.name,
+    role:editingImages.length+index===0?"primary":editingImages.length+index===1?"ambient":"gallery",
     previewUrl:URL.createObjectURL(file),uploadState:"processing-background",uploadStage:"processing",uploadProgress:0,
   }));
   editingImages.push(...added);
@@ -2562,13 +2589,16 @@ function openEditor(product=null) {
   editingId=product?.id??null;
   const form=$("#product-form");
   form.reset();
-  editingImages = Array.isArray(product?.images) ? product.images.map(image=>{
+  editingImages = Array.isArray(product?.images) ? product.images.map((image,index)=>{
     const normalized=typeof image==="string"?{path:image,alt:"Fotografía guardada"}:{...image};
-    return {id:crypto.randomUUID(),kind:"existing",image:normalized,name:normalized.alt||normalized.path||"Imagen guardada"};
+    const role=normalized.role||(index===0?"primary":index===1?"ambient":"gallery");
+    return {id:crypto.randomUUID(),kind:"existing",image:normalized,role,name:normalized.alt||normalized.path||"Imagen guardada"};
   }) : [];
   renderImagePreview();
   $("#editor-title").textContent=product?"Editar producto":"Nuevo producto";
   const preferredTemplateId=product?.categoryId||"perfumes";
+  form.elements.bottleModel.value=product?.attributes?.bottleModel||"";
+  $("#product-bottle-model-field").hidden=preferredTemplateId!=="perfumes";
   inspirationDraftValues={inspiredBy:product?.attributes?.inspiredBy||"",inspiredBrand:product?.attributes?.inspiredBrand||""};
   commercialFamilyDraftValue=product?.attributes?.commercialFamily||"";
   renderTemplateCategories(product?.catalogCategoryId||null,preferredTemplateId);
@@ -4540,7 +4570,10 @@ $("#product-editor").addEventListener("keydown",event=>{
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 });
-$("#template-category").addEventListener("change",()=>syncTemplateCategoryFields());
+$("#template-category").addEventListener("change",()=>{
+  syncTemplateCategoryFields();
+  $("#product-bottle-model-field").hidden=$("#template-category").selectedOptions[0]?.dataset.templateId!=="perfumes";
+});
 $("#attribute-fields").addEventListener("change",event=>{
   if(event.target.name==="attribute:classification")refreshInspirationFields();
   if(event.target.name==="attribute:aromaticProfiles"){
@@ -4693,6 +4726,9 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
+  const bottleModel=String(values.get("bottleModel")||"");
+  if(submittedTemplateId==="perfumes"&&["signature-dark","signature-clear"].includes(bottleModel))attributes.bottleModel=bottleModel;
+  else delete attributes.bottleModel;
   const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,commercialLineId:submittedTemplateId==="perfumes"?(values.get("commercialLineId")||null):null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
   const saveButton=form.querySelector('button[type="submit"]');
@@ -4739,7 +4775,8 @@ $("#product-form").addEventListener("submit",async event=>{
       ["Línea comercial",payload.commercialLineId||"Sin asignar · catálogo general"],
       ["Producto destacado",payload.isFeatured?"Sí":"No"],
       ["Orden en catálogo",String(payload.sortOrder)],
-      ["Fotografías",editingImages.length+" en total · "+pendingImages+" nuevas"],
+      ["Modelo de frasco",payload.attributes.bottleModel==="signature-dark"?"Signature Dark":payload.attributes.bottleModel==="signature-clear"?"Signature Clear":"Sin especificar"],
+      ["Fotografías",editingImages.length+" en total · "+pendingImages+" nuevas · "+editingImages.filter(item=>item.role==="primary").length+" principal(es) · "+editingImages.filter(item=>item.role==="ambient").length+" ambiental(es)"],
       ["Movimiento de stock",payload.stockMovementReason||"Sin movimiento adicional"],
       ["Etiquetas",payload.tags.join(", ")||"Ninguna"],
       ...(payload.attributes?.inspiredBy?[["Inspirado en",payload.attributes.inspiredBy]]:[]),
