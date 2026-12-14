@@ -141,7 +141,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
-          FORCE_FULL_QA: ${{ inputs.run_full_qa || false }}
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' }}
         run: node scripts/select-qa-scope.mjs
 
       - name: Detectar código fuente
@@ -619,7 +619,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
-          FORCE_FULL_QA: ${{ inputs.run_full_qa || false }}
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' }}
         run: node scripts/select-qa-scope.mjs
 
       - name: Detectar manifiesto de dependencias

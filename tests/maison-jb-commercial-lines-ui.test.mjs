@@ -15,7 +15,7 @@ test("Admin offers the controlled aromatic profile selector and the storefront s
   assert.match(admin, /data-min-selections=/u);
   assert.match(admin, /data-max-selections=/u);
   assert.match(admin, /Elegí entre 2 y 4 perfiles/u);
-  assert.match(storefront, /product\.attributes\?\.aromaticProfiles/);
+  assert.match(storefront, /Array\.isArray\(attributes\.aromaticProfiles\)/u);
   assert.match(storefront, /\.slice\(0, 4\)/u);
   assert.match(storefront, /product-aromatic-profile/u);
   assert.match(storefront, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
