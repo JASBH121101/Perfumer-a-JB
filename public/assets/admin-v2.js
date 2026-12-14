@@ -4556,14 +4556,17 @@ $("#cancel-editor").addEventListener("click",()=>{
   }
   closeProductEditorUI();
 });
-$("#product-editor").addEventListener("keydown",event=>{
+document.addEventListener("keydown",event=>{
+  const editor=$("#product-editor");
+  if(!editor||editor.hidden)return;
   if(event.key==="Escape"){
+    const nestedDialogOpen=[...document.querySelectorAll("dialog[open]")].some(dialog=>!editor.contains(dialog));
+    if(nestedDialogOpen)return;
     event.preventDefault();
     $("#cancel-editor").click();
     return;
   }
-  if(event.key!=="Tab")return;
-  const editor=$("#product-editor");
+  if(event.key!=="Tab"||!editor.contains(document.activeElement))return;
   const focusable=[...editor.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
     .filter(element=>element.getClientRects().length>0);
   if(!focusable.length){event.preventDefault();editor.focus();return;}
