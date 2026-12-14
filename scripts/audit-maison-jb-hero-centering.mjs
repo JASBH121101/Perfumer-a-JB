@@ -15,6 +15,7 @@ const targetUrl = new URL(readArg("url", process.env.TARGET_URL || "http://127.0
 const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/maison-jb-hero-centering.json"));
 const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/maison-jb-hero-evidence"));
 const expectedStylesheet = "styles.css?v=20261210-maison-jb-cache-fix-v3";
+const expectedMobileHeroStylesheet = "maison-jb-phase4-mobile-storefront.css?v=20261214-mobile-brand-actions-cards-reflection-v3";
 
 if (!["http:", "https:"].includes(targetUrl.protocol)) {
   throw new Error("Target URL must use HTTP or HTTPS");
@@ -63,9 +64,12 @@ try {
         const imageRect = image.getBoundingClientRect();
         const heroStyle = getComputedStyle(hero);
         const imageStyle = getComputedStyle(image);
-        const stylesheet = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
-          .map((link) => link.href)
+        const stylesheetLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+          .map((link) => link.href);
+        const stylesheet = stylesheetLinks
           .find((href) => new URL(href).pathname.endsWith("/assets/styles.css")) || null;
+        const mobileHeroStylesheet = stylesheetLinks
+          .find((href) => new URL(href).pathname.endsWith("/assets/maison-jb-phase4-mobile-storefront.css")) || null;
         const round = (value) => Number(value.toFixed(2));
 
         return {
@@ -96,7 +100,10 @@ try {
           viewportWidthDeltaPx: round(Math.abs(heroRect.width - window.innerWidth)),
           leftOverflowPx: round(Math.max(0, heroRect.left - imageRect.left)),
           rightOverflowPx: round(Math.max(0, imageRect.right - heroRect.right)),
-          stylesheet
+          verticalOverflowPx: round(Math.max(0, imageRect.bottom - heroRect.bottom)),
+          imageAspectRatioDelta: round(Math.abs((imageRect.width / imageRect.height) - (image.naturalWidth / image.naturalHeight))),
+          stylesheet,
+          mobileHeroStylesheet
         };
       });
 
@@ -108,6 +115,11 @@ try {
         containSizing: metrics.image.objectFit === "contain",
         compactDesktopHero: viewport.width <= 650 || (metrics.hero.height <= 620.5 && metrics.image.width <= 820.5),
         refreshedStylesheet: Boolean(metrics.stylesheet && metrics.stylesheet.includes(expectedStylesheet)),
+        refreshedMobileHeroStylesheet: viewport.width > 650 || Boolean(
+          metrics.mobileHeroStylesheet && metrics.mobileHeroStylesheet.includes(expectedMobileHeroStylesheet)
+        ),
+        mobileLogoNotVerticallyClipped: viewport.width > 650 || metrics.verticalOverflowPx <= 1,
+        mobileLogoNaturalAspectRatio: viewport.width > 650 || metrics.imageAspectRatioDelta <= 0.02,
         singleDesktopGridColumn: viewport.width <= 650 || (
           metrics.hero.display === "grid" && metrics.hero.gridTemplateColumns.length === 1
         )
