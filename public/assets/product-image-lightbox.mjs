@@ -45,6 +45,26 @@ export function initializeProductImageLightbox({
   let lastTapPoint = null;
   let historyEntryOpen = false;
   let suppressNextPopState = false;
+  let savedCatalogScroll = null;
+
+  const restoreCatalogScroll = () => {
+    if (!savedCatalogScroll) return;
+    const { x, y } = savedCatalogScroll;
+    const restore = () => {
+      try { windowRef?.scrollTo?.(x, y); } catch {}
+      const scrollingElement = documentRef.scrollingElement || documentRef.documentElement;
+      try {
+        if (scrollingElement) {
+          scrollingElement.scrollLeft = x;
+          scrollingElement.scrollTop = y;
+        }
+      } catch {}
+    };
+    const frame = windowRef?.requestAnimationFrame?.bind(windowRef);
+    if (frame) frame(() => frame(restore));
+    else if (typeof windowRef?.setTimeout === "function") windowRef.setTimeout(restore, 0);
+    else restore();
+  };
 
   const renderTransform = () => {
     image.style.transform = `translate3d(${offsetX}px,${offsetY}px,0) scale(${scale})`;
@@ -107,6 +127,7 @@ export function initializeProductImageLightbox({
       }
     }
     closeStorefrontModal(dialog);
+    restoreCatalogScroll();
     clearImage();
     return true;
   };
@@ -124,11 +145,13 @@ export function initializeProductImageLightbox({
     historyEntryOpen = false;
     if (dialog.open) {
       closeStorefrontModal(dialog);
+      restoreCatalogScroll();
       clearImage();
     }
     event?.stopImmediatePropagation?.();
   };
   const onDialogClose = () => {
+    restoreCatalogScroll();
     clearImage();
     // Escape or a native dialog dismissal closes the visual layer first;
     // remove its matching history entry without exposing that popstate to
@@ -152,6 +175,10 @@ export function initializeProductImageLightbox({
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
 
     resetZoom();
+    savedCatalogScroll = {
+      x: Number(windowRef?.scrollX ?? windowRef?.pageXOffset ?? 0) || 0,
+      y: Number(windowRef?.scrollY ?? windowRef?.pageYOffset ?? 0) || 0,
+    };
     image.src = url.href;
     image.alt = String(alt ?? "").trim().slice(0, 200);
     if (!dialog.open) {
