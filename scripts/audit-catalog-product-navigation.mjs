@@ -411,6 +411,13 @@ try {
   await page.goBack();
   await page.waitForFunction(() => document.querySelector("#product-page")?.hidden === true, null, { timeout: 10000 });
   await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 2 de 2"), null, { timeout: 10000 });
+  // loadCatalog updates the DOM before its promise continuation restores the
+  // saved window scroll. Wait for that restoration instead of racing the UI.
+  await page.waitForFunction(
+    expected => Math.abs(window.scrollY - expected) <= 3,
+    catalogScrollY,
+    { timeout: 5000 },
+  );
 
   const restoredCatalog = await page.evaluate(() => ({
     query: document.querySelector("#search")?.value,
