@@ -411,7 +411,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     const attributes = product.attributes || {};
     const inspiration = getInspirationLabel(attributes);
     const aromaticProfiles = Array.isArray(attributes.aromaticProfiles)
-      ? attributes.aromaticProfiles.filter(value => typeof value === "string" && value.trim()).slice(0, 4)
+      ? attributes.aromaticProfiles.filter(value => typeof value === "string" && value.trim()).slice(0, 3)
       : [];
     const availability = getAvailabilityPresentation(product.availability);
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
