@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-14 (UTC)  
 **Rama:** `feature/maison-jb-phase3-commercial-lines-foundation-20261214`  
 **Base auditada:** `main` en `6e154314a5b354104b9a0d60927fb376155e11b3`  
-**Estado actualizado:** Fase 3 certificada en pre-merge sobre HEAD `293a1fd7a69de2b333cbe0cbea9e4cbd935f3a3a`; 1,185 pruebas aprobadas; Neon principal ya contiene las migraciones 0041/0042. PR #343 lista para merge; Pages/Worker aún no desplegados.
+**Estado actualizado:** Fase 3 fusionada en main, migraciones 0041/0042 aplicadas, Pages y Worker desplegados, API smoke y JB Expert QA post-merge SUCCESS.
 
 ## 1. Objetivo del primer bloque
 
@@ -273,9 +273,13 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 
 ### 11.3 Estado de cierre
 
-- Fase 3 de código e integración está certificada en pre-merge para las tres líneas comerciales: Admin → dominio → PostgreSQL → Site Engine → secciones públicas → ficha individual.
+- Fase 3 de código e integración quedó fusionada en main mediante PR #343, squash merge commit c52912acb472f5cd53b6460f3c265bb61ec28c78.
 - Neon principal ya tiene las migraciones 0041/0042; no quedan migraciones de Fase 3 pendientes.
-- PR #343 continúa abierta hasta marcarla lista y fusionarla. Pages y Worker aún no están publicados con este HEAD.
-- Tras el merge, verificar el deployment Pages, el despliegue del Worker `perfumeria-jb-stage`, API GET/CORS/Access y catálogo público real.
-- No se escribieron objetos en R2. Los siete productos legacy siguen sin clasificación comercial.
-- La Fase 4 será Luxury Storefront Experience, en rama independiente después de verificar el release de Fase 3.
+- Cloudflare Pages deployment 294661c6 terminó SUCCESS para el merge commit. Dominio del proyecto: https://perfumeria-jb.pages.dev.
+- Worker perfumeria-jb-stage se desplegó con versión 244d9e22-15f7-4ef0-b362-2bb77e872907 al 100%; deployment ad7b6545-c4f4-45b8-96cb-24158cd20618.
+- API smoke post-deploy run #2375, attempt 2: SUCCESS.
+- JB Expert QA post-merge run #4598: SUCCESS; 1,185 passed, 0 failed, 0 skipped.
+- Los 7 productos legacy siguen con commercial_line_id IS NULL; no hubo backfill ni escrituras en R2.
+- Fase 3: CERRADA — fusionada, migrada, desplegada y certificada post-merge.
+- Fase 4: Luxury Storefront Experience, en rama independiente desde el nuevo main: Hero compacto, filtros, cuadrícula móvil 2 columnas, fotos 4:5, tarjetas premium, tipografía, header/footer, contraste, accesibilidad y QA.
+
