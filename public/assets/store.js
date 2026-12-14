@@ -604,6 +604,13 @@ function renderCommercialLineSections(products) {
   scheduleAdvisorFabObstructionCheck();
 }
 
+function createCategoryOption(value, label) {
+  const option = document.createElement("option");
+  option.value = String(value ?? "");
+  option.textContent = String(label ?? "");
+  return option;
+}
+
 function renderCategories(categories) {
   const select = $("#category-filter");
   const wrapper = $("#category-filter-wrap");
@@ -614,13 +621,20 @@ function renderCategories(categories) {
   else select.hidden = !visible;
   if (!visible) {
     state.category = "";
-    select.innerHTML = '<option value="">Todas las categorías</option>';
+    select.replaceChildren(createCategoryOption("", "Todas las categorías"));
     select.value = "";
     return;
   }
   const isCurrentAvailable = categories.some(item => item.slug === current || item.id === current);
   state.category = isCurrentAvailable ? current : "";
-  select.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(item => `<option value="${escapeHtml(item.slug)}">${escapeHtml(getCatalogCategoryLabel(item.name || item.slug))}</option>`).join("");
+  const options = [
+    createCategoryOption("", "Todas las categorías"),
+    ...categories.map(item => createCategoryOption(
+      item.slug,
+      getCatalogCategoryLabel(item.name || item.slug),
+    )),
+  ];
+  select.replaceChildren(...options);
   select.value = state.category;
 }
 
@@ -884,7 +898,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   } catch (error) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
     renderCommercialLineSections([]);
-    $("#product-grid").innerHTML = "";
+    $("#product-grid")?.replaceChildren();
     $("#product-grid").hidden = false;
     renderDepartmentNavigation([]);
     renderSegments([]);
