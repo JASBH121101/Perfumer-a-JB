@@ -133,3 +133,5 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 - No se modificó el submit handler, API, cargas de imágenes ni lógica comercial.
 - Rama de reparación: `fix/admin-product-save-viewport-qa-20261214`, basada en HEAD combinado `d06abff2ac35de333b0db6ea821bfd50a02d6207`.
 - Pendiente: ejecutar pruebas específicas, crear PR hacia Fase 4 y repetir JB Expert QA completo sobre el HEAD reparado. No fusionar Fase 4 en main ni desplegar hasta obtener SUCCESS integral.
+
+- Se habilitó la rama Fase 4 como destino de `pull_request` en `.github/workflows/jb-expert-qa.yml`; el PR de reparación se actualizará para activar la auditoría Admin móvil en el workflow real. Esta habilitación no altera `main` ni producción.
