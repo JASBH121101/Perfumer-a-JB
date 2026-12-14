@@ -21,7 +21,7 @@
 - El contador se actualiza al tocar las etiquetas y las opciones restantes se deshabilitan al alcanzar cuatro.
 - Se incorpora una definición de respaldo para perfumes cuando una plantilla persistida antigua no incluya `aromaticProfiles`; los campos ya guardados se conservan.
 - La selección se serializa como arreglo `attributes.aromaticProfiles`; el catálogo público mantiene sus chips existentes.
-- Se actualizó la versión de los assets y la caché del service worker para evitar que la PWA conserve el formulario anterior.
+- Se incrementaron las versiones de las URLs de CSS y JavaScript para invalidar los recursos del formulario. Se conserva el identificador de caché del service worker: este usa red primero y actualiza la copia estática cuando hay conexión.
 
 ### 3. Adaptación responsive
 
