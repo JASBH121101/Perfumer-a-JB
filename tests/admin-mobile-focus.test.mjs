@@ -39,7 +39,7 @@ test("Advanced publication fields are collapsed without deleting their controls"
 test("Mobile dashboard offers four primary actions and folds secondary information", () => {
   const home = html.slice(html.indexOf('class="admin-home-mobile-actions"'), html.indexOf('class="admin-home-secondary"'));
   for (const label of ["Registrar venta", "Nuevo producto", "Pedidos pendientes", "Inventario / stock"]) assert.ok(home.includes(label));
-  assert.match(html, /<details class="admin-home-secondary" open>/u);
+  assert.match(html, /<details class="admin-home-secondary">/u);
   assert.match(wizard, /secondaryHome\.open=false/u);
 });
 
