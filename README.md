@@ -50,7 +50,7 @@
 | 3.4 Metadata pública | IMPLEMENTADO · QA PENDIENTE | Site Engine proyecta solo ID/nombre/subtítulo/descripción aprobados; no incluye proveedor ni fórmulas. |
 | 3.5 Pruebas de contrato e integración | AÑADIDAS · QA PENDIENTE | Tests de dominio, Admin, proyección pública, migración y persistencia. Revalidar en CI con el HEAD actual. |
 | 3.6 Secciones públicas del catálogo | IMPLEMENTADO EN RAMA · QA PENDIENTE | La tienda agrupa los productos clasificados en ESSENCES PRIVÉES, MAISON JB SIGNATURE y FRAGANCIAS, en ese orden. Cada sección usa título, subtítulo y descripción pública; los productos históricos sin asignar permanecen en la cuadrícula general. Las secciones vacías se ocultan. |
-| 3.7 Tarjetas compactas y perfil aromático | PENDIENTE | Mostrar perfil aromático breve en tarjetas y conservar notas detalladas dentro de ficha individual. |
+| 3.7 Tarjetas compactas y perfil aromático | IMPLEMENTADO EN RAMA · QA PENDIENTE | Campo `aromaticProfiles` multiselección con vocabulario cerrado, 2–4 etiquetas cuando se complete; validación de Admin/backend; tarjetas muestran chips y ficha individual conserva notas de salida/corazón/fondo. Legacy sin valor sigue válido y sin etiquetas. |
 | 3.8 Clasificación manual de inventario existente | PENDIENTE | Mantener NULL/“sin asignar” para legacy; ofrecer clasificación manual sin borrar ni recrear productos. |
 | 3.9 Fórmulas privadas y lotes | PENDIENTE · DISEÑO DE SEGURIDAD REQUERIDO | No almacenar recetas en atributos públicos; diseñar almacenamiento privado y permisos backend. |
 | 3.10 Preparación de futuras categorías boutique | PENDIENTE | Reutilizar plantillas generales para joyería/accesorios/ropa sin forzar campos de perfumería. |
@@ -66,9 +66,13 @@
 - Se añadieron pruebas de dominio e integración y se actualizaron las pruebas de mapeo/persistencia.
 - QA: se corrigieron las expectativas de caché Admin/PWA que usaban el identificador anterior; la suite de imagen/framing y el API smoke test pasaron en HEADs posteriores.
 - El QA completo encontró además una aserción de Fase 1 que exigía la URL exacta antigua de `store.js`; se actualizó en `tests/maison-jb-luxury-hybrid-phase1.test.mjs` para comprobar la URL versionada de Fase 3, sin retirar el requisito de que se cargue el storefront.
-- El último fallo observado fue en el HEAD documental anterior a esa corrección. La nueva certificación debe ejecutarse sobre el HEAD más reciente para marcar el bloque como QA SUCCESS.
+- El último fallo de QA completo confirmado fue una prueba que aún esperaba `NEXORA template version 8`; al agregar el nuevo campo la plantilla pasó a versión 9. Se actualizó el test y se añadieron pruebas de min/max/valores permitidos, proyección pública y Admin. Reejecutar QA sobre el HEAD que contiene estas pruebas antes de certificar.
 - Se añadieron las secciones públicas en `public/index.html`, `public/assets/store.js` y `public/assets/maison-jb-commercial-lines.css`: orden ESSENCES PRIVÉES → MAISON JB SIGNATURE → FRAGANCIAS; encabezados grandes con subtítulo y descripción; se agrupan los productos publicados que vienen en la página paginada; las líneas sin productos se ocultan y los productos legacy sin asignar permanecen en la cuadrícula general sin duplicarse.
 - Se añadieron pruebas en `tests/maison-jb-commercial-lines-ui.test.mjs` y se actualizaron los tests de experiencia de catálogo y framing para el renderer reutilizable por cuadrícula.
+- Se añadió `aromaticProfiles` al esquema de perfume (plantilla NEXORA v9) como multiselección pública con vocabulario controlado: Cítrico, Dulce, Amaderado, Aromático, Fresco, Acuático, Especiado, Floral, Frutal, Avainillado, Ambarado, Atalcado, Cuero y Almizclado.
+- Las reglas de esquema y backend permiten productos legacy sin perfil; cuando se registra el campo, exige entre 2 y 4 valores únicos del catálogo cerrado. Se valida tanto en el Product Template Registry, Admin Engine y NEXORA Catalog Engine.
+- Admin muestra guía de selección 2–4; tarjetas públicas muestran hasta cuatro chips compactos; ficha individual etiqueta el array como «Perfil aromático». Las notas de salida/corazón/fondo siguen siendo campos distintos y no se modificaron.
+- Se actualizaron los cache-busting de `admin-v2.js`, `store.js` y `maison-jb-commercial-lines.css` con `aromatic-profiles=20261214-v1`.
 - QA visual del nuevo agrupamiento pendiente: las primeras ejecuciones encontraron aserciones de tests acopladas a la firma antigua de `renderProducts`; se actualizaron para verificar el renderer reutilizable y el uso del helper compartido de imágenes.
 
 ### Reglas de integridad
