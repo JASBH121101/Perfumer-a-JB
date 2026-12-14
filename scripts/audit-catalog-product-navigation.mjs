@@ -257,8 +257,9 @@ try {
         return Boolean(node && !node.hidden && getComputedStyle(node).display !== "none");
       };
       const chips = [...document.querySelectorAll(".catalog-filter-chip")];
-      const activeChip = chips.find(node => node.getAttribute("aria-pressed") === "true");
+      const activeChip = document.querySelector('#segment-filter .catalog-filter-chip[aria-pressed="true"]');
       const activeStyle = activeChip ? getComputedStyle(activeChip) : null;
+      const activeIndicator = activeChip ? getComputedStyle(activeChip, "::after") : null;
       const firstChip = chips[0];
       const firstChipRect = firstChip?.getBoundingClientRect();
       const group = document.querySelector(".catalog-filter-groups");
@@ -278,6 +279,9 @@ try {
         chipHeight: firstChipRect?.height ?? 0,
         activeBackground: activeStyle?.backgroundColor ?? "",
         activeColor: activeStyle?.color ?? "",
+        activeUnderlineContent: activeIndicator?.content ?? "none",
+        activeUnderlineColor: activeIndicator?.backgroundColor ?? "",
+        activeUnderlineHeight: Number.parseFloat(activeIndicator?.height ?? "0") || 0,
         groupColumns: groupStyle?.gridTemplateColumns ?? "",
         toolsDirection: tools ? getComputedStyle(tools).flexDirection : "",
       };
@@ -295,9 +299,12 @@ try {
       geometry,
     );
     check(
-      geometry.activeBackground === "rgb(90, 13, 28)" &&
-      geometry.activeColor === "rgb(243, 238, 233)",
-      "Selected filter uses MAISON JB burgundy/warm-white Dark Luxury contrast at " + viewport.name,
+      geometry.activeBackground === "rgba(0, 0, 0, 0)" &&
+      geometry.activeColor === "rgb(243, 238, 233)" &&
+      geometry.activeUnderlineContent !== "none" &&
+      geometry.activeUnderlineColor === "rgb(212, 175, 55)" &&
+      geometry.activeUnderlineHeight >= 2,
+      "Selected collection tab uses a transparent editorial surface, gold underline and warm-white contrast at " + viewport.name,
       geometry,
     );
     if (viewport.width <= 650) {

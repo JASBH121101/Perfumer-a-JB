@@ -7,6 +7,7 @@ const html = read("../public/index.html");
 const store = read("../public/assets/store.js");
 const css = read("../public/assets/styles.css");
 const desktop = read("../public/assets/maison-jb-desktop-storefront.css");
+const editorialControls = read("../public/assets/catalog-editorial-controls.css");
 
 test("desktop brand hero starts the page without a separate top navigation bar", () => {
   assert.match(desktop, /#site-header\.maison-header\s*\{\s*display:\s*none\s*!important/u);
@@ -62,13 +63,15 @@ test("desktop hero preserves the complete SVG logo without cover-cropping or tag
   assert.match(html, /maison-jb-desktop-storefront\.css\?v=20261214-responsive-desktop-v4/u);
 });
 
-test("desktop filters and availability controls scale up and reuse the mobile Dark Luxury card finish", () => {
-  assert.match(desktop, /\.catalog-filter-group\s*\{[\s\S]*?min-height:\s*132px;[\s\S]*?padding:\s*18px 20px/u);
-  assert.match(desktop, /\.catalog-filter-chip\s*\{[\s\S]*?min-height:\s*50px;[\s\S]*?font-size:\s*13px/u);
+test("desktop catalog toolbar keeps collection tabs and availability in one compact editorial row", () => {
+  assert.ok(html.includes("catalog-editorial-controls.css?v=20261214-editorial-filters-v1"));
+  assert.match(editorialControls, /\.catalog-tools\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:nowrap/u);
+  assert.match(editorialControls, /\.catalog-collection-filter:not\(\[hidden\]\)[\s\S]*?display:flex;[\s\S]*?min-height:44px/u);
+  assert.match(editorialControls, /\.catalog-collection-tabs \.catalog-filter-chip\.is-active::after[\s\S]*?height:2px;[\s\S]*?background:#D4AF37/u);
+  assert.match(editorialControls, /\.availability-filter-wrap\{[\s\S]*?flex:0 0 190px;[\s\S]*?min-height:44px/u);
+  assert.doesNotMatch(editorialControls, /min-height:\s*132px/u);
   assert.match(desktop, /#availability-filter\s*\{[\s\S]*?font-size:\s*14px/u);
-  assert.match(desktop, /\.product-card>\.product-visual\s*\{\s*background:#111114!important/u);
   assert.match(desktop, /\.product-card/u);
-  assert.match(desktop, /background:#1E1E1E;/u);
 });
 
 test("desktop brand hero keeps compact vertical padding at 1920px", () => {
