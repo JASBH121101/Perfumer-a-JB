@@ -174,8 +174,14 @@ export function initializeProductDetailPage(dependencies) {
         ? '<div class="product-detail-tags" aria-label="Etiquetas del producto">' +
           tags.map(tag => '<span>' + escapeHtml(tag) + '</span>').join("") + '</div>'
         : "";
-      const images = (product.images || []).map(publicImageUrl).filter(Boolean);
-      const firstImageAlt = product.name + " · foto 1";
+      const imageRoleLabel=role=>role==="primary"?"Fotografía principal":role==="ambient"?"Fotografía ambiental":"Fotografía adicional";
+      const roleOrder={primary:0,ambient:1,gallery:2};
+      const imageEntries=(product.images||[]).map((image,index)=>({
+        src:publicImageUrl(image),
+        role:["primary","ambient","gallery"].includes(image?.role)?image.role:(index===0?"primary":index===1?"ambient":"gallery")
+      })).filter(entry=>entry.src).sort((a,b)=>(roleOrder[a.role]??2)-(roleOrder[b.role]??2));
+      const images=imageEntries.map(entry=>entry.src);
+      const firstImageAlt=product.name+" · "+imageRoleLabel(imageEntries[0]?.role||"primary");
       const gallery = images.length
         ? '<div class="detail-gallery' + (images.length === 1 ? ' detail-gallery-single' : '') + '">' +
           '<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="' + escapeHtml(images[0]) + '" data-image-alt="' + escapeHtml(firstImageAlt) + '" aria-label="Ampliar fotografía de ' + escapeHtml(firstImageAlt) + '">' +
@@ -183,7 +189,7 @@ export function initializeProductDetailPage(dependencies) {
           '</button>' +
           (images.length > 1
             ? '<div class="detail-gallery-thumbnails" role="group" aria-label="Fotografías de ' + escapeHtml(product.name) + '">' +
-              images.map((src, index) => '<button class="detail-gallery-thumb' + (index === 0 ? ' is-active' : '') + '" type="button" data-product-image-index="' + index + '" aria-label="Ver foto ' + (index + 1) + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '"><img src="' + escapeHtml(src) + '" alt="" width="180" height="180" loading="lazy"></button>').join("") +
+              images.map((src,index)=>'<button class="detail-gallery-thumb'+(index===0?' is-active':'')+'" type="button" data-product-image-index="'+index+'" aria-label="Ver '+escapeHtml(imageRoleLabel(imageEntries[index]?.role||"gallery"))+'" aria-pressed="'+(index===0?'true':'false')+'"><img src="'+escapeHtml(src)+'" alt="" width="180" height="180" loading="lazy"><span>'+escapeHtml(imageRoleLabel(imageEntries[index]?.role||"gallery"))+'</span></button>').join("") +
             '</div>' : "") +
         '</div>'
         : '<div class="detail-gallery detail-gallery-empty" role="img" aria-label="Fotografía del producto no disponible"><span>Imagen no disponible</span></div>';
@@ -239,7 +245,7 @@ export function initializeProductDetailPage(dependencies) {
           const image = $("#product-main-image");
           if (!Number.isInteger(index) || !images[index] || !image) return;
           image.src = images[index];
-          image.alt = product.name + " · foto " + (index + 1);
+          image.alt=product.name+" · "+imageRoleLabel(imageEntries[index]?.role||"gallery");
           const previewButton = $("#product-main-image-open");
           if (previewButton) {
             previewButton.setAttribute("data-image-preview", images[index]);
