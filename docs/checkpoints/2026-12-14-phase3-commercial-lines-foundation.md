@@ -194,3 +194,37 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 - Ejecutar manualmente el workflow `JB Expert QA — Perfumería JB` mediante `workflow_dispatch`, con `run_full_qa=true`. Revisar la puntuación detallada, jobs Chromium, accesibilidad/responsive y evidencias antes de certificar.
 
 **Estado final de este checkpoint:** PR #343 continúa en borrador, abierto, sin merge ni deploy. No se ha aplicado ninguna migración a Neon ni se han realizado escrituras en R2. La nota 78/100 es histórica y no debe presentarse como resultado del HEAD actual. No marcar QA SUCCESS hasta contar con un nuevo reporte integral.
+
+## 9. Integración del catálogo público y QA cruzado con JB Expert QA — 2026-12-14
+
+### 9.1 Corrección de persistencia en la consulta paginada
+
+- Hallazgo: `getPublicCatalogPage` construía `pageRowsSql` sin seleccionar `p.commercial_line_id`. `groupProductRows` ya leía el campo, pero el valor no llegaba desde la consulta paginada usada por el catálogo público.
+- Corrección en `src/platform/postgres-catalog-operations.mjs`: se añadió `p.commercial_line_id` al SELECT de `pageRowsSql`.
+- Regresión en `tests/postgres-catalog-repository.test.mjs`: la Fake DB captura la consulta, devuelve una página sintética y se comprueba que el producto conserva `commercialLineId === "fragancias"` y que el SELECT proyecta la columna.
+
+### 9.2 Endurecimiento del renderer público
+
+- `public/assets/store.js` se quedó sin asignaciones `.innerHTML`: el selector de categorías se compone con `document.createElement("option")`, `textContent` y `select.replaceChildren(...)`; el estado de error limpia el grid con `replaceChildren()`.
+- `tests/maison-jb-commercial-lines-ui.test.mjs` ahora prohíbe asignaciones `.innerHTML` en todo el archivo, además de comprobar el renderer de tarjetas y la creación segura de opciones.
+- `public/index.html` actualiza el cache key de `store.js` con `storefront-dom=20261214-v1`; las pruebas de cache key quedaron alineadas.
+
+### 9.3 Compatibilidad y clasificación legacy
+
+- `tests/maison-jb-commercial-line-integration.test.mjs` prueba que un perfume histórico sin línea puede clasificarse manualmente mediante `commercialLineId` y que una edición posterior que no envía el campo mantiene la asignación previa.
+- Se mantiene la regla: no inferir línea a partir de `classification`, marca, proveedor o nombre; no modificar inventario legacy automáticamente.
+- `src/engines/site-engine.mjs` resuelve `getMaisonJbCommercialLine` una vez por producto antes de proyectar el conjunto público de metadatos permitidos.
+
+### 9.4 Corrección compartida en JB Expert QA
+
+- PR del motor: [JASBH121101/JB-Expert-QA #315](https://github.com/JASBH121101/JB-Expert-QA/pull/315). Rama `fix/postgres-inline-unique-foreign-key-indexes-20261214`, HEAD `3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9`.
+- La regla `database.foreign-key-index` ahora reconoce las restricciones inline `PRIMARY KEY` y `UNIQUE` en `CREATE TABLE` como índices de apoyo para sus respectivas columnas. Se añadieron pruebas específicas y se conserva la prueba que reporta un FK inline realmente sin índice.
+- Validación del motor: Core Validation run `49189258800` SUCCESS; Block 7 — Auditor False-Positive and Quality Gate run `49189258816` SUCCESS; JB Engines Certification run `49189258841` SUCCESS; Security QA `49189258833` SUCCESS; Security Guard multi-runtime `49189258825` SUCCESS.
+- La PR #315 continúa abierta y en borrador, no fusionada. La rama de Perfumería JB fija `ENGINE_SHA=3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9` para que su próxima auditoría utilice la implementación ya validada.
+
+### 9.5 Estado pendiente y límites de seguridad
+
+- La nueva ejecución integral de JB Expert QA sobre el HEAD actualizado de PR #343 todavía no está disponible en GitHub Actions. La acción de GitHub accesible en este contexto no expone `workflow_dispatch`; no se debe marcar recertificación como SUCCESS hasta obtener run real con nuevo reporte y evidencias Chromium.
+- El resultado histórico 78/100 sigue asociado a HEADs anteriores; no es la puntuación del HEAD actual.
+- PR #343 permanece draft/open, sin merge ni deploy. No modificar `main`.
+- Las migraciones `0041_product_commercial_line.sql` y `0042_foreign_key_supporting_indexes.sql` permanecen sin ejecutar en Neon/producción. No se han realizado escrituras en R2.
