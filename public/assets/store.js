@@ -15,7 +15,43 @@ import {
   readShopifyCatalogRoute,
 } from "./shopify-catalog.mjs?v=20261210-dynamic-filters-v2";
 const $ = selector => document.querySelector(selector);
+
 const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
+
+// Move the existing order and menu controls into the catalogue heading on
+// phones. Keep the original nodes/listeners and restore their exact header
+// positions when returning to tablet/desktop widths.
+function syncMobileCatalogActions() {
+  const target = document.querySelector("[data-mobile-catalog-actions]");
+  const headerActions = document.querySelector(".maison-header-actions");
+  const orderButton = $("#open-order-dialog");
+  const mobileMenu = document.querySelector(".maison-mobile-menu");
+  if (!target || !headerActions || !orderButton || !mobileMenu) return;
+
+  const orderAnchor = document.createComment("mobile-catalog-order-anchor");
+  const menuAnchor = document.createComment("mobile-catalog-menu-anchor");
+  if (!orderButton.dataset.mobileCatalogRelocated) {
+    headerActions.insertBefore(orderAnchor, orderButton);
+    headerActions.insertBefore(menuAnchor, mobileMenu);
+    orderButton.dataset.mobileCatalogRelocated = "true";
+    mobileMenu.dataset.mobileCatalogRelocated = "true";
+  }
+
+  const media = window.matchMedia("(max-width: 650px)");
+  const sync = () => {
+    if (media.matches) {
+      target.append(orderButton, mobileMenu);
+      target.dataset.ready = "true";
+    } else {
+      if (orderAnchor.parentNode) orderAnchor.parentNode.insertBefore(orderButton, orderAnchor.nextSibling);
+      if (menuAnchor.parentNode) menuAnchor.parentNode.insertBefore(mobileMenu, menuAnchor.nextSibling);
+      delete target.dataset.ready;
+    }
+  };
+  sync();
+  media.addEventListener?.("change", sync);
+}
+syncMobileCatalogActions();
 initializeProductImageLightbox({ root: $("#catalogo") });
 initializeProductImageLightbox({ root: $("#product-detail") });
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
