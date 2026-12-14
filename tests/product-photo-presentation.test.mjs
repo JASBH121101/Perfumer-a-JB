@@ -13,7 +13,7 @@ test("Admin stores one of the two real MAISON JB bottle models without adding a 
 });
 test("Admin assigns primary, ambient and additional photo roles and persists them with R2 image metadata",async()=>{
  const admin=await read("public/assets/admin-v2.js");
- assert.match(admin,/data-image-role/u);
+ assert.match(admin,/roleSelect\.dataset\.imageRole/u);
  assert.match(admin,/\["primary","Principal"\],\["ambient","Ambiental"\],\["gallery","Adicional"\]/u);
  assert.match(admin,/role:item\.role\|\|"gallery"/u);
  assert.match(admin,/roleOrder=\{primary:0,ambient:1,gallery:2\}/u);
