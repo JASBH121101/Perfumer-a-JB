@@ -1,3 +1,45 @@
+## CHECKPOINT EN CURSO — REPARACIÓN DE ABONOS, PERFIL AROMÁTICO Y RESPONSIVE
+
+**Estado:** CAMBIOS IMPLEMENTADOS EN RAMA · CERTIFICACIÓN AUTOMATIZADA PENDIENTE · NO FUSIONADO NI DESPLEGADO.  
+**Fecha:** 2026-12-14.  
+**Rama:** `fix/desktop-responsive-catalog-layout-20261214`.  
+**Base:** `b5c94fe00c4c0323026cf1f8fade55ff85fc82e3`.
+
+### 1. Abonos de ventas a crédito — error PostgreSQL corregido
+
+- Diagnóstico confirmado con la captura: PostgreSQL devolvía `could not determine data type of parameter $4`.
+- La causa era el parámetro de importe contable base usado en `? IS NOT NULL` sin tipo explícito.
+- Se cambió la condición en `saveCreditPayment` y `saveCreditPayments` a `?::bigint IS NOT NULL`, coherente con el campo monetario `base_received_minor`.
+- Se conserva la operación atómica: actualización del saldo, acumulado contable e inserción del movimiento de pago siguen dentro de la misma sentencia protegida por saldo pendiente.
+- Se añadieron aserciones para la ruta de abono único y la ruta de abono dividido. No se alteraron pagos existentes ni se ejecutó ninguna operación sobre datos de producción.
+
+### 2. Perfil aromático — selector táctil del Admin
+
+- El selector se presenta como etiquetas seleccionables, en lugar de la lista múltiple nativa del navegador.
+- Vocabulario cerrado: Cítrico, Dulce, Amaderado, Aromático, Fresco, Acuático, Especiado, Floral, Frutal, Avainillado, Ambarado, Atalcado, Cuero y Almizclado.
+- El perfil queda opcional; si se usa, admite de 2 a 4 selecciones.
+- El contador se actualiza al tocar las etiquetas y las opciones restantes se deshabilitan al alcanzar cuatro.
+- Se incorpora una definición de respaldo para perfumes cuando una plantilla persistida antigua no incluya `aromaticProfiles`; los campos ya guardados se conservan.
+- La selección se serializa como arreglo `attributes.aromaticProfiles`; el catálogo público mantiene sus chips existentes.
+- Se actualizó la versión de los assets y la caché del service worker para evitar que la PWA conserve el formulario anterior.
+
+### 3. Adaptación responsive
+
+- Esta rama también contiene el trabajo pendiente de adaptación de storefront para distintos anchos de escritorio, tabletas y móviles, incluidos los ajustes de cuadrícula de productos y cabecera.
+- Los cambios siguen en revisión; no se certifican como producción hasta completar las pruebas de la rama.
+
+### 4. Verificación y release pendientes
+
+- [ ] Ejecutar suite completa `node --test tests/*.test.mjs` en CI.
+- [ ] Verificar JB Expert QA y los workflows visuales/responsive sobre el HEAD exacto de la rama.
+- [ ] Revisar el resultado del preview de Pages, sin publicar a producción.
+- [ ] Actualizar este checkpoint con IDs y resultados reales de los workflows.
+- [ ] Fusionar y desplegar solo después de certificación y aprobación correspondiente.
+
+**Importante:** la corrección del error de abono está en esta rama y aún no está disponible en `https://perfumeria-jb.pages.dev`. La producción no se ha modificado.
+
+---
+
 ## CHECKPOINT VIGENTE — PR #350 FUSIONADA Y PUBLICADA
 
 **Estado:** FUSIONADA · CLOUDFLARE PAGES EN PRODUCCIÓN · JB EXPERT QA SUCCESS.  
