@@ -134,7 +134,7 @@ test("paged public catalog query preserves the MAISON JB commercial line for sto
   assert.equal(page.products[0].commercialLineId, "fragancias");
   assert.match(
     database.publicCatalogPageQuery,
-    /p\\.catalog_category_id,\\s*p\\.commercial_line_id,/u,
+    /p\.catalog_category_id,\s*p\.commercial_line_id,/u,
     "the paginated product projection must select commercial_line_id",
   );
 });
