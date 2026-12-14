@@ -70,9 +70,11 @@ function setup() {
     scrollTo: (x, y) => restored.push([x, y]),
     addEventListener(name, callback) { const list = windowListeners.get(name) || []; list.push(callback); windowListeners.set(name, list); },
     removeEventListener(name, callback) { windowListeners.set(name, (windowListeners.get(name) || []).filter(item => item !== callback)); },
+    lastDispatched: null,
     dispatch(name, event = {}) {
       const dispatched = { stopped: false, stopImmediatePropagation() { this.stopped = true; }, ...event };
       for (const callback of windowListeners.get(name) || []) callback(dispatched);
+      this.lastDispatched = dispatched;
       return dispatched;
     },
   };
@@ -190,7 +192,9 @@ test("Android Back closes the image viewer without consuming catalog history or 
   assert.equal(historyRef.state.jbImageLightbox, true);
   assert.equal(viewer.dialog.open, true);
 
-  const backEvent = windowRef.dispatch("popstate");
+  windowRef.scrollY = 1870;
+  historyRef.back();
+  const backEvent = windowRef.lastDispatched;
   assert.equal(backEvent.stopped, true);
   assert.equal(viewer.dialog.open, false);
   assert.equal(viewer.image.src, "");
