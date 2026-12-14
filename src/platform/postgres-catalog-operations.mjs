@@ -227,7 +227,7 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
       LIMIT ? OFFSET ?
     )
     SELECT
-      p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
+      p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id, p.commercial_line_id,
       p.product_type, p.description, p.status, p.is_featured, p.sort_order, p.stock_quantity,
       p.attributes_json, p.images_json, p.tags_json, p.created_at, p.updated_at,
       pp.currency_code, pp.amount_minor, c.minor_unit
