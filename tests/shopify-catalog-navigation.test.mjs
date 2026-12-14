@@ -143,7 +143,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(historyNavigation, /jbProductScrollY: top/u);
   assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.ok(html.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1"));
+  assert.ok(html.includes("store.js?v=20261214-unified-product-media-v1"));
 });
 
 

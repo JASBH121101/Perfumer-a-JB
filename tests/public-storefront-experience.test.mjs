@@ -13,6 +13,7 @@ const modalScrollCss = readFileSync(new URL("../public/assets/storefront-modal-s
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
+const desktopStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
@@ -188,7 +189,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1"));
+  assert.ok(html.includes("store.js?v=20261214-unified-product-media-v1"));
   assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261212-phase2-accessibility-polish-v2"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -376,7 +377,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1"));
+  assert.ok(html.includes("store.js?v=20261214-unified-product-media-v1"));
 });
 
 
@@ -410,7 +411,7 @@ test("luxury order CTA has a visible boundary and contrast against the dark cata
 
 test("advisor action stays separate from the order CTA and after-sales footer link has a 44px touch target", () => {
   assert.match(css, /\.after-sales-footer-link\{[^}]*min-height:44px/u);
-  assert.match(css, /@media\(min-width:901px\)\{\s*\.advisor-fab\{\s*right:auto;\s*left:8px;/u);
+  assert.match(css, /#advisor-fab\s*\{\s*right:\s*24px;\s*left:\s*auto;/u);
 });
 
 
@@ -655,7 +656,9 @@ test("new product photo uploads preserve source and send only an explicitly appr
 test("MAISON JB mobile catalogue moves brand controls and compacts cards without changing desktop data", () => {
   assert.match(store, /function syncMobileCatalogActions\(\)/u);
   assert.match(store, /target\.append\(orderButton, mobileMenu\)/u);
-  assert.match(store, /orderAnchor\.parentNode\.insertBefore\(orderButton, orderAnchor\.nextSibling\)/u);
+  assert.doesNotMatch(store, /orderAnchor|menuAnchor/u);
+  assert.match(desktopStorefrontCss, /#site-header\.maison-header\s*\{\s*display: none !important;/u);
+  assert.match(desktopStorefrontCss, /catalog-heading-actions #open-order-dialog/u);
   assert.match(mobileStorefrontCss, /#site-header\.maison-header\s*\{\s*display: none !important;/u);
   assert.match(mobileStorefrontCss, /\.catalog-heading-actions \.maison-mobile-menu summary/u);
   assert.match(store, /aromaticProfiles\.filter\(value => typeof value === "string" && value\.trim\(\)\)\.slice\(0, 4\)/u);

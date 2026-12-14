@@ -105,6 +105,11 @@ test("frames only images explicitly marked by a rendered catalog/gallery", async
   image.naturalWidth = 0;
   image.addEventListener = (name, callback) => { listeners[name] = callback; };
   image.parentElement = fakeFrame();
+  const visualFrame = fakeFrame();
+  image.closest = selector => {
+    assert.equal(selector, ".product-visual");
+    return visualFrame;
+  };
   const root = { querySelectorAll: selector => {
     assert.equal(selector, "img[data-product-image-frame]");
     return [image];
@@ -117,6 +122,26 @@ test("frames only images explicitly marked by a rendered catalog/gallery", async
   const result = await pending;
   assert.equal(result.length, 1);
   assert.equal(result[0].mode, "contain");
+  assert.equal(image.style.transform, "");
+  assert.equal(visualFrame.style.overflow, undefined, "uncertain photos stay fully contained in the actual card media box");
+});
+
+test("subject framing targets the visible product card instead of its inline picture wrapper", async () => {
+  const image = fakeImage();
+  const pictureFrame = fakeFrame();
+  const visualFrame = fakeFrame();
+  image.parentElement = pictureFrame;
+  image.closest = selector => selector === ".product-visual" ? visualFrame : null;
+  const root = { querySelectorAll: () => [image] };
+  const result = await frameProductImages(root, {
+    analyze: async () => ({ canAutoFrame: true, contentBounds: { left: .3, top: .1, right: .7, bottom: .9 } }),
+    frameCalculator: () => ({ mode: "subject", zoom: 1.35, leftPercent: -4.2, topPercent: -18.5, reason: "safe-subject-fill" }),
+  });
+  assert.equal(result[0].mode, "subject");
+  assert.equal(visualFrame.style.position, "relative");
+  assert.equal(visualFrame.style.overflow, "hidden");
+  assert.equal(pictureFrame.style.position, undefined);
+  assert.equal(image.style.transform, "scale(1.35)");
 });
 
 test("Admin editor and public catalog both invoke the shared framing helper", async () => {
@@ -134,7 +159,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(admin.includes("card.append(visual);"));
   assert.ok(admin.includes("if(comparison)card.append(comparison);"));
   assert.ok(admin.includes("card.append(badge,caption,progress,controls);"));
-  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";'));
+  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";'));
   assert.ok(storefront.includes('import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-lightbox-history-back-v2";'));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#catalogo\") })"));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#product-detail\") })"));
@@ -158,7 +183,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261214-unified-product-media-v1"));
   assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-public-payment-preference-v1";'));
   assert.doesNotMatch(commercialUi, /catalog-pdf\.js/u, "public storefront must not load the PDF generator");
 });
@@ -170,7 +195,7 @@ test("public storefront invalidates cached CSS, app entrypoint and gesture light
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.ok(storeHtml.includes("catalog-sharing.css?v=20261211-public-stock-v1&lightbox-gestures=20261214-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1&commercial-lines=20261214-v1&aromatic-profiles=20261214-v1&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261214-unified-product-media-v1&commercial-lines=20261214-v1&aromatic-profiles=20261214-v1&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
   assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261214-lightbox-history-back-v2"));
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1"));
 });

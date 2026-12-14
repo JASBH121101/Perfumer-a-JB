@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("../public/index.html");
 const css = read("../public/assets/styles.css");
+const mobileCss = read("../public/assets/maison-jb-phase4-mobile-storefront.css");
 const adminHtml = read("../public/admin/index.html");
 
 test("MAISON JB desktop hero spans one grid column and centers the complete master logo", () => {
@@ -37,4 +38,20 @@ test("MAISON JB desktop hero is capped in height and logo width", () => {
   const imageRule = css.match(/\.hero\.hero-image\.hero-brand \.hero-image-art\{([^}]*)\}/u)?.[1] ?? "";
   assert.match(heroRule, /height\s*:\s*clamp\(360px,\s*42vw,\s*620px\)/u);
   assert.match(imageRule, /width\s*:\s*min\(100%,\s*820px\)/u);
+});
+
+
+test("MAISON JB mobile masthead keeps the full SVG logo visible at its natural aspect ratio", () => {
+  const heroRule = mobileCss.match(/\.hero\.hero-image\.hero-brand\s*\{([^}]*)\}/u)?.[1] ?? "";
+  const staticRule = mobileCss.match(/\.hero\.hero-image\.hero-brand \.maison-hero-static\s*\{([^}]*)\}/u)?.[1] ?? "";
+  const imageRule = mobileCss.match(/\.hero\.hero-image\.hero-brand \.hero-image-art\s*\{([^}]*)\}/u)?.[1] ?? "";
+
+  assert.match(heroRule, /height\s*:\s*auto/u);
+  assert.match(heroRule, /max-height\s*:\s*none/u);
+  assert.match(staticRule, /height\s*:\s*auto/u);
+  assert.match(imageRule, /width\s*:\s*min\(100%,\s*360px\)/u);
+  assert.match(imageRule, /height\s*:\s*auto/u);
+  assert.match(imageRule, /max-height\s*:\s*none/u);
+  assert.match(imageRule, /object-fit\s*:\s*contain/u);
+  assert.ok(html.includes("maison-jb-phase4-mobile-storefront.css?v=20261214-mobile-brand-actions-cards-reflection-v3"));
 });

@@ -330,8 +330,18 @@ try {
       Boolean(document.querySelector('[data-product="sold-out-fragrance"]'));
   }, null, { timeout: 15000 });
 
-  await page.evaluate(() => window.scrollTo({ top: 500, behavior: "auto" }));
-  const catalogScrollY = await page.evaluate(() => window.scrollY);
+  // The storefront enables smooth scrolling globally. Make this fixture scroll
+  // deterministic so the captured baseline is the settled catalog position,
+  // rather than a transient frame during a CSS smooth-scroll animation.
+  const catalogScrollY = await page.evaluate(() => {
+    const root = document.documentElement;
+    const previousBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo({ top: 500, behavior: "auto" });
+    const settledTop = window.scrollY;
+    root.style.scrollBehavior = previousBehavior;
+    return settledTop;
+  });
   check(catalogScrollY > 0, "Catalog history stores a non-zero scroll position", { catalogScrollY });
 
   await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
@@ -411,6 +421,13 @@ try {
   await page.goBack();
   await page.waitForFunction(() => document.querySelector("#product-page")?.hidden === true, null, { timeout: 10000 });
   await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 2 de 2"), null, { timeout: 10000 });
+  // loadCatalog updates the DOM before its promise continuation restores the
+  // saved window scroll. Wait for that restoration instead of racing the UI.
+  await page.waitForFunction(
+    expected => Math.abs(window.scrollY - expected) <= 3,
+    catalogScrollY,
+    { timeout: 5000 },
+  );
 
   const restoredCatalog = await page.evaluate(() => ({
     query: document.querySelector("#search")?.value,
@@ -426,7 +443,7 @@ try {
     !new URL(restoredCatalog.url).searchParams.has("producto") &&
     Math.abs(restoredCatalog.scrollY - catalogScrollY) <= 3,
     "Back to catalog restores search, collection, page and scroll position",
-    restoredCatalog,
+    { ...restoredCatalog, expectedScrollY: catalogScrollY },
   );
 
   await page.goBack();

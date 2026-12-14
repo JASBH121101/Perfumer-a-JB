@@ -1685,12 +1685,7 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
   }
 }
 
-/* Keep the desktop advisor clear of the right-aligned catalogue filter row. */
-@media(min-width:901px){
-  .advisor-fab{right:auto;left:8px}
-}
 
-/* QA rerun marker: advisor desktop clearance repair. */
 
 
 /* Tienda JB — delivery configuration and public tracking. */
@@ -1832,12 +1827,7 @@ body[data-storefront-template="luxury"] #open-order-dialog{
   min-height:44px;
   padding:8px 0;
 }
-@media(min-width:901px){
-  .advisor-fab{
-    right:auto;
-    left:8px;
-  }
-}
+
 
 
 /* MAISON JB — skeleton and error state for product detail. */
@@ -1954,4 +1944,14 @@ body[data-storefront-template="luxury"] #open-order-dialog{
 }
 @media (max-width: 650px) {
   .fragrance-price-range-grid { grid-template-columns: 1fr; }
+}
+
+
+/* MAISON JB — advisor remains in the expected bottom-right corner on desktop. */
+@media (min-width: 901px) {
+  body[data-storefront-template][data-storefront-campaign] #advisor-fab {
+    right: 24px;
+    left: auto;
+    bottom: 24px;
+  }
 }
