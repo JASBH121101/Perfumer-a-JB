@@ -231,6 +231,10 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const API_SETUP_MESSAGE = "La API segura de Neon/R2 no está configurada para este entorno. No ingresés tu contraseña hasta que el servicio de API esté conectado."
+const AROMATIC_PROFILE_OPTIONS = Object.freeze([
+  "Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado",
+  "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado",
+]);
 const templateFields = {
   perfumes: [
     ["classification","Clasificación comercial","select",["Original","Inspiración","Genérico"]],
@@ -2227,6 +2231,24 @@ async function deleteBusinessContact(id) {
     message("#contact-message","Contacto eliminado.");
   }catch(error){message("#contact-message",error.message,true);}
 }
+function syncAromaticProfilePicker(picker){
+  if(!picker)return;
+  const options=picker.querySelector(".aromatic-profile-options");
+  if(!options)return;
+  const inputs=[...options.querySelectorAll('input[name="attribute:aromaticProfiles"]')];
+  const selectedCount=inputs.filter(input=>input.checked).length;
+  const minimum=Number(options.dataset.minSelections||2);
+  const maximum=Number(options.dataset.maxSelections||4);
+  inputs.forEach(input=>{input.disabled=!input.checked&&selectedCount>=maximum;});
+  const count=picker.querySelector("[data-aromatic-profile-count]");
+  if(count)count.textContent=selectedCount+" de "+maximum+" seleccionados";
+  const intro=picker.querySelector(".aromatic-profile-picker__intro");
+  if(intro)intro.textContent=selectedCount===1
+    ?"Falta una selección: elegí al menos 2 perfiles o dejá todos sin seleccionar."
+    :"Elegí las familias que mejor describen cómo se percibe esta fragancia.";
+  const help=picker.querySelector(".aromatic-profiles-help");
+  if(help)help.textContent="Podés elegir entre "+minimum+" y "+maximum+" perfiles. Tocá cada etiqueta para seleccionarla.";
+}
 function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
@@ -2295,7 +2317,15 @@ function resolveTemplateFieldTuples(categoryId){
       field.key,field.label||field.key,field.type||"text",Array.isArray(field.options)?field.options:[],field.required===true,field,
     ]))
     : [];
-  return storedFields.length?storedFields:(templateFields[categoryId]||[]);
+  const fields=storedFields.length?storedFields:[...(templateFields[categoryId]||[])];
+  // Older persisted templates may predate aromatic profiles. Preserve their fields while
+  // adding the current perfume profile selector so the Admin never silently omits it.
+  if(categoryId==="perfumes"&&!fields.some(([key])=>key==="aromaticProfiles")){
+    const aromaticField=["aromaticProfiles","Perfil aromático","multiselect",[...AROMATIC_PROFILE_OPTIONS],false,{minSelections:2,maxSelections:4}];
+    const profileIndex=fields.findIndex(([key])=>key==="olfactoryFamily");
+    fields.splice(profileIndex<0?fields.length:profileIndex,0,aromaticField);
+  }
+  return fields;
 }
 function resolveTemplateProductTypes(categoryId){
   const storedTemplate=(data.productTemplates||[]).find(item=>String(item?.id)===String(categoryId)&&item?.isActive!==false);
@@ -2327,7 +2357,7 @@ function renderTemplateFields(categoryId, values={}){
       </section>`
     : "";
   const isPerfumeryTemplate=["perfumes","body-mist","sets","decants"].includes(categoryId);
-  return $("#attribute-fields").innerHTML=
+  const markup=
     '<p class="eyebrow field-wide">'+(isPerfumeryTemplate?"DETALLES DE LA FRAGANCIA":"DETALLES DEL PRODUCTO")+'</p>'+
     presentation+
     regularMarkup+
@@ -2336,6 +2366,9 @@ function renderTemplateFields(categoryId, values={}){
       ?'<p class="field-wide muted inspiration-help">Indicá el perfume y la marca originales para mostrar “Inspirado en…” en el catálogo público.</p>':"")+
     (fields.some(([key])=>key==="concentration")
       ?'<p class="field-wide muted concentration-note">Elegí la denominación que aparece en la etiqueta del fabricante.</p>':"");
+  $("#attribute-fields").innerHTML=markup;
+  syncAromaticProfilePicker($("#attribute-fields .aromatic-profile-picker"));
+  return markup;
 }
 function readTemplateControlValue(field){
   if(!field)return undefined;
@@ -2435,7 +2468,12 @@ function updateProductPriceRangeWarning(){
   }
 }
 $("#attribute-fields").addEventListener("input",updateProductPriceRangeWarning);
-$("#attribute-fields").addEventListener("change",updateProductPriceRangeWarning);
+$("#attribute-fields").addEventListener("change",event=>{
+  if(event.target instanceof HTMLInputElement&&event.target.name==="attribute:aromaticProfiles"){
+    syncAromaticProfilePicker(event.target.closest(".aromatic-profile-picker"));
+  }
+  updateProductPriceRangeWarning();
+});
 $("#price-fields").addEventListener("change",updateProductPriceRangeWarning);
 function closeProductEditorUI(){
   const editor=$("#product-editor");
