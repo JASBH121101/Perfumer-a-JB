@@ -1,9 +1,52 @@
+export const DEFAULT_FRAGRANCE_PRICE_RANGES = Object.freeze({
+  arabes: Object.freeze({ base: null, minimum: null, maximum: null }),
+  designers: Object.freeze({ base: null, minimum: null, maximum: null }),
+  niche: Object.freeze({ base: null, minimum: null, maximum: null }),
+});
+
 export const DEFAULT_CATALOG_SETTINGS = Object.freeze({
   primaryCurrency: "USD",
   photosEnabled: true,
   stockLowThreshold: 3,
   catalogFacetVisibility: "auto",
+  fragrancePriceRanges: DEFAULT_FRAGRANCE_PRICE_RANGES,
 });
+
+function normalizePriceBound(value, label) {
+  if (value === undefined || value === null || value === "") return null;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
+    throw new TypeError(label + " debe ser un importe positivo y válido");
+  }
+  return amount;
+}
+
+export function normalizeFragrancePriceRanges(input = DEFAULT_FRAGRANCE_PRICE_RANGES) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new TypeError("Los rangos de precio por familia deben ser un objeto");
+  }
+  const result = {};
+  for (const family of ["arabes", "designers", "niche"]) {
+    const source = input[family] ?? DEFAULT_FRAGRANCE_PRICE_RANGES[family];
+    if (!source || typeof source !== "object" || Array.isArray(source)) {
+      throw new TypeError("La configuración de precio para " + family + " debe ser un objeto");
+    }
+    const base = normalizePriceBound(source.base, family + ".base");
+    const minimum = normalizePriceBound(source.minimum, family + ".minimum");
+    const maximum = normalizePriceBound(source.maximum, family + ".maximum");
+    if (minimum !== null && maximum !== null && minimum > maximum) {
+      throw new TypeError("El precio mínimo no puede superar al máximo en " + family);
+    }
+    if (base !== null && minimum !== null && base < minimum) {
+      throw new TypeError("El precio base no puede ser inferior al mínimo en " + family);
+    }
+    if (base !== null && maximum !== null && base > maximum) {
+      throw new TypeError("El precio base no puede superar al máximo en " + family);
+    }
+    result[family] = { base, minimum, maximum };
+  }
+  return result;
+}
 
 export function normalizeStockLowThreshold(value = DEFAULT_CATALOG_SETTINGS.stockLowThreshold) {
   const threshold = Number(value);
@@ -47,5 +90,6 @@ export function normalizeCatalogSettings(input = {}, { enabledCurrencies = [] } 
     photosEnabled: input.photosEnabled ?? DEFAULT_CATALOG_SETTINGS.photosEnabled,
     stockLowThreshold: normalizeStockLowThreshold(input.stockLowThreshold ?? DEFAULT_CATALOG_SETTINGS.stockLowThreshold),
     catalogFacetVisibility,
+    fragrancePriceRanges: normalizeFragrancePriceRanges(input.fragrancePriceRanges ?? DEFAULT_FRAGRANCE_PRICE_RANGES),
   };
 }
