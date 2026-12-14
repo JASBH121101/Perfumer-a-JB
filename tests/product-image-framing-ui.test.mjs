@@ -135,7 +135,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(admin.includes("if(comparison)card.append(comparison);"));
   assert.ok(admin.includes("card.append(badge,caption,progress,controls);"));
   assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";'));
-  assert.ok(storefront.includes('import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-lightbox-gestures-v1";'));
+  assert.ok(storefront.includes('import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-lightbox-history-back-v2";'));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#catalogo\") })"));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#product-detail\") })"));
   assert.ok(storefront.includes("dataset.imagePreview"));
@@ -171,6 +171,6 @@ test("public storefront invalidates cached CSS, app entrypoint and gesture light
   const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.ok(storeHtml.includes("catalog-sharing.css?v=20261211-public-stock-v1&lightbox-gestures=20261214-v1"));
   assert.ok(storeHtml.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1&commercial-lines=20261214-v1&aromatic-profiles=20261214-v1&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
-  assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261214-lightbox-gestures-v1"));
+  assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261214-lightbox-history-back-v2"));
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1"));
 });
