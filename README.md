@@ -2061,3 +2061,15 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - El conector no expuso una acción de dispatch para lanzar `workflow_dispatch`; al consultar GitHub no había ejecución nueva de Perfumería JB asociada al HEAD actualizado. No marcar la recertificación como SUCCESS hasta que haya evidencia real.
 - PR #343 sigue abierta y en borrador, sin merge ni deploy.
 - Las migraciones 0041 y 0042 no se han ejecutado en Neon/producción; no se han hecho escrituras en R2, ni se ha modificado `main`.
+
+
+## CHECKPOINT — FASE 3 · FLUJO COMPLETO DE LAS TRES LÍNEAS COMERCIALES — 2026-12-14
+
+- Contrato cerrado: `essences-privees` (ESSENCES PRIVÉES), `maison-jb-signature` (MAISON JB SIGNATURE) y `fragancias` (FRAGANCIAS).
+- Recorrido implementado: selector Admin y validación de dominio → escritura/lectura PostgreSQL → proyección de Site Engine → secciones del catálogo → ficha pública individual.
+- La ficha individual ahora muestra el nombre de la línea comercial aprobada, sin aceptar IDs arbitrarios y reutilizando el estilo Dark Luxury existente.
+- Se amplió `tests/maison-jb-commercial-line-integration.test.mjs` para recorrer las tres líneas desde `prepareAdminProduct` hasta `buildPublicCatalog` y `getPublicProductDetail`, y comprobar que costo de compra y moneda de costo no se exponen.
+- `tests/maison-jb-commercial-lines-ui.test.mjs` protege la presentación de la línea en la ficha; las pruebas existentes cubren secciones agrupadas, accesibilidad, render DOM seguro y conservación de productos legacy sin clasificar.
+- Las pruebas PostgreSQL ya cubren lectura paginada de `commercial_line_id`, mapeo de productos y escritura parametrizada (incluye MAISON JB SIGNATURE); el contrato de dominio acepta exclusivamente las tres claves aprobadas.
+- **Certificación condicionada:** no marcar Fase 3 como certificada hasta que el CI integral de JB Expert QA pase sobre el HEAD final de PR #343 y se verifique la aplicación controlada de la migración `0041_product_commercial_line.sql` en un entorno de base de datos objetivo.
+- PR #343 permanece abierta/en borrador, sin merge ni deploy. La migración 0041 no se aplica a Neon/producción desde este bloque; no se modifica `main` ni se realizan escrituras en R2.
