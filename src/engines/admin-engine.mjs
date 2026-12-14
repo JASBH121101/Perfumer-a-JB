@@ -177,8 +177,15 @@ function validateAttributeValue(field, value, attributes = {}) {
       }
       break;
     case "multiselect":
-      if (!Array.isArray(value) || value.some(item => typeof item !== "string" || (field.options?.length && !field.options.includes(item)))) {
-        throw new TypeError(field.key + " must be an array of allowed options");
+      if (!Array.isArray(value) || value.some(item => typeof item !== "string" || (field.options?.length && !field.options.includes(item))) ||
+          new Set(value).size !== value.length) {
+        throw new TypeError(field.key + " must be an array of unique allowed options");
+      }
+      if (value.length > 0 && field.minSelections !== undefined && value.length < field.minSelections) {
+        throw new TypeError(field.key + " must contain at least " + field.minSelections + " selections");
+      }
+      if (field.maxSelections !== undefined && value.length > field.maxSelections) {
+        throw new TypeError(field.key + " must contain at most " + field.maxSelections + " selections");
       }
       break;
     case "boolean":
