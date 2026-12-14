@@ -1,6 +1,6 @@
 ## CHECKPOINT EN CURSO — REPARACIÓN DE ABONOS, PERFIL AROMÁTICO Y RESPONSIVE
 
-**Estado:** CAMBIOS IMPLEMENTADOS EN RAMA · CERTIFICACIÓN AUTOMATIZADA PENDIENTE · NO FUSIONADO NI DESPLEGADO.  
+**Estado:** IMPLEMENTADO · JB EXPERT QA SUCCESS · PR ABIERTO · NO FUSIONADO NI DESPLEGADO.  
 **Fecha:** 2026-12-14.  
 **Rama:** `fix/desktop-responsive-catalog-layout-20261214`.  
 **Base:** `b5c94fe00c4c0323026cf1f8fade55ff85fc82e3`.
@@ -26,7 +26,7 @@
 ### 3. Adaptación responsive
 
 - Esta rama también contiene el trabajo pendiente de adaptación de storefront para distintos anchos de escritorio, tabletas y móviles, incluidos los ajustes de cuadrícula de productos y cabecera.
-- Los cambios siguen en revisión; no se certifican como producción hasta completar las pruebas de la rama.
+- Auditoría responsive y accesibilidad aprobada para catálogo público y Admin; matriz de los ocho módulos Admin aprobada.
 
 ### 4. Zoom con rueda del ratón y corrección de anclaje
 
@@ -41,15 +41,24 @@
 - Se redujo el padding vertical fluido a `clamp(18px, 2.2vw, 30px)`, conservando el SVG completo y su eslogan.
 - Se añadió una prueba de regresión para la regla responsive del hero.
 
-### 6. Verificación y release pendientes
+### 6. Certificación automatizada del HEAD actual
 
-- [ ] Ejecutar suite completa `node --test tests/*.test.mjs` en CI.
-- [ ] Verificar JB Expert QA y los workflows visuales/responsive sobre el HEAD exacto de la rama.
-- [ ] Revisar el resultado del preview de Pages, sin publicar a producción.
-- [ ] Actualizar este checkpoint con IDs y resultados reales de los workflows.
-- [ ] Fusionar y desplegar solo después de certificación y aprobación correspondiente.
+**HEAD:** `2bb8a5df7190422e602fdb0cf5422b6399dcf0c6`.
 
-**Importante:** la corrección del error de abono está en esta rama y aún no está disponible en `https://perfumeria-jb.pages.dev`. La producción no se ha modificado.
+- [x] JB Expert QA — workflow 4707: SUCCESS. Incluye auditoría estática, bundle del Worker, comparación Chromium de rendimiento/accesibilidad, lectura GET del catálogo real, medición del hero a 1920×1080, matrices responsive del catálogo/Admin, navegación, PWA, ocho módulos, formularios móviles, catálogo, WhatsApp/PDF y accesibilidad final.
+- [x] Product Image Cutout, Framing and Catalog Tests — workflow 1861: SUCCESS; 153 pruebas aprobadas y 0 fallidas. Incluye la regresión de zoom anclado al cursor con dos aumentos consecutivos.
+- [x] Production API smoke test — workflow 2430: SUCCESS.
+- [x] Auditoría de dependencias: SUCCESS.
+- [x] Preview local aislada y auditoría visual A4 del catálogo PDF: SUCCESS.
+- [x] No se realizaron escrituras de prueba en Neon/R2 ni mutaciones en producción; la medición de la tienda publicada fue GET-only.
+- [ ] Revisión manual final con ratón físico y aprobación del responsable antes de fusionar.
+
+**Evidencias CI:**
+- [JB Expert QA #4707](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49335960815)
+- [Imágenes/PDF #1861](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49335960114)
+- [API smoke #2430](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49335960153)
+
+**Release:** PR #351 sigue OPEN, sin merge y sin despliegue. Los cambios de abonos, perfiles aromáticos, responsive, hero y zoom todavía no están publicados en `https://perfumeria-jb.pages.dev`.
 
 ---
 
