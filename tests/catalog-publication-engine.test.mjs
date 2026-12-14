@@ -44,7 +44,7 @@ test("public product projection exposes availability and stable collection refer
   assert.equal(fields.availability, "on_order");
   assert.deepEqual(fields.collectionIds, [
     "category:perfumes",
-    "classification:inspiracion",
+    "family:arabe",
   ]);
   assert.equal(isCatalogProductPublic(product), true);
   assert.equal(isCatalogProductPublic({ ...product, status: "draft" }), false);
@@ -81,10 +81,10 @@ test("Site Engine includes shared availability and collection references in list
   assert.equal(catalog.products[0].availability, "on_order");
   assert.equal("availability" in catalog.products[0].attributes, false, "private system availability is not exposed as a raw attribute");
   assert.deepEqual(catalog.products[0].collectionIds, [
-    "category:perfumes", "classification:inspiracion",
+    "category:perfumes", "family:arabe",
   ]);
   assert.deepEqual(catalog.collections.map(item => item.id), [
-    "category:perfumes", "classification:inspiracion",
+    "category:perfumes", "family:arabe",
   ]);
   const detail = getPublicProductDetail({ products: [product], categories, slug: "amber-night" });
   assert.equal(detail.availability, "on_order");
