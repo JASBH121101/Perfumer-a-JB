@@ -100,8 +100,9 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 
 - El smoke test de API del commit `a57b6a58a0cdac72afe260277d8eb60a41a412f5` terminó SUCCESS.
 - La suite de imagen/framing en ese mismo commit detectó una única expectativa de caché antigua en `tests/product-image-framing-ui.test.mjs`, porque el recurso Admin recibió una nueva versión de caché para esta fase.
-- La expectativa se actualizó en el commit `8e7cd982334e5f6263783bd23cd0bc8f262a058b`.
-- **No considerar la QA certificada todavía:** hay que validar el nuevo HEAD `8e7cd982334e5f6263783bd23cd0bc8f262a058b` y corregir cualquier otro fallo antes de marcar el bloque como certificado.
+- En la ejecución posterior de JB Expert QA se detectaron nueve expectativas adicionales de caché Admin/PWA que aún exigían el identificador anterior. Se actualizaron los nueve tests: `admin-compact-organization`, `admin-dashboard-inventory-blocks34`, `admin-expense-installments-ui`, `admin-product-form-ergonomics`, `admin-pwa`, `final-audit-certification`, `finance-date-presentation`, `product-image-studio-admin` y `suppliers-procurement`.
+- La prueba `product-image-framing-ui` también quedó alineada con el nuevo identificador en el commit `8e7cd982334e5f6263783bd23cd0bc8f262a058b`.
+- **No considerar la QA certificada todavía:** la nueva ejecución debe validar el HEAD que incluye las nueve correcciones.
 
 ## 6. Trabajo siguiente previsto
 
