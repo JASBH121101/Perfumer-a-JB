@@ -92,3 +92,33 @@
 @media(prefers-reduced-motion:reduce){
   .product-wizard-progress__track>span{transition:none}
 }
+
+/* Keep install feedback accessible without letting transient PWA errors dominate the mobile dashboard. */
+@media(max-width:767px){
+  .admin-shell .admin-title .admin-actions [data-admin-pwa-install]{
+    flex:0 0 auto;
+    width:auto;
+    min-height:36px;
+    margin-left:auto;
+    padding:8px 12px;
+    font-size:10px;
+  }
+  .admin-shell .admin-title .admin-actions [data-admin-pwa-status]{
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    padding:0!important;
+    margin:-1px!important;
+    overflow:hidden!important;
+    clip:rect(0,0,0,0)!important;
+    clip-path:inset(50%)!important;
+    white-space:nowrap!important;
+    border:0!important;
+  }
+  .admin-shell .admin-title .admin-actions [data-admin-pwa-ios-help]:not([hidden]){
+    flex-basis:100%;
+    margin:0;
+    font-size:10px;
+    line-height:1.4;
+  }
+}
