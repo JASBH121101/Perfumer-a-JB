@@ -140,7 +140,8 @@ test("product card buttons use their visible content as the accessible name", ()
   assert.ok(start >= 0 && end > start);
   assert.match(renderer, /const openProduct = document\.createElement\("button"\)/u);
   assert.match(renderer, /openProduct\.className = "product-open"/u);
-  assert.match(renderer, /title\.textContent = String\(product\.name \|\| ""\)/u);
+  assert.match(renderer, /const productName = String\(product\.name \|\| ""\)\.trim\(\)/u);
+  assert.match(renderer, /title\.textContent = productName/u);
   assert.match(renderer, /details\.textContent = "Ver detalles ↗"/u);
   assert.doesNotMatch(renderer, /openProduct\.setAttribute\("aria-label"/u);
 });
