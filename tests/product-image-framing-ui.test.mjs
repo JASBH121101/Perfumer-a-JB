@@ -105,6 +105,11 @@ test("frames only images explicitly marked by a rendered catalog/gallery", async
   image.naturalWidth = 0;
   image.addEventListener = (name, callback) => { listeners[name] = callback; };
   image.parentElement = fakeFrame();
+  const visualFrame = fakeFrame();
+  image.closest = selector => {
+    assert.equal(selector, ".product-visual");
+    return visualFrame;
+  };
   const root = { querySelectorAll: selector => {
     assert.equal(selector, "img[data-product-image-frame]");
     return [image];
@@ -117,6 +122,8 @@ test("frames only images explicitly marked by a rendered catalog/gallery", async
   const result = await pending;
   assert.equal(result.length, 1);
   assert.equal(result[0].mode, "contain");
+  assert.equal(image.style.transform, "");
+  assert.equal(visualFrame.style.overflow, undefined, "uncertain photos stay fully contained in the actual card media box");
 });
 
 test("Admin editor and public catalog both invoke the shared framing helper", async () => {
@@ -134,7 +141,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(admin.includes("card.append(visual);"));
   assert.ok(admin.includes("if(comparison)card.append(comparison);"));
   assert.ok(admin.includes("card.append(badge,caption,progress,controls);"));
-  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";'));
+  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";'));
   assert.ok(storefront.includes('import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-lightbox-history-back-v2";'));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#catalogo\") })"));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#product-detail\") })"));
