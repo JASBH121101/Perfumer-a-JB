@@ -18,6 +18,9 @@ test("Admin offers the controlled aromatic profile selector and the storefront s
   assert.match(storefront, /product\.attributes\?\.aromaticProfiles/);
   assert.match(storefront, /\.slice\(0, 4\)/u);
   assert.match(storefront, /product-aromatic-profile/u);
+  assert.match(storefront, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
+  assert.doesNotMatch(storefront, /targetGrid\.innerHTML\s*=/u);
+  assert.match(storefront, /openProduct\.addEventListener\("click"/u);
   assert.match(storefront, /aromaticProfiles: "Perfil aromático"/u);
   assert.match(detail, /Array\.isArray\(value\) \? value\.join\(", "\)/u);
 });
