@@ -1,3 +1,4 @@
+import { groupProductsByCommercialFamily } from "./catalog-commercial-grouping.mjs?v=20261214-family-groups-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-lightbox-history-back-v2";
@@ -607,12 +608,23 @@ function renderCommercialLineSections(products) {
       description.textContent = String(group.line.description);
       heading.append(description);
     }
-    const grid = document.createElement("div");
-    grid.className = "product-grid commercial-line-section__grid";
-    grid.setAttribute("aria-label", String(group.line.name || "Productos"));
-    section.append(heading, grid);
+    section.append(heading);
+
+    for (const family of groupProductsByCommercialFamily(group.products)) {
+      const familySection = document.createElement("section");
+      familySection.className = "commercial-family-section";
+      familySection.dataset.commercialFamily = family.id;
+      const familyHeading = document.createElement("h3");
+      familyHeading.className = "commercial-family-section__title";
+      familyHeading.textContent = family.label;
+      const grid = document.createElement("div");
+      grid.className = "product-grid commercial-line-section__grid commercial-family-section__grid";
+      grid.setAttribute("aria-label", String(group.line.name || "Productos") + " · " + family.label);
+      familySection.append(familyHeading, grid);
+      section.append(familySection);
+      renderProducts(family.products, grid);
+    }
     container.append(section);
-    renderProducts(group.products, grid);
   }
   container.hidden = container.childElementCount === 0;
   scheduleAdvisorFabObstructionCheck();
