@@ -2369,3 +2369,37 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 
 **Importante:** al momento de escribir este checkpoint, lo anterior está documentado como trabajo pendiente. No afirmar que se implementó, certificó, fusionó o publicó hasta contar con evidencia verificable.
 
+
+
+## CHECKPOINT — MAISON JB: DOS ENVASES Y DOBLE FOTOGRAFÍA — 2026-12-14
+
+**Estado:** IMPLEMENTACIÓN EN RAMA · CERTIFICACIÓN PENDIENTE · PR #351 ABIERTO · SIN MERGE NI DESPLIEGUE.
+
+### Decisión física confirmada
+- MAISON JB trabajará con dos modelos reales: `signature-dark` (vidrio negro) y `signature-clear` (vidrio transparente con tapa dorada).
+- Los viniles adhesivos ya fueron encargados y se aplicarán directamente al envase. **No se diseñan, imprimen ni superponen etiquetas adicionales.**
+- El vinil aplicado forma parte de la identidad física del producto y debe permanecer intacto y visible en las fotografías.
+
+### Alcance implementado en esta rama
+- Admin: selector persistente de modelo en `attributes.bottleModel`; no requiere migración SQL porque los atributos ya se guardan en `attributes_json`.
+- Admin: cada foto admite rol Principal, Ambiental o Adicional. Solo puede haber una principal y una ambiental; al duplicar un rol, la asignación anterior pasa a Adicional.
+- Las imágenes históricas sin rol conservan compatibilidad: primera = principal, segunda = ambiental, resto = adicional.
+- El rol se conserva en el objeto de imagen junto a la metadata R2 dentro de `images_json`; no se crean rutas ni almacenamiento paralelos.
+- Catálogo público: ordena Principal, Ambiental y Adicional, con miniaturas accesibles que identifican cada fotografía.
+- La guía de Admin prohíbe alterar el vinil, tapa, vidrio, líquido, reflejos o forma del frasco; la foto ambiental debe ser una segunda toma contextual del producto real.
+- No se exige borrar ni volver a subir fotos existentes. No se modifican datos de producción.
+
+### Archivos modificados
+- `public/admin/index.html`, `public/assets/admin-v2.js`, `public/assets/admin-mobile-pwa.css`
+- `public/assets/product-detail-page.mjs`, `public/assets/shopify-catalog.css`, `public/assets/store.js`, `public/index.html`, `public/admin/sw.js`
+- `tests/product-photo-presentation.test.mjs` y pruebas de caché relacionadas.
+
+### Certificación pendiente
+- [ ] Ejecutar pruebas dirigidas de modelo, roles, persistencia y galería pública.
+- [ ] Ejecutar `node --test tests/*.test.mjs`.
+- [ ] Ejecutar JB Expert QA sobre el HEAD que incluya estos cambios.
+- [ ] Revisar Admin y catálogo en móvil, tablet y escritorio.
+- [ ] Comprobar visualmente que el vinil físico permanece fiel en ambas fotografías.
+- [ ] Registrar SHA y resultados reales de CI.
+
+**Release:** integrar exclusivamente en PR #351. No ejecutar migraciones ni escrituras de producción. No fusionar ni desplegar hasta certificar el HEAD final y recibir aprobación.
