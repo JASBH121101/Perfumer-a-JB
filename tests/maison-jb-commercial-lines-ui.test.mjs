@@ -75,3 +75,11 @@ test("grouped sections reuse the same product card behavior and product detail n
   assert.match(store, /showDetail\(openProduct\.dataset\.product\)/u);
   assert.match(store, /frameProductImages\(targetGrid\)/u);
 });
+
+test("product detail identifies each approved MAISON JB commercial line", () => {
+  const detail = read("public/assets/product-detail-page.mjs");
+  assert.match(detail, /const PUBLIC_COMMERCIAL_LINE_IDS = new Set\([\s\S]*?"essences-privees"[\s\S]*?"maison-jb-signature"[\s\S]*?"fragancias"/u);
+  assert.match(detail, /PUBLIC_COMMERCIAL_LINE_IDS\.has\(product\.commercialLine\?\.id\)/u);
+  assert.match(detail, /data-commercial-line=/u);
+  assert.match(detail, /escapeHtml\(commercialLine\.name \|\| ""\)/u);
+});
