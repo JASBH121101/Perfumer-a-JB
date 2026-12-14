@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const html = read("../public/index.html");
+const store = read("../public/assets/store.js");
+const phase4 = read("../public/assets/maison-jb-phase4-mobile-storefront.css");
+
+test("Maison JB menu contains useful destinations without duplicating catalog search", () => {
+  assert.match(html, /<a href="#inicio">Inicio<\/a>/u);
+  assert.match(html, /<a href="#catalogo">Colección<\/a>/u);
+  assert.match(html, /<a href="#nosotros">La casa<\/a>/u);
+  assert.match(html, /<a href="#contacto">Contacto \/ WhatsApp<\/a>/u);
+  assert.doesNotMatch(html, /Buscar fragancias/u);
+  assert.doesNotMatch(html, /href="#search"/u);
+});
+
+test("mobile menu closes after selection, outside interaction and Escape", () => {
+  assert.match(store, /function initializeMaisonNavigationMenu\(\)/u);
+  assert.match(store, /nav\.addEventListener\("click"/u);
+  assert.match(store, /document\.addEventListener\("pointerdown"/u);
+  assert.match(store, /event\.key !== "Escape"/u);
+  assert.match(store, /summary\.focus\(\)/u);
+  assert.match(store, /window\.matchMedia\("\(min-width: 901px\)"\)/u);
+  assert.match(store, /desktopNavigation\.addEventListener\("change", syncMenuMode\)/u);
+});
+
+test("desktop turns the same destinations into an inline navigation row", () => {
+  assert.match(phase4, /@media \(min-width: 901px\)[\s\S]*?\.catalog-heading-actions \.maison-mobile-menu > nav[\s\S]*?position: static;[\s\S]*?display: flex !important;/u);
+  assert.match(phase4, /\.catalog-heading-actions \.maison-mobile-menu > summary\s*\{\s*display: none !important;/u);
+});
+
+test("dropdown items use consistent spacing without divider lines or double focus rings", () => {
+  assert.match(phase4, /\.maison-mobile-menu nav a\s*\{[\s\S]*?border: 0 !important;[\s\S]*?border-bottom: 0 !important;/u);
+  assert.match(phase4, /\.maison-mobile-menu :is\(summary, nav a\):focus-visible\s*\{[\s\S]*?outline: 1px solid #D4AF37;[\s\S]*?box-shadow: none !important;/u);
+});
+
+test("advisor yields the footer and JB footer monogram when its fixed surface overlaps", () => {
+  const start = store.indexOf("function updateAdvisorFabObstruction()");
+  const end = store.indexOf("function scheduleAdvisorFabObstructionCheck()", start);
+  const block = store.slice(start, end);
+  assert.match(block, /document\.querySelector\("\.site-footer"\)/u);
+  assert.match(block, /obstructionTargets = \[[\s\S]*?\]\.filter\(Boolean\)/u);
+  assert.match(store, /scheduleAdvisorFabObstructionCheck\(\);\s*function renderMaisonHeroCarousel/u);
+});
