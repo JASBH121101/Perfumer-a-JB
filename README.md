@@ -2136,3 +2136,11 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - **Fase 3 de código/CI: certificada en la rama**, incluyendo Admin → dominio → PostgreSQL → Site Engine → secciones públicas → ficha individual para las tres líneas.
 - **Release/deploy: pendiente** de aplicar 0041 de manera controlada a la base principal, configurar el smoke GET real y decidir la remediación del contraste heredado.
 - PR #343 sigue abierta/en borrador; sin merge, deploy, cambios en `main` ni escrituras en R2/Neon principal.
+
+
+### 2026-12-14 — reparación QA del botón Guardar móvil
+
+- JB Expert QA #4622 falló únicamente en la auditoría funcional móvil del Admin: la barra Guardar no se mantenía dentro del editor al desplazar los campos.
+- Se ancló la barra al borde inferior del panel fijado al visual viewport, manteniendo el safe-area y el scroll independiente.
+- No se cambió el comportamiento de guardado ni la API.
+- Reparación en `fix/admin-product-save-viewport-qa-20261214`; requiere pruebas dirigidas y certificación integral completa antes de merge/deploy.
