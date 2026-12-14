@@ -2403,3 +2403,52 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - [ ] Registrar SHA y resultados reales de CI.
 
 **Release:** integrar exclusivamente en PR #351. No ejecutar migraciones ni escrituras de producción. No fusionar ni desplegar hasta certificar el HEAD final y recibir aprobación.
+
+
+## CHECKPOINT — IDENTIDAD CROMÁTICA PREMIUM DE PERFILES AROMÁTICOS — 2026-12-14
+
+**Estado:** IMPLEMENTADO EN PR #351 · CERTIFICACIÓN PENDIENTE · SIN MERGE NI DESPLIEGUE.
+
+### Decisión visual
+- Los 14 perfiles aromáticos mantienen el vocabulario aprobado y la regla de selección de 2–4 perfiles.
+- Cada perfil recibe identidad cromática propia con tonos profundos, apagados y de baja saturación, coherentes con Dark Luxury.
+- El dorado MAISON JB #D4AF37 permanece como acento de marca; no se usa como fondo uniforme para todas las etiquetas.
+- Se evitan neones, colores estridentes, degradados llamativos y bordes gruesos.
+
+### Implementación en esta rama
+- Admin: cada opción del selector táctil incluye una clave data-profile estable; los estados normal, seleccionado, deshabilitado y foco conservan tratamiento premium.
+- Catálogo público: cada chip recibe la misma clave normalizada y un fondo, texto y borde específicos por familia.
+- Las etiquetas siguen siendo texto real y accesible; el color no es el único medio para distinguirlas.
+- No se modifican los valores guardados, los IDs, la clasificación olfativa ni las notas de salida/corazón/base. Sin migración SQL ni escrituras de datos.
+
+### Paleta aplicada
+| Perfil | Fondo | Texto | Borde |
+|---|---|---|---|
+| Cítrico | #454126 | #D8CE91 | #887C43 |
+| Dulce | #493126 | #E2B98D | #9A6B48 |
+| Amaderado | #29372E | #B7C8AD | #617B65 |
+| Aromático | #344034 | #C1C9A6 | #75815C |
+| Fresco | #263C37 | #A8D0BE | #638F7D |
+| Acuático | #263B43 | #A6CCD5 | #648F9B |
+| Especiado | #493326 | #D9B17F | #9C7048 |
+| Floral | #403044 | #D2B5D5 | #92709A |
+| Frutal | #4B3035 | #D9A6A7 | #9A646B |
+| Avainillado | #463A2B | #E1CBA2 | #A58B5B |
+| Ambarado | #49351F | #E0B66F | #9B7137 |
+| Atalcado | #393348 | #C8BDDC | #8779A7 |
+| Cuero | #453027 | #D0A17D | #91674F |
+| Almizclado | #34383A | #C3C8C8 | #858D90 |
+
+### Archivos
+- public/assets/admin-v2.js, public/assets/admin-mobile-pwa.css
+- public/assets/store.js, public/assets/maison-jb-commercial-lines.css, public/admin/index.html, public/index.html
+- tests/maison-jb-commercial-lines-ui.test.mjs, tests/product-image-framing-ui.test.mjs
+
+### Certificación pendiente
+- [ ] Ejecutar pruebas de perfiles aromáticos y regresión de Admin/catálogo.
+- [ ] Ejecutar suite Node completa y JB Expert QA sobre el HEAD actualizado.
+- [ ] Revisar contraste y estados de foco en móvil, tablet y escritorio.
+- [ ] Confirmar que las 14 familias se distinguen sin romper la estética Dark Luxury.
+- [ ] Registrar SHA y resultados reales de CI.
+
+**Release:** PR #351 permanece abierta. No fusionar ni desplegar hasta certificar el HEAD final y recibir autorización.
