@@ -180,7 +180,9 @@ test("Postgres repository maps categories, currencies, custom fields, contacts a
   assert.deepEqual(await repository.listFieldDefinitions(), []);
   assert.deepEqual(await repository.listBusinessContacts(), []);
   assert.deepEqual(await repository.getCatalogSettings(), {
-    primaryCurrency: "USD", photosEnabled: true, stockLowThreshold: 5, catalogFacetVisibility: "auto", businessName: "Perfumería JB", locale: "es",
+    primaryCurrency: "USD", photosEnabled: true, stockLowThreshold: 5, catalogFacetVisibility: "auto",
+    fragrancePriceRanges: { arabes: { base: null, minimum: null, maximum: null }, designers: { base: null, minimum: null, maximum: null }, niche: { base: null, minimum: null, maximum: null } },
+    businessName: "Perfumería JB", locale: "es",
     storefront: {
       template: "luxury", campaignId: "none", customCampaignName: "",
       campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
@@ -489,13 +491,14 @@ test("catalog settings update uses one atomic batch and preserves unrelated busi
     photosEnabled: false,
     stockLowThreshold: 11,
   });
-  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false, stockLowThreshold: 11, catalogFacetVisibility: "auto" });
+  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false, stockLowThreshold: 11, catalogFacetVisibility: "auto", fragrancePriceRanges: { arabes: { base: null, minimum: null, maximum: null }, designers: { base: null, minimum: null, maximum: null }, niche: { base: null, minimum: null, maximum: null } } });
   assert.equal(database.batches.length, 1);
   assert.deepEqual(database.batches[0].map(item => item.values), [
     ["primaryCurrency", "NIO"],
     ["photosEnabled", "false"],
     ["stockLowThreshold", "11"],
     ["catalogFacetVisibility", "auto"],
+    ["fragrancePriceRanges", JSON.stringify({ arabes: { base: null, minimum: null, maximum: null }, designers: { base: null, minimum: null, maximum: null }, niche: { base: null, minimum: null, maximum: null } })],
   ]);
   assert.ok(database.batches[0].every(item =>
     item.sql.includes("INSERT INTO business_settings") &&
