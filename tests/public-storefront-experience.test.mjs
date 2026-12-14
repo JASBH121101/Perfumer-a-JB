@@ -411,7 +411,7 @@ test("luxury order CTA has a visible boundary and contrast against the dark cata
 
 test("advisor action stays separate from the order CTA and after-sales footer link has a 44px touch target", () => {
   assert.match(css, /\.after-sales-footer-link\{[^}]*min-height:44px/u);
-  assert.match(css, /#advisor-fab\\s*\\{\\s*right:\\s*24px;\\s*left:\\s*auto;/u);
+  assert.match(css, /#advisor-fab\s*\{\s*right:\s*24px;\s*left:\s*auto;/u);
 });
 
 
@@ -657,7 +657,7 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
   assert.match(store, /function syncMobileCatalogActions\(\)/u);
   assert.match(store, /target\.append\(orderButton, mobileMenu\)/u);
   assert.doesNotMatch(store, /orderAnchor|menuAnchor/u);
-  assert.match(desktopStorefrontCss, /#site-header\\.maison-header\\s*\\{\\s*display: none !important;/u);
+  assert.match(desktopStorefrontCss, /#site-header\.maison-header\s*\{\s*display: none !important;/u);
   assert.match(desktopStorefrontCss, /catalog-heading-actions #open-order-dialog/u);
   assert.match(mobileStorefrontCss, /#site-header\.maison-header\s*\{\s*display: none !important;/u);
   assert.match(mobileStorefrontCss, /\.catalog-heading-actions \.maison-mobile-menu summary/u);
