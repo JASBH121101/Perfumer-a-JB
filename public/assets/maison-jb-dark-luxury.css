@@ -492,3 +492,20 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools #availab
     box-shadow:none!important;
   }
 }
+
+
+/* MAISON JB hotfix: search field must stay dark, never aged-gold filled. */
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap,
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap:focus-within{
+  background:#1E1E1E!important;
+}
+body[data-storefront-template][data-storefront-campaign] #search,
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap input{
+  background:#1E1E1E!important;
+  color:#F3EEE9!important;
+  color-scheme:dark;
+}
+body[data-storefront-template][data-storefront-campaign] #search::placeholder{
+  color:#BDB2B7!important;
+  opacity:1;
+}
