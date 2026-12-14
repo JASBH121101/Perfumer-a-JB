@@ -878,12 +878,14 @@ function renderSegments(segments, visibility = "auto") {
     "Todas",
     "segment",
     item => {
-      const id = catalogTagKey(String(item.id ?? ""));
+      const id = String(item.id ?? "");
+      const normalizedId = catalogTagKey(id);
       const label = String(item.label ?? "");
       const normalizedLabel = catalogTagKey(label);
-      if (id === "family arabe" || id.endsWith("arabe")) return "Línea Árabe";
-      if (id === "family disenador" || id.endsWith("disenador")) return "Diseñador";
-      if (id.includes("edicion limitada") || id.includes("limited edition") ||
+      if (id === "family:arabe") return "Línea Árabe";
+      if (id === "family:disenador") return "Diseñador";
+      if (normalizedId.includes("edicion limitada") || normalizedId.includes("limited edition") ||
+          normalizedId.includes("edition limited") || normalizedId === "limited" ||
           normalizedLabel.includes("edicion limitada") || normalizedLabel.includes("limited edition")) {
         return "Edición Limitada";
       }
