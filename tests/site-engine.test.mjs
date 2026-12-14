@@ -250,7 +250,7 @@ test("public type facets are derived from published product classification and c
 
   const initial = buildPublicCatalog({ products: [inspired], categories });
   assert.deepEqual(initial.segments, [
-    { id: "family:arabe", label: "Árabe", count: 1 },
+    { id: "family:arabe", label: "Árabes", count: 1 },
   ]);
 
   const expandedProducts = [inspired, designer, niche, hiddenDraft, hiddenCategory];
@@ -260,8 +260,8 @@ test("public type facets are derived from published product classification and c
     filters: { q: "citrus" },
   });
   assert.deepEqual(expanded.segments, [
-    { id: "family:arabe", label: "Árabe", count: 1 },
-    { id: "family:disenador", label: "Diseñador", count: 1 },
+    { id: "family:arabe", label: "Árabes", count: 1 },
+    { id: "family:disenador", label: "Diseñadores", count: 1 },
     { id: "family:nicho", label: "Nicho", count: 1 },
   ]);
   assert.equal(expanded.total, 1);
