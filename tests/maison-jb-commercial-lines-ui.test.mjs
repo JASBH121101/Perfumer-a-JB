@@ -43,6 +43,18 @@ test("storefront groups classified products in the approved order and keeps lega
   assert.match(store, /generalProductGrid\.hidden = true/u);
 });
 
+test("product cards do not interpolate catalog data into dynamic HTML sinks", () => {
+  const store = read("public/assets/store.js");
+  const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
+  const renderer = store.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(renderer, /\.innerHTML\s*=/u);
+  assert.match(renderer, /title\.textContent = String\(product\.name \|\| ""\)/u);
+  assert.match(renderer, /chip\.textContent = profile/u);
+  assert.match(renderer, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
+});
+
 test("public line section headings use text nodes and only the approved public metadata", () => {
   const store = read("public/assets/store.js");
   assert.match(store, /title\.textContent = String\(group\.line\.name \|\| ""\)/u);
@@ -57,6 +69,6 @@ test("grouped sections reuse the same product card behavior and product detail n
   const store = read("public/assets/store.js");
   assert.match(store, /function renderProducts\(products, targetGrid = \$\("#product-grid"\)\)/u);
   assert.match(store, /renderProducts\(group\.products, grid\)/u);
-  assert.match(store, /showDetail\(button\.dataset\.product\)/u);
+  assert.match(store, /showDetail\(openProduct\.dataset\.product\)/u);
   assert.match(store, /frameProductImages\(targetGrid\)/u);
 });
