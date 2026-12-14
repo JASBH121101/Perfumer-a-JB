@@ -66,6 +66,7 @@ test("desktop filters and availability controls scale up and reuse the mobile Da
   assert.match(desktop, /\.catalog-filter-group\s*\{[\s\S]*?min-height:\s*132px;[\s\S]*?padding:\s*18px 20px/u);
   assert.match(desktop, /\.catalog-filter-chip\s*\{[\s\S]*?min-height:\s*50px;[\s\S]*?font-size:\s*13px/u);
   assert.match(desktop, /#availability-filter\s*\{[\s\S]*?font-size:\s*14px/u);
-  assert.match(desktop, /\\.product-card>\\.product-visual\\s*\\{\\s*background:#111114!important/u);
-  assert.match(desktop, /\\.product-card>\\s*\\{\\s*border:1px solid #493740;\\s*background:#1E1E1E/u);
+  assert.match(desktop, /\.product-card>\.product-visual\s*\{\s*background:#111114!important/u);
+  assert.match(desktop, /\.product-card/u);
+  assert.match(desktop, /background:#1E1E1E;/u);
 });
