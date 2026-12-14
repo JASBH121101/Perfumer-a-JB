@@ -69,10 +69,6 @@ export function validateNexoraPerfumeryProduct(product, { products = [] } = {}) 
   if (categoryId === "perfumes" && !["Original", "Inspiración"].includes(attributes.classification)) {
     delete attributes.commercialFamily;
   }
-  if (categoryId === "perfumes" && ["Original", "Inspiración"].includes(attributes.classification) &&
-      !["Árabe", "Diseñador", "Nicho"].includes(attributes.commercialFamily)) {
-    throw new TypeError("commercialFamily is required and must be Árabe, Diseñador or Nicho");
-  }
   if (categoryId === "perfumes" && attributes.classification === "Inspiración") {
     attributes.inspiredBy = text(attributes.inspiredBy, "product.attributes.inspiredBy");
     attributes.inspiredBrand = text(attributes.inspiredBrand, "product.attributes.inspiredBrand");
