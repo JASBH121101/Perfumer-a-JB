@@ -4,7 +4,7 @@
 **Repositorio:** `JASBH121101/Perfumer-a-JB`  
 **Rama:** `feature/maison-jb-phase4-luxury-storefront-20261214`  
 **Base:** `main` en `5bb385c3600e9e024d28c9a54aeeb3602c9b8536`  
-**Estado:** EN PROGRESO — Bloque 1 (fundación responsive móvil).
+**Estado:** EN PROGRESO — Bloque 1 implementado; Bloque 2 con corrección de tarjetas/fotografía móvil en rama.
 
 ## Decisión confirmada por el usuario
 
@@ -22,7 +22,7 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 ## Bloques de Fase 4
 
 1. **Primera pantalla móvil:** header compacto y Hero 160–200 px alto solo en móvil; escritorio sin reducción.
-2. **Catálogo móvil:** buscador/filtros, cuadrícula de dos columnas, imágenes 4:5 y densidad de tarjetas.
+2. **Catálogo móvil:** buscador/filtros, cuadrícula de dos columnas, tarjetas verticales e imágenes 4:5 con ajuste al sujeto sin deformación ni recorte inseguro.
 3. **Tarjetas premium y tipografía:** jerarquía, contraste, precios, disponibilidad y perfiles aromáticos.
 4. **Navegación y footer:** coherencia visual, áreas táctiles y responsive.
 5. **Certificación:** Chromium en móvil/tablet/desktop, accesibilidad, contraste, overflow, regresión funcional y rendimiento.
@@ -36,19 +36,34 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 - En escritorio (>650 px): no se aplican estas reglas móviles.
 - Sin cambios de JavaScript, datos, API ni migraciones.
 
+## Bloque 2 — catálogo móvil y calidad fotográfica
+
+- Se confirmó que `catalog-sharing.css` aplicaba `object-fit: cover` en móvil con mayor especificidad que la primera regla de Fase 4. Esa colisión podía recortar el frasco aunque la intención del bloque fuera conservarlo completo.
+- Se añadió una sobreescritura con especificidad equivalente/superior y cargada después: la cuadrícula móvil organiza cada tarjeta en vertical (foto arriba, información abajo); el área de imagen usa proporción 4:5 y `object-fit: contain`.
+- Se mantiene el encuadre inteligente `frameProductImages`: solo amplía cuando la detección del sujeto y del fondo es segura; en escenarios ambiguos conserva la imagen completa.
+- El optimizador existente para nuevas cargas acepta JPG/PNG/WebP/AVIF, conserva proporción, no amplía fuentes pequeñas, limita el lado mayor a 2200 px y usa WebP calidad 0.90 cuando la conversión reduce peso. La nitidez final también depende de la resolución real de la fotografía de origen; no se inventa detalle por escalado.
+- No se han modificado assets originales, procesamiento del estudio ni JavaScript del catálogo.
+
 ## Estado de QA
 
 - PR #344 abierto en borrador; no está fusionado.
-- JB Expert QA #4599 se canceló al recibir el nuevo commit.
-- JB Expert QA #4600 está en progreso sobre HEAD `11bf269edc7925b63ba1c9dcad19841eb96a7846`.
+- JB Expert QA #4599 y #4600 no certificaron la rama (ejecuciones canceladas).
+- JB Expert QA #4602 quedó pendiente al actualizarse el HEAD a `ca8316cb081bbfb48c776d1aa6e7d0140a9101d8`.
 - No hay certificación visual manual ni despliegue de esta fase.
 
 ## QA pendiente
 
-- Ejecutar la suite existente de CSS/HTML y JB Expert QA sobre el HEAD de esta rama.
+- Ejecutar la suite existente de CSS/HTML y JB Expert QA sobre el HEAD de esta rama (#4602).
 - Verificar visualmente tamaños 320/360/390/430 px y escritorio 768/1024/1440 px.
 - Comprobar que el carrusel conserva navegación y que no se ocultan acciones esenciales.
-- Verificar que el CSS base no sobreescribe la cuadrícula de dos columnas en móviles.
+- Verificar que el CSS base no sobreescribe la cuadrícula de dos columnas ni `object-fit: contain` en móviles.
 - Corregir cualquier overflow/contraste/target táctil antes de cerrar el bloque.
 
 **No declarar el bloque certificado hasta tener resultados de ejecución sobre el HEAD exacto.**
+
+
+## Revisión de perfiles aromáticos (hallazgo previo, no cambio de código)
+
+- `aromaticProfiles` ya está implementado desde Fase 3: selección opcional de 2–4 valores de un vocabulario cerrado de 14 perfiles y chips públicos de hasta cuatro.
+- Los perfiles se diferencian de las notas de salida, corazón y fondo. Esas notas se presentan por separado en la ficha individual.
+- Aún no hay una explicación comercial en lenguaje cotidiano que traduzca los términos técnicos a cómo se percibe el perfume. La posible mejora se deja como decisión funcional posterior; no se inventan descripciones olfativas por inferencia.
