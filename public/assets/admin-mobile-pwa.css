@@ -3973,10 +3973,9 @@
     scroll-padding-block-end:calc(104px + env(safe-area-inset-bottom,0px));
   }
   #product-editor .product-form-actions{
-    position:fixed;
-    inset-inline-start:calc(6px + env(safe-area-inset-left,0px));
-    inset-inline-end:calc(6px + env(safe-area-inset-right,0px));
-    inset-block-end:calc(var(--admin-visual-viewport-bottom-inset,0px) + 6px + env(safe-area-inset-bottom,0px));
+    position:absolute;
+    inset-inline:0;
+    inset-block-end:0;
     z-index:100;
     box-sizing:border-box;
     flex:0 0 auto;

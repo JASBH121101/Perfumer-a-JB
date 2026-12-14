@@ -122,3 +122,16 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 - El visor tenía implementada la nueva interacción, pero el HTML público y el import de `store.js` conservaban URLs versionadas anteriores. Se actualizan el cache-bust del CSS público, `store.js`, el módulo del visor y el CSS referenciado en Admin; se cubre con test de regresión.
 - QA #49202919890: FAIL únicamente en la matriz de ocho módulos; los pasos siguientes quedaron skipped por dependencia. No desplegar ni fusionar ese HEAD.
 - Ejecutar nuevamente la certificación completa sobre el HEAD posterior a estas correcciones. Solo con todos los controles positivos, dejar PR #344 listo, fusionar por squash y comprobar el deploy automático de Pages.
+
+
+## Reparación posterior a QA #4622 — botón Guardar móvil
+
+- Certificación #4622: FAIL en el paso «Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión».
+- Hallazgo exacto: `scripts/audit-admin-mobile-functional.mjs:270` — `Save action must remain visible inside the editor`. El scroll independiente de campos sí estaba presente; el footer no quedaba dentro del rectángulo visible del editor en la simulación móvil.
+- Corrección aislada: la barra `.product-form-actions` se ancla absolutamente al borde inferior del panel del editor, que a su vez permanece fijo al visual viewport móvil; se conserva el safe-area inferior y el espacio reservado al final del scroll de campos.
+- Se actualizó el cache-busting del CSS Admin a `fixed-save-viewport=20261214-v2`.
+- No se modificó el submit handler, API, cargas de imágenes ni lógica comercial.
+- Rama de reparación: `fix/admin-product-save-viewport-qa-20261214`, basada en HEAD combinado `d06abff2ac35de333b0db6ea821bfd50a02d6207`.
+- Pendiente: ejecutar pruebas específicas, crear PR hacia Fase 4 y repetir JB Expert QA completo sobre el HEAD reparado. No fusionar Fase 4 en main ni desplegar hasta obtener SUCCESS integral.
+
+- Se habilitó la rama Fase 4 como destino de `pull_request` en `.github/workflows/jb-expert-qa.yml`; el PR de reparación se actualizará para activar la auditoría Admin móvil en el workflow real. Esta habilitación no altera `main` ni producción.
