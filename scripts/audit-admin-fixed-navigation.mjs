@@ -242,7 +242,10 @@ try{
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
 
       await selectModule("home");
-      await page.locator('.admin-home-actions [data-open-sale-form]').click();
+      const finalHomeSale=viewport.width<=767
+        ? page.locator('.admin-home-mobile-actions [data-open-sale-form]')
+        : page.locator('.admin-home-actions [data-open-sale-form]');
+      await finalHomeSale.click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
       assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
 
