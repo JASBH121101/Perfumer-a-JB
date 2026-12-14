@@ -5,7 +5,7 @@ const f = (key, sourceKey, es, en, type, extra = {}) => ({
 
 const template = {
   id: "nexora-perfumery",
-  version: 8,
+  version: 9,
   categories: [
     {
       id: "perfumes", name: { es: "Perfumes", en: "Perfumes" },
@@ -21,6 +21,7 @@ const template = {
           f("concentration", "concentration", "Concentración", "Concentration", "select", { options: ["Parfum", "Extrait", "EDP", "EDT", "EDC", "Eau Fraîche", "Aceite perfumado"], searchable: true }),
           f("volumeMl", "content", "Contenido", "Volume", "number", { unitDimension: "volume", unitCode: "ml", minimum: 0, exclusiveMinimum: true }),
           f("audience", "audience", "Público objetivo", "Audience", "select", { options: ["Mujer", "Hombre", "Unisex"], searchable: true }),
+          f("aromaticProfiles", "aromatic_profiles", "Perfil aromático", "Aromatic profile", "multiselect", { options: ["Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado", "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado"], minSelections: 2, maxSelections: 4, searchable: true, width: "full" }),
           f("olfactoryFamily", "olfactory_family", "Familia olfativa específica", "Specific fragrance family", "text", { searchable: true }),
           f("topNotes", "top_notes", "Notas de salida", "Top notes", "textarea", { searchable: true }),
           f("heartNotes", "heart_notes", "Notas de corazón", "Heart notes", "textarea", { searchable: true }),
