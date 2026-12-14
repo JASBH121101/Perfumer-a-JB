@@ -10,7 +10,7 @@ test("groups Arabic, designer and niche products in a stable commercial order", 
     { id: "arabic-2", attributes: { commercialFamily: "Árabe" } },
   ];
   const groups = groupProductsByCommercialFamily(products);
-  assert.deepEqual(groups.map(group => group.label), ["Árabe", "Diseñador", "Nicho"]);
+  assert.deepEqual(groups.map(group => group.label), ["Árabes", "Diseñadores", "Nicho"]);
   assert.deepEqual(groups.map(group => group.products.map(product => product.id)), [
     ["arabic", "arabic-2"], ["designer"], ["niche"],
   ]);
@@ -29,6 +29,6 @@ test("family matching tolerates casing and surrounding whitespace", () => {
   const groups = groupProductsByCommercialFamily([
     { id: "one", attributes: { commercialFamily: "  ÁRABE " } },
   ]);
-  assert.equal(groups[0].label, "Árabe");
+  assert.equal(groups[0].label, "Árabes");
   assert.equal(groups[0].products[0].id, "one");
 });
