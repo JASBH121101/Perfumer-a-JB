@@ -229,3 +229,62 @@ test("native dialog dismissal removes its history marker without leaving the cat
   assert.equal(historyRef.state.jbImageLightbox, undefined);
   assert.deepEqual(restored, [[0, 420]]);
 });
+
+test("mouse-wheel zoom keeps the image point beneath the cursor anchored across repeated zooms", () => {
+  const { viewer } = setup();
+  assert.equal(viewer.open("https://assets.example.test/divine.webp", "Divine"), true);
+  const image = viewer.image;
+  const base = { centerX: 400, centerY: 300, width: 600, height: 500 };
+  const readTransform = () => {
+    const match = image.style.transform.match(/translate3d\(([-\d.]+)px,([-\d.]+)px,0\) scale\(([-\d.]+)\)/u);
+    assert.ok(match, "the image transform should expose translation and scale");
+    return { x: Number(match[1]), y: Number(match[2]), scale: Number(match[3]) };
+  };
+  image.getBoundingClientRect = () => {
+    const transform = readTransform();
+    const width = base.width * transform.scale;
+    const height = base.height * transform.scale;
+    const centerX = base.centerX + transform.x;
+    const centerY = base.centerY + transform.y;
+    return {
+      left: centerX - width / 2,
+      right: centerX + width / 2,
+      top: centerY - height / 2,
+      bottom: centerY + height / 2,
+      width,
+      height
+    };
+  };
+  const imagePointAt = (point) => {
+    const transform = readTransform();
+    return {
+      x: (point.x - base.centerX - transform.x) / transform.scale,
+      y: (point.y - base.centerY - transform.y) / transform.scale
+    };
+  };
+  const firstCursor = { x: 200, y: 160 };
+  const firstImagePoint = imagePointAt(firstCursor);
+  let prevented = false;
+  image.dispatch("wheel", {
+    deltaY: -120,
+    clientX: firstCursor.x,
+    clientY: firstCursor.y,
+    preventDefault() { prevented = true; }
+  });
+  assert.equal(prevented, true);
+  const firstAfter = imagePointAt(firstCursor);
+  assert.ok(Math.abs(firstAfter.x - firstImagePoint.x) < 0.001);
+  assert.ok(Math.abs(firstAfter.y - firstImagePoint.y) < 0.001);
+
+  const secondCursor = { x: 530, y: 250 };
+  const secondImagePoint = imagePointAt(secondCursor);
+  image.dispatch("wheel", {
+    deltaY: -120,
+    clientX: secondCursor.x,
+    clientY: secondCursor.y,
+    preventDefault() {}
+  });
+  const secondAfter = imagePointAt(secondCursor);
+  assert.ok(Math.abs(secondAfter.x - secondImagePoint.x) < 0.001);
+  assert.ok(Math.abs(secondAfter.y - secondImagePoint.y) < 0.001);
+});
