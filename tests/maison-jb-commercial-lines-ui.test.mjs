@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+
+test("storefront provides an accessible host for MAISON JB commercial fragrance lines", () => {
+  const html = read("public/index.html");
+  assert.ok(html.includes('id="commercial-line-sections"'));
+  assert.ok(html.includes('aria-label="Líneas de perfumería MAISON JB"'));
+  assert.ok(html.includes("maison-jb-commercial-lines.css?v=20261214-phase3-commercial-lines-v1"));
+  assert.ok(html.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1&commercial-lines=20261214-v1"));
+});
+
+test("storefront groups classified products in the approved order and keeps legacy products in the general grid", () => {
+  const store = read("public/assets/store.js");
+  assert.match(store, /const COMMERCIAL_LINE_RENDER_ORDER = Object\.freeze\(\[\s*"essences-privees",\s*"maison-jb-signature",\s*"fragancias"/u);
+  assert.match(store, /const classifiedProducts = currentCatalogProducts\.filter\(product =>\s*COMMERCIAL_LINE_RENDER_ORDER\.includes\(product\?\.commercialLine\?\.id\)\s*\)/u);
+  assert.match(store, /const generalProducts = currentCatalogProducts\.filter\(product =>\s*!COMMERCIAL_LINE_RENDER_ORDER\.includes\(product\?\.commercialLine\?\.id\)\s*\)/u);
+  assert.match(store, /renderCommercialLineSections\(classifiedProducts\)/u);
+  assert.match(store, /renderProducts\(generalProducts\)/u);
+  assert.match(store, /generalProductGrid\.hidden = true/u);
+});
+
+test("public line section headings use text nodes and only the approved public metadata", () => {
+  const store = read("public/assets/store.js");
+  assert.match(store, /title\.textContent = String\(group\.line\.name \|\| ""\)/u);
+  assert.match(store, /subtitle\.textContent = String\(group\.line\.subtitle \|\| ""\)/u);
+  assert.match(store, /description\.textContent = String\(group\.line\.description\)/u);
+  assert.match(store, /section\.setAttribute\("aria-labelledby", title\.id\)/u);
+  assert.match(store, /container\.hidden = true/u);
+  assert.match(store, /renderCommercialLineSections\(\[\]\)/u);
+});
+
+test("grouped sections reuse the same product card behavior and product detail navigation", () => {
+  const store = read("public/assets/store.js");
+  assert.match(store, /function renderProducts\(products, targetGrid = \$\("#product-grid"\)\)/u);
+  assert.match(store, /renderProducts\(group\.products, grid\)/u);
+  assert.match(store, /showDetail\(button\.dataset\.product\)/u);
+  assert.match(store, /frameProductImages\(targetGrid\)/u);
+});
