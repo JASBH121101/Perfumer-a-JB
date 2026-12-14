@@ -267,12 +267,64 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       }
     });
 
+    const searchInputDiagnostics = await page.evaluate(() => {
+      const input = document.querySelector("#search");
+      if (!input) return { exists: false, url: location.href };
+      const rect = input.getBoundingClientRect();
+      return {
+        exists: true,
+        value: input.value,
+        disabled: input.disabled,
+        readOnly: input.readOnly,
+        type: input.type,
+        visible: rect.width > 0 && rect.height > 0 && getComputedStyle(input).display !== "none",
+        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        url: location.href,
+        catalogStatus: document.querySelector("#catalog-status")?.textContent || "",
+        catalogCount: document.querySelector("#catalog-count")?.textContent || "",
+        storeModules: performance.getEntriesByType("resource")
+          .map(entry => entry.name)
+          .filter(name => /store\.js|product-history-navigation|catalog-experience/i.test(name))
+      };
+    });
+    await page.evaluate(() => {
+      window.__qaSearchInputEvents = [];
+      document.querySelector("#search")?.addEventListener("input", event => {
+        window.__qaSearchInputEvents.push({ value: event.target.value, time: performance.now() });
+      });
+    });
     const firstSearchRequest = page.waitForRequest((request) => {
       const url = new URL(request.url());
       return url.pathname === "/api/catalog" && url.searchParams.get("q") === "aroma";
     }, { timeout: 8000 });
     await page.locator("#search").fill("aroma");
-    await firstSearchRequest;
+    try {
+      await firstSearchRequest;
+    } catch (error) {
+      const afterFillDiagnostics = await page.evaluate(() => ({
+        value: document.querySelector("#search")?.value ?? null,
+        url: location.href,
+        status: document.querySelector("#catalog-status")?.textContent || "",
+        count: document.querySelector("#catalog-count")?.textContent || "",
+        inputEvents: window.__qaSearchInputEvents || [],
+        activeElement: document.activeElement?.id || document.activeElement?.tagName || null
+      }));
+      await page.screenshot({ path: resolve(screenshotRoot, variant.name + "-" + viewport.name + "-search-timeout.png"), fullPage: true });
+      releaseSlowCatalogRequests();
+      throw new Error("Storefront search did not issue /api/catalog?q=aroma: " + JSON.stringify({
+        variant: variant.name,
+        viewport: viewport.name,
+        searchInputDiagnostics,
+        afterFillDiagnostics,
+        apiCalls,
+        apiRequestUrls,
+        pageErrors,
+        consoleErrors,
+        requestFailures,
+        httpErrors,
+        waitError: error.message
+      }));
+    }
     const afterFirstQuery = apiCalls["/api/catalog"] || 0;
 
     // Change the query while the first request is deliberately held in flight.
