@@ -340,7 +340,10 @@ export function prepareAdminProduct(input, {
   if (categoryId === "perfumes" && ["Original", "Inspiración"].includes(attributes.classification)) {
     const familyInput = attributes.commercialFamily ?? existingProduct?.attributes?.commercialFamily;
     if (familyInput == null || familyInput === "") {
-      if (!existingProduct || existingProduct.attributes?.commercialFamily) {
+      const preservesLegacyClassification = Boolean(existingProduct &&
+        !existingProduct.attributes?.commercialFamily &&
+        existingProduct.attributes?.classification === attributes.classification);
+      if (!preservesLegacyClassification) {
         throw new TypeError("commercialFamily is required for new Original and Inspiración perfumes");
       }
       delete attributes.commercialFamily;
