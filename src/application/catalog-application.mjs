@@ -1260,8 +1260,15 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (typeof repository.saveCatalogSettings !== "function") {
         throw new Error("Catalog settings persistence is not available");
       }
-      const currencies = await repository.listEnabledCurrencies();
-      const settings = normalizeCatalogSettings(input, { enabledCurrencies: currencies });
+      const [currencies, current] = await Promise.all([
+        repository.listEnabledCurrencies(),
+        repository.getCatalogSettings(),
+      ]);
+      const settings = normalizeCatalogSettings({
+        ...current,
+        ...input,
+        fragrancePriceRanges: input?.fragrancePriceRanges ?? current?.fragrancePriceRanges,
+      }, { enabledCurrencies: currencies });
       return repository.saveCatalogSettings(settings);
     },
     async updateCurrencySettings(input) {
