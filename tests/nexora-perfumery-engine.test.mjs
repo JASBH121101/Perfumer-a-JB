@@ -16,9 +16,16 @@ const perfume = {
 
 test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
   const result = getNexoraPerfumeryTemplate();
-  assert.equal(result.version, 8);
+  assert.equal(result.version, 9);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.type === "text" && item.searchable));
+  const aromaticProfiles = result.categories[0].groups[0].fields.find(item => item.key === "aromaticProfiles");
+  assert.equal(aromaticProfiles.type, "multiselect");
+  assert.deepEqual(aromaticProfiles.options, ["Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado", "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado"]);
+  assert.equal(aromaticProfiles.minSelections, 2);
+  assert.equal(aromaticProfiles.maxSelections, 4);
+  assert.equal(aromaticProfiles.showPublic, true);
+
   assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").options, ["Árabe", "Diseñador", "Nicho"]);
   assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").requiredWhen, { field: "classification", value: "Original" });
   for (const key of ["topNotes", "heartNotes", "baseNotes"]) {
@@ -49,6 +56,38 @@ test("validates perfume and keeps source price currency intact", () => {
   assert.equal(result.price.amount, 45);
   assert.equal(result.price.currency, "USD");
   assert.equal(result.attributes.volumeMl, 100);
+});
+
+
+test("aromatic profiles are optional for legacy perfumes and validate unique allowed options", () => {
+  const legacy = validateNexoraPerfumeryProduct(perfume);
+  assert.equal(legacy.attributes.aromaticProfiles, undefined);
+
+  const selected = ["Cítrico", "Amaderado", "Aromático"];
+  const result = validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: selected },
+  });
+  assert.deepEqual(result.attributes.aromaticProfiles, selected);
+  const projected = projectNexoraPublicProduct(result);
+  assert.deepEqual(projected.attributes.aromaticProfiles, selected);
+
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: ["Cítrico"] },
+  }), /at least 2 selections/u);
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: ["Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco"] },
+  }), /at most 4 selections/u);
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: ["Cítrico", "Cítrico"] },
+  }), /unique allowed options/u);
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, aromaticProfiles: ["Cítrico", "Aquatic"] },
+  }), /unique allowed options/u);
 });
 
 test("rejects mismatched categories and invalid template options", () => {
