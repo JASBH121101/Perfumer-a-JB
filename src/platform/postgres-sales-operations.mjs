@@ -194,7 +194,7 @@ export async function saveCreditPayment(payment) {
     WITH updated AS (
       UPDATE sales_orders
       SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?,
-          base_received_minor = CASE WHEN base_currency_code = ? AND ? IS NOT NULL
+          base_received_minor = CASE WHEN base_currency_code = ? AND ?::bigint IS NOT NULL
             THEN COALESCE(base_received_minor, 0) + ? ELSE base_received_minor END
       WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
       RETURNING id
@@ -267,7 +267,7 @@ export async function saveCreditPayments(payments) {
     WITH updated AS (
       UPDATE sales_orders
       SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?,
-          base_received_minor = CASE WHEN base_currency_code = ? AND ? IS NOT NULL
+          base_received_minor = CASE WHEN base_currency_code = ? AND ?::bigint IS NOT NULL
             THEN COALESCE(base_received_minor, 0) + ? ELSE base_received_minor END
       WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
       RETURNING id
