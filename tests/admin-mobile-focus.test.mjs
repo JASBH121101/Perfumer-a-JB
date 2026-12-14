@@ -65,6 +65,13 @@ test("Mobile dashboard keeps transient PWA errors visually quiet and the install
   assert.ok(css.includes("[data-admin-pwa-install]") && css.includes("flex:0 0 auto"), "Install action stays compact");
 });
 
+test("Escape closes the product editor from document focus while Tab trapping stays scoped to the editor", () => {
+  assert.match(adminJs, /document\\.addEventListener\\("keydown",event=>/u);
+  assert.match(adminJs, /nestedDialogOpen/u);
+  assert.match(adminJs, /\\$\\("#cancel-editor"\\)\\.click\\(\\)/u);
+  assert.match(adminJs, /editor\\.contains\\(document\\.activeElement\\)/u);
+});
+
 test("Mobile product editor fills the visual viewport and keeps actions reachable", () => {
   assert.match(css, /@media\(max-width:767px\)/u);
   assert.ok(css.includes(".admin-home-mobile-actions{display:grid"));
