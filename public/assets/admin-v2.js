@@ -2155,6 +2155,15 @@ function renderTemplateCategories(selectedCatalogCategoryId=null,preferredTempla
   if(save)save.disabled=options.length===0;
   return options;
 }
+function syncCommercialLineField(categoryId) {
+  const field=$("#commercial-line-field");
+  const select=$("#product-form")?.elements["commercialLineId"];
+  if(!field||!select)return;
+  const visible=categoryId==="perfumes";
+  field.hidden=!visible;
+  select.disabled=!visible;
+  if(!visible)select.value="";
+}
 function syncTemplateCategoryFields() {
   const select=$("#template-category");
   const selectedOption=select.selectedOptions[0];
@@ -2163,6 +2172,7 @@ function syncTemplateCategoryFields() {
   const selectedProductType=$("#product-type")?.value;
   $("#template-category-id").value=categoryId;
   $("#catalog-category").value=selectedCatalogCategoryId;
+  syncCommercialLineField(categoryId);
   renderTemplateFields(categoryId);
   renderProductTypes(categoryId,selectedProductType);
 }
@@ -2454,6 +2464,8 @@ function openEditor(product=null) {
   form.elements.name.value=product?.name||"";
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
+  form.elements.commercialLineId.value=product?.commercialLineId||"";
+  syncCommercialLineField(categoryId);
   const availability=String(product?.attributes?.availability??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es").replace(/[\s-]+/gu,"_");
   const manualAvailability=["on_order","bajo_pedido","por_encargo","pedido","out_of_stock","agotado","sin_stock"].includes(availability);
   form.elements["attribute:availabilityMode"].value=product?.attributes?.availabilityMode==="manual"||(!product?.attributes?.availabilityMode&&manualAvailability)?"manual":"automatic";
@@ -4527,7 +4539,7 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
-  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,commercialLineId:submittedTemplateId==="perfumes"?(values.get("commercialLineId")||null):null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
   const saveButton=form.querySelector('button[type="submit"]');
   const previousSaveLabel=saveButton?.textContent||"Guardar producto";
@@ -4570,6 +4582,7 @@ $("#product-form").addEventListener("submit",async event=>{
       ["Existencias",String(payload.stockQuantity)],
       ["Disponibilidad",availabilityLabels[payload.attributes?.availability]||payload.attributes?.availability||"No indicada"],
       ["Control de disponibilidad",payload.attributes?.availabilityMode==="manual"?"Manual":"Automático"],
+      ["Línea comercial",payload.commercialLineId||"Sin asignar · catálogo general"],
       ["Producto destacado",payload.isFeatured?"Sí":"No"],
       ["Orden en catálogo",String(payload.sortOrder)],
       ["Fotografías",editingImages.length+" en total · "+pendingImages+" nuevas"],
