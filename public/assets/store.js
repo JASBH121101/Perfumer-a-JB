@@ -32,6 +32,59 @@ function syncMobileCatalogActions() {
   target.dataset.ready = "true";
 }
 syncMobileCatalogActions();
+
+function initializeMaisonNavigationMenu() {
+  const menu = document.querySelector(".maison-mobile-menu");
+  const summary = menu?.querySelector("summary");
+  const nav = menu?.querySelector("nav");
+  if (!menu || !summary || !nav) return;
+
+  const desktopNavigation = window.matchMedia("(min-width: 901px)");
+  const syncMenuMode = () => {
+    menu.open = desktopNavigation.matches;
+    summary.setAttribute("aria-expanded", String(menu.open));
+    if (desktopNavigation.matches) {
+      summary.setAttribute("aria-hidden", "true");
+      summary.tabIndex = -1;
+    } else {
+      summary.removeAttribute("aria-hidden");
+      summary.removeAttribute("tabindex");
+    }
+  };
+
+  menu.addEventListener("toggle", () => {
+    summary.setAttribute("aria-expanded", String(menu.open));
+  });
+
+  nav.addEventListener("click", event => {
+    const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+    if (!link || desktopNavigation.matches) return;
+    menu.open = false;
+    summary.setAttribute("aria-expanded", "false");
+  });
+
+  document.addEventListener("pointerdown", event => {
+    if (desktopNavigation.matches || !menu.open || menu.contains(event.target)) return;
+    menu.open = false;
+    summary.setAttribute("aria-expanded", "false");
+  });
+
+  menu.addEventListener("keydown", event => {
+    if (desktopNavigation.matches || event.key !== "Escape" || !menu.open) return;
+    event.preventDefault();
+    menu.open = false;
+    summary.setAttribute("aria-expanded", "false");
+    summary.focus();
+  });
+
+  if (typeof desktopNavigation.addEventListener === "function") {
+    desktopNavigation.addEventListener("change", syncMenuMode);
+  } else {
+    desktopNavigation.addListener?.(syncMenuMode);
+  }
+  syncMenuMode();
+}
+initializeMaisonNavigationMenu();
 initializeProductImageLightbox({ root: $("#catalogo") });
 initializeProductImageLightbox({ root: $("#product-detail") });
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
@@ -190,7 +243,9 @@ function updateAdvisorFabObstruction() {
   const obstructionTargets = [
     ...document.querySelectorAll(".product-open"),
     ...catalogueControls,
-  ];
+    // Yield the footer while the fixed advisor overlaps its content or JB monogram.
+    document.querySelector(".site-footer"),
+  ].filter(Boolean);
   const obstructed = obstructionTargets.some(node => {
     const style = getComputedStyle(node);
     if (node.hidden || style.display === "none" || style.visibility === "hidden") return false;
@@ -226,6 +281,7 @@ if (catalogueLayoutRoot && typeof MutationObserver !== "undefined") {
     attributeFilter: ["hidden", "class", "style"],
   });
 }
+scheduleAdvisorFabObstructionCheck();
 function renderMaisonHeroCarousel(settings = {}, products = []) {
   const hero=$("#inicio");
   const staticContent=hero?.querySelector("[data-hero-static]");
