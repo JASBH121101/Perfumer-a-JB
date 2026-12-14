@@ -60,9 +60,11 @@ test("Receiving an older reserved purchase reloads the updated order directly by
 test("Recording an installment for an older purchase reloads the updated order directly by ID", async () => {
   const purchaseId = "purchase-older-than-200";
   const purchaseQueries = [];
+  const paymentSql = [];
   const repository = {
     clock: () => new Date("2026-12-12T12:00:00.000Z"),
-    async queryFirst() {
+    async queryFirst(sql, values) {
+      paymentSql.push({ sql, values });
       return { id: purchaseId };
     },
     async listPurchasePayments() {
@@ -86,6 +88,8 @@ test("Recording an installment for an older purchase reloads the updated order d
   });
 
   assert.deepEqual(purchaseQueries, [{ purchaseId, limit: 1 }]);
+  assert.match(paymentSql[0].sql, /WHERE id = CAST\(\? AS text\) AND balance_minor >= \?/u);
+  assert.equal(paymentSql[0].values[3], purchaseId);
   assert.equal(result.order.id, purchaseId);
   assert.equal(result.order.balance, 0);
   assert.equal(result.payments.length, 1);
