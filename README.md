@@ -2,7 +2,7 @@
 
 > **Documento de continuidad para todos los chats y sesiones de trabajo.** Leer esta sección antes de trabajar en MAISON JB. Verificar siempre el estado real del PR, CI y producción; este documento registra la última evidencia confirmada y debe actualizarse tras cada avance importante. No confundir código implementado en una rama, código fusionado y código publicado.
 
-**Última actualización:** 2026-12-13 (UTC)  
+**Última actualización:** 2026-12-14 (UTC)  
 **Proyecto:** MAISON JB — Perfumería JB  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
 **Documento:** `README.md` (raíz del repositorio)  
@@ -10,19 +10,87 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. La Fase 1 está completada, fusionada y desplegada. La implementación técnica de la Fase 2 también está fusionada y desplegada en `main`: incluye Hero/carrusel, fotografía de producto, revisión de recortes históricos y generador local de escenarios MAISON JB con superficies de apoyo, sombras de contacto y reflejos. PR #306 (fotos históricas) y PR #308 (generador de fondos) están fusionadas; la composición escénica mejorada quedó en el commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9`, con Cloudflare Pages y los checks asociados en SUCCESS. El cierre de aceptación visual de la fotografía de estudio sigue pendiente de comprobar desde el Admin autenticado con fotografías reales recuperadas de R2. Las fases 3–8 del rediseño público siguen pendientes.**
+**Estado global: EN CURSO. La Fase 1 está completada, fusionada y desplegada. La implementación técnica de la Fase 2 también está fusionada y desplegada en `main`: incluye Hero/carrusel, fotografía de producto, revisión de recortes históricos y generador local de escenarios MAISON JB con superficies de apoyo, sombras de contacto y reflejos. PR #306 (fotos históricas) y PR #308 (generador de fondos) están fusionadas; la composición escénica mejorada quedó en el commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9`, con Cloudflare Pages y los checks asociados en SUCCESS. El usuario confirmó el 2026-12-13 que ya probó las fotografías/escenarios y acepta el resultado actual; no volver a marcar esa aceptación visual como pendiente ni modificar el tratamiento fotográfico aprobado sin una nueva solicitud. La Fase 3 está en implementación aislada en la rama `feature/maison-jb-phase3-commercial-lines-foundation-20261214`; PR #343 permanece en borrador, sin merge ni despliegue.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero principal + carrusel de productos + tratamiento de fotografías + escenarios de estudio | IMPLEMENTADA EN MAIN · FUSIONADA · PUBLICADA · QA AUTOMATIZADA SUCCESS · VALIDACIÓN VISUAL MANUAL PENDIENTE | PR #304: base del Hero/carrusel y tratamiento de nuevas fotografías; merge `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`, Pages deployment `918747f2` SUCCESS. PR #306: revisión individual de recortes en fotos históricas; merge `81d870d48d27d3a096d794247c9953b4af14acea`. PR #308: selector local de fondos de estudio; merge `4d146c9a7e2d704fedc22c22d22b1a4088c94a09`. El commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9` amplió la composición con pedestales de distintas geometrías, superficie visible, sombra de contacto y reflejo sutil; incluye cuatro acabados coordinados (Borgoña, Azul Nocturno, Champagne y Carbón). Checks de dependencias, auditoría estática/visual opcional, framing/PDF, API smoke y Cloudflare Pages: SUCCESS. Pendiente únicamente la comprobación visual manual desde el Admin autenticado con fotografías recuperadas de R2; no confundir QA automatizada con esa validación manual. |
-| 3 — Selección destacada | PENDIENTE | No iniciada. |
+| 2 — Hero principal + carrusel de productos + tratamiento de fotografías + escenarios de estudio | COMPLETADA · FUSIONADA · PUBLICADA · QA SUCCESS · ACEPTACIÓN VISUAL DEL USUARIO CONFIRMADA 2026-12-13 | PR #304: base del Hero/carrusel y tratamiento de nuevas fotografías; merge `99a6bf32d4a2c01a1e81fcb9c99c872dbca63829`, Pages deployment `918747f2` SUCCESS. PR #306: revisión individual de recortes en fotos históricas; merge `81d870d48d27d3a096d794247c9953b4af14acea`. PR #308: selector local de fondos de estudio; merge `4d146c9a7e2d704fedc22c22d22b1a4088c94a09`. El commit `66f52f4b264a704b8a551ce69cbbfce0abff5fa9` amplió la composición con pedestales de distintas geometrías, superficie visible, sombra de contacto y reflejo sutil; incluye cuatro acabados coordinados (Borgoña, Azul Nocturno, Champagne y Carbón). Checks de dependencias, auditoría estática/visual opcional, framing/PDF, API smoke y Cloudflare Pages: SUCCESS. El usuario confirmó que ya probó los recursos visuales y acepta el acabado actual. No repetir la validación ni reabrir el tratamiento fotográfico sin solicitud expresa. |
+| 3 — Estructura comercial y selección de la casa | EN IMPLEMENTACIÓN EN RAMA · PR #343 BORRADOR · QA PENDIENTE | Contrato de tres líneas, migración nullable, selector Admin, persistencia y metadata pública implementados en rama; ver checkpoint Fase 3 más abajo. No fusionado ni desplegado. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
 | 6 — Ficha individual del perfume | PENDIENTE | No iniciada. |
 | 7 — Experiencia de marca | PENDIENTE | No iniciada. |
 | 8 — Footer y acabado integral | PENDIENTE | Incluye auditoría global final. |
+
+## CHECKPOINT ACTUAL — FASE 3 · ESTRUCTURA COMERCIAL MAISON JB — 2026-12-14
+
+**PR / nombre:** [#343 — feat(phase3): establish MAISON JB commercial lines](https://github.com/JASBH121101/Perfumer-a-JB/pull/343)  
+**Rama:** `feature/maison-jb-phase3-commercial-lines-foundation-20261214`  
+**Base:** `main` en `6e154314a5b354104b9a0d60927fb376155e11b3`  
+**HEAD actual registrado al abrir el PR:** `8bd5f536c2e9b29244a728986c9a6de3f6efc19f`; consultar el HEAD actual de GitHub porque la rama sigue recibiendo cambios.  
+**Estado:** PR en borrador; no fusionado; no publicado. Las pruebas del HEAD inicial están en curso y deben repetirse para el HEAD más reciente.
+
+### Nombres comerciales aprobados
+
+| ID | Nombre | Subtítulo |
+|---|---|---|
+| `essences-privees` | ESSENCES PRIVÉES | Creaciones originales de la casa |
+| `maison-jb-signature` | MAISON JB SIGNATURE | Fragancias preparadas por la casa |
+| `fragancias` | FRAGANCIAS | Inspiraciones para cada estilo |
+
+### Estado por bloque
+
+| Bloque | Estado en esta rama | Alcance |
+|---|---|---|
+| 3.1 Contrato de líneas comerciales | IMPLEMENTADO · QA PENDIENTE | IDs cerrados, títulos, subtítulos, descripciones y normalización estricta; sin inferencia automática legacy. |
+| 3.2 Persistencia de línea en productos | IMPLEMENTADO · QA PENDIENTE | Migración aditiva `0041_product_commercial_line.sql`; columna nullable `commercial_line_id`, check e índice; lectura y escritura PostgreSQL. No ejecutar la migración productiva todavía. |
+| 3.3 Selector en Admin | IMPLEMENTADO · QA PENDIENTE | Selector en registrar/editar perfume; valor enviado en create/update y mostrado en la confirmación. Oculto en plantillas no-perfumería. |
+| 3.4 Metadata pública | IMPLEMENTADO · QA PENDIENTE | Site Engine proyecta solo ID/nombre/subtítulo/descripción aprobados; no incluye proveedor ni fórmulas. |
+| 3.5 Pruebas de contrato e integración | AÑADIDAS · QA PENDIENTE | Tests de dominio, Admin, proyección pública, migración y persistencia. Revalidar en CI con el HEAD actual. |
+| 3.6 Secciones públicas del catálogo | PENDIENTE | Renderizar tres secciones comerciales, títulos grandes/subtítulos y sus productos publicados. |
+| 3.7 Tarjetas compactas y perfil aromático | PENDIENTE | Mostrar perfil aromático breve en tarjetas y conservar notas detalladas dentro de ficha individual. |
+| 3.8 Clasificación manual de inventario existente | PENDIENTE | Mantener NULL/“sin asignar” para legacy; ofrecer clasificación manual sin borrar ni recrear productos. |
+| 3.9 Fórmulas privadas y lotes | PENDIENTE · DISEÑO DE SEGURIDAD REQUERIDO | No almacenar recetas en atributos públicos; diseñar almacenamiento privado y permisos backend. |
+| 3.10 Preparación de futuras categorías boutique | PENDIENTE | Reutilizar plantillas generales para joyería/accesorios/ropa sin forzar campos de perfumería. |
+
+### Reglas de integridad
+
+- No inferir línea comercial desde `classification` (Original/Inspiración/Genérico), marca, nombre, proveedor ni departamento.
+- Los productos históricos conservan sus datos y quedan sin línea asignada hasta clasificación manual.
+- Las líneas comerciales son independientes de `beauty/fashion/lifestyle`, plantillas y colecciones curadas.
+- La marca/proveedor externo no se expone en el catálogo.
+- Fórmulas, proporciones, materias primas y costos no deben entrar en la proyección pública ni guardarse como atributos visibles de producto.
+- Las secciones públicas deben mostrar productos publicados y activos; categorías vacías no deben aparecer.
+- No duplicar `isFeatured`: revisar su semántica ya existente antes de crear otro control de destacado.
+- No ejecutar migraciones/escrituras en Neon ni cambios de R2 producción en esta fase sin autorización específica.
+- No tocar el tratamiento fotográfico aprobado de Fase 2.
+
+### Archivos añadidos/modificados en la rama
+
+- `src/domain/maison-jb-commercial-lines.mjs` — contrato de líneas.
+- `migrations/0041_product_commercial_line.sql` — columna nullable, check e índice.
+- `src/engines/admin-engine.mjs` — validación y asignación.
+- `src/platform/postgres-catalog-mappers.mjs` — lectura del ID.
+- `src/platform/postgres-catalog-operations.mjs` — persistencia.
+- `src/engines/site-engine.mjs` — proyección pública explícita.
+- `public/admin/index.html` y `public/assets/admin-v2.js` — selector de Admin.
+- `tests/maison-jb-commercial-lines.test.mjs` y `tests/maison-jb-commercial-line-integration.test.mjs`.
+- `tests/postgres-catalog-repository.test.mjs` — regresiones de lectura/escritura.
+- `docs/checkpoints/2026-12-14-phase3-commercial-lines-foundation.md` — checkpoint detallado.
+
+### Siguiente trabajo
+
+1. Obtener resultado de CI del HEAD actual; corregir cualquier fallo y volver a certificar.
+2. Completar pruebas de migración, creación/edición, lectura legacy, persistencia y exposición pública.
+3. Implementar las tres secciones del catálogo y conectar el filtro/consulta por línea.
+4. Completar perfil aromático y tarjetas/fichas.
+5. Actualizar este README tras cada avance importante; mantener estado IMPLEMENTADO EN RAMA separado de FUSIONADO y PUBLICADO.
+
+**No merge / no deploy:** el PR debe permanecer en borrador hasta que los bloques incluidos estén probados y revisados.
+
+---
 
 **PR #301:** [abrir Pull Request](https://github.com/JASBH121101/Perfumer-a-JB/pull/301)  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase1-20261212`  
