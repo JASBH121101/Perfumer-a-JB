@@ -330,8 +330,18 @@ try {
       Boolean(document.querySelector('[data-product="sold-out-fragrance"]'));
   }, null, { timeout: 15000 });
 
-  await page.evaluate(() => window.scrollTo({ top: 500, behavior: "auto" }));
-  const catalogScrollY = await page.evaluate(() => window.scrollY);
+  // The storefront enables smooth scrolling globally. Make this fixture scroll
+  // deterministic so the captured baseline is the settled catalog position,
+  // rather than a transient frame during a CSS smooth-scroll animation.
+  const catalogScrollY = await page.evaluate(() => {
+    const root = document.documentElement;
+    const previousBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo({ top: 500, behavior: "auto" });
+    const settledTop = window.scrollY;
+    root.style.scrollBehavior = previousBehavior;
+    return settledTop;
+  });
   check(catalogScrollY > 0, "Catalog history stores a non-zero scroll position", { catalogScrollY });
 
   await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
@@ -433,7 +443,7 @@ try {
     !new URL(restoredCatalog.url).searchParams.has("producto") &&
     Math.abs(restoredCatalog.scrollY - catalogScrollY) <= 3,
     "Back to catalog restores search, collection, page and scroll position",
-    restoredCatalog,
+    { ...restoredCatalog, expectedScrollY: catalogScrollY },
   );
 
   await page.goBack();
