@@ -225,3 +225,150 @@
     object-position: center;
   }
 }
+
+
+/* Fase 4 · Bloque 3: jerarquía premium de las tarjetas MAISON JB.
+   Se limita al storefront Dark Luxury y conserva la geometría desktop existente. */
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card {
+  overflow: hidden;
+  border: 1px solid #493740;
+  border-radius: 12px;
+  background: #1E1E1E;
+  color: #F3EEE9;
+  box-shadow: 0 8px 22px rgba(0,0,0,.18);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card:hover {
+  border-color: #A8893A;
+  box-shadow: 0 12px 28px rgba(0,0,0,.26);
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-visual {
+  background: #111114;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 14px;
+  background: #1E1E1E;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-kind {
+  min-height: 24px;
+  padding: 4px 8px;
+  border-color: rgba(212,175,55,.52);
+  border-radius: 999px;
+  background: #30242A;
+  color: #D4AF37;
+  font-size: 9px;
+  letter-spacing: .08em;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-category {
+  color: #D4AF37;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-info h3 {
+  margin: 2px 0;
+  color: #F3EEE9;
+  font-family: var(--sans);
+  font-size: clamp(14px, 1.15vw, 17px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .01em;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-aromatic-profiles {
+  gap: 5px;
+  margin: 5px 0 3px;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-aromatic-profile {
+  min-height: 24px;
+  padding: 4px 9px;
+  border-color: rgba(212,175,55,.5);
+  background: #30242A;
+  color: #F3EEE9;
+  font-size: 10px;
+  font-weight: 650;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-inspiration {
+  min-height: 0;
+  margin: 3px 0 7px !important;
+  color: #BDB2B7 !important;
+  font-size: 11px !important;
+  line-height: 1.45;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-availability {
+  min-height: 27px;
+  padding: 5px 9px;
+  border-color: #A8893A;
+  background: #30242A;
+  color: #F3EEE9;
+  font-size: 10px;
+  letter-spacing: .02em;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-card-stock {
+  margin: 2px 0;
+  color: #D4AF37;
+  font-size: 11px;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-bottom {
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #493740;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-price {
+  color: #D4AF37;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-bottom .text-link {
+  width: auto;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 10px;
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card {
+    border-radius: 10px;
+    box-shadow: 0 5px 16px rgba(0,0,0,.16);
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-info {
+    gap: 4px;
+    padding: 10px;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-info h3 {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-aromatic-profile {
+    min-height: 22px;
+    padding: 3px 7px;
+    font-size: 9px;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-inspiration {
+    font-size: 10px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-price {
+    font-size: 13px;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card .product-bottom .text-link {
+    min-height: 34px;
+    padding: 6px 8px;
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card {
+    transition: none;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card:hover {
+    transform: none;
+  }
+}
