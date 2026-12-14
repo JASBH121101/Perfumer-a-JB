@@ -2,7 +2,7 @@ import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getPr
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-lightbox-history-back-v2";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
-import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
+import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-public-payment-preference-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261211-public-stock-v1";
