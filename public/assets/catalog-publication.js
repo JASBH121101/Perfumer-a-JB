@@ -105,6 +105,15 @@ export function getCatalogProductCollections(product, category = null) {
       kind: "family",
       slug: familySlug,
     });
+  } else if (classificationSlug) {
+    const label = normalizedClassification === "inspiracion" ? "Inspiraciones"
+      : normalizedClassification === "original" ? "Originales" : classification;
+    addCollection(collections, {
+      id: "classification:" + classificationSlug,
+      name: label,
+      kind: "classification",
+      slug: classificationSlug,
+    });
   }
 
   return collections;
