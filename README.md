@@ -2458,4 +2458,5 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - Causa del fallo en JB Expert QA: la regresión de perfiles aromáticos tenía una expresión regular sobreescapada; buscaba barras invertidas literales en `chip.dataset.profile`. Se corrigió la aserción para validar el atributo real.
 - Se incrementaron los parámetros de caché de los estilos de perfiles aromáticos del Admin y del catálogo público, así como del módulo público que genera los chips.
 - El marcado `data-profile` y las paletas diferenciadas permanecen intactos. No hay cambios de datos, API, esquema ni escrituras en producción.
+- La siguiente ejecución encontró dos aserciones históricas que seguían esperando `aromatic-profiles=v2` tras actualizar CSS/JS a `v3`. Se sincronizaron ambas regresiones (`maison-jb-commercial-lines-ui` y `product-image-framing-ui`).
 - **Pendiente:** repetir suite contractual, JB Expert QA completo y revisión visual sobre el nuevo HEAD. Este ajuste todavía no se considera certificado.

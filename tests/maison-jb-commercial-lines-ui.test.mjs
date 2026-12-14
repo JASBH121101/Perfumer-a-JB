@@ -35,8 +35,8 @@ test("storefront provides an accessible host for MAISON JB commercial fragrance 
   const html = read("public/index.html");
   assert.ok(html.includes('id="commercial-line-sections"'));
   assert.ok(html.includes('aria-label="Líneas de perfumería MAISON JB"'));
-  assert.ok(html.includes("maison-jb-commercial-lines.css?v=20261214-phase3-commercial-lines-v1&aromatic-profiles=20261214-v2"));
-  assert.ok(html.includes("store.js?v=20261214-unified-product-media-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v2&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
+  assert.ok(html.includes("maison-jb-commercial-lines.css?v=20261214-phase3-commercial-lines-v1&aromatic-profiles=20261214-v3"));
+  assert.ok(html.includes("store.js?v=20261214-unified-product-media-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v3&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
 });
 
 test("storefront groups classified products in the approved order and keeps legacy products in the general grid", () => {
