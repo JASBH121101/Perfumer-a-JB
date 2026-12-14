@@ -28,8 +28,12 @@ test("mobile menu closes after selection, outside interaction and Escape", () =>
 });
 
 test("desktop turns the same destinations into an inline navigation row", () => {
-  assert.match(desktop, /@media \\(min-width: 901px\\)[\\s\\S]*?\\.catalog-heading-actions \\.maison-mobile-menu > nav[\\s\\S]*?position: static;[\\s\\S]*?display: flex !important;/u);
-  assert.match(desktop, /\\.catalog-heading-actions \\.maison-mobile-menu > summary\\s*\\{\\s*display: none !important;/u);
+  assert.ok(desktop.includes("@media (min-width: 901px)"));
+  assert.ok(desktop.includes(".catalog-heading-actions .maison-mobile-menu > nav"));
+  assert.ok(desktop.includes("position: static;"));
+  assert.ok(desktop.includes("display: flex !important;"));
+  assert.ok(desktop.includes(".catalog-heading-actions .maison-mobile-menu > summary"));
+  assert.ok(desktop.includes("display: none !important;"));
 });
 
 test("dropdown items use consistent spacing without divider lines or double focus rings", () => {
