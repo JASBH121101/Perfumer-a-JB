@@ -10,7 +10,7 @@ test("Admin offers the controlled aromatic profile selector and the storefront s
   const admin = read("public/assets/admin-v2.js");
   const storefront = read("public/assets/store.js");
   const detail = read("public/assets/product-detail-page.mjs");
-  assert.match(adminHtml, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1[^"]*aromatic-profiles=20261214-v2&visual-picker=20261214-v1/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1[^"]*aromatic-profiles=20261214-v3&visual-picker=20261214-v1/u);
   assert.match(admin, /aromaticProfiles/);
   assert.match(admin, /aromatic-profile-picker/u);
   assert.match(admin, /aromatic-profile-option/u);
