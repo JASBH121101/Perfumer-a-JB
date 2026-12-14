@@ -1,9 +1,9 @@
 import { closeStorefrontModal, showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1";
 
 const IMAGE_TRIGGER = "[data-image-preview]";
+const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
-const DOUBLE_TAP_MS = 360;
-const TAP_DISTANCE_PX = 48;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function initializeProductImageLightbox({
   root,
@@ -29,199 +29,61 @@ export function initializeProductImageLightbox({
   image.alt = "";
   image.draggable = false;
   image.decoding = "async";
-  image.style.touchAction = "none";
   image.style.transformOrigin = "center center";
+  image.style.touchAction = "none";
 
   dialog.append(closeButton, image);
   documentRef.body.append(dialog);
 
-  let zoom = 1;
-  let translateX = 0;
-  let translateY = 0;
-  let lastTapTime = 0;
-  let lastTapPoint = null;
+  let scale = 1;
+  let offsetX = 0;
+  let offsetY = 0;
+  let pointers = new Map();
   let pinchStart = null;
-  let hadMultiPointer = false;
-  const pointers = new Map();
+  let lastTapAt = 0;
+  let lastTapPoint = null;
 
-  const viewportSize = () => {
-    const rect = dialog.getBoundingClientRect?.();
-    return {
-      width: Math.max(1, Number(rect?.width || dialog.clientWidth || windowRef?.visualViewport?.width || windowRef?.innerWidth || 1)),
-      height: Math.max(1, Number(rect?.height || dialog.clientHeight || windowRef?.visualViewport?.height || windowRef?.innerHeight || 1)),
-    };
+  const renderTransform = () => {
+    image.style.transform = `translate3d(${offsetX}px,${offsetY}px,0) scale(${scale})`;
   };
-
-  const fittedImageSize = (width, height) => {
-    const naturalWidth = Number(image.naturalWidth) || 0;
-    const naturalHeight = Number(image.naturalHeight) || 0;
-    if (!naturalWidth || !naturalHeight) return { width, height };
-    const ratio = naturalWidth / naturalHeight;
-    if (ratio >= width / height) return { width, height: width / ratio };
-    return { width: height * ratio, height };
-  };
-
-  const constrainTranslation = () => {
-    const viewport = viewportSize();
-    const fitted = fittedImageSize(viewport.width, viewport.height);
-    const maxX = Math.max(0, (fitted.width * zoom - viewport.width) / 2);
-    const maxY = Math.max(0, (fitted.height * zoom - viewport.height) / 2);
-    translateX = Math.max(-maxX, Math.min(maxX, translateX));
-    translateY = Math.max(-maxY, Math.min(maxY, translateY));
-  };
-
-  const applyTransform = () => {
-    constrainTranslation();
-    image.style.transform = `translate3d(${Math.round(translateX * 100) / 100}px, ${Math.round(translateY * 100) / 100}px, 0) scale(${Math.round(zoom * 1000) / 1000})`;
-    if (zoom > 1.02) image.classList?.add?.("is-zoomed");
-    else image.classList?.remove?.("is-zoomed");
-  };
-
-  const resetView = () => {
-    zoom = 1;
-    translateX = 0;
-    translateY = 0;
-    lastTapTime = 0;
-    lastTapPoint = null;
-    pinchStart = null;
-    hadMultiPointer = false;
+  const resetZoom = () => {
+    scale = 1;
+    offsetX = 0;
+    offsetY = 0;
     pointers.clear();
-    image.classList?.remove?.("is-zoomed");
-    image.classList?.remove?.("is-dragging");
-    if (image.style) image.style.transform = "translate3d(0, 0, 0) scale(1)";
+    pinchStart = null;
+    renderTransform();
   };
-
-  const zoomAt = (point, targetZoom) => {
-    const viewport = viewportSize();
-    const nextZoom = Math.max(1, Math.min(MAX_ZOOM, targetZoom));
-    const relativeX = point.x - viewport.width / 2;
-    const relativeY = point.y - viewport.height / 2;
-    translateX = relativeX - ((relativeX - translateX) / zoom) * nextZoom;
-    translateY = relativeY - ((relativeY - translateY) / zoom) * nextZoom;
-    zoom = nextZoom;
-    applyTransform();
+  const constrainPan = () => {
+    const rect = image.getBoundingClientRect?.();
+    const baseWidth = (Number(rect?.width) || image.clientWidth || 1) / Math.max(scale, 1);
+    const baseHeight = (Number(rect?.height) || image.clientHeight || 1) / Math.max(scale, 1);
+    const maxX = Math.max(0, (baseWidth * scale - (dialog.clientWidth || windowRef.innerWidth || baseWidth)) / 2);
+    const maxY = Math.max(0, (baseHeight * scale - (dialog.clientHeight || windowRef.innerHeight || baseHeight)) / 2);
+    offsetX = clamp(offsetX, -maxX, maxX);
+    offsetY = clamp(offsetY, -maxY, maxY);
   };
-
-  const eventPoint = event => ({
-    x: Number(event.clientX) || 0,
-    y: Number(event.clientY) || 0,
-  });
-
-  const eventTime = event => Number.isFinite(Number(event.timeStamp))
-    ? Number(event.timeStamp)
-    : Date.now();
-
-  const onPointerDown = event => {
-    if (!dialog.open || (event.pointerType === "mouse" && event.button !== 0)) return;
-    const pointerId = Number(event.pointerId);
-    if (!Number.isFinite(pointerId)) return;
-    if (pointers.size > 0) hadMultiPointer = true;
-    const point = eventPoint(event);
-    pointers.set(pointerId, {
-      ...point,
-      startX: point.x,
-      startY: point.y,
-      startTranslateX: translateX,
-      startTranslateY: translateY,
-      moved: false,
-    });
-    if (pointers.size === 2) {
-      const [first, second] = [...pointers.values()];
-      const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
-      const viewport = viewportSize();
-      pinchStart = {
-        distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
-        zoom,
-        anchorX: (midpoint.x - viewport.width / 2 - translateX) / zoom,
-        anchorY: (midpoint.y - viewport.height / 2 - translateY) / zoom,
-      };
+  const setZoom = (nextScale, centerX, centerY) => {
+    const previous = scale;
+    scale = clamp(nextScale, MIN_ZOOM, MAX_ZOOM);
+    if (scale === 1) {
+      offsetX = 0;
+      offsetY = 0;
+    } else if (centerX != null && centerY != null && previous > 0) {
+      const rect = image.getBoundingClientRect?.();
+      const center = rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: 0, y: 0 };
+      const ratio = scale / previous;
+      offsetX = centerX - (centerX - center.x - offsetX) * ratio;
+      offsetY = centerY - (centerY - center.y - offsetY) * ratio;
     }
-    try { image.setPointerCapture?.(pointerId); } catch {}
-    event.preventDefault?.();
+    constrainPan();
+    renderTransform();
   };
-
-  const onPointerMove = event => {
-    const pointerId = Number(event.pointerId);
-    const pointer = pointers.get(pointerId);
-    if (!pointer) return;
-    const point = eventPoint(event);
-    pointer.x = point.x;
-    pointer.y = point.y;
-    if (Math.hypot(point.x - pointer.startX, point.y - pointer.startY) > 6) pointer.moved = true;
-
-    if (pointers.size >= 2 && pinchStart) {
-      const [first, second] = [...pointers.values()].slice(0, 2);
-      const distance = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
-      const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
-      const viewport = viewportSize();
-      zoom = Math.max(1, Math.min(MAX_ZOOM, pinchStart.zoom * distance / pinchStart.distance));
-      translateX = midpoint.x - viewport.width / 2 - pinchStart.anchorX * zoom;
-      translateY = midpoint.y - viewport.height / 2 - pinchStart.anchorY * zoom;
-      for (const activePointer of pointers.values()) activePointer.moved = true;
-      applyTransform();
-    } else if (zoom > 1.02) {
-      translateX = pointer.startTranslateX + point.x - pointer.startX;
-      translateY = pointer.startTranslateY + point.y - pointer.startY;
-      image.classList?.add?.("is-dragging");
-      applyTransform();
-    }
-    event.preventDefault?.();
-  };
-
-  const onPointerUp = event => {
-    const pointerId = Number(event.pointerId);
-    const pointer = pointers.get(pointerId);
-    if (!pointer) return;
-    const point = eventPoint(event);
-    if (Math.hypot(point.x - pointer.startX, point.y - pointer.startY) > 6) pointer.moved = true;
-    pointers.delete(pointerId);
-    try { image.releasePointerCapture?.(pointerId); } catch {}
-    image.classList?.remove?.("is-dragging");
-
-    if (pointers.size === 1) {
-      hadMultiPointer = true;
-      const remaining = [...pointers.values()][0];
-      remaining.startX = remaining.x;
-      remaining.startY = remaining.y;
-      remaining.startTranslateX = translateX;
-      remaining.startTranslateY = translateY;
-      remaining.moved = true;
-      pinchStart = null;
-      return;
-    }
-
-    if (pointers.size === 0) {
-      pinchStart = null;
-      if (!pointer.moved && !hadMultiPointer) {
-        const now = eventTime(event);
-        if (lastTapPoint && now - lastTapTime <= DOUBLE_TAP_MS &&
-            Math.hypot(point.x - lastTapPoint.x, point.y - lastTapPoint.y) <= TAP_DISTANCE_PX) {
-          if (zoom > 1.02) resetView();
-          else zoomAt(point, 2.4);
-          lastTapTime = 0;
-          lastTapPoint = null;
-        } else {
-          lastTapTime = now;
-          lastTapPoint = point;
-        }
-      }
-      hadMultiPointer = false;
-    }
-    event.preventDefault?.();
-  };
-
-  const onPointerCancel = event => {
-    const pointer = pointers.get(Number(event.pointerId));
-    if (pointer) pointer.moved = true;
-    onPointerUp(event);
-  };
-
-  const onImageLoad = () => {
-    if (zoom > 1.02) applyTransform();
-  };
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
   const clearImage = () => {
-    resetView();
+    resetZoom();
     image.removeAttribute("src");
     image.src = "";
     image.alt = "";
@@ -244,13 +106,64 @@ export function initializeProductImageLightbox({
     }
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
 
-    resetView();
+    resetZoom();
     image.src = url.href;
     image.alt = String(alt ?? "").trim().slice(0, 200);
     if (!dialog.open) showStorefrontModal(dialog, { documentRef, windowRef });
     return true;
   };
 
+  const pointFromEvent = event => ({ x: Number(event.clientX) || 0, y: Number(event.clientY) || 0 });
+  const onPointerDown = event => {
+    if (!image.src || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+    image.setPointerCapture?.(event.pointerId);
+    pointers.set(event.pointerId, pointFromEvent(event));
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchStart = { distance: Math.max(1, distance(a, b)), scale, midpoint: midpoint(a, b) };
+    }
+  };
+  const onPointerMove = event => {
+    if (!pointers.has(event.pointerId)) return;
+    const previous = pointers.get(event.pointerId);
+    const current = pointFromEvent(event);
+    pointers.set(event.pointerId, current);
+    if (pointers.size >= 2) {
+      const [a, b] = [...pointers.values()];
+      const middle = midpoint(a, b);
+      if (!pinchStart) pinchStart = { distance: Math.max(1, distance(a, b)), scale, midpoint: middle };
+      setZoom(pinchStart.scale * distance(a, b) / pinchStart.distance, middle.x, middle.y);
+    } else if (scale > 1) {
+      offsetX += current.x - previous.x;
+      offsetY += current.y - previous.y;
+      constrainPan();
+      renderTransform();
+    }
+    event.preventDefault?.();
+  };
+  const onPointerUp = event => {
+    const point = pointFromEvent(event);
+    const wasTap = pointers.size === 1 && scale === 1;
+    pointers.delete(event.pointerId);
+    if (pointers.size < 2) pinchStart = null;
+    if (wasTap && event.type === "pointerup") {
+      const now = Date.now();
+      const nearPrevious = lastTapPoint && distance(point, lastTapPoint) < 28;
+      if (now - lastTapAt < 320 && nearPrevious) {
+        setZoom(scale > 1 ? 1 : 2.5, point.x, point.y);
+        lastTapAt = 0;
+        lastTapPoint = null;
+      } else {
+        lastTapAt = now;
+        lastTapPoint = point;
+      }
+    }
+  };
+  const onWheel = event => {
+    if (!image.src) return;
+    event.preventDefault?.();
+    setZoom(scale * (event.deltaY < 0 ? 1.15 : 1 / 1.15), event.clientX, event.clientY);
+  };
   const onRootClick = event => {
     const target = event.target?.nodeType === 1 ? event.target : event.target?.parentElement;
     const trigger = target?.closest?.(IMAGE_TRIGGER);
@@ -268,30 +181,29 @@ export function initializeProductImageLightbox({
 
   root.addEventListener("click", onRootClick);
   dialog.addEventListener("click", onDialogClick);
+  closeButton.addEventListener("click", close);
+  dialog.addEventListener("close", clearImage);
   image.addEventListener("pointerdown", onPointerDown);
   image.addEventListener("pointermove", onPointerMove);
   image.addEventListener("pointerup", onPointerUp);
-  image.addEventListener("pointercancel", onPointerCancel);
-  image.addEventListener("load", onImageLoad);
-  closeButton.addEventListener("click", close);
-  dialog.addEventListener("close", clearImage);
+  image.addEventListener("pointercancel", onPointerUp);
+  image.addEventListener("wheel", onWheel, { passive: false });
 
   return {
     dialog,
     image,
     open,
     close,
-    resetView,
     destroy() {
       close();
       root.removeEventListener?.("click", onRootClick);
       dialog.removeEventListener?.("click", onDialogClick);
-      image.removeEventListener?.("pointerdown", onPointerDown);
-      image.removeEventListener?.("pointermove", onPointerMove);
-      image.removeEventListener?.("pointerup", onPointerUp);
-      image.removeEventListener?.("pointercancel", onPointerCancel);
-      image.removeEventListener?.("load", onImageLoad);
       dialog.removeEventListener?.("close", clearImage);
+      image.removeEventListener("pointerdown", onPointerDown);
+      image.removeEventListener("pointermove", onPointerMove);
+      image.removeEventListener("pointerup", onPointerUp);
+      image.removeEventListener("pointercancel", onPointerUp);
+      image.removeEventListener("wheel", onWheel);
       dialog.remove();
     },
   };
