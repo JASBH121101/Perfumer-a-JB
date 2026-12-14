@@ -1900,3 +1900,58 @@ body[data-storefront-template="luxury"] #open-order-dialog{
 .admin-body .inventory-kpi-card.is-profit>strong{
   color:#F6F2E9;
 }
+
+
+/* MAISON JB — fragrance family price guidance in Admin. */
+.fragrance-price-ranges-setting {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid rgba(168,137,58,.38);
+  border-radius: 12px;
+  background: rgba(30,30,30,.58);
+}
+.fragrance-price-ranges-setting legend {
+  padding-inline: 6px;
+  color: #D4AF37;
+  font-weight: 750;
+}
+.fragrance-price-range-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.fragrance-price-range-grid section {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(168,137,58,.24);
+  border-radius: 9px;
+}
+.fragrance-price-range-grid h3 {
+  margin: 0;
+  color: #D4AF37;
+  font-size: 13px;
+}
+.fragrance-price-range-grid label {
+  min-width: 0;
+  font-size: 12px;
+}
+.fragrance-price-range-grid input {
+  width: 100%;
+  min-width: 0;
+}
+#product-price-range-warning:not([hidden]) {
+  padding: 9px 11px;
+  border: 1px solid rgba(212,175,55,.55);
+  border-radius: 8px;
+  background: rgba(90,13,28,.32);
+  color: #F3DCA0;
+  font-size: 12px;
+}
+@media (max-width: 650px) {
+  .fragrance-price-range-grid { grid-template-columns: 1fr; }
+}
