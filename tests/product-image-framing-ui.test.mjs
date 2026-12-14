@@ -126,6 +126,21 @@ test("frames only images explicitly marked by a rendered catalog/gallery", async
   assert.equal(visualFrame.style.overflow, undefined, "uncertain photos stay fully contained in the actual card media box");
 });
 
+test("subject framing targets the visible product card instead of its inline picture wrapper", async () => {
+  const image = fakeImage();
+  const pictureFrame = fakeFrame();
+  const visualFrame = fakeFrame();
+  image.parentElement = pictureFrame;
+  image.closest = selector => selector === ".product-visual" ? visualFrame : null;
+  const root = { querySelectorAll: () => [image] };
+  const result = await frameProductImages(root);
+  assert.equal(result[0].mode, "subject");
+  assert.equal(visualFrame.style.position, "relative");
+  assert.equal(visualFrame.style.overflow, "hidden");
+  assert.equal(pictureFrame.style.position, undefined);
+  assert.equal(image.style.transform, "scale(1.35)");
+});
+
 test("Admin editor and public catalog both invoke the shared framing helper", async () => {
   const { readFileSync } = await import("node:fs");
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
