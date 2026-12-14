@@ -7,7 +7,7 @@
 .admin-home-secondary[open]>summary::after,.product-advanced-fields[open]>summary::after{content:"−"}
 .admin-home-secondary-content{display:grid;gap:14px;padding:0 12px 14px}
 .product-wizard-progress{display:none}
-.product-wizard-step{min-width:0}
+.product-wizard-step{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
 .product-advanced-fields{margin-top:12px;border:1px solid rgba(168,137,58,.28);border-radius:10px}
 .product-advanced-fields__content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
 .product-advanced-fields__content>label{display:grid;gap:6px;min-width:0}
@@ -50,7 +50,7 @@
   #product-editor .product-editor-header .eyebrow{display:none}
   #product-editor .product-editor-header h2{font-size:21px;margin:0}
   #product-editor .product-form{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden}
-  #product-editor .product-wizard-progress{display:grid;flex:0 0 auto;gap:8px;padding:8px 0 12px}
+  #product-editor .product-wizard-progress{display:grid;flex:0 0 auto;gap:8px;padding:8px 0 12px}\n  #product-editor .product-wizard-progress[hidden]{display:none!important}
   .product-wizard-progress__track{display:block;height:4px;overflow:hidden;border-radius:99px;background:#493740}
   .product-wizard-progress__track>span{display:block;width:33.333%;height:100%;border-radius:99px;background:#D4AF37;transition:width .18s ease}
   .product-wizard-progress strong{font-size:12px;color:#D4AF37}
