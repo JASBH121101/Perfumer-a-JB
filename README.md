@@ -2470,3 +2470,14 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - El marcado `data-profile` y las paletas diferenciadas permanecen intactos. No hay cambios de datos, API, esquema ni escrituras en producción.
 - La siguiente ejecución encontró dos aserciones históricas que seguían esperando `aromatic-profiles=v2` tras actualizar CSS/JS a `v3`. Se sincronizaron ambas regresiones (`maison-jb-commercial-lines-ui` y `product-image-framing-ui`).
 - La segunda pasada corrigió la aserción del atributo y sincronizó las expectativas de caché. La certificación automatizada final quedó aprobada en el HEAD registrado arriba.
+ 
+## Checkpoint — Escenas fotográficas por perfil aromático (14-dic-2026)
+
+**Rama:** `feat/storefront-aromatic-photo-scenes`
+
+- Se incorpora un mapa visual para los 14 perfiles aromáticos existentes: cítrico, dulce, amaderado, aromático, fresco, acuático, especiado, floral, frutal, avainillado, ambarado, atalcado, cuero y almizclado.
+- La primera etiqueta seleccionada funciona como perfil visual principal; las etiquetas secundarias permanecen intactas. Si no hay etiquetas, se utiliza `olfactoryFamily` como compatibilidad con registros anteriores.
+- Las tarjetas del catálogo y la galería principal del detalle reciben una escena de iluminación/fondo distinta, manteniendo la base Dark Luxury.
+- No se cambia el frasco Signature Dark/Clear, su etiqueta, tapa, forma ni los píxeles de la fotografía. La escena se pinta detrás del recurso visual; se aprovecha `transparentPath` cuando existe. Una foto totalmente opaca conserva su fondo original.
+- Se añade prueba unitaria para los 14 perfiles, prioridad de etiqueta, compatibilidad histórica y fallback neutral.
+- **Estado:** implementación en rama; pendiente certificación automatizada y revisión visual antes de integrar. No desplegado en producción.

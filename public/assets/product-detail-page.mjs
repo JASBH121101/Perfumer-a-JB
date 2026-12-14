@@ -1,3 +1,4 @@
+import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 
 const PUBLIC_COMMERCIAL_LINE_IDS = new Set([
@@ -182,9 +183,10 @@ export function initializeProductDetailPage(dependencies) {
       })).filter(entry=>entry.src).sort((a,b)=>(roleOrder[a.role]??2)-(roleOrder[b.role]??2));
       const images=imageEntries.map(entry=>entry.src);
       const firstImageAlt=product.name+" · foto 1";
+      const aromaticScene=getPrimaryAromaticScene(productAttributes);
       const gallery = images.length
         ? '<div class="detail-gallery' + (images.length === 1 ? ' detail-gallery-single' : '') + '">' +
-          '<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="' + escapeHtml(images[0]) + '" data-image-alt="' + escapeHtml(firstImageAlt) + '" aria-label="Ampliar fotografía de ' + escapeHtml(firstImageAlt) + '">' +
+          '<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="' + escapeHtml(images[0]) + '" data-aromatic-scene="' + aromaticScene + '" data-image-alt="' + escapeHtml(firstImageAlt) + '" aria-label="Ampliar fotografía de ' + escapeHtml(firstImageAlt) + '">' +
             '<img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(firstImageAlt) + '" width="1200" height="1200" fetchpriority="high">' +
           '</button>' +
           (images.length > 1
