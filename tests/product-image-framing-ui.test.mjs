@@ -165,7 +165,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261214-unified-product-media-v1"));
   assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-public-payment-preference-v1";'));
   assert.doesNotMatch(commercialUi, /catalog-pdf\.js/u, "public storefront must not load the PDF generator");
 });
@@ -177,7 +177,7 @@ test("public storefront invalidates cached CSS, app entrypoint and gesture light
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.ok(storeHtml.includes("catalog-sharing.css?v=20261211-public-stock-v1&lightbox-gestures=20261214-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1&commercial-lines=20261214-v1&aromatic-profiles=20261214-v1&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261214-unified-product-media-v1&commercial-lines=20261214-v1&aromatic-profiles=20261214-v1&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
   assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261214-lightbox-history-back-v2"));
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1"));
 });
