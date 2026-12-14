@@ -1,4 +1,5 @@
 import { groupProductsByCommercialFamily } from "./catalog-commercial-grouping.mjs?v=20261214-family-groups-v1";
+import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-wheel-zoom-anchor-v1";
@@ -438,6 +439,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     if (cover) {
       visual = document.createElement("div");
       visual.className = "product-visual has-image";
+      visual.dataset.aromaticScene = getPrimaryAromaticScene(attributes);
 
       const imageOpen = document.createElement("button");
       imageOpen.type = "button";
@@ -466,6 +468,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     } else {
       visual = document.createElement("div");
       visual.className = "product-visual";
+      visual.dataset.aromaticScene = getPrimaryAromaticScene(attributes);
       visual.setAttribute("aria-hidden", "true");
     }
 
