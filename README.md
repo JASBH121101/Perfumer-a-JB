@@ -2144,3 +2144,126 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - Se ancló la barra al borde inferior del panel fijado al visual viewport, manteniendo el safe-area y el scroll independiente.
 - No se cambió el comportamiento de guardado ni la API.
 - Reparación en `fix/admin-product-save-viewport-qa-20261214`; requiere pruebas dirigidas y certificación integral completa antes de merge/deploy.
+
+---
+
+## CHECKPOINT — PENDIENTE: CLASIFICACIÓN COMERCIAL DE FRAGANCIAS Y RANGOS DE PRECIOS — 2026-12-14
+
+**Estado: SOLICITUD DEFINIDA · NO IMPLEMENTADA · NO CERTIFICADA · NO FUSIONADA · NO DESPLEGADA.**
+
+Este apartado registra exclusivamente lo solicitado por el usuario para el siguiente bloque de trabajo. No representa cambios ya realizados en código.
+
+### Objetivo
+
+Ordenar el catálogo de fragancias en tres familias comerciales independientes para que el cliente pueda navegar por segmentos y MAISON JB pueda posicionar los productos con precios diferenciados.
+
+### 1. Tres secciones independientes en el catálogo público
+
+Crear una sección propia para cada familia:
+
+1. **Árabes**
+2. **Diseñadores**
+3. **Nicho**
+
+Cada sección debe mostrar tanto perfumes originales como inspiraciones que pertenezcan a esa familia. No se deben mezclar las tres familias en una sola sección genérica de “Inspiraciones”.
+
+La familia comercial describe el segmento o referencia olfativa del producto; no sustituye el tipo de producto. Por tanto, cada ficha debe conservar claramente si el artículo es **Original** o **Inspiración**.
+
+Ejemplos de clasificación acordados:
+- Un perfume original de una casa árabe pertenece a **Árabes**.
+- Una inspiración basada en un perfume árabe pertenece a **Árabes**, pero su tipo continúa siendo **Inspiración**.
+- Una inspiración basada en Creed Aventus se clasifica comercialmente en **Nicho**; no debe presentarse como un Creed original.
+- Aplicar el mismo criterio a las familias **Diseñadores** y **Nicho**.
+
+Los productos **Genéricos** no deben forzarse dentro de estas tres familias; conservar su tratamiento separado hasta que exista una decisión comercial específica.
+
+### 2. Clasificación en Administración
+
+En alta y edición de productos, permitir seleccionar la familia comercial correspondiente:
+- Para productos **Originales**, seleccionar Árabes, Diseñadores o Nicho.
+- Para productos **Inspiración**, seleccionar también Árabes, Diseñadores o Nicho, usando un atributo independiente del campo reservado a originales.
+- Mantener los campos de identificación del tipo de producto y de la fragancia de referencia. La familia comercial no debe sobrescribir “Original/Inspiración”, la marca de referencia ni el nombre del perfume inspirado.
+
+No inferir automáticamente la familia a partir del nombre, marca, proveedor o tipo. La clasificación debe ser explícita y editable.
+
+### 3. Configuración de precios por familia
+
+Agregar en Administración una configuración independiente para cada una de las tres familias. Cada configuración debe permitir editar:
+- **Precio base** recomendado.
+- **Precio mínimo** permitido.
+- **Precio máximo** permitido.
+
+Validaciones requeridas:
+- Los importes deben ser números válidos y positivos.
+- El mínimo no puede superar al máximo.
+- El precio base debe quedar dentro del rango mínimo/máximo.
+- Mostrar una advertencia clara cuando el precio asignado a un producto quede fuera del rango de su familia.
+- Persistir la configuración y recuperarla al volver a abrir Administración.
+- Respetar la moneda principal configurada en el sistema.
+
+Los rangos deben ser independientes: la configuración de Nicho no debe alterar Árabes ni Diseñadores, y viceversa.
+
+### 4. Reglas de precios existentes que deben conservarse
+
+Los valores comerciales actuales son referencias iniciales y **no deben cambiarse automáticamente** al incorporar la nueva configuración:
+
+| Escalón | Posicionamiento | Precio actual |
+|---|---|---:|
+| 1 | Gancho | C$750 |
+| 2 | Tendencia | C$800 |
+| 3 | Estrella | C$850 |
+
+- Costo unitario de referencia actual: C$550.
+- Dúo: descuento de C$100 sobre la suma.
+- Trío: descuento de C$200 sobre la suma.
+
+El usuario aprobó que los rangos por familia sean configurables; no aprobó una subida automática ni una modificación masiva de precios existentes. Los precios de los productos actuales deben permanecer intactos.
+
+### 5. Persistencia, compatibilidad y seguridad de datos
+
+- Revisar el modelo de producto, validación de dominio, mapeadores PostgreSQL, repositorio, API administrativa y proyección pública antes de implementar.
+- Añadir el atributo independiente que permita clasificar inspiraciones sin reutilizar indebidamente el atributo de familia reservado a originales.
+- Persistir los ajustes de precio por familia mediante la configuración existente del catálogo o el mecanismo de configuración adecuado, con validación en servidor.
+- Mantener compatibilidad con productos históricos que todavía no tengan familia asignada; no inferir ni modificar sus datos.
+- No exponer costos internos, márgenes, proveedores ni configuración administrativa en el catálogo público.
+- No ejecutar migraciones ni escrituras sobre datos de producción sin revisión y autorización correspondiente.
+
+### 6. Pruebas y certificación requeridas
+
+Añadir pruebas para:
+- Clasificación correcta de originales e inspiraciones en las tres familias.
+- Separación entre tipo de producto (Original/Inspiración/Genérico) y familia comercial.
+- Conservación de productos históricos sin clasificación.
+- Presentación de las tres secciones públicas y ocultación de secciones vacías cuando corresponda.
+- Creación, edición, persistencia y lectura de los ajustes de precio por familia.
+- Validaciones de importes, límites y precio base.
+- Advertencias por precios fuera de rango.
+- Ausencia de cambios automáticos en precios existentes.
+- No exposición pública de datos internos.
+
+Después de implementar, ejecutar la certificación integral **JB Expert QA sobre el HEAD exacto que incluya estos cambios**, además de las pruebas específicas de catálogo y las comprobaciones visuales/responsive que correspondan. Supervisar todos los jobs; corregir los fallos reales y volver a certificar el código corregido. No reutilizar como aprobación una ejecución de un HEAD anterior.
+
+### 7. Integración y publicación
+
+- Incorporar este bloque al PR consolidado **#348**, siempre que siga abierto y la rama corresponda al trabajo vigente.
+- No abrir un PR separado para este alcance si puede integrarse correctamente en el PR #348.
+- Actualizar este README con los archivos realmente modificados, commit/HEAD, pruebas ejecutadas y enlaces de las certificaciones.
+- Mantener separados los estados: pendiente, implementado en rama, certificado, fusionado y desplegado.
+- **No fusionar ni desplegar** hasta que la certificación integral del HEAD final esté aprobada.
+- Si algún check falla, no tocar `main` ni producción: corregir el componente fallido y repetir la certificación.
+- Solo después de todos los checks aprobados, fusionar y verificar el despliegue de Cloudflare Pages/Worker y el smoke test de producción.
+
+### Estado de este checkpoint
+
+- [ ] Implementación de familias para originales e inspiraciones.
+- [ ] Tres secciones públicas independientes.
+- [ ] Configuración de precio base/mínimo/máximo por familia.
+- [ ] Validaciones y persistencia administrativa.
+- [ ] Pruebas unitarias, integración y regresión.
+- [ ] Cambios incluidos en PR #348.
+- [ ] Certificación integral del HEAD final aprobada.
+- [ ] Merge autorizado por condición de QA.
+- [ ] Despliegue y smoke test de producción verificados.
+
+**Importante:** al momento de escribir este checkpoint, lo anterior está documentado como trabajo pendiente. No afirmar que se implementó, certificó, fusionó o publicó hasta contar con evidencia verificable.
+
