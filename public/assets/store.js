@@ -1,6 +1,6 @@
 import { groupProductsByCommercialFamily } from "./catalog-commercial-grouping.mjs?v=20261214-family-groups-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
-import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
+import { formatCatalogPrice, getCatalogCategoryLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-wheel-zoom-anchor-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
@@ -227,7 +227,7 @@ function renderContacts(contacts = []) {
   container.hidden = valid.length === 0;
 
   const houseLink = $("#maison-house-whatsapp");
-  const firstValidContact = valid[0];
+  const firstValidContact = valid.find(item => safeWhatsAppContactUrl(item, storefrontBrand.contactMessage));
   const houseUrl = firstValidContact ? safeWhatsAppContactUrl(firstValidContact, storefrontBrand.contactMessage) : null;
   if (houseLink) {
     houseLink.href = houseUrl || "#contacto";
@@ -878,10 +878,16 @@ function renderSegments(segments, visibility = "auto") {
     "Todas",
     "segment",
     item => {
-      const id = String(item.id ?? "");
-      if (id === "family:arabe") return "Línea Árabe";
-      if (id === "family:disenador") return "Diseñador";
-      return getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? "");
+      const id = catalogTagKey(String(item.id ?? ""));
+      const label = String(item.label ?? "");
+      const normalizedLabel = catalogTagKey(label);
+      if (id === "family arabe" || id.endsWith("arabe")) return "Línea Árabe";
+      if (id === "family disenador" || id.endsWith("disenador")) return "Diseñador";
+      if (id.includes("edicion limitada") || id.includes("limited edition") ||
+          normalizedLabel.includes("edicion limitada") || normalizedLabel.includes("limited edition")) {
+        return "Edición Limitada";
+      }
+      return getCatalogCategoryLabel(label) || label;
     },
     minimumOptions,
     false,
