@@ -1,5 +1,6 @@
 import { buildCatalogCollectionIndex, projectCatalogPublication } from "../../public/assets/catalog-publication.js";
 import { CATALOG_DEPARTMENTS } from "../domain/catalog-departments.mjs";
+import { getMaisonJbCommercialLine } from "../domain/maison-jb-commercial-lines.mjs";
 import {
   getNexoraPerfumeryTemplate,
   projectNexoraPublicProduct,
@@ -181,6 +182,9 @@ function publicProduct(product, {
     categoryId: product.catalogCategoryId ?? product.categoryId,
     categoryName: catalogCategory?.name ?? templateCategory?.name ?? "",
     categorySlug: catalogCategory?.slug ?? slugify(catalogCategory?.name ?? templateCategory?.name ?? ""),
+    commercialLine: getMaisonJbCommercialLine(product.commercialLineId ?? product.commercial_line_id)
+      ? (({ id, name, subtitle, description }) => ({ id, name, subtitle, description }))(getMaisonJbCommercialLine(product.commercialLineId ?? product.commercial_line_id))
+      : null,
     productType: templateProduct.productType,
     price: templateProduct.price ?? null,
     prices: priceList(product),
