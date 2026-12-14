@@ -50,6 +50,9 @@ test("product cards do not interpolate catalog data into dynamic HTML sinks", ()
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.doesNotMatch(renderer, /\.innerHTML\s*=/u);
+  assert.doesNotMatch(store, /\.innerHTML\s*=/u, "storefront must not assign HTML strings anywhere");
+  assert.match(store, /function createCategoryOption\(value, label\)/u);
+  assert.match(store, /select\.replaceChildren\(\.\.\.options\)/u);
   assert.match(renderer, /title\.textContent = String\(product\.name \|\| ""\)/u);
   assert.match(renderer, /chip\.textContent = profile/u);
   assert.match(renderer, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
