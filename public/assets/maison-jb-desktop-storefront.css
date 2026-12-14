@@ -483,7 +483,7 @@
     min-height:0;
     max-height:none;
     aspect-ratio:auto;
-    padding:clamp(24px,3vw,46px) 20px;
+    padding:clamp(18px,2.2vw,30px) 20px;
     overflow:visible;
     background:#5A0D1C;
   }
