@@ -18,6 +18,8 @@ test("Product editor is a three-step mobile flow and retains core product fields
   }
   assert.ok(adminJs.includes('name="purchaseCost"'));
   assert.ok(adminJs.includes('name="stockQuantity"'));
+  assert.match(editor, /role="progressbar"/u);
+  assert.match(editor, /aria-valuemax="3"/u);
   assert.match(editor, /data-product-wizard-prev/u);
   assert.match(editor, /data-product-wizard-next/u);
   assert.match(editor, /Guardar producto/u);
