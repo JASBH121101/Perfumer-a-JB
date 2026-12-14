@@ -173,3 +173,55 @@
   #inicio[data-hero-mode="carousel"] .maison-hero-carousel__arrow,
   #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dot { transition: none; }
 }
+
+/* Fase 4 · Bloque 2: catálogo móvil y fotografía sin recortes.
+   Este bloque tiene la misma/ mayor especificidad que los estilos móviles
+   heredados de catalog-sharing.css y se carga después de ellos. */
+@media (max-width: 650px) {
+  #product-grid > .product-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    align-items: stretch;
+    min-width: 0;
+    height: 100%;
+  }
+
+  #product-grid > .product-card > .product-visual {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+
+  #product-grid > .product-card > .product-open {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+  }
+
+  #product-grid > .product-card > .product-open > .product-info {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 10px;
+  }
+
+  /* No recortar el frasco para llenar el marco: el encuadre inteligente ya
+     ajusta el sujeto cuando el fondo permite hacerlo sin riesgo. */
+  #product-grid > .product-card .product-image-frame > img {
+    width: 100%;
+    height: 100%;
+    padding: 0 !important;
+    object-fit: contain !important;
+    object-position: center;
+  }
+}
