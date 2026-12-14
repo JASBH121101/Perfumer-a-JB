@@ -1,5 +1,5 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
-import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowThreshold } from "../domain/catalog-settings.mjs";
+import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowThreshold, normalizeFragrancePriceRanges } from "../domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { normalizeProductTemplateDefinition } from "../domain/product-template-registry.mjs";
 import { normalizeCatalogDepartmentId } from "../domain/catalog-departments.mjs";
@@ -57,6 +57,12 @@ export class PostgresCatalogRepository {
         // A malformed optional presentation setting must never take the public catalogue offline.
       }
     }
+    let fragrancePriceRanges = DEFAULT_CATALOG_SETTINGS.fragrancePriceRanges;
+    try {
+      fragrancePriceRanges = normalizeFragrancePriceRanges(values.fragrancePriceRanges ? JSON.parse(values.fragrancePriceRanges) : fragrancePriceRanges);
+    } catch {
+      // Invalid optional price guidance must not make the public catalogue unavailable.
+    }
     let stockLowThreshold = DEFAULT_CATALOG_SETTINGS.stockLowThreshold;
     try {
       stockLowThreshold = normalizeStockLowThreshold(values.stockLowThreshold ?? stockLowThreshold);
@@ -69,6 +75,7 @@ export class PostgresCatalogRepository {
       stockLowThreshold,
       catalogFacetVisibility: ["auto", "show", "hide"].includes(values.catalogFacetVisibility)
         ? values.catalogFacetVisibility : DEFAULT_CATALOG_SETTINGS.catalogFacetVisibility,
+      fragrancePriceRanges,
       businessName: values.businessName || "Perfumería JB",
       locale: values.locale || "es",
       storefront,
@@ -112,6 +119,9 @@ export class PostgresCatalogRepository {
       this.db.prepare(
         "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
       ).bind("catalogFacetVisibility", normalized.catalogFacetVisibility),
+      this.db.prepare(
+        "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
+      ).bind("fragrancePriceRanges", JSON.stringify(normalized.fragrancePriceRanges)),
     ]);
     return normalized;
   }
