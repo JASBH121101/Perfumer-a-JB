@@ -79,3 +79,16 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 - No se cambian datos, JavaScript, inventario, precios, contratos ni tratamiento de imágenes.
 - Cache busting actualizado a `20261214-phase4-mobile-b3-v1`.
 - **QA visual pendiente:** validar densidad real de tarjetas con datos y fotografías de catálogo en 320/360/390/430 px, además de desktop 768/1024/1440 px; revisar que nombres largos, chips y precio/CTA no se desborden.
+
+
+## Bloque 4 — navegación, filtros y footer (implementado en rama)
+
+- Se refinó el menú móvil desplegable, el orden táctil y su nivel de superposición, conservando la composición desktop.
+- Buscador y selectores móviles tienen un área de interacción de al menos 44 px; el texto del buscador usa 16 px para evitar el zoom automático del navegador móvil.
+- Grupos de filtros en superficies carbón y chips Dark Luxury con estados normal, hover/pressed y focus visibles.
+- Navegación horizontal de departamentos/colecciones conserva desplazamiento táctil sin forzar el ancho de la página.
+- Paginación se adapta a tres columnas en móvil y mantiene los controles con altura mínima de 44 px.
+- Footer móvil pasa a composición vertical centrada; botones/contactos y enlace posventa conservan áreas táctiles de 44 px y respetan el área segura inferior.
+- Ajustes de layout compactos limitados a ≤650 px; escritorio conserva su distribución amplia.
+- CSS cache busting actualizado a `20261214-phase4-mobile-b4-v1`.
+- **QA pendiente:** comprobar solapamientos de header/menu, scroll horizontal controlado, filtros, paginación, targets táctiles, contraste y footer en viewports 320/360/390/430 px y 768/1024/1440 px. No certificar hasta que la suite final sobre el HEAD actual termine SUCCESS.
