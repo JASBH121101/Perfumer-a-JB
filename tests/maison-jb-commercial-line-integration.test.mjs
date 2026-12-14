@@ -19,6 +19,7 @@ const baseProduct = {
   description: "Fragancia de prueba",
   attributes: {
     classification: "Inspiración",
+    commercialFamily: "Árabe",
     inspiredBy: "Invictus",
     inspiredBrand: "Referencia comercial",
     concentration: "EDP",
