@@ -18,7 +18,7 @@ test("Product editor is bounded by viewport width and compact on small phones", 
   assert.match(css, /@media\(max-width:650px\)[\s\S]*?width:calc\(100vw - 12px\);max-width:calc\(100vw - 12px\)/u);
   assert.match(css, /@media\(max-width:380px\)[\s\S]*?width:calc\(100vw - 8px\);max-width:calc\(100vw - 8px\)/u);
   assert.match(html, /id="product-form-scroll"/u);
-  assert.match(html, /class="form-actions product-form-actions(?:\\s|")/u);
+  assert.match(html, /class="form-actions product-form-actions(?:\s|")/u);
 });
 
 test("Shared Admin form controls are responsive and do not force horizontal overflow", () => {
