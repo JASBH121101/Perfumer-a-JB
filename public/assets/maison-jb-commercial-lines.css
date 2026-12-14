@@ -61,3 +61,37 @@
 @media(prefers-reduced-motion:reduce){
   .commercial-line-section *{scroll-behavior:auto}
 }
+
+/* Compact scent-profile chips: recognizable at a glance, not a technical note list. */
+.product-aromatic-profiles{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:5px;
+  margin:7px 0 5px;
+}
+.product-aromatic-profile{
+  display:inline-flex;
+  align-items:center;
+  min-height:23px;
+  padding:3px 8px;
+  border:1px solid rgba(168,137,58,.35);
+  border-radius:999px;
+  background:rgba(90,13,28,.18);
+  color:#D8C9A4;
+  font-size:10px;
+  font-weight:650;
+  line-height:1.15;
+  letter-spacing:.01em;
+}
+.aromatic-profiles-help{
+  display:block;
+  margin-top:6px;
+  color:#AFA3A8;
+  font-size:12px;
+  line-height:1.45;
+}
+@media(max-width:650px){
+  .product-aromatic-profiles{gap:4px;margin:6px 0 4px}
+  .product-aromatic-profile{min-height:22px;padding:3px 7px;font-size:9.5px}
+}
