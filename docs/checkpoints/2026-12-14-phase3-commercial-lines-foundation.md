@@ -96,7 +96,7 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 - Se actualizaron pruebas de persistencia y se añadió `tests/maison-jb-commercial-line-integration.test.mjs`.
 - Se actualizó el test de caché del Admin para la nueva referencia de `admin-v2.js`.
 
-### 5.2 Ejecución QA y corrección observada
+### 5.3 Ejecución QA y corrección observada
 
 - El smoke test de API del commit `a57b6a58a0cdac72afe260277d8eb60a41a412f5` terminó SUCCESS.
 - La suite de imagen/framing en ese mismo commit detectó una única expectativa de caché antigua en `tests/product-image-framing-ui.test.mjs`, porque el recurso Admin recibió una nueva versión de caché para esta fase.
@@ -114,7 +114,7 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 - Las secciones que no contienen productos se ocultan. Los estados de error limpian el contenido anterior y restauran la cuadrícula general.
 - El agrupamiento se realiza sobre la página de catálogo ya paginada; los controles de búsqueda, filtros y paginación existentes siguen siendo la fuente de productos y no se introduce una segunda consulta.
 - Pruebas añadidas en `tests/maison-jb-commercial-lines-ui.test.mjs`; tests de experiencia de storefront y framing actualizados para el renderer reutilizable por cuadrícula.
-- **QA pendiente:** las primeras ejecuciones encontraron aserciones acopladas al selector/firma anterior. Se actualizaron para verificar el renderer reutilizable y el uso de `frameProductImages(targetGrid)`. Revalidar el HEAD actual antes de certificar.
+- **QA pendiente:** las primeras ejecuciones encontraron aserciones acopladas a la firma antigua de `renderProducts`, al argumento de `frameProductImages` y a la URL exacta anterior de `store.js`. Se actualizaron los tests para el renderer reutilizable por cuadrícula, el helper `frameProductImages(targetGrid)` y la URL versionada vigente. La suite de imagen/framing y el API smoke ya pasaron en HEADs anteriores; ejecutar de nuevo la certificación completa sobre el HEAD actual antes de certificar.
 ## 6. Trabajo siguiente previsto
 
 1. Integrar la línea comercial en el contrato de producto Admin y en la persistencia, sin confundirla con `department_id`, `classification`, `commercialFamily` ni colecciones.
