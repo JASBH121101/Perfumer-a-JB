@@ -93,23 +93,15 @@ export function getCatalogProductCollections(product, category = null) {
 
   // Match the established public facet precedence so every product reference
   // resolves to a collection in the same channel-neutral index.
-  if (normalizedClassification === "inspiracion" || (!familySlug && classificationSlug)) {
-    const label = normalizedClassification === "inspiracion"
-      ? "Inspiraciones"
-      : normalizedClassification === "original"
-        ? "Originales"
-        : normalizedClassification === "generico"
-          ? "Genéricos" : classification;
+  if (normalizedClassification === "generico") {
     addCollection(collections, {
-      id: "classification:" + classificationSlug,
-      name: label,
-      kind: "classification",
-      slug: classificationSlug,
+      id: "classification:generico", name: "Genéricos", kind: "classification", slug: "generico",
     });
   } else if (familySlug) {
+    const familyLabel = family === "Árabe" ? "Árabes" : family === "Diseñador" ? "Diseñadores" : family;
     addCollection(collections, {
       id: "family:" + familySlug,
-      name: family,
+      name: familyLabel,
       kind: "family",
       slug: familySlug,
     });
