@@ -505,6 +505,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
       for (const profile of aromaticProfiles) {
         const chip = document.createElement("span");
         chip.className = "product-aromatic-profile";
+        chip.dataset.profile = String(profile).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
         chip.textContent = profile;
         profileList.append(chip);
       }
