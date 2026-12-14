@@ -102,6 +102,33 @@ test("public projection never exposes private attributes and supports photo opt-
   assert.deepEqual(item.images, []);
 });
 
+
+test("public projection exposes approved aromatic profile tags separately from olfactory notes", () => {
+  const profiled = {
+    ...products[0],
+    attributes: {
+      ...products[0].attributes,
+      aromaticProfiles: ["Cítrico", "Aromático", "Fresco"],
+      olfactoryFamily: "Cítrica",
+      topNotes: "Bergamota",
+      heartNotes: "Lavanda",
+      baseNotes: "Cedro",
+      internalFormulaCode: "PRIVATE-FORMULA-01",
+    },
+  };
+  const catalog = buildPublicCatalog({ products: [profiled], categories });
+  assert.deepEqual(catalog.products[0].attributes.aromaticProfiles, ["Cítrico", "Aromático", "Fresco"]);
+  assert.equal(catalog.products[0].attributes.olfactoryFamily, "Cítrica");
+  assert.equal(catalog.products[0].attributes.topNotes, "Bergamota");
+  assert.equal(catalog.products[0].attributes.internalFormulaCode, undefined);
+
+  const detail = getPublicProductDetail({ products: [profiled], categories, slug: profiled.slug });
+  assert.deepEqual(detail.attributes.aromaticProfiles, ["Cítrico", "Aromático", "Fresco"]);
+  assert.equal(detail.attributes.topNotes, "Bergamota");
+  assert.equal(detail.attributes.heartNotes, "Lavanda");
+  assert.equal(detail.attributes.baseNotes, "Cedro");
+});
+
 test("site filters by category and searchable public attributes, then paginates", () => {
   const result = buildPublicCatalog({
     products, categories,
