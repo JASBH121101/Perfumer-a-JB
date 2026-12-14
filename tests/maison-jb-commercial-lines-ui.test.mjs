@@ -105,11 +105,11 @@ test("aromatic profiles carry distinct premium color identities in Admin and pub
   const admin = read("public/assets/admin-v2.js");
   const adminCss = read("public/assets/admin-mobile-pwa.css");
   const store = read("public/assets/store.js");
-  const publicCss = read("public/assets/maison-jb-commercial-lines.css");
+  const publicCss = read("public/assets/catalog-experience.css");
   assert.match(admin, /data-profile=/u);
-  assert.match(store, /chip\.dataset\.profile/u);
+  assert.match(store, /family\.dataset\.profile = catalogTagKey\(olfactoryFamily\)/u);
   for (const key of ["citrico","dulce","amaderado","aromatico","fresco","acuatico","especiado","floral","frutal","avainillado","ambarado","atalcado","cuero","almizclado"]) {
     assert.ok(adminCss.includes('[data-profile="'+key+'"]'), "Admin palette missing: "+key);
-    assert.ok(publicCss.includes('[data-profile="'+key+'"]'), "Storefront palette missing: "+key);
+    assert.ok(publicCss.includes('.product-sensory-family[data-profile="'+key+'"]'), "Storefront palette missing: "+key);
   }
 });
