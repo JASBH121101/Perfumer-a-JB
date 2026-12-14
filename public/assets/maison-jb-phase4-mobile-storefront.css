@@ -874,6 +874,9 @@ body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .com
     font-size: 12px;
     line-height: 1.2;
   }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-aromatic-profile:nth-child(n+4) {
+    display: none;
+  }
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-inspiration {
     display: -webkit-box;
     min-height: 0;
