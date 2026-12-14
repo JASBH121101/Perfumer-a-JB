@@ -81,7 +81,7 @@ test("storefront keeps short product cards sensory and the full inspiration refe
   const cardStart = storefrontSource.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
   const cardEnd = storefrontSource.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", cardStart);
   const cardRenderer = storefrontSource.slice(cardStart, cardEnd);
-  assert.ok(cardStart >= 0 && cardEnd > start);
+  assert.ok(cardStart >= 0 && cardEnd > cardStart);
   assert.doesNotMatch(cardRenderer, /getInspirationLabel|product-inspiration/u);
   assert.match(cardRenderer, /product-sensory-family/u);
   assert.match(cardRenderer, /product-key-notes/u);
