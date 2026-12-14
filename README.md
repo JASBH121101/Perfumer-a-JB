@@ -30,7 +30,7 @@
 **Rama:** `feature/maison-jb-phase3-commercial-lines-foundation-20261214`  
 **Base:** `main` en `6e154314a5b354104b9a0d60927fb376155e11b3`  
 **HEAD actual registrado al abrir el PR:** `8bd5f536c2e9b29244a728986c9a6de3f6efc19f`; consultar el HEAD actual de GitHub porque la rama sigue recibiendo cambios.  
-**Estado:** PR en borrador; no fusionado; no publicado. Las pruebas del HEAD inicial están en curso y deben repetirse para el HEAD más reciente.
+**Estado:** PR en borrador; no fusionado; no publicado. **Último cambio funcional:** `8e7cd982334e5f6263783bd23cd0bc8f262a058b`; después se actualizó este checkpoint. QA del nuevo HEAD pendiente.
 
 ### Nombres comerciales aprobados
 
@@ -54,6 +54,18 @@
 | 3.8 Clasificación manual de inventario existente | PENDIENTE | Mantener NULL/“sin asignar” para legacy; ofrecer clasificación manual sin borrar ni recrear productos. |
 | 3.9 Fórmulas privadas y lotes | PENDIENTE · DISEÑO DE SEGURIDAD REQUERIDO | No almacenar recetas en atributos públicos; diseñar almacenamiento privado y permisos backend. |
 | 3.10 Preparación de futuras categorías boutique | PENDIENTE | Reutilizar plantillas generales para joyería/accesorios/ropa sin forzar campos de perfumería. |
+
+### Registro de implementación y QA — 2026-12-14
+
+- Se añadió `migrations/0041_product_commercial_line.sql`: columna nullable `commercial_line_id`, CHECK de IDs admitidos e índice parcial. Los registros existentes quedan NULL; la migración no clasifica ni modifica productos.
+- Se añadió el selector «Línea comercial» al formulario de producto para la plantilla Perfumes, con opción «Sin asignar · mantener en catálogo general».
+- Admin envía y confirma la selección en altas/ediciones.
+- El dominio valida IDs; las plantillas no-perfumería no conservan una línea de perfumería.
+- PostgreSQL mapea y persiste `commercial_line_id`.
+- Site Engine expone únicamente los textos públicos aprobados de la línea comercial. No proyecta proveedor ni fórmula.
+- Se añadieron pruebas de dominio e integración y se actualizaron las pruebas de mapeo/persistencia.
+- QA del commit `a57b6a58a0cdac72afe260277d8eb60a41a412f5`: smoke test API SUCCESS; suite de imagen/framing FAILURE por una expectativa de versión antigua del recurso Admin. Se corrigió en `8e7cd982334e5f6263783bd23cd0bc8f262a058b`. **La corrección todavía debe pasar una nueva ejecución CI; no marcar el bloque como certificado.**
+- Se actualizó `docs/checkpoints/2026-12-14-phase3-commercial-lines-foundation.md` con el avance y la observación de QA.
 
 ### Reglas de integridad
 
