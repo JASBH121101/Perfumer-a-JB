@@ -18,7 +18,9 @@
 
 **Primer cambio en rama:** hoja `public/assets/maison-jb-phase4-mobile-storefront.css`, cargada desde `public/index.html`. Ajusta header, Hero estático/carrusel y cuadrícula de dos columnas solo hasta 650 px. No toca JavaScript, lógica comercial, APIs, Neon, R2 ni el tratamiento fotográfico aprobado.
 
-**QA:** pendiente sobre el HEAD actual. No merge ni deploy hasta certificar todos los viewports y obtener aprobación.
+**PR:** [#344 — borrador](https://github.com/JASBH121101/Perfumer-a-JB/pull/344).  
+**HEAD actual:** `11bf269edc7925b63ba1c9dcad19841eb96a7846`.  
+**QA:** JB Expert QA #4599 fue cancelado al actualizar el HEAD; nueva ejecución #4600 está en progreso sobre el HEAD actual. No merge ni deploy hasta certificar todos los viewports y obtener aprobación.
 
 **Checkpoint detallado:** `docs/checkpoints/2026-12-14-phase4-luxury-storefront.md`.
 
