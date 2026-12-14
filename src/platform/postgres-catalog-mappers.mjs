@@ -60,10 +60,10 @@ export function publicSegmentFromRows(row) {
   const classification = String(row.classification ?? "").trim();
   const family = String(row.commercial_family ?? "").trim();
   const normalizedClassification = normalizeCatalogText(classification);
+  if (family) return { id: "family:" + slugifyCatalogSegment(family), label: family };
   if (normalizedClassification === "inspiracion") {
     return { id: "classification:inspiracion", label: "Inspiraciones" };
   }
-  if (family) return { id: "family:" + slugifyCatalogSegment(family), label: family };
   if (!classification) return null;
   const label = normalizedClassification === "original" ? "Originales"
     : normalizedClassification === "generico" ? "Genéricos"
@@ -77,8 +77,8 @@ export const PUBLIC_SEGMENT_SQL = (() => {
   const classification = "COALESCE(p.attributes_json::jsonb ->> 'classification', '')";
   const family = "COALESCE(p.attributes_json::jsonb ->> 'commercialFamily', '')";
   return `CASE
-    WHEN ${normalize(classification)} = 'inspiracion' THEN 'classification:inspiracion'
     WHEN trim(${family}) <> '' THEN 'family:' || ${slug(family)}
+    WHEN ${normalize(classification)} = 'inspiracion' THEN 'classification:inspiracion'
     WHEN trim(${classification}) <> '' THEN 'classification:' || ${slug(classification)}
     ELSE ''
   END`;
