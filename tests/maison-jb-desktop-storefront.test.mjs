@@ -84,7 +84,7 @@ test("desktop exposes the Maison JB navigation inline instead of an overlapping 
   assert.match(html, /href="#contacto">Contacto \/ WhatsApp<\/a>/u);
   assert.doesNotMatch(html, /href="#search">Buscar fragancias<\/a>/u);
   assert.match(navigationRefinement, /@media \(min-width: 901px\)[\s\S]*?\.catalog-heading-actions \.maison-mobile-menu > nav\s*\{[\s\S]*?position: static;[\s\S]*?display: flex !important;/u);
-  assert.match(desktop, /\.catalog-heading-actions \.maison-mobile-menu > summary\s*\{\s*display: none !important;/u);
+  assert.match(navigationRefinement, /\.catalog-heading-actions \.maison-mobile-menu > summary\s*\{\s*display: none !important;/u);
 });
 
 test("desktop hero gives the master logo clear space above the crown", () => {
