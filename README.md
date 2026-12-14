@@ -51,13 +51,28 @@ Resolver de forma transversal los problemas de presentación del catálogo: foto
 
 ### Evidencia de certificación del HEAD vigente
 
-- **Product Image Cutout, Framing and Catalog Tests:** [run 49309447840 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309447840).
-- **Auditoría independiente de dependencias:** SUCCESS dentro de JB Expert QA [run 49309447588](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309447588).
-- **JB Expert QA integral:** run [49309447588](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309447588) seguía EN PROCESO al momento de actualizar este documento; no registrar como aprobado hasta que finalice el job principal y la comparación Chromium.
-- Las ejecuciones anteriores que fallaron por referencias de caché obsoletas se corrigieron y no se consideran certificación del HEAD actual.
-- La prueba específica de imágenes/catálogo pasó en el HEAD actual; eso no sustituye la auditoría integral ni una revisión visual manual en dispositivos reales.
+- **Product Image Cutout, Framing and Catalog Tests:** [run 49309913060 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309913060).
+- **JB Expert QA — Perfumería JB:** [run 49309913602 — SUCCESS](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49309913602).
+- **Auditoría independiente de dependencias:** SUCCESS.
+- **Auditoría de proyecto y validación del Worker sin desplegar:** SUCCESS.
+- **Chromium:** comparación de rendimiento/accesibilidad, medición de tienda con API real (solo GET), centrado geométrico del hero, render de escenarios MAISON JB y auditoría responsive/accesibilidad del catálogo público: SUCCESS.
+- **Auditoría responsive/accesibilidad del Admin, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética y auditoría móvil funcional:** SUCCESS.
+- **Catálogo:** auditorías de navegación/historial, funciones comerciales (WhatsApp/PDF), configuraciones/contactos y matriz visual de plantillas/campañas: SUCCESS.
+- **PDF A4:** auditoría visual con datos sintéticos y publicación de evidencias: SUCCESS.
+- Dos pasos auxiliares quedaron **SKIPPED**: la auditoría genérica duplicada posterior a la auditoría responsive de preview local ya completada y la galería visual completa bajo demanda. No afectan la conclusión exitosa del job.
+- La ejecución integral terminó con conclusión **SUCCESS** sobre el HEAD 2982a3268f6cd9e0450a9d9cf6d9da3c643c6b7c.
+- La suite específica de imágenes/catálogo también terminó correctamente sobre ese HEAD.
 
 ### Pendiente para cerrar PR #349
+
+- [ ] Revisión visual manual final en dispositivos reales (PC y celular), en especial visibilidad/tamaño de fotografías en todas las líneas comerciales.
+- [ ] Actualizar este README con cualquier observación de esa revisión manual.
+- [ ] Obtener aprobación expresa del usuario antes de fusionar.
+- [ ] Solo tras la aprobación: merge, despliegue Pages/Worker cuando corresponda y QA post-merge.
+
+**Estado de certificación automatizada:** APROBADA. **Estado de release:** PENDIENTE de revisión visual manual y aprobación expresa.
+
+
 
 - [ ] Esperar resultado final de JB Expert QA sobre el HEAD exacto indicado.
 - [ ] Revisar el resultado de Chromium, incluyendo escritorio, portátil, tablet y móvil; confirmar fotografías visibles, dimensiones de tarjetas, overflow y legibilidad.
