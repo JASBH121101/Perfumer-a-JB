@@ -64,7 +64,7 @@
 - PostgreSQL mapea y persiste `commercial_line_id`.
 - Site Engine expone únicamente los textos públicos aprobados de la línea comercial. No proyecta proveedor ni fórmula.
 - Se añadieron pruebas de dominio e integración y se actualizaron las pruebas de mapeo/persistencia.
-- QA del commit `a57b6a58a0cdac72afe260277d8eb60a41a412f5`: smoke test API SUCCESS; suite de imagen/framing FAILURE por una expectativa de versión antigua del recurso Admin. Se corrigió en `8e7cd982334e5f6263783bd23cd0bc8f262a058b`. **La corrección todavía debe pasar una nueva ejecución CI; no marcar el bloque como certificado.**
+- QA: el primer fallo fue una expectativa de caché antigua en `product-image-framing-ui.test.mjs`, actualizada en `8e7cd982334e5f6263783bd23cd0bc8f262a058b`. La ejecución completa posterior descubrió nueve expectativas adicionales de caché Admin/PWA en tests de compact organization, dashboard inventory, expense installments, product form, PWA, final audit, finance date, studio admin y suppliers procurement. Las nueve se actualizaron al nuevo identificador. La suite de imagen/framing y el smoke test de API pasaron en un HEAD anterior; **la certificación completa del HEAD que contiene las nueve correcciones sigue pendiente**.
 - Se actualizó `docs/checkpoints/2026-12-14-phase3-commercial-lines-foundation.md` con el avance y la observación de QA.
 
 ### Reglas de integridad
