@@ -2348,6 +2348,7 @@ function refreshInspirationFields(){
   }
   renderTemplateFields(categoryId,values);
   renderProductTypes(categoryId,selectedProductType);
+  updateProductPriceRangeWarning();
 }
 function renderProductTypes(categoryId, selected) {
   const input=$("#product-type");
@@ -2378,7 +2379,40 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
   };
   $("#price-fields").querySelectorAll('input[name="priceAmount"],input[name="purchaseCost"]').forEach(input=>input.addEventListener("input",updateProfit));
   updateProfit();
+  updateProductPriceRangeWarning();
 }
+function updateProductPriceRangeWarning(){
+  const warning=$("#product-price-range-warning");
+  if(!warning)return;
+  const attributes=collectTemplateAttributeValues();
+  const family=String(attributes.commercialFamily||"");
+  const familyKey=family==="Árabe"?"arabes":family==="Diseñador"?"designers":family==="Nicho"?"niche":"";
+  const range=data.settings?.fragrancePriceRanges?.[familyKey];
+  const amount=Number($("#price-fields [name=priceAmount]")?.value);
+  const currency=String($("#price-fields [name=priceCurrency]")?.value||"").toUpperCase();
+  const primary=String(data.settings?.primaryCurrency||currency).toUpperCase();
+  warning.hidden=true;
+  warning.textContent="";
+  if(!familyKey||!range||!Number.isFinite(amount)||amount<=0||
+     (range.minimum==null&&range.maximum==null))return;
+  let comparable=amount;
+  if(currency!==primary){
+    const rate=Number(data.currencySettings?.usdToNioRate);
+    if(!Number.isFinite(rate)||rate<=0)return;
+    if(currency==="USD"&&primary==="NIO")comparable=amount*rate;
+    else if(currency==="NIO"&&primary==="USD")comparable=amount/rate;
+    else return;
+  }
+  if((range.minimum!=null&&comparable<range.minimum)||(range.maximum!=null&&comparable>range.maximum)){
+    const minimum=range.minimum==null?"sin mínimo":formatMoney(range.minimum,primary);
+    const maximum=range.maximum==null?"sin máximo":formatMoney(range.maximum,primary);
+    warning.textContent="Advertencia: el precio asignado está fuera del rango configurado para "+family+" ("+minimum+" – "+maximum+"). El precio no se modificará automáticamente.";
+    warning.hidden=false;
+  }
+}
+$("#attribute-fields").addEventListener("input",updateProductPriceRangeWarning);
+$("#attribute-fields").addEventListener("change",updateProductPriceRangeWarning);
+$("#price-fields").addEventListener("change",updateProductPriceRangeWarning);
 function closeProductEditorUI(){
   const editor=$("#product-editor");
   if(editor.hidden)return;
