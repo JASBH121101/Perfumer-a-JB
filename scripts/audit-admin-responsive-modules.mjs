@@ -127,6 +127,18 @@ try{
           assert.equal(disclosures.insightsHidden,disclosures.chartCount===0,"Dashboard must hide the chart disclosure only when it has no chart data");
           assert.equal(disclosures.movementsHidden,disclosures.movementCount===0,"Dashboard must hide an empty movement history");
         }
+        if(module==="home"&&viewport.width<=767){
+          const quickActions=page.locator(".admin-home-mobile-actions");
+          assert.equal(await quickActions.isVisible(),true,"Mobile home must display its four primary quick actions");
+          const quickLabels=await quickActions.locator("button").allTextContents();
+          assert.equal(quickLabels.length,4,"Mobile home must show exactly four primary actions");
+          for(const label of ["Registrar venta","Nuevo producto","Pedidos pendientes","Inventario / stock"]){
+            assert.ok(quickLabels.some(value=>value.includes(label)),`Mobile home is missing the quick action: ${label}`);
+          }
+          const quickActionHeights=await quickActions.locator("button").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
+          assert.ok(quickActionHeights.every(height=>height>=44),"Mobile home quick actions must remain at least 44px tall");
+          assert.equal(await page.locator(".admin-home-secondary").evaluate(node=>node.open),false,"Secondary dashboard information must start collapsed on mobile");
+        }
         if(module==="catalog"){
           const catalogMenu=page.locator("#catalog-menu");
           assert.ok(await catalogMenu.isVisible(),"Catalog should open on its operations menu");
