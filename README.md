@@ -8,6 +8,22 @@
 **Documento:** `README.md` (raíz del repositorio)  
 **Dirección visual:** Luxury Hybrid
 
+## CHECKPOINT ACTUAL — FASE 4 · LUXURY STOREFRONT EXPERIENCE — 2026-12-14
+
+**Estado:** EN PROGRESO — Bloque 1 (primera pantalla móvil).  
+**Rama:** `feature/maison-jb-phase4-luxury-storefront-20261214`  
+**Base main:** `5bb385c3600e9e024d28c9a54aeeb3602c9b8536`
+
+**Restricción visual confirmada:** el Hero de 160–200 px de alto y el encabezado compacto son exclusivamente para celular. En escritorio se conserva la composición amplia, sin límites móviles.
+
+**Primer cambio en rama:** hoja `public/assets/maison-jb-phase4-mobile-storefront.css`, cargada desde `public/index.html`. Ajusta header, Hero estático/carrusel y cuadrícula de dos columnas solo hasta 650 px. No toca JavaScript, lógica comercial, APIs, Neon, R2 ni el tratamiento fotográfico aprobado.
+
+**QA:** pendiente sobre el HEAD actual. No merge ni deploy hasta certificar todos los viewports y obtener aprobación.
+
+**Checkpoint detallado:** `docs/checkpoints/2026-12-14-phase4-luxury-storefront.md`.
+
+---
+
 ## Estado general del rediseño
 
 **Estado global: FASE 3 FUSIONADA, DESPLEGADA Y CERTIFICADA POST-MERGE.** Fases 1 y 2 continúan completadas y aceptadas. La Fase 3 (ESSENCES PRIVÉES, MAISON JB SIGNATURE y FRAGANCIAS) quedó fusionada en main mediante PR #343, merge commit c52912acb472f5cd53b6460f3c265bb61ec28c78. Neon 0041/0042 están aplicadas y verificadas; Cloudflare Pages deployment 294661c6 y Worker perfumeria-jb-stage versión 244d9e22 están publicados. API smoke post-deploy y JB Expert QA post-merge #4598: SUCCESS. La Fase 4 será el rediseño visual Luxury Storefront Experience, en rama independiente.
