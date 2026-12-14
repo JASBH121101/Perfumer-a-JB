@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareAdminProduct } from "../src/engines/admin-engine.mjs";
-import { getPublicProductDetail } from "../src/engines/site-engine.mjs";
+import { buildPublicCatalog, getPublicProductDetail } from "../src/engines/site-engine.mjs";
 import {
   getMaisonJbCommercialLine,
   normalizeMaisonJbCommercialLineId,
@@ -99,6 +99,55 @@ test("public product detail exposes only approved commercial-line presentation m
   assert.equal(detail.commercialLine.description, "Composiciones exclusivas desarrolladas por MAISON JB.");
   assert.equal(detail.commercialLine.formula, undefined);
   assert.equal(detail.attributes.ingredients, undefined);
+});
+
+test("all three approved commercial lines flow from Admin Engine into public catalog and product detail", () => {
+  const lineIds = ["essences-privees", "maison-jb-signature", "fragancias"];
+  const options = {
+    products: [],
+    catalogCategories: [],
+    currencies,
+    primaryCurrency: "NIO",
+    clock: () => new Date("2026-12-14T00:00:00.000Z"),
+  };
+  const preparedProducts = lineIds.map((commercialLineId, index) =>
+    prepareAdminProduct({
+      ...baseProduct,
+      id: "phase3-e2e-" + commercialLineId,
+      name: "Perfume de prueba " + (index + 1),
+      commercialLineId,
+    }, options),
+  );
+
+  const catalog = buildPublicCatalog({ products: preparedProducts, categories: [] });
+  assert.equal(catalog.total, 3);
+  assert.deepEqual(
+    new Set(catalog.products.map(product => product.commercialLine?.id)),
+    new Set(lineIds),
+  );
+
+  for (const commercialLineId of lineIds) {
+    const sourceLine = getMaisonJbCommercialLine(commercialLineId);
+    const expectedPublicLine = {
+      id: sourceLine.id,
+      name: sourceLine.name,
+      subtitle: sourceLine.subtitle,
+      description: sourceLine.description,
+    };
+    const productId = "phase3-e2e-" + commercialLineId;
+    const catalogProduct = catalog.products.find(product => product.id === productId);
+    assert.ok(catalogProduct, "catalog must include " + commercialLineId);
+    assert.deepEqual(catalogProduct.commercialLine, expectedPublicLine);
+
+    const detail = getPublicProductDetail({
+      products: preparedProducts,
+      categories: [],
+      slug: catalogProduct.slug,
+    });
+    assert.deepEqual(detail.commercialLine, expectedPublicLine);
+    assert.equal(detail.purchaseCost, undefined);
+    assert.equal(detail.purchaseCostCurrencyCode, undefined);
+  }
 });
 
 test("non-perfume products do not retain a fragrance commercial line", () => {
