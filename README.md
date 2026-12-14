@@ -2032,3 +2032,32 @@ Este checkpoint complementa —no reemplaza— el **CHECKPOINT GENERAL — REDIS
 - La suite Node y el dry-run del Worker pasaron en los runs históricos; la auditoría de puntuación terminó con exit code 1 por quedar bajo el mínimo, y por eso los pasos posteriores de Chromium se omitieron en esos runs. Una ejecución visual anterior fue cancelada durante las actualizaciones de la rama.
 - **Estado:** sin certificación nueva sobre el HEAD posterior a estas correcciones. Al momento de este checkpoint no aparece un run nuevo asociado al commit 18d9af0. Ejecutar manualmente `workflow_dispatch` con `run_full_qa=true` para obtener la auditoría integral; revisar el reporte y Chromium antes de certificar.
 - PR #343 permanece en borrador, sin merge ni deploy. Las migraciones 0041/0042 no se han ejecutado en producción. No tocar Neon, R2 ni el tratamiento fotográfico aprobado.
+
+## CHECKPOINT — FASE 3 · INTEGRACIÓN DEL CATÁLOGO Y ENDURECIMIENTO QA — 2026-12-14
+
+**PR:** [#343 — feat(phase3): establish MAISON JB commercial lines](https://github.com/JASBH121101/Perfumer-a-JB/pull/343)  
+**HEAD documentado:** `c897e3b6cae4b9c4f112f1cb9fbc5de785fe8712` al momento de preparar este checkpoint; verificar el HEAD posterior a este commit documental.
+
+### Correcciones funcionales
+
+- La consulta paginada PostgreSQL `getPublicCatalogPage` omitía `p.commercial_line_id` del SELECT final, aunque `groupProductRows` ya lo mapeaba. Se corrigió el SELECT para conservar la línea comercial en el catálogo público y se agregó una prueba de repositorio que valida tanto el dato como la proyección SQL.
+- El renderer público `public/assets/store.js` ya no asigna `.innerHTML`: el selector de categorías crea elementos `<option>` mediante `document.createElement`, usa `textContent` y reemplaza opciones con `replaceChildren`; el estado de error limpia la cuadrícula con `replaceChildren`.
+- Se añadió una prueba que prohíbe asignaciones `innerHTML` en todo `store.js`, además de proteger la tarjeta y sus chips aromáticos.
+- Se versionó la URL del módulo público con `storefront-dom=20261214-v1` y se actualizaron las expectativas de cache-busting de los tests.
+- Se agregó una prueba de clasificación manual de perfumes legacy: un producto sin línea puede asignarse explícitamente a `fragancias`, y una edición posterior que omite el selector conserva la asignación. No existe inferencia automática ni backfill.
+- `site-engine.mjs` resuelve la definición de línea comercial una sola vez por producto y proyecta únicamente `id`, `name`, `subtitle` y `description` aprobados.
+
+### Motor JB Expert QA
+
+- Se creó la PR independiente [JB Expert QA #315](https://github.com/JASBH121101/JB-Expert-QA/pull/315) para corregir el detector PostgreSQL de FK sin índice: ahora reconoce `PRIMARY KEY` y `UNIQUE` inline como índices btree implícitos de una sola columna.
+- La corrección conserva las alertas para claves foráneas realmente no indexadas; el umbral, pesos y penalizaciones del auditor no se modificaron.
+- CI del HEAD `3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9`: Core Validation SUCCESS; Block 7 — Auditor False-Positive and Quality Gate SUCCESS; JB Engines Certification SUCCESS; Security QA SUCCESS; Security Guard multi-runtime SUCCESS.
+- PR #315 sigue abierta y en borrador, sin merge. Para probar la regla en esta rama de MAISON JB, `.github/workflows/jb-expert-qa.yml` quedó fijado al commit exacto `3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9`, que ya superó la matriz de validación.
+
+### Estado de certificación MAISON JB
+
+- El 78/100 histórico pertenece a commits anteriores y no debe mostrarse como nota del HEAD actual.
+- Las correcciones de línea comercial paginada, renderer DOM, índices 0042 y nueva versión de motor aún requieren una ejecución JB Expert QA integral sobre el HEAD final de PR #343, incluyendo Chromium, rendimiento, accesibilidad y pruebas responsive.
+- El conector no expuso una acción de dispatch para lanzar `workflow_dispatch`; al consultar GitHub no había ejecución nueva de Perfumería JB asociada al HEAD actualizado. No marcar la recertificación como SUCCESS hasta que haya evidencia real.
+- PR #343 sigue abierta y en borrador, sin merge ni deploy.
+- Las migraciones 0041 y 0042 no se han ejecutado en Neon/producción; no se han hecho escrituras en R2, ni se ha modificado `main`.
