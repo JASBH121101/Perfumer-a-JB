@@ -115,6 +115,17 @@ Se añadió `tests/maison-jb-commercial-lines.test.mjs` para probar textos/orden
 - El agrupamiento se realiza sobre la página de catálogo ya paginada; los controles de búsqueda, filtros y paginación existentes siguen siendo la fuente de productos y no se introduce una segunda consulta.
 - Pruebas añadidas en `tests/maison-jb-commercial-lines-ui.test.mjs`; tests de experiencia de storefront y framing actualizados para el renderer reutilizable por cuadrícula.
 - **QA pendiente:** las primeras ejecuciones encontraron aserciones acopladas a la firma antigua de `renderProducts`, al argumento de `frameProductImages` y a la URL exacta anterior de `store.js`. Se actualizaron los tests para el renderer reutilizable por cuadrícula, el helper `frameProductImages(targetGrid)` y la URL versionada vigente. La suite de imagen/framing y el API smoke ya pasaron en HEADs anteriores; ejecutar de nuevo la certificación completa sobre el HEAD actual antes de certificar.
+### 5.3 Perfil aromático (implementado en rama; QA pendiente)
+
+- La plantilla NEXORA de perfumes pasa a versión 9 y agrega `aromaticProfiles`, de tipo `multiselect`, con los 14 valores comerciales aprobados.
+- El campo es opcional para conservar compatibilidad con el inventario histórico; cuando se utiliza, admite 2–4 etiquetas únicas.
+- La validación se implementa en `product-template-registry`, `admin-engine` y `nexora/catalog-engine`.
+- Admin muestra una guía de selección 2–4 y mantiene el campo dentro del grupo de perfil olfativo.
+- Las tarjetas públicas muestran chips compactos (máximo cuatro) y la ficha de producto presenta el array con el rótulo «Perfil aromático».
+- Las notas de salida, corazón y fondo y `olfactoryFamily` permanecen intactos y separados.
+- Se actualizan las referencias de caché de Admin, Storefront y CSS.
+- Se añaden/actualizan pruebas en `tests/nexora-perfumery-engine.test.mjs`, `tests/product-template-registry.test.mjs`, `tests/admin-engine.test.mjs`, `tests/site-engine.test.mjs` y `tests/maison-jb-commercial-lines-ui.test.mjs`.
+- **QA pendiente:** la última suite falló porque `tests/nexora-perfumery-engine.test.mjs` aún esperaba la versión 8. Ya se ha actualizado a 9 y agregado el conjunto de pruebas; validar el HEAD actual.
 ## 6. Trabajo siguiente previsto
 
 1. Integrar la línea comercial en el contrato de producto Admin y en la persistencia, sin confundirla con `department_id`, `classification`, `commercialFamily` ni colecciones.
