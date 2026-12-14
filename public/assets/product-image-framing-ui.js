@@ -111,7 +111,11 @@ export function frameProductImages(root) {
   if (!root?.querySelectorAll) return Promise.resolve([]);
   const images = [...root.querySelectorAll("img[data-product-image-frame]")];
   return Promise.all(images.map(image => {
-    const apply = () => applyProductImageFraming(image, { frameElement: image.parentElement });
+    // The image is nested inside a <picture> and an accessible preview button.
+    // Framing must use the visible card media box, not the zero-sized inline
+    // <picture>; otherwise percentage dimensions collapse the image on desktop.
+    const frameElement = image.closest?.(".product-visual") || image.parentElement;
+    const apply = () => applyProductImageFraming(image, { frameElement });
     if (image.complete && image.naturalWidth > 0) return apply();
     if (image.complete) {
       clearImageFramingStyles(image);
