@@ -31,7 +31,7 @@
     max-height: none;
     aspect-ratio: auto;
     margin: 0;
-    padding: 12px 14px;
+    padding: 18px 14px 12px;
     overflow: hidden;
     background: #5A0D1C;
   }
@@ -962,4 +962,110 @@ body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .com
   .catalog-heading-actions[data-ready="true"] { gap: 5px; }
   #open-order-dialog.maison-header-order { padding-inline: 8px; font-size: 12px; }
   .catalog-heading-actions .maison-mobile-menu summary { width: 40px; height: 42px; }
+}
+
+
+/* MAISON JB — refined navigation and collision-free menu behavior. */
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav {
+  display: grid;
+  gap: 4px;
+  padding-block: 10px;
+}
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 6px;
+  background: transparent;
+  color: #F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a:hover,
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a:focus-visible {
+  background: #30242A;
+  color: #D4AF37;
+}
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-account-slot {
+  padding-bottom: 6px;
+  border: 0 !important;
+}
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu :is(summary, nav a):focus-visible {
+  outline: 1px solid #D4AF37;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+
+/* Wider desktop: show the four destinations as a compact navigation row.
+   The menu stays a disclosure on tablets and phones. */
+@media (min-width: 901px) {
+  .catalog-heading-actions[data-ready="true"] {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    min-width: 0;
+  }
+  .catalog-heading-actions .maison-mobile-menu {
+    display: flex;
+    position: static;
+    order: -1;
+    flex: 0 1 auto;
+    align-items: center;
+    min-width: 0;
+  }
+  .catalog-heading-actions .maison-mobile-menu > summary {
+    display: none !important;
+  }
+  .catalog-heading-actions .maison-mobile-menu > nav {
+    position: static;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(12px, 1.35vw, 22px);
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .catalog-heading-actions .maison-mobile-menu > nav a {
+    display: inline-flex;
+    position: relative;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent;
+    color: #E7DDE0;
+    white-space: nowrap;
+  }
+  .catalog-heading-actions .maison-mobile-menu > nav a::after {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 5px;
+    height: 1px;
+    background: #D4AF37;
+    content: "";
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .18s ease;
+  }
+  .catalog-heading-actions .maison-mobile-menu > nav a:hover,
+  .catalog-heading-actions .maison-mobile-menu > nav a:focus-visible {
+    background: transparent;
+    color: #D4AF37;
+  }
+  .catalog-heading-actions .maison-mobile-menu > nav a:hover::after,
+  .catalog-heading-actions .maison-mobile-menu > nav a:focus-visible::after {
+    transform: scaleX(1);
+  }
+}
+@media (min-width: 651px) and (max-width: 900px) {
+  .catalog-heading-actions .maison-mobile-menu nav {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
 }
