@@ -2235,7 +2235,8 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
   const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
   const existingProduct=editingId?data.products.find(item=>String(item.id)===String(editingId)):null;
-  const legacyUnassignedFamily=isCommercialFamily&&existingProduct&&!existingProduct.attributes?.commercialFamily;
+  const legacyUnassignedFamily=isCommercialFamily&&existingProduct&&!existingProduct.attributes?.commercialFamily
+    &&existingProduct.attributes?.classification===values.classification;
   const familyRequired=isCommercialFamily&&!legacyUnassignedFamily;
   const conditionalRequired=definition?.requiredWhen
     && values[definition.requiredWhen.field]===definition.requiredWhen.value;
