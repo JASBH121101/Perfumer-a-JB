@@ -164,9 +164,13 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
 });
 
 
-test("public storefront invalidates cached CSS, app entrypoint and gesture lightbox module", () => {
+test("public storefront invalidates cached CSS, app entrypoint and gesture lightbox module", async () => {
+  const { readFileSync } = await import("node:fs");
+  const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.ok(storeHtml.includes("catalog-sharing.css?v=20261211-public-stock-v1&lightbox-gestures=20261214-v1"));
   assert.ok(storeHtml.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1&commercial-lines=20261214-v1&aromatic-profiles=20261214-v1&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1"));
-  assert.ok(storefront.includes('product-image-lightbox.mjs?v=20261214-lightbox-gestures-v1'));
+  assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261214-lightbox-gestures-v1"));
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1"));
 });
