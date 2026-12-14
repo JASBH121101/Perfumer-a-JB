@@ -2444,14 +2444,24 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - public/assets/store.js, public/assets/maison-jb-commercial-lines.css, public/admin/index.html, public/index.html
 - tests/maison-jb-commercial-lines-ui.test.mjs, tests/product-image-framing-ui.test.mjs
 
-### Certificación pendiente
-- [ ] Ejecutar pruebas de perfiles aromáticos y regresión de Admin/catálogo.
-- [ ] Ejecutar suite Node completa y JB Expert QA sobre el HEAD actualizado.
-- [ ] Revisar contraste y estados de foco en móvil, tablet y escritorio.
-- [ ] Confirmar que las 14 familias se distinguen sin romper la estética Dark Luxury.
-- [ ] Registrar SHA y resultados reales de CI.
+### Certificación automatizada
+- [x] Regresión de perfiles aromáticos y regresión de Admin/catálogo.
+- [x] Suite Node completa y pruebas contractuales/migración.
+- [x] Contraste, foco, accesibilidad y responsive en catálogo público y Admin.
+- [x] Matriz responsive de los ocho módulos Admin, navegación fija y PWA.
+- [x] Recorridos funcionales de Admin móvil, catálogo, historial, WhatsApp/PDF y configuración comercial.
+- [x] Comparación de rendimiento/accesibilidad con Chromium y auditoría visual PDF A4.
+- [x] Smoke test de API (CORS + Access) y auditoría independiente de dependencias.
+- [x] 153 pruebas de imágenes, encuadre, catálogo y PDF; 0 fallidas.
 
-**Release:** PR #351 permanece abierta. No fusionar ni desplegar hasta certificar el HEAD final y recibir autorización.
+**HEAD certificado en CI:** `f0f00f331082f4626fa23f57e636ff5287b1ee56` (certificación registrada el 2026-12-14).
+- JB Expert QA #4735: SUCCESS.
+- Product Image Cutout, Framing and Catalog Tests #1890: SUCCESS (153/153).
+- Production API smoke test #2459: SUCCESS.
+- La medición del catálogo publicado fue GET-only; las pruebas funcionales del Admin utilizaron configuración y datos sintéticos.
+- No se ejecutaron migraciones ni escrituras de prueba en Neon/R2.
+
+**Pendiente de release:** revisión visual final y aprobación del propietario. PR #351 permanece abierta. No fusionar ni desplegar a producción sin autorización.
 
 
 ### Ajuste de QA — perfiles aromáticos y caché (2026-12-14)
@@ -2459,4 +2469,4 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - Se incrementaron los parámetros de caché de los estilos de perfiles aromáticos del Admin y del catálogo público, así como del módulo público que genera los chips.
 - El marcado `data-profile` y las paletas diferenciadas permanecen intactos. No hay cambios de datos, API, esquema ni escrituras en producción.
 - La siguiente ejecución encontró dos aserciones históricas que seguían esperando `aromatic-profiles=v2` tras actualizar CSS/JS a `v3`. Se sincronizaron ambas regresiones (`maison-jb-commercial-lines-ui` y `product-image-framing-ui`).
-- **Pendiente:** repetir suite contractual, JB Expert QA completo y revisión visual sobre el nuevo HEAD. Este ajuste todavía no se considera certificado.
+- La segunda pasada corrigió la aserción del atributo y sincronizó las expectativas de caché. La certificación automatizada final quedó aprobada en el HEAD registrado arriba.
