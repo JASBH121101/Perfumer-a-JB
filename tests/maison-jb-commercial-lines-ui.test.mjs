@@ -60,7 +60,8 @@ test("product cards do not interpolate catalog data into dynamic HTML sinks", ()
   assert.doesNotMatch(store, /\.innerHTML\s*=/u, "storefront must not assign HTML strings anywhere");
   assert.match(store, /function createCategoryOption\(value, label\)/u);
   assert.match(store, /select\.replaceChildren\(\.\.\.options\)/u);
-  assert.match(renderer, /title\.textContent = String\(product\.name \|\| ""\)/u);
+  assert.match(renderer, /const productName = String\(product\.name \|\| ""\)\.trim\(\)/u);
+  assert.match(renderer, /title\.textContent = productName/u);
   assert.match(renderer, /family\.textContent = olfactoryFamily/u);
   assert.match(renderer, /notes\.textContent = keyNotes\.join/u);
   assert.match(renderer, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
