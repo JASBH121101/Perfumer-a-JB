@@ -1,5 +1,5 @@
 # CHECKPOINT ACTIVO — MAISON JB · ADMIN MÓVIL + CATÁLOGO PÚBLICO
-**Actualizado:** 2026-12-14 23:24 UTC  
+**Actualizado:** 2026-12-14 23:36 UTC  
 **Repositorio:** `JASBH121101/Perfumer-a-JB`  
 **Producción actual:** https://perfumeria-jb.pages.dev
 
@@ -9,8 +9,8 @@
 
 | Frente | Rama / PR | Estado actual | Release |
 |---|---|---|---|
-| Admin móvil y formulario Nuevo producto | `feat/admin-mobile-focus-wizard-20261214` · [PR #357](https://github.com/JASBH121101/Perfumer-a-JB/pull/357) | Implementación en rama; QA funcional móvil con un bloqueo de automatización pendiente de corregir | Abierto, sin merge ni deploy |
-| Catálogo público — experiencia boutique | `feat/maison-jb-public-catalog-stacked-20261214` | Rama creada desde el HEAD de trabajo del Admin; alcance acordado, implementación todavía pendiente | Sin PR; sin merge ni deploy |
+| Admin móvil y formulario Nuevo producto | `feat/admin-mobile-focus-wizard-20261214` · [PR #357](https://github.com/JASBH121101/Perfumer-a-JB/pull/357) | Cambios separados del catálogo; reparación de auditoría aplicada; certificación del HEAD `15e50c2` en ejecución | Abierto, sin merge ni deploy |
+| Catálogo público — experiencia boutique | `feat/maison-jb-public-catalog-stacked-20261214` · [PR #358](https://github.com/JASBH121101/Perfumer-a-JB/pull/358) | Cambios públicos separados en 17 archivos y apilados sobre el HEAD actual del PR #357; QA en cola | Abierto, sin merge ni deploy |
 | Producción | `main` | Sin cambios de estos dos frentes publicados | Mantener producción intacta |
 
 **Regla obligatoria:** no fusionar ni desplegar ninguno de estos frentes hasta que su QA correspondiente termine en SUCCESS sobre el HEAD exacto que se va a integrar. Mantener las ramas y PR separadas: el trabajo público del catálogo no debe bloquear ni mezclarse con la certificación del Admin.
@@ -19,7 +19,7 @@
 
 **PR:** [#357 — Improve MAISON JB Admin mobile focus and product workflow](https://github.com/JASBH121101/Perfumer-a-JB/pull/357)  
 **Rama:** `feat/admin-mobile-focus-wizard-20261214`  
-**HEAD consultado:** `1beec1eabaa13e4bd354603a7b35788f41f66b41`  
+**HEAD consultado:** `15e50c23c0e203f2bcc4b26651ce763f7a6730c6`  
 **Estado GitHub:** OPEN · mergeable · NOT MERGED.
 
 ### Objetivo UX
@@ -42,14 +42,12 @@ Reducir la carga cognitiva en pantallas pequeñas: mostrar solo la información 
 
 ### QA: último resultado observado
 
-- [x] Auditoría independiente de dependencias: SUCCESS.
-- [x] Product Image Cutout, Framing and Catalog Tests — run [49417046387](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49417046387): SUCCESS.
-- [x] Production API smoke test — run [49417046162](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49417046162): SUCCESS.
-- [ ] JB Expert QA — run [49417046301](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49417046301): FAILURE en el paso «Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión».
-- **Causa concreta observada:** `scripts/audit-admin-mobile-functional.mjs` agotó 30 segundos esperando `[data-product-wizard-next]`. El reporte previo de ese mismo test registró 51 comprobaciones aprobadas, 0 comprobaciones fallidas, exportaciones PDF/JSON/CSV válidas y ausencia de errores runtime; sin embargo, el flujo no completó la navegación del wizard y el job debe permanecer como FALLIDO, no certificado.
-- **Siguiente acción:** inspeccionar el DOM/selector real del botón Continuar en cada paso y el estado de visibilidad/habilitación. Corregir el test si su selector no coincide con el markup real o reparar el flujo si el control no aparece. No debilitar la prueba ni marcarla como opcional. Repetir el workflow completo en el nuevo HEAD.
-- La ejecución [49417041819](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49417041819) fue SUCCESS en un HEAD anterior; no reemplaza la certificación del HEAD actual.
-- No se han realizado escrituras de prueba en Neon/R2 de producción. El QA usa preview/datos sintéticos y la comprobación de API publicada es GET/smoke controlado.
+- [x] Reparación de auditoría aplicada en `scripts/audit-admin-mobile-functional.mjs`: el helper ya no intenta pulsar los controles exclusivos del wizard móvil cuando el viewport está en escritorio. El formulario de escritorio permanece completo y se conserva la prueba funcional.
+- [x] El segundo fallo detectado fue una aserción con escape incorrecto en `tests/admin-form.test.mjs`; corregida en el HEAD `15e50c23`.
+- [x] Product Image Cutout, Framing and Catalog Tests — run [49420609407](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420609407): SUCCESS.
+- [x] Production API smoke test — run [49420609379](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420609379): SUCCESS.
+- [ ] JB Expert QA — run [49420610232](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420610232): EN EJECUCIÓN para el HEAD actual. La ejecución anterior [49420415591](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420415591) falló únicamente en la aserción de texto de etiquetas ya corregida; no certifica el HEAD nuevo.
+- No se han realizado escrituras de prueba en Neon/R2 de producción. El QA utiliza preview y datos sintéticos; la comprobación de API publicada es smoke controlado.
 
 ### Criterios de aceptación Admin
 
@@ -66,10 +64,11 @@ Reducir la carga cognitiva en pantallas pequeñas: mostrar solo la información 
 
 ## 3. Frente B — catálogo público boutique
 
-**Rama de trabajo:** `feat/maison-jb-public-catalog-stacked-20261214`  
-**Base de la rama:** HEAD `1beec1eabaa13e4bd354603a7b35788f41f66b41` del frente Admin.  
-**Estado:** rama creada; todavía no hay PR ni implementación certificada.  
-**Objetivo:** incorporar las propuestas públicas 2–5 aprobadas por el usuario, sin rehacer el Hero (propuesta 1, ya implementada) ni mezclar este frente con el wizard móvil Admin (propuesta 6).
+**PR:** [#358 — Improve MAISON JB public catalog discovery and sensory experience](https://github.com/JASBH121101/Perfumer-a-JB/pull/358)  
+**Rama:** `feat/maison-jb-public-catalog-stacked-20261214`  
+**Base:** `feat/admin-mobile-focus-wizard-20261214` · HEAD `15e50c23c0e203f2bcc4b26651ce763f7a6730c6`.  
+**HEAD catálogo:** `895c2d52051f0aa5cc7830823e40710726448752`.  
+**Estado:** implementación pública separada en PR independiente de 17 archivos; QA pendiente. El PR #358 debe integrarse después del #357; entonces se retargeteará a `main`.
 
 ### B1. Buscador y filtros compactos
 
@@ -134,12 +133,12 @@ Reducir la carga cognitiva en pantallas pequeñas: mostrar solo la información 
 
 ## 4. Orden de trabajo y release
 
-1. Reparar la causa de la prueba del wizard móvil en PR #357 y completar la auditoría funcional/visual Admin.
-2. Ejecutar nuevamente la certificación completa del Admin; documentar evidencias y HEAD exacto.
-3. Implementar B1–B4 en `feat/maison-jb-public-catalog-stacked-20261214`, con pruebas por bloque y revisión de datos existentes antes de tocar modelos.
-4. Crear PR independiente del catálogo, dirigido a `main` solo cuando esté completo y con pruebas locales aprobadas.
-5. Ejecutar QA completo en ambos PR/HEADs. No fusionar el PR del catálogo si falla su propia suite.
-6. Tras SUCCESS, solicitar/confirmar autorización de merge y desplegar según el flujo habitual. Verificar Cloudflare Pages y smoke test post-deploy.
+1. Reparar la auditoría funcional del wizard; corrección aplicada y certificación del Admin en curso.
+2. Completar JB Expert QA, pruebas de imagen/framing y API smoke sobre el HEAD exacto de PR #357.
+3. Separar B1–B4 del Admin: implementación conservada en `feat/maison-jb-public-catalog-stacked-20261214` y PR independiente #358.
+4. Completar QA de catálogo, rendimiento, accesibilidad e interacciones sobre el HEAD final de PR #358.
+5. Tras SUCCESS, fusionar primero PR #357; luego retargetear PR #358 a `main` y repetir su QA contra la nueva base.
+6. No desplegar hasta que ambos frentes estén certificados y fusionados. Verificar Cloudflare Pages y smoke test post-deploy.
 7. Actualizar este README con SHA, runs, PR, merge commit y deployment reales. No anticipar estados.
 
 ## 5. Registro de estado y cambios
