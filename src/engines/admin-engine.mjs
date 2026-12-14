@@ -338,14 +338,19 @@ export function prepareAdminProduct(input, {
     delete attributes.commercialFamily;
   }
   if (categoryId === "perfumes" && ["Original", "Inspiración"].includes(attributes.classification)) {
-    if (attributes.commercialFamily == null || attributes.commercialFamily === "") {
-      throw new TypeError("commercialFamily is required for Original and Inspiración perfumes");
-    }
-    const family = asText(attributes.commercialFamily, "product.attributes.commercialFamily");
+    const familyInput = attributes.commercialFamily ?? existingProduct?.attributes?.commercialFamily;
+    if (familyInput == null || familyInput === "") {
+      if (!existingProduct || existingProduct.attributes?.commercialFamily) {
+        throw new TypeError("commercialFamily is required for new Original and Inspiración perfumes");
+      }
+      delete attributes.commercialFamily;
+    } else {
+      const family = asText(familyInput, "product.attributes.commercialFamily");
     if (!["Árabe", "Diseñador", "Nicho"].includes(family)) {
       throw new TypeError("commercialFamily must be Árabe, Diseñador or Nicho");
     }
-    attributes.commercialFamily = family;
+      attributes.commercialFamily = family;
+    }
   }
   if (categoryId === "perfumes" && attributes.olfactoryNotes) {
     if (!attributes.topNotes && !attributes.heartNotes && !attributes.baseNotes) {
