@@ -70,3 +70,7 @@ test("desktop filters and availability controls scale up and reuse the mobile Da
   assert.match(desktop, /\.product-card/u);
   assert.match(desktop, /background:#1E1E1E;/u);
 });
+
+test("desktop brand hero keeps compact vertical padding at 1920px", () => {
+  assert.match(desktop, /padding:\s*clamp\(18px,\s*2\.2vw,\s*30px\)\s+20px/u);
+});
