@@ -22,6 +22,7 @@ class FakePostgresDatabase {
     this.runs = [];
     this.firstCalls = [];
     this.batchRowCounts = null;
+    this.publicCatalogPageQuery = null;
     this.templateRows = [{
       id: "general-products",
       name: "Producto general",
@@ -69,6 +70,7 @@ class FakePostgresDatabase {
   }
   prepare(sql) { return new FakeStatement(this, sql); }
   all(sql) {
+    if (sql.includes("WITH page_ids AS")) this.publicCatalogPageQuery = sql;
     if (sql.includes("FROM product_templates")) return this.templateRows;
     if (sql.includes("FROM products p")) return this.productRows;
     if (sql.includes("SELECT setting_key")) return this.settingsRows;
@@ -85,6 +87,7 @@ class FakePostgresDatabase {
   }
   first(sql, values) {
     this.firstCalls.push({sql,values});
+    if (sql.includes("SELECT COUNT(*)::integer AS total FROM products p")) return { total: 1 };
     if (sql.includes("WITH updated AS")) return { id: values[3] };
     if (sql.includes("WITH removed AS")) return { deleted_count: 1 };
     if (sql.includes("SELECT is_system FROM product_templates")) {
@@ -121,6 +124,20 @@ class FakePostgresDatabase {
     return results;
   }
 }
+
+test("paged public catalog query preserves the MAISON JB commercial line for storefront sections", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const page = await repository.getPublicCatalogPage({ pageSize: 12 });
+
+  assert.equal(page.products.length, 1);
+  assert.equal(page.products[0].commercialLineId, "fragancias");
+  assert.match(
+    database.publicCatalogPageQuery,
+    /p\\.catalog_category_id,\\s*p\\.commercial_line_id,/u,
+    "the paginated product projection must select commercial_line_id",
+  );
+});
 
 test("Postgres repository groups product-price rows and preserves catalog contract fields", async () => {
   const repository = new PostgresCatalogRepository(new FakePostgresDatabase());
