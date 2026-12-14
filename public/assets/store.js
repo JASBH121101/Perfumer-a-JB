@@ -668,7 +668,7 @@ function renderCategories(categories) {
   select.value = state.category;
 }
 
-function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, currentValue, allLabel, dataAttribute, getOptionLabel, minimumOptions = 2) {
+function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, currentValue, allLabel, dataAttribute, getOptionLabel, minimumOptions = 2, showCounts = true) {
   const container = $(containerSelector);
   const wrapper = $(wrapperSelector);
   if (!container) return;
@@ -696,7 +696,7 @@ function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, cu
     const id = String(item.id);
     const count = Number(item.count);
     const label = String(getOptionLabel(item) || id);
-    const suffix = Number.isFinite(count) && count > 0 ? " (" + count + ")" : "";
+    const suffix = showCounts && Number.isFinite(count) && count > 0 ? " (" + count + ")" : "";
     addButton(id, label + suffix, id === currentValue);
   }
   container.replaceChildren(fragment);
@@ -714,10 +714,16 @@ function renderSegments(segments, visibility = "auto") {
     "#segment-filter-wrap",
     options,
     state.segment,
-    "Todas las clasificaciones",
+    "Todas",
     "segment",
-    item => getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? ""),
+    item => {
+      const id = String(item.id ?? "");
+      if (id === "family:arabe") return "Línea Árabe";
+      if (id === "family:disenador") return "Diseñador";
+      return getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? "");
+    },
     minimumOptions,
+    false,
   );
   return selectionCleared;
 }
@@ -739,6 +745,13 @@ function renderProductTypes(productTypes, visibility = "auto") {
     item => getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? ""),
     minimumOptions,
   );
+  const secondaryFilters = $("#catalog-secondary-filters");
+  if (secondaryFilters) {
+    const visibleOptions = options.filter(item =>
+      item && item.id !== null && item.id !== undefined && String(item.id).trim()
+    );
+    secondaryFilters.hidden = visibleOptions.length < minimumOptions;
+  }
   return selectionCleared;
 }
 
@@ -780,9 +793,8 @@ function renderDepartmentNavigation(departments) {
 function renderCollectionNavigation(collections) {
   const nav = $("#collection-navigation");
   if (!nav) return;
-  // Categories and commercial classifications have their own controls above.
-  // This navigation is reserved for curated collections to avoid rendering the
-  // same facet twice in different parts of the storefront.
+  // Category and family tabs are shown in the compact catalog toolbar above.
+  // This navigation remains reserved for separately curated collections.
   const items = Array.isArray(collections) ? collections.filter(item =>
     item && typeof item.id === "string" && item.id.startsWith("curated:") &&
     typeof item.name === "string") : [];
