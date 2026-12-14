@@ -2223,7 +2223,7 @@ async function deleteBusinessContact(id) {
 function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
-  if(key==="commercialFamily"&&values.classification!=="Original")return "";
+  if(key==="commercialFamily"&&!["Original","Inspiración"].includes(values.classification))return "";
   const isOlfactoryNoteField=OLFACTORY_NOTE_FIELDS.has(key);
   const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
@@ -2334,7 +2334,7 @@ function refreshInspirationFields(){
   if(values.inspiredBy!==undefined)inspirationDraftValues.inspiredBy=values.inspiredBy;
   if(values.inspiredBrand!==undefined)inspirationDraftValues.inspiredBrand=values.inspiredBrand;
   if(values.commercialFamily!==undefined)commercialFamilyDraftValue=values.commercialFamily;
-  if(values.classification==="Original")values.commercialFamily=values.commercialFamily??commercialFamilyDraftValue;
+  if(["Original","Inspiración"].includes(values.classification))values.commercialFamily=values.commercialFamily??commercialFamilyDraftValue;
   if(isInspirationClassification(values.classification)){
     values.inspiredBy=values.inspiredBy??inspirationDraftValues.inspiredBy??"";
     values.inspiredBrand=values.inspiredBrand??inspirationDraftValues.inspiredBrand??"";
