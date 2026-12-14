@@ -99,7 +99,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-collection-tab
   justify-content:center;
   width:auto;
   min-width:0;
-  min-height:42px;
+  min-height:44px;
   padding:10px 11px 11px;
   border:0;
   border-radius:0;
@@ -272,8 +272,8 @@ body[data-storefront-template][data-storefront-campaign] #catalog-secondary-filt
     max-width:100%;
   }
   body[data-storefront-template][data-storefront-campaign] .catalog-collection-tabs .catalog-filter-chip{
-    min-height:40px;
-    padding:9px 10px 10px;
+    min-height:44px;
+    padding:10px 10px 11px;
     font-size:11px;
   }
   body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .availability-filter-wrap{
