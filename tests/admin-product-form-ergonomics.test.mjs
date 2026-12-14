@@ -15,7 +15,7 @@ test("Block 2 groups product data, photos and publication fields without removin
   for (const id of ["product-form-scroll", "attribute-fields", "price-fields", "product-images", "product-image-gallery", "editor-message"]) {
     assert.ok(editor.includes('id="' + id + '"'), "Product editor keeps " + id);
   }
-  for (const label of ["INFORMACIÓN PRINCIPAL", "Producto y clasificación", "PRESENTACIÓN", "Fotografías del producto", "ORGANIZACIÓN", "Publicación y catálogo"]) {
+  for (const label of ["PASO 1 DE 3", "Producto y fotografías", "PASO 2 DE 3", "Detalles y perfil olfativo", "PASO 3 DE 3", "Inventario y publicación"]) {
     assert.ok(editor.includes(label), "Product editor section is present: " + label);
   }
   for (const field of ['name="name"', 'id="template-category"', 'name="tags"', 'name="sortOrder"', 'name="isFeatured"', 'name="status"', 'name="attribute:availability"']) {
