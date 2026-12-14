@@ -2242,6 +2242,22 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
     && values[definition.requiredWhen.field]===definition.requiredWhen.value;
   const required=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
   const requiredMark=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
+  if(key==="aromaticProfiles"&&type==="multiselect"){
+    const selectedValues=Array.isArray(value)?value.map(String):[];
+    const minimum=Number(definition?.minSelections??2);
+    const maximum=Number(definition?.maxSelections??4);
+    const optionsMarkup=(options||[]).map(option=>{
+      const selected=selectedValues.includes(String(option))?" checked":"";
+      return `<label class="aromatic-profile-option"><input type="checkbox" name="attribute:aromaticProfiles" value="${escapeHtml(option)}"${selected}><span>${escapeHtml(option)}</span></label>`;
+    }).join("");
+    return `<fieldset class="aromatic-profile-picker field-wide" aria-describedby="aromatic-profiles-help">
+      <legend>${escapeHtml(label)}</legend>
+      <p class="aromatic-profile-picker__intro">Elegí las familias que mejor describen cómo se percibe esta fragancia.</p>
+      <div class="aromatic-profile-options" data-min-selections="${escapeHtml(minimum)}" data-max-selections="${escapeHtml(maximum)}">${optionsMarkup}</div>
+      <small id="aromatic-profiles-help" class="muted aromatic-profiles-help">Podés elegir entre ${escapeHtml(minimum)} y ${escapeHtml(maximum)} perfiles. Tocá cada etiqueta para seleccionarla.</small>
+      <output class="aromatic-profile-picker__count" data-aromatic-profile-count aria-live="polite">${selectedValues.length} de ${escapeHtml(maximum)} seleccionados</output>
+    </fieldset>`;
+  }
   if(type==="select"||type==="multiselect"){
     const selectedValues=Array.isArray(value)?value.map(String):[String(value??"")];
     const multiple=type==="multiselect";
@@ -2323,6 +2339,10 @@ function renderTemplateFields(categoryId, values={}){
 }
 function readTemplateControlValue(field){
   if(!field)return undefined;
+  if(field.name==="attribute:aromaticProfiles"&&field.type==="checkbox"){
+    const picker=field.closest(".aromatic-profile-picker");
+    return [...(picker?.querySelectorAll('input[name="attribute:aromaticProfiles"]:checked')||[])].map(item=>item.value);
+  }
   if(field.type==="checkbox")return Boolean(field.checked);
   if(field instanceof HTMLSelectElement&&field.multiple)return [...field.selectedOptions].map(option=>option.value);
   if(field.type==="number")return field.value===""?"":Number(field.value);
@@ -4485,16 +4505,28 @@ $("#product-editor").addEventListener("keydown",event=>{
 $("#template-category").addEventListener("change",()=>syncTemplateCategoryFields());
 $("#attribute-fields").addEventListener("change",event=>{
   if(event.target.name==="attribute:classification")refreshInspirationFields();
-  if(event.target.name==="attribute:aromaticProfiles"&&event.target instanceof HTMLSelectElement){
-    const selectedCount=event.target.selectedOptions.length;
-    const minimum=Number(event.target.dataset.minSelections||0);
-    const maximum=Number(event.target.dataset.maxSelections||0);
-    const message=selectedCount>0&&minimum>0&&selectedCount<minimum
-      ? "Seleccioná al menos "+minimum+" perfiles aromáticos."
-      : maximum>0&&selectedCount>maximum
-        ? "Seleccioná como máximo "+maximum+" perfiles aromáticos."
-        : "";
-    event.target.setCustomValidity(message);
+  if(event.target.name==="attribute:aromaticProfiles"){
+    const picker=event.target.closest(".aromatic-profile-picker");
+    if(picker){
+      const options=picker.querySelector(".aromatic-profile-options");
+      const controls=[...picker.querySelectorAll('input[name="attribute:aromaticProfiles"]')];
+      const selected=controls.filter(control=>control.checked);
+      const minimum=Number(options?.dataset.minSelections||2);
+      const maximum=Number(options?.dataset.maxSelections||4);
+      if(selected.length>maximum&&event.target instanceof HTMLInputElement){
+        event.target.checked=false;
+      }
+      const count=controls.filter(control=>control.checked).length;
+      controls.forEach(control=>{control.disabled=!control.checked&&count>=maximum;});
+      const counter=picker.querySelector("[data-aromatic-profile-count]");
+      if(counter)counter.textContent=count+" de "+maximum+" seleccionados";
+      const help=picker.querySelector(".aromatic-profile-picker__intro");
+      if(help)help.textContent=count>0&&count<minimum
+        ?"Elegí al menos "+minimum+" perfiles para completar la clasificación."
+        :count>=maximum
+          ?"Ya seleccionaste el máximo permitido. Podés quitar una etiqueta para cambiarla."
+          :"Elegí las familias que mejor describen cómo se percibe esta fragancia.";
+    }
   }
 });
 $("#product-images").addEventListener("change",event=>{
@@ -4585,14 +4617,32 @@ $("#product-form").addEventListener("input",clearProductFieldError);
 $("#product-form").addEventListener("change",clearProductFieldError);
 $("#product-form").addEventListener("submit",async event=>{
   event.preventDefault(); if(busy)return; busy=true;
-  const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
+  const form=event.currentTarget;
+  const aromaticPicker=form.querySelector(".aromatic-profile-picker");
+  const selectedAromaticProfiles=[...(aromaticPicker?.querySelectorAll('input[name="attribute:aromaticProfiles"]:checked')||[])];
+  if(selectedAromaticProfiles.length===1){
+    const intro=aromaticPicker.querySelector(".aromatic-profile-picker__intro");
+    if(intro)intro.textContent="Falta una selección: elegí al menos 2 perfiles o dejá todos sin seleccionar.";
+    aromaticPicker.scrollIntoView({behavior:"smooth",block:"center"});
+    message("#editor-message","El perfil aromático debe quedar vacío o incluir entre 2 y 4 etiquetas.",true);
+    busy=false;
+    return;
+  }
+  if(selectedAromaticProfiles.length>4){
+    message("#editor-message","Seleccioná como máximo 4 perfiles aromáticos.",true);
+    busy=false;
+    return;
+  }
+  const values=new FormData(form); const attributes={}; const prices={};
   const submittedTemplateId=String(values.get("categoryId")||"");
   for(const [fieldKey,,fieldType] of resolveTemplateFieldTuples(submittedTemplateId)){
     const control=form.elements["attribute:"+fieldKey];
     const value=fieldType==="boolean" ? Boolean(control?.checked)
-      : fieldType==="multiselect" && control instanceof HTMLSelectElement
-        ? [...control.selectedOptions].map(option=>option.value)
-        : fieldType==="number" ? (control?.value===""||!control ? undefined : Number(control.value))
+      : fieldType==="multiselect" && fieldKey==="aromaticProfiles"
+        ? [...form.querySelectorAll('input[name="attribute:aromaticProfiles"]:checked')].map(option=>option.value)
+        : fieldType==="multiselect" && control instanceof HTMLSelectElement
+          ? [...control.selectedOptions].map(option=>option.value)
+          : fieldType==="number" ? (control?.value===""||!control ? undefined : Number(control.value))
         : control ? (OLFACTORY_NOTE_FIELDS.has(fieldKey)?serializeOlfactoryNotes(control.value):control.value)
         : undefined;
     if(value!==undefined&&(value!==""||["topNotes","heartNotes","baseNotes"].includes(fieldKey)))attributes[fieldKey]=value;
