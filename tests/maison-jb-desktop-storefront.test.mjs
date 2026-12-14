@@ -7,6 +7,7 @@ const html = read("../public/index.html");
 const store = read("../public/assets/store.js");
 const css = read("../public/assets/styles.css");
 const desktop = read("../public/assets/maison-jb-desktop-storefront.css");
+const navigationRefinement = read("../public/assets/maison-jb-navigation-refinement.css");
 const editorialControls = read("../public/assets/catalog-editorial-controls.css");
 
 test("desktop brand hero starts the page without a separate top navigation bar", () => {
