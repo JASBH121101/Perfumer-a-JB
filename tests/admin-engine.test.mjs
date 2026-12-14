@@ -353,6 +353,7 @@ test("admin requires reference perfume and original brand only for inspiration c
     attributes: {
       ...perfume.attributes,
       classification: "Inspiración",
+      commercialFamily: "Árabe",
       inspiredBy: "Sauvage",
       inspiredBrand: "Dior",
     },
