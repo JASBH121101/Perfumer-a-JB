@@ -68,10 +68,19 @@ test("public line section headings use text nodes and only the approved public m
   assert.match(store, /renderCommercialLineSections\(\[\]\)/u);
 });
 
-test("grouped sections reuse the same product card behavior and product detail navigation", () => {
+test("commercial line sections split products into their persisted commercial families", () => {
+  const store = read("public/assets/store.js");
+  assert.match(store, /groupProductsByCommercialFamily\(group\.products\)/u);
+  assert.match(store, /familySection\.dataset\.commercialFamily = family\.id/u);
+  assert.match(store, /familyHeading\.textContent = family\.label/u);
+  assert.match(store, /renderProducts\(family\.products, grid\)/u);
+  assert.match(store, /COMMERCIAL_FAMILY_RENDER_ORDER/u);
+});
+
+test("grouped family cards preserve the shared card behavior and product detail navigation", () => {
   const store = read("public/assets/store.js");
   assert.match(store, /function renderProducts\(products, targetGrid = \$\("#product-grid"\)\)/u);
-  assert.match(store, /renderProducts\(group\.products, grid\)/u);
+  assert.match(store, /renderProducts\(family\.products, grid\)/u);
   assert.match(store, /showDetail\(openProduct\.dataset\.product\)/u);
   assert.match(store, /frameProductImages\(targetGrid\)/u);
 });
