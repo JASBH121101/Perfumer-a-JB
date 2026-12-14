@@ -1,0 +1,43 @@
+/* Dynamic studio ambience for the same MAISON JB bottle models. The bottle image is never edited. */
+.product-visual[data-aromatic-scene],
+.detail-gallery-main[data-aromatic-scene]{
+  --scene-glow:rgba(168,137,58,.2);
+  --scene-mid:#30242a;
+  --scene-deep:#111114;
+  position:relative;
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 35%,var(--scene-glow),transparent 58%),
+    linear-gradient(145deg,var(--scene-mid),var(--scene-deep) 72%);
+}
+.product-visual[data-aromatic-scene]::after,
+.detail-gallery-main[data-aromatic-scene]::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  left:12%;right:12%;bottom:7%;
+  height:10%;
+  border-radius:50%;
+  background:var(--scene-glow);
+  filter:blur(18px);
+  pointer-events:none;
+}
+.product-visual[data-aromatic-scene] .product-image-open,
+.detail-gallery-main[data-aromatic-scene] img{position:relative;z-index:1}
+.product-visual[data-aromatic-scene] .product-image-frame,
+.product-visual[data-aromatic-scene] .product-image-open{background:transparent}
+.product-visual[data-aromatic-scene="citrico"],.detail-gallery-main[data-aromatic-scene="citrico"]{--scene-glow:rgba(190,178,70,.38);--scene-mid:#343322;--scene-deep:#111512}
+.product-visual[data-aromatic-scene="dulce"],.detail-gallery-main[data-aromatic-scene="dulce"]{--scene-glow:rgba(184,112,54,.34);--scene-mid:#39251f;--scene-deep:#151113}
+.product-visual[data-aromatic-scene="amaderado"],.detail-gallery-main[data-aromatic-scene="amaderado"]{--scene-glow:rgba(145,91,51,.38);--scene-mid:#302019;--scene-deep:#111114}
+.product-visual[data-aromatic-scene="aromatico"],.detail-gallery-main[data-aromatic-scene="aromatico"]{--scene-glow:rgba(83,132,91,.3);--scene-mid:#203027;--scene-deep:#101513}
+.product-visual[data-aromatic-scene="fresco"],.detail-gallery-main[data-aromatic-scene="fresco"]{--scene-glow:rgba(113,166,151,.32);--scene-mid:#20312e;--scene-deep:#101416}
+.product-visual[data-aromatic-scene="acuatico"],.detail-gallery-main[data-aromatic-scene="acuatico"]{--scene-glow:rgba(49,133,157,.38);--scene-mid:#18303a;--scene-deep:#101317}
+.product-visual[data-aromatic-scene="especiado"],.detail-gallery-main[data-aromatic-scene="especiado"]{--scene-glow:rgba(170,83,48,.38);--scene-mid:#39211d;--scene-deep:#141113}
+.product-visual[data-aromatic-scene="floral"],.detail-gallery-main[data-aromatic-scene="floral"]{--scene-glow:rgba(151,91,125,.34);--scene-mid:#332331;--scene-deep:#131116}
+.product-visual[data-aromatic-scene="frutal"],.detail-gallery-main[data-aromatic-scene="frutal"]{--scene-glow:rgba(174,75,82,.34);--scene-mid:#382126;--scene-deep:#141114}
+.product-visual[data-aromatic-scene="avainillado"],.detail-gallery-main[data-aromatic-scene="avainillado"]{--scene-glow:rgba(190,145,79,.38);--scene-mid:#382d20;--scene-deep:#15120f}
+.product-visual[data-aromatic-scene="ambarado"],.detail-gallery-main[data-aromatic-scene="ambarado"]{--scene-glow:rgba(190,111,43,.4);--scene-mid:#3a261b;--scene-deep:#15110f}
+.product-visual[data-aromatic-scene="atalcado"],.detail-gallery-main[data-aromatic-scene="atalcado"]{--scene-glow:rgba(151,133,157,.3);--scene-mid:#302a34;--scene-deep:#121116}
+.product-visual[data-aromatic-scene="cuero"],.detail-gallery-main[data-aromatic-scene="cuero"]{--scene-glow:rgba(153,76,48,.38);--scene-mid:#34201c;--scene-deep:#121113}
+.product-visual[data-aromatic-scene="almizclado"],.detail-gallery-main[data-aromatic-scene="almizclado"]{--scene-glow:rgba(151,151,164,.27);--scene-mid:#292a32;--scene-deep:#111114}
+@media(prefers-reduced-motion:reduce){.product-visual[data-aromatic-scene],.detail-gallery-main[data-aromatic-scene]{transition:none}}
