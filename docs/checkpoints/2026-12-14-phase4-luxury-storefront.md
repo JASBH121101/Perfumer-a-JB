@@ -102,3 +102,13 @@ La reducción del encabezado y del Hero es **exclusivamente para celular**. El H
 - Se preservaron los targets táctiles de 44 px de los controles principales.
 - Cache busting actualizado a `20261214-phase4-mobile-b4-readable-v2`.
 - Requiere nueva certificación completa sobre el HEAD posterior a este ajuste.
+
+
+## Bloque 2–3 — cobertura de las tres líneas comerciales
+
+- La implementación original de las tarjetas se limitaba a `#product-grid`, pero las líneas comerciales renderizan sus productos en `.commercial-line-section__grid`.
+- Se extendieron las reglas de cuadrícula móvil 2-columnas, tarjeta vertical 4:5, `object-fit: contain` y acabado premium a ambas superficies.
+- Los estilos siguen limitados al scope Dark Luxury y no cambian el orden comercial, los datos ni el contrato de producto.
+- El ajuste de legibilidad mínima de 12 px se aplica también a las tarjetas de las tres líneas.
+- Asset versionado como `20261214-phase4-mobile-commercial-v3`.
+- La certificación #4612 quedó cancelada por este nuevo cambio; ejecutar la nueva revisión sobre el HEAD congelado final.
