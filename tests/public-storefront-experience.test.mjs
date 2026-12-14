@@ -12,6 +12,7 @@ const modalScrollLock = readFileSync(new URL("../public/assets/storefront-modal-
 const modalScrollCss = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.css", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
@@ -361,7 +362,8 @@ test("direct product routes are closable without browser-back navigation to an e
 
 
 test("public catalogue has a centered generic heading and a default-all availability selector", () => {
-  assert.match(html, /class="section-heading catalog-section-heading"><h2 data-brand-catalog-title>Catálogo<\/h2>/u);
+  assert.match(html, /class="section-heading catalog-section-heading"><div class="catalog-heading-copy"><h2 data-brand-catalog-title>Catálogo<\/h2>/u);
+  assert.match(html, /class="catalog-heading-actions" data-mobile-catalog-actions role="group"/u);
   assert.doesNotMatch(html, /<p class="eyebrow">SELECCIÓN JB<\/p><h2>El catálogo<\/h2>/u);
   assert.match(html, /id="availability-filter"/u);
   assert.match(html, /<option value="">Toda<\/option>/u);
@@ -647,4 +649,18 @@ test("new product photo uploads preserve source and send only an explicitly appr
   assert.match(adminHtml, /no es segmentación con IA/u);
   assert.match(adminHtml, /vidrio transparente, líquidos, reflejos/u);
   assert.match(adminHtml, /Ante cualquier duda, conservá el original/u);
+});
+
+
+test("MAISON JB mobile catalogue moves brand controls and compacts cards without changing desktop data", () => {
+  assert.match(store, /function syncMobileCatalogActions\(\)/u);
+  assert.match(store, /target\.append\(orderButton, mobileMenu\)/u);
+  assert.match(store, /orderAnchor\.parentNode\.insertBefore\(orderButton, orderAnchor\.nextSibling\)/u);
+  assert.match(mobileStorefrontCss, /#site-header\.maison-header\s*\{\s*display: none !important;/u);
+  assert.match(mobileStorefrontCss, /\.catalog-heading-actions \.maison-mobile-menu summary/u);
+  assert.match(store, /aromaticProfiles\.filter\(value => typeof value === "string" && value\.trim\(\)\)\.slice\(0, 4\)/u);
+  assert.match(mobileStorefrontCss, /\.product-aromatic-profile:nth-child\(n\+4\)\s*\{\s*display: none;/u);
+  assert.match(mobileStorefrontCss, /\.product-price\s*\{[^}]*text-align: center;/u);
+  assert.match(mobileStorefrontCss, /\.product-bottom \.text-link\s*\{[^}]*align-self: center;/u);
+  assert.match(mobileStorefrontCss, /rgba\(17,17,20,\.22\)/u);
 });
