@@ -49,11 +49,11 @@ function publicCommercialSegment(product) {
   const commercialFamily = String(attributes.commercialFamily ?? "").trim();
   const normalizedClassification = normalizeText(classification);
 
-  if (normalizedClassification === "inspiracion") {
-    return { id: "classification:inspiracion", label: "Inspiraciones" };
-  }
   if (commercialFamily) {
     return { id: "family:" + slugify(commercialFamily), label: commercialFamily };
+  }
+  if (normalizedClassification === "inspiracion") {
+    return { id: "classification:inspiracion", label: "Inspiraciones" };
   }
   if (!classification) return null;
 
