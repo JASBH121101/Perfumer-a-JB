@@ -11,7 +11,7 @@ const desktop = read("../public/assets/maison-jb-desktop-storefront.css");
 test("desktop brand hero starts the page without a separate top navigation bar", () => {
   assert.match(desktop, /#site-header\.maison-header\s*\{\s*display:\s*none\s*!important/u);
   assert.match(desktop, /\.hero\.hero-image\.hero-brand\s*\{[^}]*height:\s*clamp\(300px,\s*31vw,\s*480px\)/su);
-  assert.match(html, /maison-jb-desktop-storefront\.css\?v=20261214-desktop-luxury-polish-v1/u);
+  assert.match(html, /maison-jb-desktop-storefront\.css\?v=20261214-responsive-catalog-v2/u);
 });
 
 test("desktop keeps order and navigation reachable below the hero", () => {
