@@ -445,19 +445,6 @@ test("legacy inspirations without a family remain editable without automatic cla
   assert.equal(prepared.attributes.topNotes, "Bergamota");
 });
 
-test("legacy inspirations without a family remain editable without automatic classification", () => {
-  const legacy = {
-    ...perfume,
-    attributes: { ...perfume.attributes, classification: "Inspiración", commercialFamily: undefined, inspiredBy: "Sauvage", inspiredBrand: "Dior" },
-  };
-  const prepared = prepareAdminProduct({
-    ...legacy,
-    attributes: { ...legacy.attributes, topNotes: "Bergamota" },
-  }, { catalogCategories: categories, currencies, existingProduct: legacy });
-  assert.equal(prepared.attributes.commercialFamily, undefined);
-  assert.equal(prepared.attributes.topNotes, "Bergamota");
-});
-
 test("admin requires commercial family when an original perfume is saved", () => {
   const original = {
     ...perfume,
