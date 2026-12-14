@@ -85,5 +85,5 @@ test("Mobile product editor stacks above the fixed Admin navigation while Save r
   assert.ok(block.includes("z-index:140;"));
   assert.ok(block.includes("position:fixed;"));
   assert.ok(block.includes("--admin-visual-viewport-bottom-inset"));
-  assert.ok(css.includes("position:fixed; z-index:90;"));
+  assert.ok(css.includes(".admin-body .admin-nav{\n    position:fixed;\n    z-index:90;"));
 });
