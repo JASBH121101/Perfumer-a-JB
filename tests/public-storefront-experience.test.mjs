@@ -587,7 +587,7 @@ test("MAISON JB search field preserves WCAG AA placeholder contrast in both them
 
 test("adding a product keeps its detail page mounted behind the integrated order view", () => {
   assert.doesNotMatch(commercialUi, /onProductAdded\(\)/u);
-  assert.match(commercialUi, /Keep the current product detail mounted behind the order dialog/u);
+  assert.match(commercialUi, /Keep the current product detail mounted behind the integrated order view/u);
   assert.doesNotMatch(store, /onProductAdded: \(\) =>[\s\S]*?hideProductPage\(\)/u);
 });
 
