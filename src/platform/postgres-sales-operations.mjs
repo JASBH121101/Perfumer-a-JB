@@ -245,7 +245,7 @@ export async function saveCreditPayments(payments) {
         (payment.baseCurrency !== baseCurrency) ||
         (payment.baseAmountMinor !== null && (!Number.isSafeInteger(payment.baseAmountMinor) || payment.baseAmountMinor < 0)) ||
         (payment.exchangeRateToBase !== null && (!Number.isFinite(payment.exchangeRateToBase) || payment.exchangeRateToBase <= 0)) ||
-        !["cash", "transfer", "card", "other"].includes(payment.method) ||
+        !["cash", "transfer", "cash_on_delivery", "card", "other"].includes(payment.method) ||
         !payment.paidAt || !payment.createdAt)) {
     throw new TypeError("Validated split credit payments are required");
   }
