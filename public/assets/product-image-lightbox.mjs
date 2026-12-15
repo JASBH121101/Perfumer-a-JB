@@ -193,7 +193,7 @@ export function initializeProductImageLightbox({
   // only its private marker so it cannot poison a later catalog/product route.
   const onPopState = event => {
     if (!historyEntryOpen) {
-      if (view.hidden && historyRef?.state?.jbImageViewer === view.id) {
+      if (historyRef?.state?.jbImageViewer === view.id) {
         const state = { ...(historyRef.state || {}) };
         delete state.jbImageViewer;
         try { historyRef.replaceState(state, ""); } catch {}
