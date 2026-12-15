@@ -19,7 +19,7 @@ test("Public advisor focus browser audit is restricted to an isolated local prev
 test("Public advisor focus audit covers both normal trigger return and obstructed catalog-heading fallback", () => {
   assert.match(script, /Closing the advisor returns focus to its unobstructed floating action/u);
   assert.match(script, /Closing the advisor while its floating action is obstructed returns focus to the accessible catalogue heading/u);
-  assert.match(script, /data-obstructed/u);
+  assert.match(script, /dataset\.obstructed/u);
   assert.match(script, /data-brand-catalog-title/u);
   assert.match(script, /restoredScrollPositions: \[420, 620\]/u);
   assert.match(advisor, /window\.requestAnimationFrame\(\(\) => \{\s*window\.requestAnimationFrame\(/u);
