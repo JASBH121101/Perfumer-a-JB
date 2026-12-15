@@ -19,9 +19,8 @@ test("Main pushes use the same changed-file QA scope as pull requests", () => {
   assert.ok(workflow.includes("HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}"));
   assert.ok(workflow.includes("run: node scripts/select-qa-scope.mjs"));
   assert.ok(selector.includes('execFileSync("git", ["diff", "--name-only", base, head]'));
-  const mobileAdmin = stepBlock("Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)");
-  assert.ok(mobileAdmin.includes("steps.qa_scope.outputs.run_admin == 'true'"));
-  assert.ok(!mobileAdmin.includes("github.ref == 'refs/heads/main'"));
+  assert.match(workflow, /if: steps\.qa_scope\.outputs\.run_admin_mobile_functional == 'true'/u);
+  assert.doesNotMatch(workflow, /run_admin_mobile_functional[\s\S]{0,180}github\.ref == 'refs\/heads\/main'/u);
 });
 
 test("The real storefront measurement remains read-only and is scoped to storefront changes", () => {
@@ -40,9 +39,14 @@ test("Browser runtime remains shared instead of installing a second Chromium", (
   assert.ok(workflow.includes("PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs"));
 });
 
-test("High-risk workflow and architecture changes still trigger complete QA", () => {
-  assert.ok(selector.includes('path.startsWith(".github/workflows/")'));
-  assert.ok(selector.includes('path.startsWith("src/")'));
-  assert.ok(selector.includes('path.startsWith("migrations/")'));
+test("High-risk workflow and architecture changes are explicitly mapped or fail closed", () => {
+  assert.ok(selector.includes('path === ".github/workflows/jb-expert-qa.yml"'));
+  assert.ok(selector.includes('path === "scripts/select-qa-scope.mjs"'));
+  assert.ok(selector.includes('path === "wrangler.api.toml" || path.startsWith("src/worker/")'));
+  assert.ok(selector.includes('path === "src/domain/admin-rbac.mjs" || path.startsWith("src/domain/auth/")'));
+  assert.ok(selector.includes('path.startsWith("migrations/") || path.startsWith("schemas/") || path.startsWith("src/domain/database/")'));
+  assert.ok(selector.includes("unmapped.push(path)"));
   assert.ok(selector.includes("forceFull"));
+  assert.ok(selector.includes('path.startsWith("scripts/") || path.startsWith(".github/workflows/")'));
+  assert.ok(selector.includes('if (path.startsWith("tests/"))'));
 });
