@@ -57,6 +57,8 @@ const report = {
   measurements: {},
   apiMutations: [],
   externalRequests: [],
+  httpErrors: [],
+  failedRequests: [],
   pageErrors: [],
   consoleErrors: [],
 };
@@ -105,6 +107,27 @@ try {
     }
     if (url.origin !== target.origin) report.externalRequests.push(url.origin);
   });
+  page.on("response", response => {
+    if (response.status() >= 400) {
+      report.httpErrors.push({
+        status: response.status(),
+        method: response.request().method(),
+        url: response.url(),
+      });
+    }
+  });
+  page.on("requestfailed", request => {
+    report.failedRequests.push({
+      method: request.method(),
+      url: request.url(),
+      error: request.failure()?.errorText || "unknown",
+    });
+  });
+  await page.route("**/assets/qa-modal-photo.svg", route => route.fulfill({
+    status: 200,
+    contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#121212"/><circle cx="400" cy="300" r="150" fill="#6f233d"/><path d="M250 390L400 150L550 390Z" fill="#d4af37"/></svg>',
+  }));
   await page.route("**/api/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -303,6 +326,8 @@ try {
 
   verify(report.apiMutations.length === 0, "Image viewer audit performs no API data mutations", { apiMutations: report.apiMutations });
   verify(report.externalRequests.length === 0, "Image viewer audit makes no external network requests", { externalRequests: report.externalRequests });
+  verify(report.httpErrors.length === 0, "Image viewer audit has no HTTP error responses", { httpErrors: report.httpErrors });
+  verify(report.failedRequests.length === 0, "Image viewer audit has no failed network requests", { failedRequests: report.failedRequests });
   verify(report.pageErrors.length === 0, "Image viewer audit has no uncaught page errors", { pageErrors: report.pageErrors });
   verify(report.consoleErrors.length === 0, "Image viewer audit has no browser console errors", { consoleErrors: report.consoleErrors });
   verify(page.url() === currentUrl, "Opening and closing the image viewer preserves the public catalog route");
