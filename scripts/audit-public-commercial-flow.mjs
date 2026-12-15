@@ -568,7 +568,10 @@ try {
     "Synthetic product detail has enough natural content to exercise scroll restoration",
     { productScrollCapacity },
   );
-  await page.locator("#product-page").evaluate(element => { element.scrollTop = 520; });
+  await page.locator("#product-page").evaluate(element => {
+    element.scrollTop = 520;
+    element.dispatchEvent(new Event("scroll"));
+  });
   await page.waitForFunction(() => Number(window.history.state?.jbProductScrollY) >= 500, null, { timeout: 5000 });
   const catalogScrollBeforeDetail = await page.evaluate(() => window.scrollY);
   const detailBounds = await page.locator("#product-page").boundingBox();
@@ -593,7 +596,11 @@ try {
     { catalogScrollBeforeDetail, catalogScrollAtDetailBottom },
   );
 
-  await page.evaluate(() => { document.querySelector("#product-page").scrollTop = 520; });
+  await page.evaluate(() => {
+    const page = document.querySelector("#product-page");
+    page.scrollTop = 520;
+    page.dispatchEvent(new Event("scroll"));
+  });
   await page.waitForFunction(() =>
     Math.abs(Number(window.history.state?.jbProductScrollY) - 520) < 15,
     null,
