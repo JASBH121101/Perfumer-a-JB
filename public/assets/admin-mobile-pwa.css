@@ -26,8 +26,7 @@
 .admin-card .card-heading h2,
 .admin-module h2 { overflow-wrap:anywhere; }
 .form-grid > label,
-.field-grid > label,
-.pdf-export-controls > label { min-width:0; }
+.field-grid > label { min-width:0; }
 .form-grid input,
 .form-grid select,
 .form-grid textarea,
@@ -46,16 +45,8 @@
 .category-list li > span:last-child { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; text-align:right; }
 .sales-period-label { min-width:0; }
 .sales-period-label select { max-width:100%; }
-.pdf-export-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.pdf-export-controls label { min-width:0; }
-.pdf-export-buttons { display:flex; gap:8px; flex-wrap:wrap; }
-.pdf-export-buttons .button { flex:1 1 140px; min-height:42px; }
 .public-catalog-share-controls { min-width:0; }
 .public-catalog-share-controls .button { min-height:42px; }
-.pdf-design-dialog { max-width:min(760px,calc(100vw - 28px)); max-height:88dvh; overflow:auto; }
-.pdf-design-dialog__grid { min-width:0; }
-.pdf-design-dialog__actions { display:flex; flex-wrap:wrap; gap:8px; }
-.pdf-design-dialog__actions .button { flex:1 1 120px; min-height:42px; }
 
 @media(max-width:900px){
   .admin-shell #dashboard { grid-template-columns:minmax(0,1fr); }
@@ -152,8 +143,7 @@
   .admin-actions { grid-template-columns:1fr; }
   .products-table-wrap tbody tr,
   .sales-table-wrap tbody tr { grid-template-columns:repeat(2,minmax(0,1fr)); padding-inline:7px; }
-  .pdf-design-dialog__hint { font-size:11px; }
-}
+  }
 
 @media(prefers-reduced-motion:reduce){
   .admin-nav { scroll-behavior:auto; }
@@ -487,9 +477,7 @@
   }
   .admin-body .admin-actions .button,
   .admin-body .admin-home-actions .button,
-  .admin-body .form-actions .button,
-  .admin-body .pdf-export-buttons .button,
-  .admin-body .pdf-design-dialog__actions .button{
+  .admin-body .form-actions .button{
     min-height:44px;
     line-height:1.25;
     white-space:normal;
@@ -1693,10 +1681,6 @@
 .admin-body .sales-metrics article{
   border-radius:11px;
 }
-.admin-body .pdf-export-panel,
-.admin-body .pdf-design-dialog{
-  border-radius:16px;
-}
 .admin-body .admin-module :is(button,.button,a.button):focus-visible,
 .admin-body .admin-module :is(input,select,textarea,summary):focus-visible{
   outline:3px solid #8b5969;
@@ -2456,15 +2440,10 @@
 .admin-body .admin-operation-back{flex:0 0 auto;min-height:44px;padding:8px 12px;}
 .admin-body .admin-operation-view>.admin-card,
 .admin-body .admin-operation-view>.admin-layout{min-width:0;}
-.admin-body .pdf-operation-design-card{display:grid;gap:12px;padding:16px;}
-.admin-body .pdf-operation-design-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.55;}
-.admin-body .pdf-operation-design-card .button{justify-self:start;min-height:44px;}
 .admin-body .credits-menu-action{font:inherit;}
 @media(max-width:650px){
   .admin-body .admin-operation-subview-heading{align-items:flex-start;flex-direction:column;gap:7px;}
   .admin-body .admin-operation-back{min-height:44px;}
-  .admin-body .pdf-operation-design-card{padding:12px;}
-  .admin-body .pdf-operation-design-card .button{width:100%;}
 }
 
 
@@ -3223,7 +3202,7 @@
   .inventory-rotation-panel .admin-table-wrap tbody tr,
   .catalog-module-card,.date-segment-group .date-segment-field,
   .product-image-card,.product-photo-picker,.product-photo-picker>span:first-child,
-  .pdf-design-dialog,.advisor-dialog,.advisor-form
+  .advisor-dialog,.advisor-form
 ){
   background:#1E1E1E!important;
   color:#F3EEE9;
@@ -3356,7 +3335,6 @@
 /* Final surface pass for Admin settings, product editors and analytics panels. */
 .admin-body .field-grid,
 .admin-body .public-catalog-share,
-.admin-body .pdf-export-panel,
 .admin-body .admin-settings-summary,
 .admin-body .admin-settings-details,
 .admin-body .inventory-currency-group,
@@ -3367,8 +3345,6 @@
 }
 .admin-body .field-grid input,
 .admin-body .field-grid select,
-.admin-body .pdf-design-dialog__grid select,
-.admin-body .pdf-design-dialog__grid input:not([type=range]),
 .admin-body .public-catalog-url,
 .admin-body .product-image-card>img{
   background:#30242A!important;
@@ -3614,7 +3590,7 @@
   .sale-cart-panel,.sale-cart-row,.sale-credit-fields,.credits-overview-card,
   .inventory-metrics article,.sales-metrics article,.sales-summary,
   .public-catalog-share,.admin-settings-summary,.admin-settings-details,
-  .pdf-export-panel,.field-grid,.inventory-currency-group
+  .field-grid,.inventory-currency-group
 ){
   border-color:#493740;
   color:#F3EEE9;
