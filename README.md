@@ -16,13 +16,13 @@ MAISON JB dejará de ofrecer generación/impresión de catálogo PDF. La experie
 - Se elimina la generación/publicación de artefactos de evidencia PDF A4 en GitHub Actions.
 - Se conservan las campañas estacionales del catálogo web mediante `storefront-campaigns.js`; no se conservan plantillas de documentos PDF.
 - Se conservan respaldos y transferencias JSON/CSV, las fotografías originales y sus derivados de estudio, el catálogo, pedidos, pagos, inventario, clientes y proveedores.
-- La limpieza histórica se limita a artefactos dedicados PDF/A4. El artefacto general `perfumeria-jb-qa-reports`, los bundles de Worker y los informes QA de otras áreas se preservan.
+- La API de Actions mostró 151 artefactos activos: paquetes `perfumeria-jb-qa-reports` y `perfumeria-jb-worker-bundle`; no existen artefactos PDF/A4 independientes por nombre. Los PDFs A4 históricos están dentro de los ZIP generales de QA. Se preservan esos ZIP para no destruir informes y evidencia de otras áreas; no se generan nuevos PDFs A4.
 
 ### Estado técnico de la rama
 
 **Implementado en esta rama:** retirada del módulo PDF del Admin y sus handlers; módulo separado de campañas web; shell PWA Admin rotado a v100; auditorías móviles, responsive, navegación, rendimiento y flujos comerciales actualizadas para siete módulos; selector QA sin ejecución A4; workflows sin publicación de evidencia PDF A4.
 
-**Pendiente:** ejecutar y aprobar los workflows sobre el HEAD exacto, revisar el log de limpieza de artefactos históricos, corregir cualquier regresión, abrir PR Draft y actualizar este checkpoint con el SHA realmente certificado.
+**Pendiente:** ejecutar y aprobar los workflows sobre el HEAD exacto, corregir cualquier regresión, abrir PR Draft y actualizar este checkpoint con el SHA realmente certificado. La limpieza verificó que no había artefactos PDF/A4 separados para borrar; los PDFs históricos dentro de los informes QA permanecen como archivo de auditoría.
 
 **Guardrails:** no se modifica precio, costo, inventario, publicaciones, pedidos ni datos comerciales; no se borran fotografías; no se alteran datos de Neon/R2; no se despliega Pages/Worker ni se fusiona esta rama sin aprobación expresa.
 
