@@ -399,6 +399,16 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
   if(!panel||!host)return Promise.resolve(window.confirm(title+"\\n\\n"+rows.map(row=>row[0]+": "+row[1]).join("\\n")));
   $("#admin-record-review-title").textContent=title;
   host.innerHTML='<dl>'+rows.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value==null||value===""?"—":value)+'</dd></div>').join("")+'</dl>'+String(extraContent||"");
+  // The review is an inline operation. Suspend the product editor while it is
+  // active so its modal layer cannot cover the review controls or intercept taps.
+  // Keep the form and its pending image state in the DOM; do not call the normal
+  // editor-close routine because that intentionally discards the draft.
+  const productEditor=$("#product-editor");
+  const restoreProductEditor=Boolean(productEditor&&!productEditor.hidden);
+  const reviewReturnFocus=restoreProductEditor&&document.activeElement instanceof HTMLElement
+    ?document.activeElement
+    :null;
+  if(restoreProductEditor)productEditor.hidden=true;
   return new Promise(resolve=>{
     let settled=false;
     const cleanup=()=>{
@@ -411,6 +421,13 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
       settled=true;
       cleanup();
       closeAdminInlineOperation(panel);
+      if(restoreProductEditor){
+        productEditor.hidden=false;
+        const target=reviewReturnFocus instanceof HTMLElement&&reviewReturnFocus.isConnected&&productEditor.contains(reviewReturnFocus)
+          ?reviewReturnFocus
+          :$("#product-form button[type=submit]");
+        if(target instanceof HTMLElement)target.focus({preventScroll:true});
+      }
       resolve(value);
     };
     const onConfirm=()=>settle(true);
