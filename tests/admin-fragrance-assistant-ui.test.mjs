@@ -12,7 +12,7 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-query/u);
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
-  assert.match(adminHtml, /jbae-fragrance-assistant=20261215-v1/u);
+  assert.match(adminHtml, /jbae-fragrance-assistant=20261215-v1&jbae-source-rights=20261215-v2/u);
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
