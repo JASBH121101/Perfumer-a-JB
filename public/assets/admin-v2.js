@@ -1225,7 +1225,10 @@ function renderStorefrontSettings() {
   const heroMode=$("#storefront-hero-carousel-mode");
   if(heroMode)heroMode.value=["manual","automatic","intelligent"].includes(settings.heroCarouselMode)?settings.heroCarouselMode:"manual";
   const heroInterval=$("#storefront-hero-carousel-interval");
-  if(heroInterval)heroInterval.value=String(Number.isInteger(settings.heroCarouselIntervalSeconds)?settings.heroCarouselIntervalSeconds:8);
+  if(heroInterval){
+    heroInterval.value=String(Number.isInteger(settings.heroCarouselIntervalSeconds)?settings.heroCarouselIntervalSeconds:8);
+    heroInterval.disabled=heroMode?.value!=="automatic";
+  }
   renderCuratedCollections();
   renderHeroCarouselSelection();
   syncStorefrontCampaignFields();
@@ -4883,6 +4886,10 @@ $("#currency-settings-form").addEventListener("submit",async event=>{
   finally{button.disabled=false;}
 });
 $("#storefront-campaign").addEventListener("change", syncStorefrontCampaignFields);
+$("#storefront-hero-carousel-mode")?.addEventListener("change",event=>{
+  const interval=$("#storefront-hero-carousel-interval");
+  if(interval)interval.disabled=event.currentTarget.value!=="automatic";
+});
 $("#storefront-form").addEventListener("submit", async event => {
   event.preventDefault();
   const campaignId = $("#storefront-campaign").value;

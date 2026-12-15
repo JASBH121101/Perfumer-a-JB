@@ -2744,3 +2744,18 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - [ ] Sin API/servicios de pago, sin publicar el paquete UNLICENSED, sin migraciones ni escrituras de prueba en producción.
 
 **Estado:** alcance funcional aprobado y documentado. Implementación, inspección completa de interfaces JBAE, integración, pruebas y certificación siguen pendientes. No afirmar que el autorrelleno ya existe ni que la API de búsqueda está disponible hasta verificarlo.
+
+
+## Avance real de implementación — carrusel olfativo (15-dic-2026)
+
+**PR #359 · rama** `feat/remove-admin-storefront-modals-20261215`
+
+- Se ampliaron los ajustes del hero con `heroCarouselMode` (`manual`, `automatic`, `intelligent`) y `heroCarouselIntervalSeconds` (5–60, por defecto 8); el contrato los normaliza y expone en la configuración pública.
+- Administración ya muestra el selector de modo y el intervalo; el intervalo solo queda editable en modo automático. La selección manual anterior y el límite de ocho productos no se reemplazaron.
+- El modo automático rota con el intervalo guardado, conserva controles manuales y desactiva la rotación cuando el dispositivo solicita `prefers-reduced-motion`; pausa mientras el documento está oculto, el puntero está sobre el carrusel o el foco está dentro.
+- Nuevo módulo `public/assets/hero-carousel-intelligence.mjs`: orden determinista y explicable de los productos que el propietario ya seleccionó, por cobertura de campos olfativos registrados. No crea candidatos, no altera disponibilidad ni inventa notas. Con menos de dos perfiles informados, conserva el orden manual y explica el fallback.
+- Pruebas añadidas/extendidas: validación del contrato de modos/intervalo y motor de orden olfativo con desempates estables, datos incompletos y fallback.
+- Caché de `store.js` y `admin-v2.js` versionada para que el navegador reciba estos cambios.
+
+**HEAD de implementación parcial:** `a048008a72a41527ba9a502cac056a96c390b4e6` (commit de avance anterior a esta actualización documental/cache).
+**Estado:** este bloque está implementado en código; pruebas de CI y regresión aún pendientes. El resto de los bloques A–C, integración operativa JBAE y conexión avanzada del motor quedan pendientes. El PR continúa Draft; no fusionado ni desplegado.

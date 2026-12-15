@@ -57,6 +57,17 @@ test("catalogue exposes data-driven fragrance type and category selectors", () =
   assert.match(worker, /segment: url\.searchParams\.get\("segment"\) \|\| ""/u);
 });
 
+
+test("hero carousel exposes configurable modes and the intelligent engine only ranks registered olfactory data", () => {
+  assert.ok(html.includes("hero-carousel-engine=20261215-v1"));
+  assert.ok(adminHtml.includes('id="storefront-hero-carousel-mode"'));
+  assert.ok(adminHtml.includes('id="storefront-hero-carousel-interval"'));
+  assert.match(store, /rankOlfactoryCarouselProducts\(/u);
+  assert.match(store, /prefers-reduced-motion: reduce/u);
+  assert.match(store, /window\.setInterval\(/u);
+  assert.match(store, /intelligent\?\.canRecommend/u);
+});
+
 test("floating advisor action opens the advisor modal without occupying hero space", () => {
   assert.doesNotMatch(html, /data-open-advisor|hero-image-hotspot/u);
   assert.ok(html.includes('id="advisor-fab"'));
