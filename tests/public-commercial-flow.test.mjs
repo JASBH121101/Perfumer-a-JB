@@ -56,3 +56,12 @@ test("Product image history and focus are certified by the dedicated viewer audi
   assert.match(viewerAudit, /Browser\/Android Back closes the viewer/u);
   assert.match(viewerAudit, /imageSourceCleared/u);
 });
+
+
+test("Public advisor opening, obstruction and focus restoration are certified by its dedicated audit", async () => {
+  const advisorAudit = await readFile(new URL("../scripts/audit-public-advisor-focus.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(script, /auditPhase = "advisor-open"|advisor-focus-restore|restoreAdvisorTriggerFocus/u);
+  assert.match(advisorAudit, /Closing the advisor returns focus to its unobstructed floating action/u);
+  assert.match(advisorAudit, /Closing the advisor while its floating action is obstructed returns focus to the accessible catalogue heading/u);
+  assert.match(advisorAudit, /restoredScrollPositions: \[420, 620\]/u);
+});
