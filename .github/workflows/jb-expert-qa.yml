@@ -241,7 +241,7 @@ jobs:
 
       # One browser installation is shared by every Chromium audit in this JB Expert QA job.
       - name: Instalar Chromium para la suite visual de JB Expert QA
-        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_browser == 'true'
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
@@ -319,7 +319,7 @@ jobs:
           done
 
       - name: Iniciar preview local aislada para auditoría visual de la PR
-        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_browser == 'true'
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_preview == 'true'
         run: |
           set -euo pipefail
           AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$GITHUB_WORKSPACE/public" PREVIEW_PORT=8787 \
@@ -508,7 +508,7 @@ jobs:
             --output=.jb-expert-qa/reports/public-commercial-flow.json
 
       - name: Auditoría responsive y accesibilidad JB Expert QA — preview local (PR)
-        if: steps.qa_scope.outputs.run_browser == 'true'
+        if: steps.qa_scope.outputs.run_full == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
         run: |
@@ -524,7 +524,7 @@ jobs:
             --output=.jb-expert-qa/reports/browser-audit.json
 
       - name: Detener preview visual local de la PR
-        if: always() && steps.qa_scope.outputs.run_browser == 'true'
+        if: always() && steps.qa_scope.outputs.run_preview == 'true'
         run: |
           if [[ -f "$RUNNER_TEMP/visual-preview-server.pid" ]]; then
             kill "$(cat "$RUNNER_TEMP/visual-preview-server.pid")" 2>/dev/null || true
