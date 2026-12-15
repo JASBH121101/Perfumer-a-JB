@@ -550,12 +550,77 @@ try {
     closedOrderViewState,
   );
 
-  await page.locator("#advisor-fab").click();
-  await page.locator("#advisor-dialog[open]").waitFor({ state: "visible", timeout: 10000 });
-  await verifyModalBackgroundLock("#advisor-dialog", "Fragrance advisor modal");
-  await verifyModalInternalScroll("#advisor-dialog", ":dialog", "Fragrance advisor modal");
-  await page.keyboard.press("Escape");
-  await verifyModalScrollRestored("#advisor-dialog", "Fragrance advisor Escape close");
+  // The advisor is an integrated <section>, not a native <dialog>.
+  // Verify the fixed trigger is genuinely visible, then activate its real click
+  // handler without Playwright auto-scrolling an off-screen pointer target.
+  const advisorFab = page.locator("#advisor-fab");
+  const advisorFabState = await advisorFab.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const style = getComputedStyle(button);
+    return {
+      position: style.position,
+      display: style.display,
+      visibility: style.visibility,
+      opacity: Number(style.opacity),
+      disabled: button.disabled,
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+      insideViewport: rect.width > 0 && rect.height > 0 &&
+        rect.left >= 0 && rect.top >= 0 &&
+        rect.right <= innerWidth && rect.bottom <= innerHeight,
+    };
+  });
+  verify(
+    advisorFabState.position === "fixed" &&
+    advisorFabState.display !== "none" &&
+    advisorFabState.visibility === "visible" &&
+    advisorFabState.opacity > 0 &&
+    advisorFabState.disabled === false &&
+    advisorFabState.width >= 44 &&
+    advisorFabState.height >= 44 &&
+    advisorFabState.insideViewport,
+    "Fragrance advisor trigger remains visible, fixed and touch-accessible at the catalog scroll position",
+    advisorFabState,
+  );
+  await advisorFab.evaluate(button => button.click());
+  const inlineAdvisorView = page.locator("#advisor-dialog");
+  await inlineAdvisorView.waitFor({ state: "visible", timeout: 5000 });
+  const openedAdvisorViewState = await inlineAdvisorView.evaluate(view => ({
+    tagName: view.tagName.toLowerCase(),
+    role: view.getAttribute("role"),
+    ariaHidden: view.getAttribute("aria-hidden"),
+    hidden: view.hidden,
+    openerExpanded: document.querySelector("#advisor-fab")?.getAttribute("aria-expanded"),
+    hasNativeDialogOpenState: view instanceof HTMLDialogElement ? view.open : null,
+    messageHasFocus: document.activeElement?.id === "advisor-message",
+  }));
+  verify(
+    openedAdvisorViewState.tagName === "section" &&
+    openedAdvisorViewState.role === "region" &&
+    openedAdvisorViewState.ariaHidden === "false" &&
+    openedAdvisorViewState.hidden === false &&
+    openedAdvisorViewState.openerExpanded === "true" &&
+    openedAdvisorViewState.hasNativeDialogOpenState === null &&
+    openedAdvisorViewState.messageHasFocus,
+    "Fragrance advisor opens as an accessible integrated inline view and moves focus to its message field",
+    openedAdvisorViewState,
+  );
+  await page.locator("#close-advisor-dialog").click();
+  await inlineAdvisorView.waitFor({ state: "hidden", timeout: 5000 });
+  const closedAdvisorViewState = await inlineAdvisorView.evaluate(view => ({
+    ariaHidden: view.getAttribute("aria-hidden"),
+    hidden: view.hidden,
+    openerExpanded: document.querySelector("#advisor-fab")?.getAttribute("aria-expanded"),
+    focusRestored: document.activeElement?.id === "advisor-fab",
+  }));
+  verify(
+    closedAdvisorViewState.ariaHidden === "true" &&
+    closedAdvisorViewState.hidden === true &&
+    closedAdvisorViewState.openerExpanded === "false" &&
+    closedAdvisorViewState.focusRestored,
+    "Closing the integrated fragrance advisor restores hidden state, aria-expanded and trigger focus",
+    closedAdvisorViewState,
+  );
 
   await page.evaluate(() => {
     const trigger = document.createElement("button");
