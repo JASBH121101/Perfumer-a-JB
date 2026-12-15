@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isPdfDesignChooserVisible } from "./lib/pdf-design-chooser-state.mjs";
 
 const playwrightModule = process.env.PLAYWRIGHT_MODULE;
 const axeScriptPath = process.env.AXE_SCRIPT;
@@ -481,11 +482,16 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       });
       // The PDF export opens a design chooser before loading the PDF module.
       if (await page.locator("#pdf-design-dialog").count()) {
-        await page.waitForFunction(() => {
-          const chooser = document.querySelector("#pdf-design-dialog");
-          if (!chooser) return false;
-          return chooser.tagName === "DIALOG" ? chooser.open : !chooser.hidden;
-        }, null, { timeout: 8000 });
+        const chooser = page.locator("#pdf-design-dialog");
+        await chooser.waitFor({ state: "visible", timeout: 8000 });
+        const chooserState = await chooser.evaluate(element => ({
+          tagName: element.tagName,
+          open: element.open === true,
+          hidden: element.hidden === true,
+        }));
+        if (!isPdfDesignChooserVisible(chooserState)) {
+          throw new Error("The PDF design chooser is not visible in its native or inline presentation.");
+        }
         await page.evaluate(() => document.querySelector("#pdf-design-preview")?.click());
       }
       await page.waitForFunction(() =>
