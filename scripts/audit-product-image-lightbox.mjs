@@ -187,7 +187,7 @@ try {
     button.dataset.lightboxQaTrigger = "true";
     document.querySelector("#product-grid").append(button);
   });
-  const viewer = page.locator('.product-image-lightbox[role="region"]');
+  const viewer = page.locator('.product-image-lightbox[role="region"]').nth(0);
   const viewerId = await viewer.getAttribute("id");
   const expectedScrollY = await page.evaluate(() => Math.round(window.scrollY));
   const originalScrollRestoration = await page.evaluate(() => history.scrollRestoration);
