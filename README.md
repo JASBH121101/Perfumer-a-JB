@@ -4,7 +4,7 @@
 **PR:** [#359 — MAISON JB: compactar Admin, mejorar carrusel e iniciar motor olfativo](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
 **Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
-**HEAD actual de implementación/pruebas:** `dab66c7d15a8cd829f2214a446884cf25a7be031`. Incluye refinamientos de carruseles móviles, filas compactas Admin, conversión de los ocho paneles operativos y actualización de las pruebas estructurales. La certificación integral sigue pendiente.  
+**HEAD de código tras corregir el auditor móvil y agregar el binding JBAE:** `b09c62d3ed6ff0041fb75d9aaf7a415b65033a3c`. Esta actualización del checkpoint es documental y generará un commit posterior; consultar el HEAD del PR para la revisión exacta vigente.
 **Estado:** PR abierto, Draft, sin fusionar y sin desplegar. Implementación parcial. La certificación integral del HEAD exacto sigue pendiente.
 
 > Este documento es el checkpoint operativo del PR: distingue código ya incorporado, tareas pendientes, criterios de aceptación y condiciones de release. No interpretar una casilla implementada como certificación de producción.
@@ -113,19 +113,30 @@ Las tres superficies públicas (asesor, pedido y visor de imagen) ya son vistas 
 
 No duplicar el motor existente ni llamar «IA generativa» al ranking determinista. La recomendación nunca puede alterar stock, precio, publicación, pedido o selección del propietario.
 
-### Bloque D — JBAE: servicio real e integración completa
-**Interfaz, normalización, aplicación segura y endpoint protegidos ya están incorporados; el servicio real no está conectado.**
-- [x] Interfaz de búsqueda, marca opcional, selección explícita de coincidencia y vista previa editable.
+### Bloque D — JBAE: servicio privado e integración completa
+
+**La UI y el endpoint protegido de MAISON JB están incorporados. El adaptador del Worker privado está desarrollado en el PR #318 de JBAE; aún falta certificarlo, fusionarlo y desplegarlo para que la búsqueda quede disponible por binding.**
+
+- [x] Interfaz de búsqueda con perfume original y marca opcional.
+- [x] Selección explícita de coincidencia y vista previa editable; no importa automáticamente el primer resultado.
 - [x] Normalización de identidad, concentración cuando venga disponible, familia, pirámide olfativa y metadatos de evidencia.
 - [x] Aplicación limitada a campos de referencia y notas; completa solo campos vacíos y no reemplaza datos manuales/comerciales.
 - [x] Endpoint `POST /api/admin/advisor/fragrance-search`, con validación de origen/sesión/permisos y respuesta cerrada.
-- [ ] Configurar el binding `JBAE_FRAGRANCE`: no está presente en `wrangler.api.toml` ni en `wrangler.toml`; sin él, el endpoint responde 503 de forma segura.
-- [ ] Resolver autorización/licencia: `@jb/advisor-engine` v0.1.1 declara `UNLICENSED`; no copiar, empaquetar, publicar ni desplegar ese código hasta autorización expresa.
-- [ ] Verificar interfaces, adaptadores y dependencias reales para Workers; el paquete documenta que rankea candidatos suministrados y que la búsqueda en vivo requiere proveedores configurados separadamente.
-- [ ] Implementar y desplegar el servicio aislado solo después de resolver licencia y compatibilidad; configurar binding en cada entorno necesario.
-- [ ] Completar búsqueda local/proveedores permitidos, identidad por marca/edición/concentración, evidencia y estados de confirmación.
-- [ ] Incluir perfiles/etiquetas y descripción solo cuando el origen los proporcione; estela, intensidad, duración y ocasiones permanecen vacíos si no hay respaldo.
-- [ ] Pruebas end-to-end de búsqueda, coincidencia ambigua, ediciones, campos parciales, sin resultados, fallo de proveedor y preservación de todos los datos comerciales.
+- [x] Binding `JBAE_FRAGRANCE` agregado a `wrangler.api.toml`, apuntando al Worker `jbae-fragrance`.
+- [x] Adaptador privado desarrollado en [JBAE PR #318](https://github.com/JASBH121101/JB-Expert-QA/pull/318): `POST /v1/fragrance/search`, importando los módulos originales de biblioteca e índice de JBAE, sin duplicar el algoritmo.
+- [x] Contrato inicial del servicio: máximo seis coincidencias, consulta acotada y payload limitado; sin publicación de npm ni endpoint público `workers.dev`.
+- [x] El adaptador consulta el snapshot local Scento del 2026-10-29 y conserva la atribución CC BY 4.0.
+- [x] Cada coincidencia conserva estado de evidencia `reported`; no se eleva automáticamente a `verified`.
+- [ ] Certificar el PR #318: pruebas del adaptador, validación de paquete, seguridad y bundle Wrangler en el HEAD exacto.
+- [ ] Fusionar y desplegar el Worker privado JBAE después de su certificación; confirmar que el servicio pertenece a la misma cuenta Cloudflare que MAISON JB.
+- [ ] Confirmar el binding entre entornos y ejecutar pruebas E2E de punta a punta desde el formulario Admin.
+- [ ] Ampliar descubrimiento en vivo solo mediante proveedores expresamente configurados; el adaptador inicial consulta el snapshot local y **no** debe presentarse como búsqueda web en vivo.
+- [ ] Validar marca/edición/concentración, coincidencias ambiguas, resultados parciales, sin resultados y fallo del servicio.
+- [ ] Estela, intensidad, duración y ocasiones permanecen vacías cuando no existe evidencia admisible; MAISON JB no inferirá estos valores por la concentración ni por el nombre.
+
+**Propiedad y distribución:** `UNLICENSED` en `@jb/advisor-engine` describe que no se ha otorgado una licencia de redistribución pública. No impide al propietario usar e integrar internamente su propio código. Esta integración no publica el paquete en npm ni concede derechos públicos de redistribución. El dataset Scento tiene condiciones separadas (CC BY 4.0), que se conservan mediante atribución y estado de evidencia.
+
+**Disponibilidad real:** mientras el Worker `jbae-fragrance` no esté desplegado y el binding esté configurado en el entorno objetivo, la ruta de MAISON JB seguirá respondiendo 503 de forma segura. No se guarda ni modifica el producto por una búsqueda.
 
 ### Bloque E — Certificación y regresión
 - [x] Auditoría de dependencias del HEAD auditado: SUCCESS.
@@ -147,12 +158,14 @@ No duplicar el motor existente ni llamar «IA generativa» al ranking determinis
 ## 4. Arquitectura y límites de JBAE conocidos
 
 - Repositorio del motor: `JASBH121101/JB-Expert-QA`, paquete `packages/advisor-engine`.
-- Paquete inspeccionado: `@jb/advisor-engine` v0.1.1, ESM, declarado para Node >=22.
-- El paquete contiene lógica de dominio Fragrance Advisor, normalización/matching, evidencia y biblioteca local.
-- Incluye snapshot de Scento Perfume Database (2026-10-29, CC BY 4.0) y documentación de atribución.
-- El motor clasifica/rankea candidatos suministrados; la investigación en vivo depende de proveedores configurados por separado.
-- No se ha confirmado que el paquete sea una API HTTP pública lista para desplegar.
-- La licencia `UNLICENSED` y compatibilidad Workers son bloqueos técnicos/legales pendientes.
+- Paquete inspeccionado: `@jb/advisor-engine` v0.1.1, ESM, Node >=22 y sin dependencias runtime de terceros en su núcleo.
+- JBAE contiene lógica propia de dominio Fragrance Advisor, normalización/matching, evidencia, biblioteca local e índice de catálogo.
+- La biblioteca local integra el snapshot Scento Perfume Database del 2026-10-29, con licencia CC BY 4.0 y atribución documentada.
+- El núcleo clasifica/rankea candidatos suministrados; la búsqueda en vivo depende de proveedores configurados por separado. El Worker inicial de PR #318 consulta únicamente el catálogo local.
+- PR #318 agrega una superficie HTTP interna para Cloudflare Service Binding; no publica JBAE como API pública ni como paquete npm.
+- La metadata `UNLICENSED` restringe la redistribución pública no autorizada; no bloquea el uso interno del propietario de su propio código.
+- La compatibilidad y el bundle del Worker deben quedar certificados por CI antes de cualquier despliegue.
+- Los datos de Scento se mantienen como evidencia `reported`; presencia de un campo o ranking no significa verificación independiente.
 - No inventar notas, versiones, fuentes, rendimiento ni resultados de búsqueda.
 
 ## 5. Archivos y módulos relevantes ya identificados
@@ -171,20 +184,29 @@ No duplicar el motor existente ni llamar «IA generativa» al ranking determinis
 
 ## 6. Estado de CI y release
 
-Resultados más recientes asociados al HEAD `dab66c7d15a8cd829f2214a446884cf25a7be031`:
-- Product Image Cutout, Framing and Catalog Tests — run `49450020634`: **SUCCESS**.
-- Production API smoke test (CORS + Access) — run `49450020646`: **SUCCESS**.
-- JB Expert QA — run `49450020750`: **IN PROGRESS** en el paso de auditoría del proyecto. La auditoría independiente de dependencias ya terminó **SUCCESS**.
+### MAISON JB — HEAD anterior a la corrección del auditor
 
-En la ejecución anterior `49449850923` la auditoría de dependencias terminó SUCCESS y el job seleccionado reportó dos comprobaciones estructurales que aún esperaban comportamiento antiguo de diálogos. Las aserciones se actualizaron para reflejar paneles integrados y el montaje de Gastos dentro de su módulo; el HEAD actual está ejecutando una nueva ronda. No se debe declarar la certificación integral aprobada hasta que termine JB Expert QA y todas las pruebas requeridas estén en SUCCESS sobre el mismo SHA.
+En el HEAD `9c480ba062f0de0f603c871ba8f1e2aab941c38e`:
+- Product Image Cutout, Framing and Catalog Tests — run `49450769078`: **SUCCESS**.
+- Production API smoke test (CORS + Access) — run `49450769177`: **SUCCESS**.
+- JB Expert QA — run `49450769083`: **FAILURE** en la suite seleccionada de contratos/migración.
+- Auditoría independiente de dependencias — job `152223362548`: **SUCCESS**.
+- La prueba de seguridad que confirma que la ruta JBAE falla de forma segura sin binding y no guarda producto: **SUCCESS**.
+- La causa localizada del fallo fue una aserción estructural obsoleta en `tests/admin-inline-operations.test.mjs`: esperaba el selector anterior sin el alcance de vista; el auditor real ya utiliza los selectores dentro de `[data-operation-view]`.
 
-**Reglas de release:**
-1. No fusionar mientras falte implementación o certificación.
-2. No desplegar a producción antes de que todos los checks requeridos sean SUCCESS sobre el HEAD exacto que se va a fusionar.
-3. No ejecutar migraciones ni escrituras de prueba en Neon/R2 de producción.
-4. No incorporar servicios pagados ni exceder cuotas gratuitas.
-5. Tras certificación completa, solicitar y esperar aprobación expresa antes de merge/deploy.
-6. Después del merge, ejecutar QA post-merge y verificar el deployment real antes de declarar terminado.
+### Cambios aplicados después de esa ejecución
+- [x] Corregida la aserción para validar ambos selectores de retroceso/cierre sin exigir el formato antiguo.
+- [x] Agregado el binding `JBAE_FRAGRANCE` a `wrangler.api.toml`, apuntando al Worker privado `jbae-fragrance`.
+- [ ] Esperar y revisar las nuevas ejecuciones CI sobre el HEAD resultante; no declarar certificación a partir de la corrección del test.
+- [ ] Completar los pasos de bundle Worker, auditorías responsive/accesibilidad, E2E Admin y regresión una vez desbloqueado el job de contratos.
+- [ ] Registrar SHA exacto y enlaces de workflows cuando todos los checks requeridos estén en SUCCESS.
+
+### JBAE — PR #318
+- Pull request [#318](https://github.com/JASBH121101/JB-Expert-QA/pull/318), rama `feat/jbae-private-fragrance-worker-20261215`.
+- El adaptador privado y pruebas de contrato están en código, pero el PR permanece Draft, sin fusionar ni desplegar.
+- En la última consulta, validación central y certificación general estaban en progreso; seguridad, Block 7 y validación de distribución npm habían terminado SUCCESS. Debe volverse a consultar el HEAD y los workflows antes de actualizar este estado.
+
+**Reglas de release:** no fusionar ninguno de los PR mientras falte implementación o certificación; no desplegar a producción antes de que todos los checks requeridos estén SUCCESS sobre el HEAD exacto; no ejecutar migraciones ni escrituras de prueba en Neon/R2 de producción; no incorporar servicios pagados; esperar aprobación expresa antes de merge/deploy; después del merge, correr QA post-merge y verificar el despliegue real.
 
 ## 7. Orden de trabajo acordado
 
@@ -192,8 +214,8 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 
 1. Terminar y corregir la auditoría E2E de los ocho paneles Admin: abono de gasto, pago de crédito, revisión previa al guardado, perfil de cliente, diseño PDF, perfil proveedor, recepción de compra y pago a proveedor. Validar retorno a la vista de origen, foco, Escape, scroll y teclado.
 2. Completar la segunda etapa del carrusel por ocasión/familia, con señales de disponibilidad/demanda/temporada solo cuando haya datos confiables; mantener la selección bajo control del propietario.
-3. Resolver autorización/licencia del paquete JBAE `UNLICENSED`, compatibilidad del runtime y proveedores de búsqueda antes de configurar el servicio real.
+3. Certificar PR #318 y el bundle del Worker privado; dejar el binding MAISON JB conectado al servicio `jbae-fragrance`. `UNLICENSED` no bloquea el uso interno del propietario ni requiere publicar el paquete.
 4. Ejecutar certificación integral responsive, accesibilidad, seguridad/RBAC, contratos, imágenes, API, navegación y regresión sobre un único HEAD definitivo.
 5. Solo después de todos los checks SUCCESS, solicitar aprobación expresa para fusionar y desplegar; después ejecutar QA post-merge.
 
-**Estado final del checkpoint:** PR #359 abierto y Draft. Admin compacto, navegación pública sin ventanas (asesor, pedido y visor), conversión en código de los ocho paneles operativos Admin, modos iniciales del carrusel y UI/API protegida de JBAE están incorporados. La certificación E2E de los paneles sigue pendiente; también el servicio real JBAE (incluida licencia/autorización), la segunda etapa de inteligencia y la certificación integral del HEAD actual.
+**Estado final del checkpoint:** PR #359 abierto y Draft. Admin compacto, navegación pública sin ventanas (asesor, pedido y visor), conversión en código de los ocho paneles operativos Admin, modos iniciales del carrusel y UI/API protegida de JBAE están incorporados. La certificación E2E de los paneles sigue pendiente; también certificar/fusionar/desplegar el Worker privado JBAE y comprobar su binding real, la segunda etapa de inteligencia y la certificación integral del HEAD actual. `UNLICENSED` no es un bloqueo para el uso interno del propietario.
