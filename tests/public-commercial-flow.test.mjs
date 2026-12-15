@@ -55,3 +55,10 @@ test("Product image viewer audit follows the accessible full-screen region contr
   assert.equal(script.includes("dialog.product-image-lightbox"), false);
   assert.equal(script.includes("productGridImageDialog"), false);
 });
+
+
+test("Product image viewer scroll audit compares against the position captured when the viewer opens", () => {
+  assert.match(script, /productImageViewerOpenScrollY = await page\.evaluate\(\(\) => Math\.round\(window\.scrollY\)\)/u);
+  assert.match(script, /expectedScrollY = preservedCatalogScrollY/u);
+  assert.match(script, /"Product image viewer Escape close",\s*0,\s*productImageViewerOpenScrollY/u);
+});

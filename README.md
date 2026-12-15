@@ -434,3 +434,10 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 - [ ] Confirmar que el E2E del visor y el recorrido comercial completo terminan PASS.
 - [ ] Revisar de nuevo la lista de pasos ejecutados para confirmar que ningún auditor no relacionado se active por editar su propio script.
 - [ ] Registrar SHA y evidencia PASS/FAIL/PENDING. PR #359 sigue abierta y Draft; sin merge ni despliegue.
+
+
+### Seguimiento E2E del visor — evidencia del 15-12-2026
+- El selector corregido del visor ya abrió y cerró correctamente: la sección terminó con `hidden=true` y `aria-hidden=true`.
+- El nuevo fallo se redujo a una expectativa incorrecta del test: esperaba volver al scroll inicial del recorrido (`620px`), pero el componente guarda y restaura el scroll exacto existente cuando se abre el visor (en esta ejecución, `1964px`).
+- El auditor ahora captura `window.scrollY` inmediatamente antes de abrir el visor y compara el cierre contra ese valor real. No se altera el comportamiento de producción para acomodar una expectativa global anterior.
+- [ ] Confirmar el siguiente run completo, incluido el E2E comercial.

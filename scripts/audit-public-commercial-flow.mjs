@@ -492,7 +492,12 @@ try {
     );
   };
 
-  const verifyProductImageViewerScrollRestored = async (viewerSelector, name, viewerIndex = null) => {
+  const verifyProductImageViewerScrollRestored = async (
+    viewerSelector,
+    name,
+    viewerIndex = null,
+    expectedScrollY = preservedCatalogScrollY,
+  ) => {
     try {
       await page.waitForFunction(({ selector, index, expectedY }) => {
         const viewers = document.querySelectorAll(selector);
@@ -507,7 +512,7 @@ try {
       }, {
         selector: viewerSelector,
         index: viewerIndex,
-        expectedY: preservedCatalogScrollY,
+        expectedY: expectedScrollY,
       }, { timeout: 5000 });
     } catch (error) {
       const state = await page.evaluate(({ selector, index, expectedY }) => {
@@ -524,16 +529,16 @@ try {
       }, {
         selector: viewerSelector,
         index: viewerIndex,
-        expectedY: preservedCatalogScrollY,
+        expectedY: expectedScrollY,
       });
       throw new Error(name + " did not restore the catalog scroll: " +
         (error instanceof Error ? error.message : String(error)) + "; state=" + JSON.stringify(state));
     }
     const restoredScrollY = await page.evaluate(() => Math.round(window.scrollY));
     verify(
-      Math.abs(restoredScrollY - preservedCatalogScrollY) < 8,
+      Math.abs(restoredScrollY - expectedScrollY) < 8,
       name + " restores the catalog scroll position after closing",
-      { expectedScrollY: preservedCatalogScrollY, restoredScrollY },
+      { expectedScrollY, restoredScrollY },
     );
   };
 
@@ -714,6 +719,7 @@ try {
     { ...closedAdvisorViewState, expectedScrollY: advisorOpenScrollY, focusSettled, focusReturnedSafely },
   );
 
+  const productImageViewerOpenScrollY = await page.evaluate(() => Math.round(window.scrollY));
   await page.evaluate(() => {
     const trigger = document.createElement("button");
     trigger.type = "button";
@@ -761,6 +767,7 @@ try {
     '.product-image-lightbox[role="region"]',
     "Product image viewer Escape close",
     0,
+    productImageViewerOpenScrollY,
   );
   await page.locator('[data-modal-qa-trigger="true"]').evaluate(button => button.remove());
   reports.measurements.productImageViewerScrollRestored = true;
