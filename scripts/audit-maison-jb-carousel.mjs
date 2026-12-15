@@ -172,15 +172,26 @@ try {
       await page.waitForFunction(() =>
         document.querySelector("#inicio [data-hero-dot='1']")?.getAttribute("aria-current") === "true");
       const activeCta = page.locator("#inicio .maison-hero-slide:not([hidden]) [data-hero-product]");
+      const heroSlug = await activeCta.getAttribute("data-hero-product");
+      const expectedDetailProduct = selectedProducts.find(product =>
+        String(product.slug) === String(heroSlug) || String(product.id) === String(heroSlug));
+      if (!expectedDetailProduct) throw new Error("Hero CTA did not identify a selected synthetic product");
       await activeCta.click();
       await page.waitForFunction(() => {
         const catalogue = document.querySelector("#storefront-main");
         const productPage = document.querySelector("#product-page");
         return Boolean(catalogue?.hidden && productPage && !productPage.hidden);
       }, null, { timeout: 10000 });
-      const detailText = await page.locator("#product-detail").innerText();
-      if (!selectedProducts.some(product => detailText.includes(product.name))) {
-        throw new Error("Hero CTA did not open the matching product detail");
+      // showDetail reveals the product page before its GET request and DOM render
+      // finish. Wait for the exact title so the audit never races that async work.
+      await page.waitForFunction(expectedName =>
+        document.querySelector("#product-page-title")?.textContent?.trim() === expectedName,
+        expectedDetailProduct.name,
+        { timeout: 10000 }
+      );
+      const detailTitle = await page.locator("#product-page-title").innerText();
+      if (detailTitle.trim() !== expectedDetailProduct.name) {
+        throw new Error("Hero CTA opened a different product detail: " + detailTitle.trim());
       }
       if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
 
