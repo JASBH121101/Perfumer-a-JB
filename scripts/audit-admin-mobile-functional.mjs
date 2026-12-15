@@ -933,6 +933,11 @@ try{
   await page.locator("#credit-payment-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
+  await page.waitForFunction(()=>{
+    const form=document.querySelector("#credit-payment-form");
+    const submit=document.querySelector("#credit-payment-submit");
+    return form?.dataset.submitting!== "true" && submit?.disabled===false;
+  },null,{timeout:10000});
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"A C$100 installment must reduce the C$1,000 balance to C$900");
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/900/u,"Credit portfolio must reflect the partial installment");
   const overpayment=await page.evaluate(async({orderId})=>{
