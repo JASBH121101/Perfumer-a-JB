@@ -72,7 +72,7 @@ try{
     const panel=page.locator('[data-admin-panel="'+module+'"]');
     const activeView=await panel.getAttribute("data-active-operation");
     if(activeView&&activeView!=="menu"){
-      await panel.locator('[data-operation-view="'+activeView+'"] > header [data-operation-back]').click();
+      await panel.locator('[data-operation-view="'+activeView+'"] [data-operation-back], [data-operation-view="'+activeView+'"] [data-admin-inline-close]').first().click();
       await panel.locator('[data-operation-view="menu"]').waitFor({state:"visible"});
     }
     await panel.locator('[data-operation-view="menu"] [data-operation-open="'+view+'"]').click();
