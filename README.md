@@ -1,5 +1,5 @@
 # CHECKPOINT ACTIVO — MAISON JB · ADMIN MÓVIL + CATÁLOGO PÚBLICO
-**Actualizado:** 2026-12-14 23:36 UTC  
+**Actualizado:** 2026-12-15 00:04 UTC  
 **Repositorio:** `JASBH121101/Perfumer-a-JB`  
 **Producción actual:** https://perfumeria-jb.pages.dev
 
@@ -9,8 +9,8 @@
 
 | Frente | Rama / PR | Estado actual | Release |
 |---|---|---|---|
-| Admin móvil y formulario Nuevo producto | `feat/admin-mobile-focus-wizard-20261214` · [PR #357](https://github.com/JASBH121101/Perfumer-a-JB/pull/357) | Cambios separados del catálogo; reparación de auditoría aplicada; certificación del HEAD `15e50c2` en ejecución | Abierto, sin merge ni deploy |
-| Catálogo público — experiencia boutique | `feat/maison-jb-public-catalog-stacked-20261214` · [PR #358](https://github.com/JASBH121101/Perfumer-a-JB/pull/358) | Cambios públicos separados en 17 archivos y apilados sobre el HEAD actual del PR #357; QA en cola | Abierto, sin merge ni deploy |
+| Admin móvil y formulario Nuevo producto | `feat/admin-mobile-focus-wizard-20261214` · [PR #357](https://github.com/JASBH121101/Perfumer-a-JB/pull/357) | Cambios separados del catálogo; reparación de auditoría aplicada; corrección del flujo de auditoría móvil aplicada en HEAD `5112a30`; nueva certificación en ejecución | Abierto, sin merge ni deploy |
+| Catálogo público — experiencia boutique | `feat/maison-jb-public-catalog-stacked-20261214` · [PR #358](https://github.com/JASBH121101/Perfumer-a-JB/pull/358) | Cambios públicos separados en 17 archivos y apilados sobre el HEAD `5112a30` del PR #357; QA posterior a la corrección en cola | Abierto, sin merge ni deploy |
 | Producción | `main` | Sin cambios de estos dos frentes publicados | Mantener producción intacta |
 
 **Regla obligatoria:** no fusionar ni desplegar ninguno de estos frentes hasta que su QA correspondiente termine en SUCCESS sobre el HEAD exacto que se va a integrar. Mantener las ramas y PR separadas: el trabajo público del catálogo no debe bloquear ni mezclarse con la certificación del Admin.
@@ -19,7 +19,7 @@
 
 **PR:** [#357 — Improve MAISON JB Admin mobile focus and product workflow](https://github.com/JASBH121101/Perfumer-a-JB/pull/357)  
 **Rama:** `feat/admin-mobile-focus-wizard-20261214`  
-**HEAD consultado:** `15e50c23c0e203f2bcc4b26651ce763f7a6730c6`  
+**HEAD consultado:** `5112a30e69adcd7d9892176d9b61be2a5dca28d9`  
 **Estado GitHub:** OPEN · mergeable · NOT MERGED.
 
 ### Objetivo UX
@@ -42,12 +42,13 @@ Reducir la carga cognitiva en pantallas pequeñas: mostrar solo la información 
 
 ### QA: último resultado observado
 
-- [x] Reparación de auditoría aplicada en `scripts/audit-admin-mobile-functional.mjs`: el helper ya no intenta pulsar los controles exclusivos del wizard móvil cuando el viewport está en escritorio. El formulario de escritorio permanece completo y se conserva la prueba funcional.
-- [x] El segundo fallo detectado fue una aserción con escape incorrecto en `tests/admin-form.test.mjs`; corregida en el HEAD `15e50c23`.
-- [x] Product Image Cutout, Framing and Catalog Tests — run [49420609407](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420609407): SUCCESS.
-- [x] Production API smoke test — run [49420609379](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420609379): SUCCESS.
-- [ ] JB Expert QA — run [49420610232](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420610232): EN EJECUCIÓN para el HEAD actual. La ejecución anterior [49420415591](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420415591) falló únicamente en la aserción de texto de etiquetas ya corregida; no certifica el HEAD nuevo.
-- No se han realizado escrituras de prueba en Neon/R2 de producción. El QA utiliza preview y datos sintéticos; la comprobación de API publicada es smoke controlado.
+- [x] Reparación 1: el helper del wizard evita pulsar controles móviles ocultos en escritorio.
+- [x] Reparación 2: corregida la aserción del texto de etiquetas que tenía un escape incorrecto.
+- [x] Reparación 3: la auditoría del registro de caja ahora expande «Ver resumen y más herramientas» antes de pulsar «Caja y arqueo». El panel secundario está plegado intencionalmente en móvil; la prueba debe abrirlo antes de interactuar.
+- [x] Imágenes/framing y API smoke habían pasado en un HEAD anterior; se deben repetir/confirmar para el HEAD final.
+- [x] La ejecución completa anterior [49420904962](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420904962) llegó hasta las suites móviles; falló en la prueba de caja porque el botón estaba dentro del panel secundario plegado. No fue un fallo de API ni de caja real.
+- [ ] Nueva certificación del Admin sobre HEAD `5112a30e69adcd7d9892176d9b61be2a5dca28d9`: push run [49425267343](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49425267343) y PR run [49425273644](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49425273644), ambos en ejecución al actualizar este checkpoint.
+- No se han realizado escrituras de prueba en Neon/R2 de producción. Las pruebas funcionales usan API aislada/datos sintéticos; la lectura de catálogo público usa GET.
 
 ### Criterios de aceptación Admin
 
@@ -66,9 +67,9 @@ Reducir la carga cognitiva en pantallas pequeñas: mostrar solo la información 
 
 **PR:** [#358 — Improve MAISON JB public catalog discovery and sensory experience](https://github.com/JASBH121101/Perfumer-a-JB/pull/358)  
 **Rama:** `feat/maison-jb-public-catalog-stacked-20261214`  
-**Base:** `feat/admin-mobile-focus-wizard-20261214` · HEAD `15e50c23c0e203f2bcc4b26651ce763f7a6730c6`.  
-**HEAD catálogo:** `895c2d52051f0aa5cc7830823e40710726448752`.  
-**Estado:** implementación pública separada en PR independiente de 17 archivos; QA pendiente. El PR #358 debe integrarse después del #357; entonces se retargeteará a `main`.
+**Base:** `feat/admin-mobile-focus-wizard-20261214` · HEAD `5112a30e69adcd7d9892176d9b61be2a5dca28d9`.  
+**HEAD catálogo:** `cee6344c88824a5e62f7d7b9974cf059c86fc02c`.  
+**Estado:** implementación pública separada en PR independiente de 17 archivos; rebasada sobre la última corrección de auditoría del Admin. El PR #358 debe integrarse después del #357; entonces se retargeteará a `main`.
 
 ### B1. Buscador y filtros compactos
 
