@@ -1,5 +1,4 @@
 import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261211-public-payment-preference-v1";
-import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1";
 
 const CART_STORAGE_KEY = "jb-storefront-cart-v1";
 
@@ -36,6 +35,7 @@ export function initializeCatalogCommercialUI({
   let submitting = false;
   let pendingIdempotencyKey = null;
   let deliveryGpsCoordinates = null;
+  let orderViewOpener = null;
 
   function persistCart() {
     try {
@@ -230,8 +230,28 @@ export function initializeCatalogCommercialUI({
 
   function openOrderDialog() {
     renderOrderCart();
-    const dialog = $("#order-dialog");
-    if (dialog && !dialog.open) showStorefrontModal(dialog);
+    const view = $("#order-dialog");
+    if (!view || !view.hidden) return;
+    orderViewOpener = globalThis.document?.activeElement || $("#open-order-dialog");
+    view.hidden = false;
+    view.setAttribute("aria-hidden", "false");
+    $("#open-order-dialog")?.setAttribute("aria-expanded", "true");
+    view.scrollIntoView?.({
+      block: "start",
+      behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth",
+    });
+    $("#order-dialog-title")?.focus({ preventScroll: true });
+  }
+
+  function closeOrderDialog() {
+    const view = $("#order-dialog");
+    if (!view || view.hidden) return;
+    view.hidden = true;
+    view.setAttribute("aria-hidden", "true");
+    $("#open-order-dialog")?.setAttribute("aria-expanded", "false");
+    const returnTarget = orderViewOpener?.isConnected ? orderViewOpener : $("#open-order-dialog");
+    orderViewOpener = null;
+    returnTarget?.focus?.({ preventScroll: true });
   }
 
   async function submitOrder(event) {
@@ -410,10 +430,7 @@ export function initializeCatalogCommercialUI({
 
   function initialize() {
     $("#open-order-dialog")?.addEventListener("click", openOrderDialog);
-    $("#close-order-dialog")?.addEventListener("click", () => $("#order-dialog")?.close());
-    $("#order-dialog")?.addEventListener("click", event => {
-      if (event.target === $("#order-dialog")) $("#order-dialog").close();
-    });
+    $("#close-order-dialog")?.addEventListener("click", closeOrderDialog);
     $("#order-customer-form")?.addEventListener("submit", submitOrder);
     $("#use-order-gps")?.addEventListener("click", captureDeliveryGps);
     $("#clear-order-gps")?.addEventListener("click", clearDeliveryGps);
