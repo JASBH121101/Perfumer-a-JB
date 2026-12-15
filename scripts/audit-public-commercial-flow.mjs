@@ -588,7 +588,11 @@ try {
     "Fragrance advisor trigger remains visible, fixed and touch-accessible at the catalog scroll position",
     advisorFabState,
   );
+  // Other inline views earlier in this audit can legitimately change the scroll.
+  // Record the actual position at the moment the advisor is opened.
+  const advisorOpenScrollY = await page.evaluate(() => Math.round(window.scrollY));
   await advisorFab.evaluate(button => button.click());
+  const inlineAdvisorView = page.locator("#advisor-dialog");
   const inlineAdvisorView = page.locator("#advisor-dialog");
   await inlineAdvisorView.waitFor({ state: "visible", timeout: 5000 });
   const openedAdvisorViewState = await inlineAdvisorView.evaluate(view => ({
@@ -613,30 +617,52 @@ try {
   );
   await page.locator("#close-advisor-dialog").click();
   await inlineAdvisorView.waitFor({ state: "hidden", timeout: 5000 });
-  await page.waitForFunction(expectedScrollY => {
+  await page.waitForFunction(expectedScrollY =>
+    Math.abs(window.scrollY - expectedScrollY) < 8,
+  advisorOpenScrollY, { timeout: 5000 });
+  // The advisor trigger can be deliberately hidden when it would cover another
+  // control. Wait for either the trigger or the accessible catalog-heading fallback.
+  const focusSettled = await page.waitForFunction(() => {
     const trigger = document.querySelector("#advisor-fab");
-    return Boolean(trigger &&
-      document.activeElement === trigger &&
+    const fallback = document.querySelector("[data-brand-catalog-title]");
+    return Boolean(document.activeElement === trigger || document.activeElement === fallback);
+  }, null, { timeout: 5000 }).then(() => true).catch(() => false);
+  const closedAdvisorViewState = await inlineAdvisorView.evaluate(view => {
+    const trigger = document.querySelector("#advisor-fab");
+    const fallback = document.querySelector("[data-brand-catalog-title]");
+    const style = trigger ? getComputedStyle(trigger) : null;
+    const triggerAvailable = Boolean(trigger &&
+      !trigger.disabled &&
       trigger.getAttribute("aria-hidden") !== "true" &&
       trigger.dataset.obstructed !== "true" &&
-      getComputedStyle(trigger).visibility === "visible" &&
-      Math.abs(window.scrollY - expectedScrollY) < 8);
-  }, preservedCatalogScrollY, { timeout: 5000 });
-  const closedAdvisorViewState = await inlineAdvisorView.evaluate(view => ({
-    ariaHidden: view.getAttribute("aria-hidden"),
-    hidden: view.hidden,
-    openerExpanded: document.querySelector("#advisor-fab")?.getAttribute("aria-expanded"),
-    focusRestored: document.activeElement?.id === "advisor-fab",
-    restoredScrollY: Math.round(window.scrollY),
-  }));
+      trigger.tabIndex >= 0 &&
+      style?.display !== "none" &&
+      style?.visibility === "visible");
+    return {
+      ariaHidden: view.getAttribute("aria-hidden"),
+      hidden: view.hidden,
+      openerExpanded: trigger?.getAttribute("aria-expanded"),
+      focusRestored: document.activeElement === trigger,
+      fallbackFocused: document.activeElement === fallback,
+      triggerAvailable,
+      triggerObstructed: trigger?.dataset.obstructed === "true",
+      triggerAriaHidden: trigger?.getAttribute("aria-hidden"),
+      triggerTabIndex: trigger?.tabIndex,
+      triggerVisibility: style?.visibility ?? null,
+      restoredScrollY: Math.round(window.scrollY),
+    };
+  });
+  const focusReturnedSafely = closedAdvisorViewState.focusRestored ||
+    (closedAdvisorViewState.fallbackFocused && !closedAdvisorViewState.triggerAvailable);
   verify(
     closedAdvisorViewState.ariaHidden === "true" &&
     closedAdvisorViewState.hidden === true &&
     closedAdvisorViewState.openerExpanded === "false" &&
-    closedAdvisorViewState.focusRestored &&
-    Math.abs(closedAdvisorViewState.restoredScrollY - preservedCatalogScrollY) < 8,
-    "Closing the integrated fragrance advisor restores catalog scroll, hidden state, aria-expanded and trigger focus",
-    closedAdvisorViewState,
+    focusSettled &&
+    focusReturnedSafely &&
+    Math.abs(closedAdvisorViewState.restoredScrollY - advisorOpenScrollY) < 8,
+    "Closing the integrated fragrance advisor restores its actual opening scroll and returns focus to the usable trigger or accessible catalog fallback",
+    { ...closedAdvisorViewState, expectedScrollY: advisorOpenScrollY, focusSettled, focusReturnedSafely },
   );
 
   await page.evaluate(() => {
