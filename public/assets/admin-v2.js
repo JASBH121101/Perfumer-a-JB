@@ -2560,19 +2560,21 @@ function renderJbaePreview(match){
     wrapper.append(caption,control);
     host.append(wrapper);
   }
-  const sourceParts=[match.evidenceStatus.replace(/_/gu," "),match.source.name,match.source.attribution].filter(Boolean);
-  evidence.textContent="Estado: "+sourceParts.join(" · ")+". Este resultado es una propuesta, no una verificación independiente.";
-  if(match.source.url){
+  const sourceParts=[match.evidenceStatus.replace(/_/gu," "),match.source.name,match.source.attribution,match.source.license?"Licencia: "+match.source.license:""].filter(Boolean);
+  evidence.textContent="Estado: "+sourceParts.join(" · ")+". Este resultado es una propuesta, no una verificación independiente."+(match.source.notice?" "+match.source.notice:"");
+  const appendEvidenceLink=(rawUrl,label)=>{
+    if(!rawUrl)return;
     try{
-      const sourceUrl=new URL(match.source.url);
-      if(sourceUrl.protocol==="https:"){
-        const link=document.createElement("a");
-        link.href=sourceUrl.href;link.target="_blank";link.rel="noopener noreferrer";
-        link.textContent="Consultar fuente";
-        evidence.append(" ",link);
-      }
+      const target=new URL(rawUrl);
+      if(target.protocol!=="https:")return;
+      const link=document.createElement("a");
+      link.href=target.href;link.target="_blank";link.rel="noopener noreferrer";
+      link.textContent=label;
+      evidence.append(" ",link);
     }catch{}
-  }
+  };
+  appendEvidenceLink(match.source.url,"Consultar fuente");
+  appendEvidenceLink(match.source.licenseUrl,"Consultar licencia");
   preview.hidden=false;
 }
 async function searchJbaeFragrances(){
