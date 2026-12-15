@@ -391,7 +391,8 @@ document.addEventListener("keydown",event=>{
   if(!active)return;
   event.preventDefault();
   event.stopPropagation();
-  closeAdminInlineOperation(active);
+  if(typeof active.__adminInlineEscape==="function")active.__adminInlineEscape();
+  else closeAdminInlineOperation(active);
 },true);
 function confirmAdminRecordReview(title, rows, extraContent = "") {
   const panel=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
@@ -403,6 +404,7 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
     const cleanup=()=>{
       $("#admin-record-review-confirm")?.removeEventListener("click",onConfirm);
       $("#admin-record-review-close")?.removeEventListener("click",onCancel);
+      if(panel.__adminInlineEscape===onEscape)delete panel.__adminInlineEscape;
     };
     const settle=value=>{
       if(settled)return;
@@ -413,6 +415,8 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
     };
     const onConfirm=()=>settle(true);
     const onCancel=()=>settle(false);
+    const onEscape=()=>settle(false);
+    panel.__adminInlineEscape=onEscape;
     $("#admin-record-review-confirm")?.addEventListener("click",onConfirm,{once:true});
     $("#admin-record-review-close")?.addEventListener("click",onCancel,{once:true});
     openAdminInlineOperation(panel,{module:$("#dashboard")?.dataset.activeModule||"credits",view:"record-review"});

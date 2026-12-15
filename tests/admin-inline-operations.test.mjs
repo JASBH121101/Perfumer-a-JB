@@ -40,4 +40,6 @@ test("Admin inline navigation restores the origin view and focus", () => {
   assert.match(catalogNavigation, /jb:admin-supplier-inline-open/u);
   assert.match(catalogNavigation, /jb:admin-supplier-inline-close/u);
   assert.match(admin, /event\.key!=="Escape"/u);
+  assert.match(admin, /active\.__adminInlineEscape\(\)/u);
+  assert.match(admin, /const onEscape=\(\)=>settle\(false\)/u);
 });
