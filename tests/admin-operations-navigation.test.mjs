@@ -157,7 +157,7 @@ test("Home summary is compact and separates reports into four subviews",()=>{
   }
   assert.match(panel,/Privacidad y uso de datos/u);
   assert.doesNotMatch(panel,/<small><\/small>/u);
-  assert.match(controller,/\["home", "sales", "expenses", "credits", "pdf", "settings"\]/u);
+  assert.match(controller,/\["home", "sales", "expenses", "credits", "settings"\]/u);
   assert.match(controller,/jb:admin-operation-view-change/u);
 });
 
