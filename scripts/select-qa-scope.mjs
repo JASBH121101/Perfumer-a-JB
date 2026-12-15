@@ -387,6 +387,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === ".github/workflows/build-worker-bundle.yml") {
+        areas.add("worker-bundle-pipeline");
+        addTests(TEST_GROUPS.worker);
+        addAudit("workerBundle");
+        continue;
+      }
+
       if (path.startsWith("scripts/") || path.startsWith(".github/workflows/")) {
         unmapped.push(path);
         continue;
