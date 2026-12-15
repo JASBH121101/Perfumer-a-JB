@@ -521,6 +521,7 @@ try {
   await verifyModalScrollRestored("#customer-account-dialog", "Customer account backdrop close");
 
   auditPhase = "order-inline-view-open-close";
+  const orderViewOpenScrollY = await page.evaluate(() => Math.round(window.scrollY));
   await page.locator("#open-order-dialog").evaluate(button => button.click());
   const inlineOrderView = page.locator("#order-dialog");
   await inlineOrderView.waitFor({ state: "visible", timeout: 5000 });
@@ -556,8 +557,18 @@ try {
     "Closing the integrated order view restores its hidden and expanded accessibility states",
     closedOrderViewState,
   );
+  await page.waitForFunction(
+    expected => Math.abs(window.scrollY - expected) < 8,
+    orderViewOpenScrollY,
+    { timeout: 5000 },
+  );
+  verify(
+    Math.abs(await page.evaluate(() => window.scrollY) - orderViewOpenScrollY) < 8,
+    "Closing the integrated order view restores the catalog scroll position",
+    { expectedScrollY: orderViewOpenScrollY, restoredScrollY: await page.evaluate(() => Math.round(window.scrollY)) },
+  );
 
-
+  auditPhase = "product-detail-history-restoration";
   await page.evaluate(() => document.querySelector('#product-grid [data-product="amber-night"]')?.click());
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
   const productScrollCapacity = await page.locator("#product-page").evaluate(element =>
