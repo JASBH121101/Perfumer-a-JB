@@ -365,17 +365,14 @@ test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-si
   assert.match(shopifyCss, /max-width:520px/u);
 });
 
-test("remaining public modals share one background scroll-lock manager", () => {
+test("the retained public account modal alone uses the background scroll-lock manager", () => {
   const sharedImport = './storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1';
-  for (const source of [customerAccountUi, productImageLightbox]) {
-    assert.ok(source.includes(sharedImport), "Every remaining public modal must import the same singleton lock module");
-  }
+  assert.ok(customerAccountUi.includes(sharedImport));
   assert.match(customerAccountUi, /showStorefrontModal\(dialog\)/u);
   assert.match(customerAccountUi, /dialog\.addEventListener\("click",[\s\S]*?event\.target === dialog[\s\S]*?dialog\.close\(\)/u);
-  assert.match(productImageLightbox, /showStorefrontModal\(dialog, \{ documentRef, windowRef \}\)/u);
-  assert.match(productImageLightbox, /closeStorefrontModal\(dialog\)/u);
-  assert.doesNotMatch(commercialUi, /showStorefrontModal|storefront-modal-scroll-lock/u);
-  assert.doesNotMatch(advisor, /showStorefrontModal|storefront-modal-scroll-lock/u);
+  for (const source of [commercialUi, advisor, productImageLightbox]) {
+    assert.doesNotMatch(source, /showStorefrontModal|closeStorefrontModal|storefront-modal-scroll-lock/u);
+  }
   assert.ok(html.includes("storefront-modal-scroll-lock.css?v=20261211-keyboard-viewport-v1"));
   assert.match(modalScrollLock, /body\.style\.position = "fixed"/u);
   assert.match(modalScrollLock, /root\.style\.overflow = "hidden"/u);
