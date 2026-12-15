@@ -479,3 +479,58 @@ test("El workflow tiene auditorías condicionadas por impacto y conserva la entr
   assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_admin == 'true'/u);
   assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_storefront == 'true'/u);
 });
+
+
+test("La retirada PDF asigna workflows y borrados heredados a validación web-only", () => {
+  const result = classifyChangedFiles([
+    ".github/workflows/pdf-a4-focused.yml",
+    "tests/campaign-templates.test.mjs",
+    "tests/catalog-pdf.test.mjs",
+    "tests/pdf-a4-qa-runtime-reuse.test.mjs",
+  ], { availableTests });
+  assert.deepEqual(result.unmapped, []);
+  assert.deepEqual([...result.tests].sort(), [
+    "tests/catalog-web-only.test.mjs",
+    "tests/storefront-campaigns.test.mjs",
+  ]);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.audits.adminPwa, false);
+});
+
+test("Los cambios de workflows QA y limpieza de artefactos tienen mapa de impacto explícito", () => {
+  const cleanup = classifyChangedFiles(
+    [".github/workflows/cleanup-pdf-a4-artifacts.yml"],
+    { availableTests },
+  );
+  assert.deepEqual(cleanup.unmapped, []);
+  assert.ok(cleanup.tests.includes("tests/qa-scope-selector.test.mjs"));
+  assert.ok(cleanup.tests.includes("tests/catalog-web-only.test.mjs"));
+  assert.equal(cleanup.runEngine, false);
+
+  const framingWorkflow = classifyChangedFiles(
+    [".github/workflows/product-image-framing-tests.yml"],
+    { availableTests },
+  );
+  assert.deepEqual(framingWorkflow.unmapped, []);
+  assert.ok(framingWorkflow.tests.includes("tests/qa-scope-selector.test.mjs"));
+  assert.ok(framingWorkflow.tests.includes("tests/product-image-framing-ui.test.mjs"));
+  assert.equal(framingWorkflow.runEngine, false);
+});
+
+test("Los controladores Admin de navegación y permisos seleccionan sus contratos especializados", () => {
+  const navigation = classifyChangedFiles(
+    ["public/assets/admin-navigation.js"],
+    { availableTests },
+  );
+  assert.deepEqual(navigation.unmapped, []);
+  assert.ok(navigation.tests.includes("tests/admin-navigation.test.mjs"));
+  assert.ok(navigation.tests.includes("tests/admin-fixed-navigation.test.mjs"));
+  assert.equal(navigation.audits.adminNavigation, true);
+
+  const permissions = classifyChangedFiles(
+    ["public/assets/admin-staff-management.js"],
+    { availableTests },
+  );
+  assert.deepEqual(permissions.unmapped, []);
+  assert.ok(permissions.tests.includes("tests/admin-rbac.test.mjs"));
+});
