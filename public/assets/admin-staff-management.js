@@ -60,7 +60,6 @@ function applyNavigationPermissions(user) {
     catalog: "catalog.read",
     credits: "credits.read",
     expenses: "sales.read",
-    pdf: "catalog.read",
     settings: "settings.read",
   };
   const homeAllowed = owner || permissions.has("analytics.read") || permissions.has("inventory.read");
