@@ -41,3 +41,7 @@ name = "MEDIA_RATE_LIMIT"
 namespace_id = "2026111703"
 simple = { limit = 120, period = 60 }
 
+# Owner-controlled JBAE Worker, invoked privately through a same-account Service Binding.
+[[services]]
+binding = "JBAE_FRAGRANCE"
+service = "jbae-fragrance"
