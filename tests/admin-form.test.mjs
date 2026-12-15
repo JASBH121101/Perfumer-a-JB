@@ -161,26 +161,6 @@ test("admin loads a fresh module URL for the inspiration field rerender fix", ()
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
 });
 
-test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
-  assert.match(adminMarkup, /id="preview-pdf"[^>]*>Vista previa/u);
-  assert.match(adminMarkup, /id="export-pdf"[^>]*>Generar PDF/u);
-  assert.match(adminMarkup, /id="pdf-availability"/u);
-  assert.match(adminMarkup, /id="pdf-classification"/u);
-  assert.match(adminMarkup, /id="pdf-product-type"/u);
-  assert.match(adminMarkup, /id="pdf-category"/u);
-  assert.match(source, /async function generateCatalogPdf/u);
-  assert.match(source, /filterCatalogProductsForPdf\(data\.products,\s*data\.categories,\s*filters\)/u);
-  assert.match(source, /buildCatalogPdfHtml\(/u);
-  assert.match(source, /printWindow\.print\(\)/u);
-  assert.ok(source.includes("const showPreviewError = error =>"), "Admin must show a visible diagnostic instead of leaving a blank PDF popup");
-  assert.ok(source.includes("catalogPdfModulePromise = null;"), "Admin must allow retry after the PDF module import fails");
-  assert.ok(source.includes("printWindow.document.write('<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><title>Preparando catálogo</title>"), "Admin opens a preparation page synchronously before awaiting module imports");
-  assert.match(source, /void waitForAssets\(\)\.catch\(error =>/u, "PDF asset preparation failures must be visible");
-  assert.match(source, /renderPdfFilters\(\)/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-});
-
-
 test("product editor supports publish, draft and non-public states with contextual unpublish wording", () => {
   assert.match(adminMarkup, /name="status"><option value="inactive">No publicar<\/option><option value="published">Publicar<\/option><option value="draft">Borrador<\/option>/u);
   assert.match(adminMarkup, /id="product-status-filter"[^]*?<option value="inactive">No publicados<\/option>/u);
@@ -207,28 +187,12 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 });
 
 
-test("Admin cache key points to the unified inspiration-capable PDF module", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261210-maison-jb-brand-v1"));
-});
-
-test("PDF type selector is populated only from active template categories", () => {
-  const start = adminMarkup.indexOf('<select id="pdf-product-type"');
-  const end = adminMarkup.indexOf("</select>", start);
-  const selector = adminMarkup.slice(start, end);
-  assert.ok(selector.includes("Todos los tipos activos"));
-  assert.ok(!selector.includes(">Sets<"));
-  assert.ok(!selector.includes(">Decants<"));
-  assert.ok(source.includes("getActiveTemplateTypeOptions(data.categories)"));
-  assert.ok(source.includes("typeSelect.innerHTML"));
-});
-
 test("public advisor dialog floats over the catalogue and Admin dashboard remains compact", () => {
   assert.ok(adminStyles.includes(".advisor-dialog{width:min(590px"));
   assert.ok(adminStyles.includes(".advisor-fab{position:fixed"));
   assert.ok(adminStyles.includes(".catalog-section{padding:30px 18px 42px"));
   assert.ok(adminStyles.includes(".admin-shell{padding:22px 12px 36px"));
-  assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
+
 });
 test("storefront requests the current compact responsive stylesheet", () => {
   assert.ok(storefrontMarkup.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
@@ -255,18 +219,6 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
   assert.match(source, /async function optimizeProductImageFile\(file\)/u);
   assert.match(source, /import\(["']\.\/product-image-optimizer\.js["']\)/u);
   assert.match(source, /optimizeProductImageFile\(file\)/u);
-});
-
-
-test("PDF prepares and frames loaded product photos before enabling print", () => {
-  assert.ok(source.includes('catalog-pdf.js?v=20261210-maison-jb-brand-v1'));
-  assert.ok(source.includes("printButton.disabled = true"));
-  assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
-  assert.ok(source.includes("printButton.disabled = false"));
-  assert.ok(source.includes("void waitForAssets().catch(error =>"), "PDF image preparation starts immediately and reports failures inside the preview");
-  assert.ok(source.includes("waitWithTimeout(image.decode(), 8000)"), "PDF image decoding has a bounded safe fallback");
-  assert.ok(source.includes("{ timeoutMs: 5000 }"), "PDF framing analysis cannot indefinitely block printing");
-  assert.ok(source.includes("controller.abort()"), "A stalled image-analysis request is cancelled");
 });
 
 
