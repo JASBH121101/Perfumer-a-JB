@@ -587,6 +587,7 @@ jobs:
             --output=.jb-expert-qa/reports/browser-audit.json
 
       # The production Admin is protected by Cloudflare Access; audit it on the isolated synthetic PR preview instead.
+      # Commercial PDF catalog tests remain; CI intentionally generates no A4 preview/evidence artifacts.
 
       - name: Publicar reportes compactos de QA
         if: always() && steps.source.outputs.found == 'true'
