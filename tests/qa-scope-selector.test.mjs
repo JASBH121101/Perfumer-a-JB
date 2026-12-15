@@ -56,6 +56,7 @@ const availableTests = [
   "tests/catalog-publication-engine.test.mjs",
   "tests/public-catalog-query.test.mjs",
   "tests/public-commercial-flow.test.mjs",
+  "tests/public-advisor-focus-audit.test.mjs",
   "tests/public-orders.test.mjs",
   "tests/public-order-payments.test.mjs",
   "tests/public-order-inbox.test.mjs",
@@ -247,8 +248,6 @@ test("El visor de producto ejecuta su contrato y E2E dedicado, sin pedidos, fina
   assert.equal(result.audits.productImageViewer, true);
   assert.equal(result.audits.publicCommercialFlow, false);
   assert.equal(result.audits.adminResponsive, false);
-  assert.equal(result.audits.publicAdvisorFocus, true);
-  assert.equal(result.audits.publicCommercialFlow, false);
   assert.equal(result.runPreview, true);
   assert.equal(result.runBrowser, false);
   assert.equal(result.sales, false);
@@ -351,6 +350,9 @@ test("Cambiar la vista pública del asesor no activa pedidos, pagos ni ventas", 
     "tests/public-advisor-focus-audit.test.mjs",
     "tests/public-storefront-experience.test.mjs",
   ]);
+  assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runBrowser, false);
   assert.equal(result.audits.publicCommercialFlow, false);
   assert.equal(result.audits.catalogNavigation, false);
   assert.equal(result.sales, false);
