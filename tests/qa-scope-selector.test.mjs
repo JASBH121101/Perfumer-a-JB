@@ -279,20 +279,28 @@ test("Un cambio de PDF activa únicamente contratos PDF y auditoría de layout P
   assert.equal(result.audits.publicCommercialFlow, false);
 });
 
-test("Editar el auditor comercial no fuerza QA integral ni suites ajenas", () => {
+test("Editar el auditor comercial ejecuta su contrato, no el recorrido funcional completo", () => {
   const result = classifyChangedFiles(["scripts/audit-public-commercial-flow.mjs"], { availableTests });
   assert.equal(result.full, false);
-  assert.deepEqual(result.tests, [
-    "tests/public-commercial-flow.test.mjs",
-    "tests/public-order-inbox.test.mjs",
-    "tests/public-order-payments.test.mjs",
-    "tests/public-order-repository.test.mjs",
-    "tests/public-orders.test.mjs",
-    "tests/sales-orders.test.mjs",
-  ]);
-  assert.equal(result.audits.publicCommercialFlow, true);
+  assert.deepEqual(result.tests, ["tests/public-commercial-flow.test.mjs"]);
+  assert.equal(result.audits.publicCommercialFlow, false);
   assert.equal(result.audits.adminPwa, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runEngine, false);
   assert.equal(result.runScopeGuard, false);
+});
+
+test("Cambiar la vista pública del asesor no activa pedidos, pagos ni ventas", () => {
+  const result = classifyChangedFiles(["public/assets/advisor-ui.js"], { availableTests });
+  assert.deepEqual(result.tests, [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ]);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.audits.catalogNavigation, false);
+  assert.equal(result.sales, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
 });
 
 test("Cambios del Worker ejecutan su contrato y bundle, no auditoría integral", () => {
