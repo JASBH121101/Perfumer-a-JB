@@ -171,7 +171,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(productDetailPage.includes('previewButton.setAttribute("data-image-preview", images[index])'));
   assert.doesNotMatch(commercialUi, /frameProductImages|openPublicCatalogPdf|catalog-pdf\.js/u, "public commercial UI must not contain PDF generation or its image-processing pipeline");
   assert.match(storefront, /frameProductImages\(targetGrid\)/u, "public product cards and commercial-line grids continue using the shared image-framing helper");
-  assert.match(adminHtml, /id="export-pdf"[^>]*>Generar PDF/u, "PDF generation remains available in Admin");
+  assert.doesNotMatch(adminHtml, /admin-nav-pdf|admin-panel-pdf|preview-pdf|export-pdf|catalog-pdf/u, "Admin no longer exposes catalog PDF generation");
   assert.ok(productDetailPage.includes("detail-gallery-single"));
   assert.ok(productDetailPage.includes('frameProductImages($("#product-detail"))'));
   assert.ok(styles.includes(".product-image-card-visual>img"));
@@ -182,7 +182,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
   assert.ok(sharingStyles.includes(".product-image-lightbox:not([hidden])"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=catalog-web-only-20261215-v1"));
   assert.ok(storeHtml.includes("store.js?v=20261214-unified-product-media-v1"));
   assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261215-product-detail-order-layer-v1";'));
   assert.doesNotMatch(commercialUi, /catalog-pdf\.js/u, "public storefront must not load the PDF generator");
