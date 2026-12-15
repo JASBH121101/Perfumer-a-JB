@@ -108,7 +108,6 @@ const TEST_GROUPS = {
   ],
   pdf: [
     "tests/catalog-pdf.test.mjs",
-    "tests/pdf-a4-qa-runtime-reuse.test.mjs",
     "tests/product-photo-presentation.test.mjs",
   ],
   worker: [
@@ -183,7 +182,6 @@ const AUDIT_NAMES = [
   "productImageViewer",
   "publicAdvisorFocus",
   "publicCommercialFlow",
-  "pdfLayout",
   "performance",
   "workerBundle",
   "remote",
@@ -327,12 +325,6 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
-      if (path === "scripts/audit-catalog-pdf-layout.mjs") {
-        areas.add("pdf-layout-audit");
-        addTests(TEST_GROUPS.pdf);
-        addAudit("pdfLayout");
-        continue;
-      }
       if (path === "scripts/audit-catalog-product-navigation.mjs") {
         areas.add("catalog-navigation-audit");
         addTests(TEST_GROUPS.catalogNavigation);
@@ -510,7 +502,6 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (/^public\/assets\/(catalog-pdf|pdf-)[^/]*\./u.test(path)) {
         areas.add("catalog-pdf");
         addTests(TEST_GROUPS.pdf);
-        addAudit("pdfLayout");
         continue;
       }
 
@@ -576,7 +567,6 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
     "productImageViewer",
     "publicAdvisorFocus",
     "publicCommercialFlow",
-    "pdfLayout",
     "performance",
     "remote",
   ];
@@ -607,7 +597,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
     sales: areas.has("sales-orders"),
     finance: areas.has("finance-cash"),
     auth: areas.has("authentication-security") || areas.has("admin-security"),
-    pdf: areas.has("catalog-pdf") || areas.has("pdf-layout-audit"),
+    pdf: areas.has("catalog-pdf"),
     runTests,
     runBrowser,
     runPreview,
@@ -662,7 +652,6 @@ function writeOutputs(result) {
     run_product_image_viewer: result.audits.productImageViewer,
     run_public_advisor_focus: result.audits.publicAdvisorFocus,
     run_public_commercial_flow: result.audits.publicCommercialFlow,
-    run_pdf_layout: result.audits.pdfLayout,
     run_performance: result.audits.performance,
     run_worker_bundle: result.audits.workerBundle,
   };
