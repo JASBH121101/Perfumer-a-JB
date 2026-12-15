@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v99";
+const CACHE_NAME="perfumeria-jb-admin-shell-v100";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -31,14 +31,13 @@ const STATIC_ASSETS=[
   "/assets/admin-locations.js",
   "/assets/inventory-metrics.js",
   "/assets/catalog-transfer.js",
-  "/assets/catalog-pdf.js",
   "/assets/olfactory-notes.js",
   "/assets/catalog-publication.js",
   "/assets/catalog-sharing.mjs",
   "/assets/catalog-share-qr.js",
   "/assets/qrcode-generator.js",
   "/assets/catalog-sharing.css",
-  "/assets/campaign-templates.js",
+  "/assets/storefront-campaigns.js",
   "/assets/admin-pwa-install.js",
   "/assets/runtime-config.js",
   "/assets/logo-jb-mark.svg",
