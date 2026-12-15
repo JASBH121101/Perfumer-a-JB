@@ -90,17 +90,13 @@ async function submitFragranceAdvisor(event) {
 
 function restoreAdvisorTriggerFocus(returnScrollY) {
   // Opening the inline advisor scrolls it into view. Closing returns the visitor
-  // to the original catalog position before trying to focus the floating trigger.
-  // The obstruction observer may hide that trigger while the advisor is in view,
-  // so focus is restored after its next layout checks have settled.
+  // to the original catalog position before the obstruction observer is allowed
+  // to decide whether the floating trigger is safe to focus.
   if (Number.isFinite(returnScrollY)) {
     const root = document.documentElement;
     const previousScrollBehavior = root.style.scrollBehavior;
     root.style.scrollBehavior = "auto";
     try {
-      // An opening scrollIntoView may still be animating when the visitor closes
-      // the view. An instant scroll cancels that pending animation before focus
-      // restoration, preventing it from overriding the saved catalog position.
       window.scrollTo({
         left: window.scrollX,
         top: returnScrollY,
@@ -113,36 +109,43 @@ function restoreAdvisorTriggerFocus(returnScrollY) {
     }
   }
 
-  const focusTrigger = (attempt = 0) => {
+  const triggerIsAvailable = trigger => {
+    if (!trigger || trigger.disabled || trigger.tabIndex < 0 ||
+        trigger.getAttribute("aria-hidden") === "true" ||
+        trigger.dataset.obstructed === "true") return false;
+    const style = getComputedStyle(trigger);
+    return style.display !== "none" && style.visibility === "visible";
+  };
+  const focusCatalogFallback = () => {
+    const fallback = document.querySelector("[data-brand-catalog-title]");
+    if (!fallback) return;
+    if (!fallback.hasAttribute("tabindex")) fallback.setAttribute("tabindex", "-1");
+    fallback.focus({ preventScroll: true });
+  };
+
+  // The scroll event and catalog MutationObserver schedule the obstruction
+  // check on their own animation frame. Wait two frames before focusing so a
+  // stale "available" state cannot steal focus and then blur it on the next
+  // obstruction pass.
+  window.requestAnimationFrame(() => {
     window.requestAnimationFrame(() => {
       const trigger = $("#advisor-fab");
-      const triggerAvailable = Boolean(trigger &&
-        !trigger.disabled &&
-        trigger.getAttribute("aria-hidden") !== "true" &&
-        trigger.dataset.obstructed !== "true" &&
-        getComputedStyle(trigger).display !== "none" &&
-        getComputedStyle(trigger).visibility === "visible");
-
-      if (triggerAvailable) {
-        trigger.focus({ preventScroll: true });
-        if (document.activeElement === trigger) return;
-      }
-
-      if (attempt < 3) {
-        focusTrigger(attempt + 1);
+      if (!triggerIsAvailable(trigger)) {
+        focusCatalogFallback();
         return;
       }
 
-      // If the floating trigger remains intentionally obstructed, return focus
-      // to the catalog heading rather than an aria-hidden control.
-      const fallback = document.querySelector("[data-brand-catalog-title]");
-      if (fallback) {
-        if (!fallback.hasAttribute("tabindex")) fallback.setAttribute("tabindex", "-1");
-        fallback.focus({ preventScroll: true });
-      }
+      trigger.focus({ preventScroll: true });
+      // Re-check after the observer has had another frame to hide/blur a newly
+      // obstructed trigger. If it did, finish on the accessible catalog heading.
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (document.activeElement === trigger && triggerIsAvailable(trigger)) return;
+          focusCatalogFallback();
+        });
+      });
     });
-  };
-  focusTrigger();
+  });
 }
 
 export function openAdvisorDialog() {
