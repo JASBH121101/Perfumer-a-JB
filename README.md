@@ -3,11 +3,66 @@
 **Actualizado:** 15-dic-2026 04:25 UTC  
 **PR principal:** [#359 — MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
-**HEAD actual del PR:** `4c76ace57a7efb1e08f76125c88aa9fca09774bb`  
+**HEAD actual del PR:** `84aeeef0ec72566bcdc72cc21a18e846158e6702` (commit documental de checkpoint).  
+**HEAD de código funcional referenciado:** `4c76ace57a7efb1e08f76125c88aa9fca09774bb` (padre inmediato del commit documental; el último commit solo modifica este README).  
 **Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
 **Estado:** abierto · Draft · no fusionado · no desplegado.
 
 > Este encabezado es la fuente prioritaria del estado más reciente. Las secciones históricas inferiores conservan contexto y no deben interpretarse como estado actual cuando sus SHA o run IDs sean anteriores.
+
+## Reconciliación obligatoria del alcance de las capturas
+
+Esta sección consolida los requisitos funcionales aprobados en las capturas compartidas el 14–15-dic-2026. Tiene prioridad para interpretar qué está implementado, qué requiere completar y qué sigue bloqueando la certificación. No convertir un elemento implementado en código en una afirmación de certificación.
+
+| Área / requisito | Estado real documentado | Qué falta para cerrarlo |
+|---|---|---|
+| Admin compacto: productos, acciones secundarias agrupadas y categorías en filas con conteo/switch | **Implementado en código** | Regresión visual y funcional en móvil/desktop sobre el HEAD final. |
+| Catálogo: tarjetas móviles compactas, jerarquía visual y botón Asesor sin solapamiento | **Implementado en código** | Validación física y regresión tras los cambios restantes. |
+| Navegación sin ventanas operativas | **Implementada parcialmente en código**: existe navegación por vistas y submódulos; las operaciones acordadas se han convertido en paneles inline. | Certificar navegación completa, retorno al origen, foco, scroll, teclado, Atrás de Android y ausencia de capas/bloqueos residuales. |
+| Ocho diálogos operativos del Admin | **Los ocho están convertidos en secciones integradas en el código**; ya no deben depender de dialog, showModal() ni dialog.close(). | Ejecutar E2E de cada flujo y demostrar que formularios, acciones, datos y permisos siguen funcionando. |
+| Asesor del catálogo | **Convertido en vista integrada/no modal**. | Certificar apertura, cierre, foco, teclado, accesibilidad y uso real desde catálogo. |
+| Pedido del catálogo | **Convertido en vista integrada/no modal**; el flujo conserva validaciones de cantidades, contacto, pago, dirección/GPS, solicitud y WhatsApp/fallback. | Certificar pedido completo, límites de stock, cantidades, validaciones y retorno de navegación. |
+| Visor de imágenes | **Convertido en vista expandida integrada/no modal**, con zoom/pan y soporte de Escape, foco e historial. | Certificar táctil, pinch, doble toque, zoom, cierre, Atrás de Android y restauración de posición. |
+| Política de ventanas | **Objetivo de producto: «Mi cuenta» debe ser el único modal público**. | Auditoría DOM/E2E final para confirmar que ninguna otra ventana operativa/modal permanece activa. |
+| JBAE: buscador, selección explícita y vista previa editable | **Interfaz y ruta protegida implementadas en MAISON JB**. | Completar pruebas con servicio real desplegado: coincidencias, ambigüedad, sin resultados, errores y datos parciales. |
+| JBAE: servicio real y Service Binding | **Worker privado preparado en JBAE PR #318 y binding declarado en configuración**; no equivale a servicio desplegado. | Aprobar y desplegar el Worker privado, confirmar misma cuenta Cloudflare, binding por entorno y smoke/E2E desde MAISON JB. |
+| JBAE: licencia y procedencia | **Guardrails documentados**: no publicar @jb/advisor-engine en npm ni cambiar su metadata UNLICENSED; atribución Scento CC BY 4.0 y evidencia reported. | Mantener estos controles en CI, Worker, API y UI; no presentar claims reportados como verificados. |
+| Carrusel manual, automático e inteligente inicial | **Implementado en código**: automático configurable y selección inteligente determinista basada en datos registrados de productos elegidos por el propietario. | Certificar los tres modos, pausas, movimiento reducido, fallback y explicación del orden. |
+| Segunda etapa inteligente: ocasiones, demanda y temporada | **Pendiente**. | Implementar solo señales disponibles y confiables; explicar cada recomendación y mantener la selección final bajo control del propietario. |
+| Certificación móvil, Android, accesibilidad, regresiones, JB Expert QA, imágenes y API | **Parcial**: existen éxitos independientes; la batería integral no terminó. | Reparar el paso 25, ejecutar los pasos 26–32 y repetir la batería completa sobre un solo SHA. |
+| Merge y despliegue | **Bloqueados**. PR #359 continúa abierto, Draft, sin fusionar y sin desplegar. | Todos los checks requeridos en SUCCESS sobre el HEAD exacto, revisión del resultado y aprobación expresa del propietario. |
+
+### Alcance funcional obligatorio de los ocho paneles Admin
+
+Los ocho flujos que deben probarse de extremo a extremo son: (1) abono de gasto, (2) pago de crédito, (3) revisión/confirmación de registro, (4) perfil e historial de cliente, (5) diseño/campaña PDF, (6) perfil e historial de proveedor, (7) recepción de compra/entrada a inventario y (8) pago/historial de proveedor. La conversión visual a vistas inline no basta: se deben verificar guardado/confirmación, validaciones, permisos/RBAC, estado resultante, retorno al módulo de origen, foco y navegación por teclado/táctil.
+
+### Protección de datos y reglas no negociables
+
+- No romper ni eliminar operaciones existentes al retirar diálogos: conservar datos comerciales, inventario, compras, pagos, clientes, proveedores, pedidos y permisos.
+- No modificar stock, costo, precio, publicación, pedidos o selección de productos mediante el carrusel o recomendaciones JBAE.
+- JBAE nunca guarda automáticamente: el administrador selecciona la coincidencia, revisa/edita la propuesta y aplica expresamente; guardar el producto continúa siendo una acción independiente.
+- No inventar notas, versiones/ediciones, concentración, estela, intensidad, duración, ocasiones ni fuentes. Mantener evidencia y atribución por campo.
+- Mantener Dark Luxury, responsive, accesibilidad, reduced motion y compatibilidad móvil/Android.
+- No introducir servicios pagados, publicar el paquete privado, ejecutar migraciones ni escribir datos de prueba en Neon/R2 de producción.
+
+### Bloqueador actual de certificación
+
+El workflow 49454515138 falla en el paso 25, auditoría PWA instalable/fallback offline del Admin (scripts/audit-admin-pwa.mjs:231): Playwright informa que #product-editor / el asistente de producto intercepta el clic destinado a #admin-record-review-confirm. Debe determinarse mediante reproducción si el problema es una capa/flujo UI o una secuencia de prueba mal aislada. No usar force: true, no ocultar elementos y no inflar timeouts como sustituto de corregir la causa.
+
+Los pasos 26–32 quedaron omitidos por el fallo anterior: prueba funcional Admin, auditoría móvil Admin, matriz de plantillas/campañas, catálogo/contactos, historial, pedido WhatsApp/PDF y auditoría responsive/accesibilidad final. No existe certificación integral hasta que esos pasos se ejecuten y pasen en el nuevo HEAD.
+
+### Orden de cierre obligatorio
+
+1. Reparar y reproducir el paso 25 sin debilitar la aserción de comportamiento.
+2. Ejecutar el test afectado y las pruebas relacionadas con revisión/guardado; luego repetir el workflow completo.
+3. Confirmar que los pasos 26–32 se ejecutan y pasan, además de los checks de imagen y API.
+4. Certificar los ocho paneles Admin, asesor, pedido, visor, navegación y «Mi cuenta» en móvil/Android, teclado, accesibilidad y regresión.
+5. Completar la segunda etapa del carrusel con señales confiables y control del propietario.
+6. Aprobar, desplegar y verificar JBAE PR #318 y su Service Binding; ejecutar búsqueda E2E desde MAISON JB.
+7. Repetir cualquier prueba que corresponda después de cambios y registrar un único SHA certificado.
+8. Presentar los resultados para aprobación expresa. No fusionar ni desplegar antes de esa aprobación.
+
+---
 
 ## Estado verificado más reciente
 
