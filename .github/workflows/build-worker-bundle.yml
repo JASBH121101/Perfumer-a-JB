@@ -46,6 +46,8 @@ jobs:
           bundle="$(find .worker-build -maxdepth 2 -type f -name '*.js' -print -quit)"
           test -n "$bundle"
           cp "$bundle" worker-bundle.js
+          grep -q "JBAE_FRAGRANCE" worker-bundle.js
+          grep -q "/api/admin/advisor/fragrance-search" worker-bundle.js
 
       - name: Publish Worker bundle artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
