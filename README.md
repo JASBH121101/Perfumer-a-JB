@@ -384,3 +384,28 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 5. Solo después de todos los checks SUCCESS, solicitar aprobación expresa para fusionar y desplegar; después ejecutar QA post-merge.
 
 **Estado final del checkpoint:** PR #359 abierto y Draft. Admin compacto, navegación pública sin ventanas (asesor, pedido y visor), conversión en código de los ocho paneles operativos Admin, modos iniciales del carrusel y UI/API protegida de JBAE están incorporados. La certificación E2E de los paneles sigue pendiente; también certificar/fusionar/desplegar el Worker privado JBAE y comprobar su binding real, la segunda etapa de inteligencia y la certificación integral del HEAD actual. `UNLICENSED` no es un bloqueo para el uso interno del propietario.
+
+
+## 8. Política QA por impacto — ajuste del 15-12-2026
+
+**Regla operativa:** cada cambio ejecuta las pruebas directas de su componente, el cierre de dependencias que realmente consume y la regresión justificada de sus integraciones. No se debe activar una batería completa de un área solo porque el archivo pertenezca a Admin o al catálogo. La certificación integral permanece separada y se reserva para una solicitud explícita de QA integral o una certificación final de motor/ecosistema.
+
+### Corrección aplicada en este checkpoint
+- [x] Separar la modificación del auditor `scripts/audit-public-commercial-flow.mjs` de la ejecución del recorrido comercial completo.
+- [x] Cuando cambia el propio auditor comercial, ejecutar únicamente `tests/public-commercial-flow.test.mjs` para validar el contrato del auditor.
+- [x] Reservar la auditoría de navegador `publicCommercialFlow` para cambios en las superficies funcionales que protege (por ejemplo, vista de pedido, estilos de vistas inline, runtime de ventas/pedidos), o para una certificación integral explícita.
+- [x] Añadir pruebas del selector que verifican que editar el auditor no inicia preview, motor Playwright, pedidos, pagos, ventas, inventario ni finanzas.
+- [x] Añadir una aserción de alcance para `public/assets/advisor-ui.js`: contratos de asesor y experiencia pública, sin activar la auditoría de pedidos/pagos/ventas.
+
+### Límites y garantías
+- No se eliminan aserciones ni se rebajan criterios PASS/FAIL.
+- Un cambio funcional en pedidos/checkout sigue activando sus contratos y auditorías correspondientes.
+- Un cambio del propio script de auditoría valida el script, no repite automáticamente el flujo productivo que el script inspecciona.
+- Los cambios de workflow/selector ejecutan la prueba de política QA; los archivos sin mapa siguen bloqueando CI hasta recibir una regla explícita.
+- Los cambios en dependencias, Worker, RBAC, base de datos, imágenes, PDF, navegación, asesor y carrusel mantienen sus rutas de certificación independientes.
+- La certificación integral no se considera completada por CI verde parcial ni por el éxito de una suite aislada.
+
+### Pendiente de evidencia
+- [ ] Confirmar que la nueva prueba `tests/qa-scope-selector.test.mjs` pasa en Actions sobre el SHA resultante.
+- [ ] Revisar la lista real de suites seleccionadas por el diff de la PR #359 después del ajuste; los componentes funcionales que sí cambiaron conservan su certificación de impacto.
+- [ ] Registrar resultados PASS/FAIL/PENDING y SHA exacto del nuevo HEAD. No fusionar ni desplegar sin aprobación expresa.
