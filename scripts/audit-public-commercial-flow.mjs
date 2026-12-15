@@ -515,11 +515,40 @@ try {
   await verifyModalScrollRestored("#customer-account-dialog", "Customer account backdrop close");
 
   await page.locator("#open-order-dialog").evaluate(button => button.click());
-  await page.locator("#order-dialog[open]").waitFor({ state: "visible", timeout: 5000 });
-  await verifyModalBackgroundLock("#order-dialog", "Order/cart modal");
-  await verifyModalInternalScroll("#order-dialog", ":dialog", "Order/cart modal");
+  const inlineOrderView = page.locator("#order-dialog");
+  await inlineOrderView.waitFor({ state: "visible", timeout: 5000 });
+  const openedOrderViewState = await inlineOrderView.evaluate(view => ({
+    tagName: view.tagName.toLowerCase(),
+    role: view.getAttribute("role"),
+    ariaHidden: view.getAttribute("aria-hidden"),
+    hidden: view.hidden,
+    openerExpanded: document.querySelector("#open-order-dialog")?.getAttribute("aria-expanded"),
+    hasNativeDialogOpenState: view instanceof HTMLDialogElement ? view.open : null,
+  }));
+  verify(
+    openedOrderViewState.tagName === "section" &&
+    openedOrderViewState.role === "region" &&
+    openedOrderViewState.ariaHidden === "false" &&
+    openedOrderViewState.hidden === false &&
+    openedOrderViewState.openerExpanded === "true" &&
+    openedOrderViewState.hasNativeDialogOpenState === null,
+    "Order/cart opens as the accessible integrated inline view, not as a blocking modal",
+    openedOrderViewState,
+  );
   await page.locator("#close-order-dialog").click();
-  await verifyModalScrollRestored("#order-dialog", "Order/cart close button");
+  await inlineOrderView.waitFor({ state: "hidden", timeout: 5000 });
+  const closedOrderViewState = await inlineOrderView.evaluate(view => ({
+    ariaHidden: view.getAttribute("aria-hidden"),
+    hidden: view.hidden,
+    openerExpanded: document.querySelector("#open-order-dialog")?.getAttribute("aria-expanded"),
+  }));
+  verify(
+    closedOrderViewState.ariaHidden === "true" &&
+    closedOrderViewState.hidden === true &&
+    closedOrderViewState.openerExpanded === "false",
+    "Closing the integrated order view restores its hidden and expanded accessibility states",
+    closedOrderViewState,
+  );
 
   await page.locator("#advisor-fab").click();
   await page.locator("#advisor-dialog[open]").waitFor({ state: "visible", timeout: 10000 });
@@ -633,7 +662,7 @@ try {
   await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   verify((await page.locator("#add-product-to-order").innerText()).includes("Añadir al pedido"), "Available product detail exposes the order action");
   await page.locator("#add-product-to-order").click();
-  await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
+  await page.locator("#order-dialog:not([hidden])").waitFor({ state: "visible" });
   verify((await page.locator("#open-order-dialog").innerText()).includes("(1)"), "Adding the first product opens the cart with one item");
 
   await page.locator("#close-order-dialog").click();
@@ -666,7 +695,7 @@ try {
     },
   );
   await page.locator("#add-product-to-order").click();
-  await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
+  await page.locator("#order-dialog:not([hidden])").waitFor({ state: "visible" });
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
   verify(
     (await page.locator("#product-page-title").innerText()).trim() === "Yara Candy",
@@ -778,11 +807,11 @@ try {
     "Second catalog page is available after closing the order dialog",
     paginationStateBeforeNext,
   );
-  const orderDialogOpenBeforePagination = await page.locator("#order-dialog").evaluate(dialog => dialog.open);
+  const orderViewVisibleBeforePagination = await page.locator("#order-dialog").evaluate(view => !view.hidden);
   verify(
-    orderDialogOpenBeforePagination === false,
-    "Order dialog is fully closed before continuing the catalog flow",
-    { orderDialogOpen: orderDialogOpenBeforePagination },
+    orderViewVisibleBeforePagination === false,
+    "Integrated order view is fully closed before continuing the catalog flow",
+    { orderViewVisible: orderViewVisibleBeforePagination },
   );
   const pageTwoResponsePromise = page.waitForResponse(response => {
     const url = new URL(response.url());
