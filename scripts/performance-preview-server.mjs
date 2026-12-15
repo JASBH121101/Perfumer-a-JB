@@ -351,7 +351,15 @@ function buildSyntheticCashRegisterState() {
   }
   return { currencies,session:{...session,balances},cashMovements:[...grouped.values()] };
 }
-let storefrontSettings = { ...DEFAULT_STOREFRONT_SETTINGS };
+// Synthetic visual QA fixture: keep the hero carousel populated so Playwright
+// certifies the real storefront renderer instead of silently testing its static fallback.
+let storefrontSettings = normalizeStorefrontSettings({
+  ...DEFAULT_STOREFRONT_SETTINGS,
+  heroCarouselEnabled: true,
+  heroProductIds: ["qa-product-1", "qa-product-2"],
+  heroCarouselMode: "manual",
+  heroCarouselIntervalSeconds: 8
+});
 
 async function readJsonBody(request, maxBytes = 8192) {
   const chunks = [];
