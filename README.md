@@ -1,4 +1,65 @@
-# MAISON JB — Checkpoint PR #359
+# MAISON JB — Checkpoint operativo PR #359
+
+**Actualizado:** 15-dic-2026 04:25 UTC  
+**PR principal:** [#359 — MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
+**Rama:** `feat/remove-admin-storefront-modals-20261215`  
+**HEAD actual del PR:** `4c76ace57a7efb1e08f76125c88aa9fca09774bb`  
+**Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
+**Estado:** abierto · Draft · no fusionado · no desplegado.
+
+> Este encabezado es la fuente prioritaria del estado más reciente. Las secciones históricas inferiores conservan contexto y no deben interpretarse como estado actual cuando sus SHA o run IDs sean anteriores.
+
+## Estado verificado más reciente
+
+### MAISON JB — workflow run `49454515138`
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Contratos/migración, configuración y bundle Worker sin deploy, auditoría JB Expert QA, Chromium baseline, medición GET real, hero, render de escenarios, responsive/accesibilidad del catálogo, responsive/accesibilidad del Admin, matriz de ocho módulos y navegación fija Admin: **SUCCESS**.
+- Job de auditoría estática/visual: **FAILURE** en el paso 25, «Auditoría PWA instalable y fallback offline — Admin».
+- El log muestra un fallo de interacción Playwright en `scripts/audit-admin-pwa.mjs:231`: al pulsar `#admin-record-review-confirm`, un elemento del asistente/editor de producto (`#product-editor`, paso 3 y `#editor-message`) intercepta los eventos de puntero. Playwright agota el timeout. Por tanto, no está demostrado todavía si el defecto es del flujo UI o de la secuencia/aislamiento de la prueba; hay que reproducirlo y corregirlo.
+- Pasos 26–32 (prueba funcional Admin, auditoría móvil Admin, matriz de plantillas/campañas, auditoría catálogo/contactos, historial, pedido WhatsApp/PDF y auditoría responsive/accesibilidad final) quedaron **SKIPPED** por el fallo anterior.
+- Artefacto de reportes: [perfumeria-jb-qa-reports](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49454515138/artifacts/16839793510).
+- La medición de tienda pública fue GET-only; no se reportan escrituras de prueba.
+- No declarar certificación integral ni release-ready hasta reparar el fallo y ejecutar los pasos omitidos en un nuevo run sobre el HEAD actualizado.
+
+### Checks independientes del mismo HEAD
+- Product Image Cutout, Framing and Catalog Tests — run `49454515145`: **SUCCESS**.
+- Production API smoke test CORS + Access — run `49454515163`: **SUCCESS**.
+
+### JBAE — PR #318
+- Repo: `JASBH121101/JB-Expert-QA`.
+- [PR #318](https://github.com/JASBH121101/JB-Expert-QA/pull/318), rama `feat/jbae-private-fragrance-worker-20261215`.
+- HEAD: `f553446e6b1e9d73333b9110d62294737956754f`.
+- Estado: abierto · Draft · no fusionado · no desplegado; mergeable según la consulta más reciente.
+- CI del HEAD: Wrangler bundle, Security QA, Core validation, Node 22/24, package distribution, JB Engines Certification y Block 7 — **SUCCESS**.
+- Worker `jbae-fragrance` empaqueta correctamente en dry-run, pero no está desplegado. MAISON JB debe responder de forma segura (503) si el binding aún no está disponible.
+- El Worker usa el catálogo local Scento snapshot 2026-10-29; no es búsqueda externa en vivo. Mantener atribución CC BY 4.0, estado de evidencia `reported`, aviso de no respaldo y reserva de derechos de terceros.
+- No publicar `@jb/advisor-engine` en npm ni alterar su metadata `UNLICENSED`; la integración prevista es privada mediante Cloudflare Service Binding.
+
+## Próximas acciones obligatorias (orden de continuación)
+
+1. **Reproducir el fallo del paso 25.** Abrir `scripts/audit-admin-pwa.mjs` alrededor de la línea 231 y revisar el flujo que crea/revisa producto y confirma `#admin-record-review-confirm`. Comprobar si el editor/wizard queda abierto encima del panel de revisión, si el test no cierra/restaura el wizard o si el selector/espera entra al flujo equivocado.
+2. **Corregir la causa real**, no debilitar la prueba con `force: true`, timeouts arbitrarios ni ocultando elementos. Si es defecto UI, arreglar navegación, capas, foco y cierre/restauración. Si es defecto del test, corregir la secuencia y mantener una aserción que pruebe el comportamiento del usuario.
+3. Ejecutar localmente el test PWA/flujo Admin afectado y las pruebas relacionadas con revisión/guardado de registros.
+4. Reejecutar el workflow completo en el nuevo HEAD. Confirmar que pasos 25–32 ya no se omitan.
+5. Atender cualquier fallo nuevo y repetir hasta que los checks requeridos estén **SUCCESS sobre el mismo SHA**.
+6. Completar segunda etapa del carrusel inteligente: ocasión/familia y señales de disponibilidad/demanda/temporada únicamente cuando existan datos confiables; explicar cada recomendación y mantener la selección del propietario.
+7. Certificar y aprobar por separado JBAE PR #318; solo después desplegar el Worker privado, configurar/verificar el Service Binding en el entorno objetivo y probar la búsqueda E2E desde MAISON JB.
+8. Cuando todo esté certificado, presentar el resultado para aprobación expresa de merge/deploy. **No fusionar ni desplegar sin aprobación expresa.**
+
+## Condiciones que no cambian
+- Mantener Dark Luxury y responsive.
+- No sobrescribir datos manuales ni guardar productos sin acción explícita del administrador.
+- JBAE no puede inventar notas, versiones, estela, intensidad, duración u ocasiones.
+- No modificar precio, costo, stock, publicación, pedidos ni selección del propietario mediante recomendaciones.
+- No ejecutar migraciones ni escrituras de prueba en Neon/R2 de producción.
+- No incorporar servicios pagados.
+- «Mi cuenta» debe seguir siendo el único modal público; las otras superficies acordadas son vistas integradas.
+- No confundir pruebas exitosas parciales con certificación integral.
+
+---
+
+## Historial y detalle de implementación
+
 
 **Fecha de actualización:** 15-dic-2026  
 **PR:** [#359 — MAISON JB: compactar Admin, mejorar carrusel e iniciar motor olfativo](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
