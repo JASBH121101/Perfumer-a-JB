@@ -145,11 +145,12 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
   const sillageLevel = cleanText(attributes.sillageLevel ?? attributes.sillage ?? value.sillageLevel, 40);
   const timesOfDay = normalizeListField(attributes.timesOfDay ?? attributes.occasionTags ?? attributes.occasions ?? value.timesOfDay);
   const climateTags = normalizeListField(attributes.climateTags ?? attributes.climate ?? value.climateTags);
+  const performanceSource = attributes.performance ?? nested.performance ?? input.performance ?? value.performance ?? {};
   const performance = Object.freeze({
-    longevityHours: normalizeBoundedMetric(attributes.longevityHours ?? attributes.durationHours ?? value.longevityHours, 0.25, 100),
-    projectionDurationMinHours: normalizeBoundedMetric(attributes.projectionDurationMinHours ?? value.projectionDurationMinHours, 0, 100),
-    projectionDurationMaxHours: normalizeBoundedMetric(attributes.projectionDurationMaxHours ?? value.projectionDurationMaxHours, 0, 100),
-    projectionMeters: normalizeBoundedMetric(attributes.projectionMeters ?? value.projectionMeters, 0, 100),
+    longevityHours: normalizeBoundedMetric(attributes.longevityHours ?? attributes.durationHours ?? performanceSource.longevityHours ?? performanceSource.durationHours ?? value.longevityHours, 0.25, 100),
+    projectionDurationMinHours: normalizeBoundedMetric(attributes.projectionDurationMinHours ?? performanceSource.projectionDurationMinHours ?? value.projectionDurationMinHours, 0, 100),
+    projectionDurationMaxHours: normalizeBoundedMetric(attributes.projectionDurationMaxHours ?? performanceSource.projectionDurationMaxHours ?? value.projectionDurationMaxHours, 0, 100),
+    projectionMeters: normalizeBoundedMetric(attributes.projectionMeters ?? performanceSource.projectionMeters ?? value.projectionMeters, 0, 100),
   });
 
   return Object.freeze({
