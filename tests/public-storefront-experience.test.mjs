@@ -382,7 +382,7 @@ test("the retained public account modal alone uses the background scroll-lock ma
 test("integrated public views keep normal page flow while retained modals contain overscroll", () => {
   assert.match(modalScrollCss, /body\.storefront-modal-open\s*\{[^}]*overscroll-behavior:none/u);
   assert.match(modalScrollCss, /\.customer-account-shell\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain[\s\S]*?touch-action:pan-y/u);
-  assert.match(modalScrollCss, /\.product-image-lightbox\s*\{[^}]*overscroll-behavior:contain/u);
+  assert.match(sharingStylesForViewer, /\.product-image-lightbox:not\(\[hidden\]\)[\s\S]*?overscroll-behavior:contain/u);
   assert.match(inlineViewsCss, /\.storefront-inline-view:not\(\[hidden\]\)\s*\{[^}]*position:relative;inset:auto;display:block/u);
   assert.match(inlineViewsCss, /\.storefront-inline-view\[hidden\]\{display:none!important\}/u);
   assert.match(inlineViewsCss, /scroll-margin-block:24px/u);
