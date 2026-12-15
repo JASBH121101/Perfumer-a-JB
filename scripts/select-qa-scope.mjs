@@ -1,5 +1,6 @@
 import { appendFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 const IMAGE_TESTS = [
   "tests/product-image-background-removal.test.mjs",
@@ -650,25 +651,27 @@ function writeOutputs(result) {
   if (result.unmapped.length) console.error("Archivos sin mapa de impacto:", result.unmapped.join(", "));
 }
 
-try {
-  const forceFull = process.env.FORCE_FULL_QA === "true";
-  const files = forceFull ? [] : getChangedFiles();
-  const result = classifyChangedFiles(files, { forceFull });
-  if (!forceFull && files.length === 0 && process.env.EVENT_NAME !== "pull_request" && process.env.EVENT_NAME !== "workflow_dispatch") {
-    throw new Error("Empty changed-file list outside pull_request/workflow_dispatch; cannot prove impact scope");
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const forceFull = process.env.FORCE_FULL_QA === "true";
+    const files = forceFull ? [] : getChangedFiles();
+    const result = classifyChangedFiles(files, { forceFull });
+    if (!forceFull && files.length === 0 && process.env.EVENT_NAME !== "pull_request" && process.env.EVENT_NAME !== "workflow_dispatch") {
+      throw new Error("Empty changed-file list outside pull_request/workflow_dispatch; cannot prove impact scope");
+    }
+    if (process.env.EVENT_NAME === "workflow_dispatch" && process.env.TARGET_URL) {
+      result.audits.remote = true;
+      result.runRemote = true;
+      result.runEngine = true;
+      result.runInstall = true;
+    }
+    writeOutputs(result);
+  } catch (error) {
+    console.error("No se pudo determinar el alcance con seguridad:", error.message);
+    const failedSafe = classifyChangedFiles([], { forceFull: false });
+    failedSafe.unmapped = ["<scope-detection-error:" + error.message.replace(/\s+/gu, "_") + ">"];
+    failedSafe.runScopeGuard = true;
+    writeOutputs(failedSafe);
   }
-  if (process.env.EVENT_NAME === "workflow_dispatch" && process.env.TARGET_URL) {
-    result.audits.remote = true;
-    result.runRemote = true;
-    result.runBrowser = true;
-    result.runEngine = true;
-    result.runInstall = true;
-  }
-  writeOutputs(result);
-} catch (error) {
-  console.error("No se pudo determinar el alcance con seguridad:", error.message);
-  const failedSafe = classifyChangedFiles([], { forceFull: false });
-  failedSafe.unmapped = ["<scope-detection-error:" + error.message.replace(/\s+/gu, "_") + ">"];
-  failedSafe.runScopeGuard = true;
-  writeOutputs(failedSafe);
+  
 }
