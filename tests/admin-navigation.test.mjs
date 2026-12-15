@@ -214,13 +214,11 @@ test("Storefront search debounces typing and aborts requests made obsolete by ne
   assert.match(storeScript, /error\?\.name === "AbortError"/u);
 });
 
-test("Admin defers PDF code and sales requests until their sections are used", () => {
-  assert.doesNotMatch(adminScript, /import\s*\{[^}]*buildCatalogPdfHtml[^}]*\}\s*from\s*["']\.\/catalog-pdf/);
-  assert.match(adminScript, /import\("\.\/catalog-pdf\.js\?/);
-  assert.match(adminScript, /async function generateCatalogPdf[\s\S]*?await loadCatalogPdfModule\(\)/);
-  assert.match(adminScript, /async function refresh\(\)[\s\S]*?initializeSalesForm\(\);[\s\S]*?\n\}/);
-  assert.match(adminScript, /jb:admin-module-change[\s\S]*?ensureSalesLoaded\(\)/);
-  assert.match(adminScript, /let salesLoaded = false/);
+test("Admin has no PDF generator and preserves deferred sales loading", () => {
+  assert.doesNotMatch(adminScript, /catalog-pdf|generateCatalogPdf|loadCatalogPdfModule|preview-pdf|export-pdf/u);
+  assert.match(adminScript, /async function refresh[\\s\\S]*?initializeSalesForm\\(\\);[\\s\\S]*?\\n\\}/u);
+  assert.match(adminScript, /jb:admin-module-change[\\s\\S]*?ensureSalesLoaded\\(\\)/u);
+  assert.match(adminScript, /let salesLoaded = false/u);
 });
 
 
