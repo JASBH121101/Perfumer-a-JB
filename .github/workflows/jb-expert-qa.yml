@@ -408,7 +408,7 @@ jobs:
             --output=.jb-expert-qa/reports/admin-browser-audit.json
           test -s .jb-expert-qa/reports/admin-browser-audit.json
 
-      - name: Matriz responsive de los ocho módulos Admin (PR)
+      - name: Matriz responsive de los siete módulos Admin (PR)
         if: steps.qa_scope.outputs.run_admin_responsive == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
