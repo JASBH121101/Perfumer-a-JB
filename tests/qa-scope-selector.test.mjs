@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 import { classifyChangedFiles } from "../scripts/select-qa-scope.mjs";
 
 const availableTests = [
+  "tests/accessibility-color-contrast.test.mjs",
+  "tests/catalog-sharing.test.mjs",
+  "tests/customer-account-ui.test.mjs",
+  "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
   "tests/product-image-background-removal.test.mjs",
   "tests/admin-existing-image-background-review.test.mjs",
@@ -36,7 +40,6 @@ const availableTests = [
   "tests/olfactory-notes.test.mjs",
   "tests/public-storefront-experience.test.mjs",
   "tests/storefront-settings.test.mjs",
-  "tests/hero-carousel-intelligence.test.mjs",
   "tests/hero-carousel-intelligence.test.mjs",
   "tests/catalog-commercial-grouping.test.mjs",
   "tests/catalog-sensory-experience.test.mjs",
@@ -197,14 +200,56 @@ test("El dominio de configuración storefront cierra sus dependencias de ajustes
 test("El runtime público selecciona regresión de catálogo/pedido, no Admin", () => {
   const result = classifyChangedFiles(["public/assets/store.js"], { availableTests });
   assert.equal(result.full, false);
-  assert.ok(result.tests.includes("tests/public-commercial-flow.test.mjs"));
-  assert.ok(result.tests.includes("tests/fragrance-advisor.test.mjs"));
-  assert.ok(result.tests.includes("tests/public-storefront-experience.test.mjs"));
+  assert.deepEqual(result.tests, [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/hero-carousel-intelligence.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ]);
   assert.ok(!result.tests.some((path) => path.startsWith("tests/admin-")));
-  assert.equal(result.audits.publicCommercialFlow, true);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.audits.catalogNavigation, false);
   assert.equal(result.audits.storefrontVisual, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runBrowser, false);
   assert.equal(result.audits.performance, false);
   assert.equal(result.audits.remote, false);
+});
+
+test("El módulo de pedido público certifica la vista integrada y el flujo comercial", () => {
+  const result = classifyChangedFiles(["public/assets/catalog-commercial-ui.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.ok(result.tests.includes("tests/public-storefront-experience.test.mjs"));
+  assert.ok(result.tests.includes("tests/public-commercial-flow.test.mjs"));
+  assert.ok(result.tests.includes("tests/public-orders.test.mjs"));
+  assert.equal(result.audits.publicCommercialFlow, true);
+  assert.equal(result.audits.adminPwa, false);
+  assert.equal(result.inventory, false);
+});
+
+test("El visor de producto no ejecuta suites de eliminación o framing de imágenes", () => {
+  const result = classifyChangedFiles(["public/assets/product-image-lightbox.mjs", "public/assets/catalog-sharing.css"], { availableTests });
+  assert.equal(result.full, false);
+  assert.ok(result.tests.includes("tests/product-image-lightbox.test.mjs"));
+  assert.ok(result.tests.includes("tests/catalog-sharing.test.mjs"));
+  assert.ok(!result.tests.includes("tests/product-image-background-removal.test.mjs"));
+  assert.equal(result.audits.adminResponsive, false);
+  assert.equal(result.audits.publicCommercialFlow, false);
+});
+
+test("Los estilos de cuenta y vistas inline se certifican por separado", () => {
+  const account = classifyChangedFiles(["public/assets/storefront-modal-scroll-lock.css"], { availableTests });
+  assert.deepEqual(account.tests, [
+    "tests/customer-account-ui.test.mjs",
+    "tests/storefront-keyboard-account.test.mjs",
+    "tests/storefront-modal-scroll-lock.test.mjs",
+  ]);
+  assert.equal(account.runPreview, false);
+
+  const inlineViews = classifyChangedFiles(["public/assets/storefront-inline-views.css"], { availableTests });
+  assert.equal(inlineViews.audits.publicCommercialFlow, true);
+  assert.ok(inlineViews.tests.includes("tests/public-storefront-experience.test.mjs"));
+  assert.ok(inlineViews.tests.includes("tests/fragrance-advisor.test.mjs"));
+  assert.equal(inlineViews.audits.adminPwa, false);
 });
 
 test("Un cambio de PDF activa únicamente contratos PDF y auditoría de layout PDF", () => {
