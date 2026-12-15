@@ -139,12 +139,12 @@ export function initializeProductImageLightbox({
     image.alt = "";
   };
 
-  const hideView = ({ restoreFocus = true } = {}) => {
+  const hideView = ({ restoreFocus = true, restoreScroll = true } = {}) => {
     if (view.hidden) return false;
     view.hidden = true;
     view.setAttribute("aria-hidden", "true");
     if (returnFocusTarget?.setAttribute) returnFocusTarget.setAttribute("aria-expanded", "false");
-    restoreCatalogScroll();
+    if (restoreScroll) restoreCatalogScroll();
     clearImage();
     const target = returnFocusTarget;
     returnFocusTarget = null;
@@ -154,20 +154,29 @@ export function initializeProductImageLightbox({
 
   const close = () => {
     if (view.hidden) return false;
+    let restoreAfterHistoryTraversal = false;
     if (historyEntryOpen) {
       historyEntryOpen = false;
       if (historyRef?.state?.jbImageViewer === view.id) {
         suppressNextPopState = true;
-        try { historyRef?.back?.(); } catch { suppressNextPopState = false; }
+        try {
+          historyRef.back();
+          restoreAfterHistoryTraversal = true;
+        } catch {
+          suppressNextPopState = false;
+        }
       }
     }
-    return hideView();
+    // history.back() is asynchronous in browsers. Keep native restoration
+    // disabled until its matching popstate confirms that traversal completed.
+    return hideView({ restoreScroll: !restoreAfterHistoryTraversal });
   };
 
   // Android/system Back closes only this temporary image-view history entry.
   const onPopState = event => {
     if (suppressNextPopState) {
       suppressNextPopState = false;
+      restoreCatalogScroll();
       event?.stopImmediatePropagation?.();
       return;
     }
@@ -305,7 +314,16 @@ export function initializeProductImageLightbox({
     open,
     close,
     destroy() {
-      if (!view.hidden) close();
+      if (!view.hidden) {
+        if (historyEntryOpen && historyRef?.state?.jbImageViewer === view.id) {
+          const nextState = { ...(historyRef.state || {}) };
+          delete nextState.jbImageViewer;
+          try { historyRef.replaceState(nextState, ""); } catch {}
+        }
+        historyEntryOpen = false;
+        suppressNextPopState = false;
+        hideView();
+      }
       root.removeEventListener?.("click", onRootClick);
       closeButton.removeEventListener("click", close);
       view.removeEventListener?.("keydown", onKeyDown);
