@@ -566,7 +566,7 @@ test("split credit payments are persisted in one guarded SQL statement", async (
   repository.getSaleOrder = async id => ({ id, balance: 15, paid: 85 });
   const payments = [
     { id: "split-cash", orderId: "order-split", amountMinor: 1000, tenderAmountMinor: 1000, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1000, exchangeRateToBase: 1, method: "cash", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
-    { id: "split-transfer", orderId: "order-split", amountMinor: 1500, tenderAmountMinor: 1500, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1500, exchangeRateToBase: 1, method: "transfer", bankAccountId: "bank-account-test", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
+    { id: "split-cod", orderId: "order-split", amountMinor: 1500, tenderAmountMinor: 1500, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1500, exchangeRateToBase: 1, method: "cash_on_delivery", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
   ];
   const updated = await repository.saveCreditPayments(payments);
   assert.equal(updated.id, "order-split");
@@ -580,8 +580,8 @@ test("split credit payments are persisted in one guarded SQL statement", async (
     "NIO", 1000, "1", "NIO", 1000, "1", null,
   ]);
   assert.deepEqual(batches[0][0].values.slice(19), [
-    "split-transfer", 1500, "transfer", "2026-11-29", "2026-11-29T12:00:00.000Z",
-    "NIO", 1500, "1", "NIO", 1500, "1", "bank-account-test",
+    "split-cod", 1500, "cash_on_delivery", "2026-11-29", "2026-11-29T12:00:00.000Z",
+    "NIO", 1500, "1", "NIO", 1500, "1", null,
   ]);
 });
 
