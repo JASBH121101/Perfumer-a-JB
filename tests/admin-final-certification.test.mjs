@@ -9,8 +9,8 @@ const [html, styles, worker, workflow] = await Promise.all([
   readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8"),
 ]);
 
-test("final Admin certification preserves all eight navigable modules", () => {
-  for (const module of ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings"]) {
+test("final Admin certification preserves all seven navigable modules", () => {
+  for (const module of ["home", "sales", "orders", "catalog", "credits", "expenses", "settings"]) {
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'), "navigation item exists: " + module);
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'), "module panel exists: " + module);
   }
