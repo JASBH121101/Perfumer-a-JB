@@ -142,11 +142,13 @@ test("opens selected product photo in an accessible expanded view without produc
   assert.equal(dispatched.propagationStopped, true);
 });
 
-test("closing the expanded view clears the image and restores focus to its trigger", () => {
-  const { root, viewer } = setup();
+test("closing the expanded view clears the image and restores focus only after history and scroll settle", () => {
+  const { root, viewer, flushAnimationFrames } = setup();
   const trigger = imageTrigger("https://assets.example.test/divine.webp", "Divine");
   root.dispatch("click", clickEvent(trigger));
-  viewer.close();
+  assert.equal(viewer.close(), true);
+  assert.equal(viewer.view.hidden, false, "the image view stays mounted while its history entry is being removed");
+  flushAnimationFrames();
   assert.equal(viewer.view.hidden, true);
   assert.equal(viewer.view.getAttribute("aria-hidden"), "true");
   assert.equal(viewer.image.src, "");
@@ -177,14 +179,20 @@ test("Escape waits for asynchronous history traversal before restoring the exact
     preventDefault() {},
     stopPropagation() {},
   });
-  assert.equal(viewer.view.hidden, true);
+  assert.equal(viewer.view.hidden, false, "do not expose the catalogue before the asynchronous popstate");
+  assert.equal(viewer.view.getAttribute("aria-hidden"), "false");
   assert.equal(historyRef.scrollRestoration, "manual");
+  assert.equal(historyRef.state.jbImageViewer, viewer.view.id);
+  assert.equal(viewer.open("https://assets.example.test/another.webp"), false, "a second image cannot open during history restoration");
 
-  // Browser traversal resolves after close() has already hidden the viewer.
+  // Browser traversal resolves after close() has requested history.back().
   windowRef.scrollTo(0, 1964);
   pendingPopStates.shift()();
+  assert.equal(viewer.view.hidden, false, "the catalogue remains covered while exact scroll is being reapplied");
   flushAnimationFrames();
 
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
   assert.equal(windowRef.scrollY, 620);
   assert.equal(scrollingElement.scrollTop, 620);
   assert.equal(historyRef.scrollRestoration, "auto");
@@ -208,16 +216,19 @@ test("supports pointer zoom, pan and gesture reset for touchscreens", () => {
   image.dispatch("pointerup", { pointerId: 2, clientX: 300, clientY: 180 });
   image.dispatch("pointerup", { pointerId: 1, clientX: 120, clientY: 180 });
   viewer.close();
+  flushAnimationFrames();
+  assert.equal(viewer.view.hidden, true);
   assert.equal(image.style.transform, "translate3d(0px,0px,0) scale(1)");
 });
 
 test("destroy closes an open viewer, clears the image and removes listeners", () => {
-  const { viewer, root, body } = setup();
+  const { viewer, root, body, flushAnimationFrames } = setup();
   const trigger = imageTrigger("https://assets.example.test/divine.webp", "Divine");
   root.dispatch("click", clickEvent(trigger));
   assert.equal((root.listeners.get("click") || []).length, 1);
   assert.equal(viewer.view.hidden, false);
   viewer.destroy();
+  flushAnimationFrames();
   assert.equal((root.listeners.get("click") || []).length, 0);
   assert.equal(viewer.view.removed, true);
   assert.equal(viewer.view.hidden, true);
@@ -248,11 +259,13 @@ test("Android Back closes the image view and restores the captured catalog scrol
   assert.equal(trigger.focused, true);
 });
 
-test("closing with the viewer control removes only its temporary history entry", () => {
-  const { root, historyRef, viewer } = setup();
+test("closing with the viewer control removes only its temporary history entry after scroll restoration", () => {
+  const { root, historyRef, viewer, flushAnimationFrames } = setup();
   const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
   root.dispatch("click", clickEvent(trigger));
   viewer.view.children[0].dispatch("click");
+  assert.equal(viewer.view.hidden, false);
+  flushAnimationFrames();
   assert.equal(viewer.view.hidden, true);
   assert.equal(historyRef.state.jbCatalogScrollY, 1870);
   assert.equal(historyRef.state.jbCatalogState, true);
@@ -260,8 +273,8 @@ test("closing with the viewer control removes only its temporary history entry",
   assert.equal(trigger.focused, true);
 });
 
-test("Escape closes the expanded view and removes its temporary history marker", () => {
-  const { root, historyRef, viewer } = setup();
+test("Escape closes the expanded view after removing its temporary history marker and restoring scroll", () => {
+  const { root, historyRef, viewer, flushAnimationFrames } = setup();
   const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
   root.dispatch("click", clickEvent(trigger));
   let prevented = false;
@@ -273,6 +286,8 @@ test("Escape closes the expanded view and removes its temporary history marker",
   });
   assert.equal(prevented, true);
   assert.equal(stopped, true);
+  assert.equal(viewer.view.hidden, false);
+  flushAnimationFrames();
   assert.equal(viewer.view.hidden, true);
   assert.equal(historyRef.state.jbImageViewer, undefined);
   assert.equal(trigger.focused, true);
