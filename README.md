@@ -188,21 +188,21 @@ No duplicar el motor existente ni llamar «IA generativa» al ranking determinis
 
 ## 6. Estado de CI y release
 
-### MAISON JB — HEAD de código `588b50e1cd55290045d3c445ef3ba901b8adbf56`
+### MAISON JB — código en HEAD `588b50e1cd55290045d3c445ef3ba901b8adbf56`
 
-Ejecuciones sobre este HEAD:
-- Product Image Cutout, Framing and Catalog Tests — run `49453790296`: **SUCCESS**.
-- Production API smoke test (CORS + Access) — run `49453790281`: **SUCCESS**.
-- JB Expert QA — run `49453790402`: **IN_PROGRESS**. Suite de contratos/migración, bundle Worker de MAISON, auditoría del proyecto y preparación de comparativas Chromium: **SUCCESS**. Actualmente está en **Comparar rendimiento y accesibilidad con Chromium**; aún faltan las etapas posteriores de medición, preview local, pruebas responsive y accesibilidad, ocho módulos Admin, PWA, catálogo, pedidos/PDF y publicación de reportes.
-- No hay fallos reportados en la ronda actual al momento de este checkpoint. No declarar la certificación integral terminada mientras el run siga en progreso.
+El HEAD del PR es `5262f0a76200f1328843a10aab2f4fe9d3595d41`; ese commit solo actualizó este checkpoint, sin cambios de código funcional.
+
+Ejecuciones asociadas al HEAD actual del PR:
+- Product Image Cutout, Framing and Catalog Tests — run `49454120842`: **SUCCESS**.
+- Production API smoke test (CORS + Access) — run `49454120811`: **SUCCESS**.
+- JB Expert QA — run `49454120818`: **IN_PROGRESS**. Setup Node 24, instalación, contratos/migración, bundle Worker de MAISON, auditoría del proyecto y preparación Chromium: **SUCCESS**. En el último sondeo estaba ejecutando **Comparar rendimiento y accesibilidad con Chromium**. No hay fallos reportados en este run, pero todavía faltan las etapas posteriores: medición pública GET, preview visual, responsive/accesibilidad, ocho módulos Admin, PWA, catálogo, pedidos/PDF y reportes.
+- En la revisión de código anterior `f51255220601b33ebf7a9243ec50a3479600c872`, la comparación Chromium sí terminó **SUCCESS** tras corregir la espera del selector de diseño PDF. El run actual repite esa comprobación sobre la revisión más nueva.
 
 ### Correcciones QA ya incorporadas
 - [x] Corregida la aserción obsoleta de navegación inline en `tests/admin-inline-operations.test.mjs`.
 - [x] Corregido el comparador Chromium para reconocer tanto el selector PDF como `<dialog>` en baseline y panel inline en la rama.
 - [x] Actualizados los identificadores de caché del Admin tras los cambios de evidencia JBAE.
-- [x] Los runs anteriores confirmaron que la comparación Chromium pasó tras corregir la espera del selector PDF.
-- [ ] Esperar el resultado completo del run `49453790402` y reparar cualquier regresión que aparezca.
-- [ ] Repetir CI si cambia código funcional y registrar el SHA exacto certificado.
+- [ ] Completar y revisar run `49454120818`; reparar cualquier regresión que aparezca y registrar su resultado final sobre el HEAD exacto.
 
 ### JBAE — PR #318
 - Pull request [#318](https://github.com/JASBH121101/JB-Expert-QA/pull/318), rama `feat/jbae-private-fragrance-worker-20261215`, permanece Draft, abierto, sin merge y sin deploy.
