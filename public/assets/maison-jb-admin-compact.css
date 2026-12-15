@@ -163,7 +163,7 @@
   box-shadow: 0 12px 32px rgba(0,0,0,.18);
 }
 .admin-inline-operation[hidden] { display: none !important; }
-.admin-inline-operation :is(.credit-payment-dialog__header,.customer-profile-dialog__header,.supplier-dialog-header,.pdf-design-dialog__header) {
+.admin-inline-operation :is(.credit-payment-dialog__header,.customer-profile-dialog__header,.supplier-dialog-header) {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -175,34 +175,11 @@
 .admin-inline-operation :is(input,select,textarea) { max-width: 100%; }
 .admin-inline-operation [data-admin-inline-close] { flex: 0 0 auto; min-height: 40px; }
 .admin-inline-operation :focus-visible { outline-color: #D4AF37; outline-offset: 3px; }
-.admin-inline-operation.pdf-design-dialog {
-  width: min(100%, 1040px);
-  max-width: 1040px;
-  max-height: none;
-  padding: clamp(14px, 2.8vw, 22px);
-  border: 1px solid rgba(212,175,55,.28);
-  border-radius: 13px;
-  background: #1E1E1E;
-  color: #F3EEE9;
-  box-shadow: none;
-}
-.admin-inline-operation .pdf-design-dialog__header,
-.admin-inline-operation .pdf-design-dialog__grid,
-.admin-inline-operation .pdf-design-dialog__hint,
-.admin-inline-operation .pdf-design-dialog__actions {
-  padding-inline: 0;
-}
-.admin-inline-operation .pdf-design-dialog__header { border-bottom-color: rgba(212,175,55,.18); }
-.admin-inline-operation .pdf-design-dialog__header h2 { color: #F3EEE9; }
-.admin-inline-operation .pdf-design-dialog__header p:last-child,
-.admin-inline-operation .pdf-design-dialog__hint { color: #BDB2B7; }
-.admin-inline-operation .pdf-design-dialog__grid label { color: #F3EEE9; }
-.admin-inline-operation .pdf-design-dialog__actions { border-top-color: rgba(212,175,55,.18); }
 .admin-inline-operation .supplier-profile-history,
 .admin-inline-operation .credit-payment-history { min-width: 0; }
 
 @media (max-width: 560px) {
-  .admin-inline-operation :is(.credit-payment-dialog__header,.customer-profile-dialog__header,.supplier-dialog-header,.pdf-design-dialog__header) {
+  .admin-inline-operation :is(.credit-payment-dialog__header,.customer-profile-dialog__header,.supplier-dialog-header) {
     flex-wrap: wrap;
   }
   .admin-inline-operation [data-admin-inline-close] {
