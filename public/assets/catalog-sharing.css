@@ -124,9 +124,13 @@
   outline:3px solid var(--gold);
   outline-offset:-3px;
 }
-.product-image-lightbox{
+.product-image-lightbox[hidden]{display:none!important}
+.product-image-lightbox:not([hidden]){
   position:fixed;
+  z-index:1200;
   inset:0;
+  display:grid;
+  place-items:center;
   width:100vw;
   height:100vh;
   height:100dvh;
@@ -138,12 +142,10 @@
   overflow:hidden;
   background:#100d0b;
   color:#fff;
+  overscroll-behavior:contain;
+  touch-action:none;
 }
-.product-image-lightbox::backdrop{background:#100d0b}
-.product-image-lightbox[open]{
-  display:grid;
-  place-items:center;
-}
+.product-image-lightbox:focus{outline:none}
 .product-image-lightbox__image{
   display:block;
   touch-action:none;
