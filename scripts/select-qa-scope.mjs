@@ -52,6 +52,7 @@ const TEST_GROUPS = {
   ],
   advisorUi: [
     "tests/fragrance-advisor.test.mjs",
+    "tests/public-advisor-focus-audit.test.mjs",
     "tests/public-storefront-experience.test.mjs",
   ],
   storefrontSettings: [
@@ -180,6 +181,7 @@ const AUDIT_NAMES = [
   "storefrontVariants",
   "catalogNavigation",
   "productImageViewer",
+  "publicAdvisorFocus",
   "publicCommercialFlow",
   "pdfLayout",
   "performance",
@@ -352,6 +354,11 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         addTests("tests/product-image-lightbox-audit.test.mjs");
         continue;
       }
+      if (path === "scripts/audit-public-advisor-focus.mjs") {
+        areas.add("public-advisor-focus-audit-contract");
+        addTests("tests/public-advisor-focus-audit.test.mjs");
+        continue;
+      }
 
       if (path === "scripts/audit-public-commercial-flow.mjs") {
         // Editing the auditor validates its contract; the live browser audit is
@@ -421,6 +428,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (path === "public/assets/advisor-ui.js") {
         areas.add("public-advisor-view");
         addTests(TEST_GROUPS.advisorUi);
+        addAudit("publicAdvisorFocus");
         continue;
       }
 
@@ -469,7 +477,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (path === "public/assets/store.js") {
         areas.add("public-advisor-carousel-runtime");
         addTests(TEST_GROUPS.carousel, TEST_GROUPS.advisorUi);
-        addAudit("storefrontVisual");
+        addAudit("storefrontVisual", "publicAdvisorFocus");
         continue;
       }
 
@@ -566,6 +574,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
     "storefrontVariants",
     "catalogNavigation",
     "productImageViewer",
+    "publicAdvisorFocus",
     "publicCommercialFlow",
     "pdfLayout",
     "performance",
@@ -651,6 +660,7 @@ function writeOutputs(result) {
     run_storefront_variants: result.audits.storefrontVariants,
     run_catalog_navigation: result.audits.catalogNavigation,
     run_product_image_viewer: result.audits.productImageViewer,
+    run_public_advisor_focus: result.audits.publicAdvisorFocus,
     run_public_commercial_flow: result.audits.publicCommercialFlow,
     run_pdf_layout: result.audits.pdfLayout,
     run_performance: result.audits.performance,
