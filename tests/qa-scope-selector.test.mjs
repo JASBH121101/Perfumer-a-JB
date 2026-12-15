@@ -439,6 +439,16 @@ test("Cambios del Worker ejecutan su contrato y bundle, no auditoría integral",
   assert.equal(result.runBrowser, false);
 });
 
+test("La persistencia PostgreSQL de ventas ejecuta regresión de ventas y cartera de crédito", () => {
+  const result = classifyChangedFiles(["src/platform/postgres-sales-operations.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/sales-orders.test.mjs"));
+  assert.ok(result.tests.includes("tests/credit-customers.test.mjs"));
+  assert.equal(result.sales, true);
+  assert.equal(result.runBrowser, false);
+});
+
 test("Manifiestos ejecutan auditoría de dependencias, sin todas las pruebas funcionales", () => {
   const result = classifyChangedFiles(["package-lock.json"], { availableTests });
   assert.equal(result.full, false);
