@@ -11,6 +11,7 @@ const productImageLightbox = readFileSync(new URL("../public/assets/product-imag
 const modalScrollLock = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.mjs", import.meta.url), "utf8");
 const modalScrollCss = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.css", import.meta.url), "utf8");
 const inlineViewsCss = readFileSync(new URL("../public/assets/storefront-inline-views.css", import.meta.url), "utf8");
+const sharingStylesForViewer = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
