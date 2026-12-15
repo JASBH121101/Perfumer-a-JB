@@ -189,8 +189,19 @@ export function initializeProductImageLightbox({
   };
 
   // Explicit close and Android/system Back follow the same completed traversal.
+  // Forward can revisit the temporary entry after the viewer was closed; consume
+  // only its private marker so it cannot poison a later catalog/product route.
   const onPopState = event => {
-    if (!historyEntryOpen || historyRef?.state?.jbImageViewer === view.id) return;
+    if (!historyEntryOpen) {
+      if (view.hidden && historyRef?.state?.jbImageViewer === view.id) {
+        const state = { ...(historyRef.state || {}) };
+        delete state.jbImageViewer;
+        try { historyRef.replaceState(state, ""); } catch {}
+        event?.stopImmediatePropagation?.();
+      }
+      return;
+    }
+    if (historyRef?.state?.jbImageViewer === view.id) return;
     historyEntryOpen = false;
     historyTraversalPending = false;
     hideView();
