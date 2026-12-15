@@ -5,9 +5,9 @@
 **PR de mantenimiento:** [#368 — retirar artefactos PDF A4 y actualizar QA](https://github.com/JASBH121101/Perfumer-a-JB/pull/368)  
 **Rama:** `maintenance/qa-checkpoint-disable-pdf-a4-artifacts-v2-20261215`  
 **Base de la PR:** `main` · `1e6267d2480474af809240711934a336e657ba17`  
-**SHA funcional de código/pruebas:** `168167b07c0d1fec3df5819957b4483e1377193a`  
-**Commit de documentación checkpoint:** `6f48c81d6186dd357330cdfed168a805a2a19a15`  
-**Estado:** Draft · abierta · sin merge · sin despliegue. La PR se actualizó con 10 commits y 9 archivos cambiados; consultar el HEAD vivo en GitHub.
+**SHA funcional inicial:** `168167b07c0d1fec3df5819957b4483e1377193a`  
+**Último HEAD de código enviado:** `c60a88a29ad90b1e943f0b71f8832672d50a9564`  
+**Estado:** Draft · abierta · sin merge · sin despliegue. La PR se actualizó con 13 commits y 9 archivos cambiados; consultar el HEAD vivo en GitHub.
 
 > Este documento es el checkpoint vigente. Las secciones antiguas de este README y los estados históricos de PR/run no deben interpretarse como estado actual.
 
@@ -66,8 +66,9 @@ Cambios incluidos en la PR:
 
 ### Validación de PR #368 — último sondeo
 
-- Run [49647746043](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49647746043), JB Expert QA: **IN_PROGRESS**; estaba configurando Node.js 24. Aún no hay resultado de suite contractual.
+- Primer run [49647746043](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49647746043), JB Expert QA: **FAIL** en el guard de alcance, antes de ejecutar las suites. El selector marcó como no mapeadas las tres rutas eliminadas (workflow A4, auditor A4 y test de contrato A4). No fue un fallo de funcionalidad comercial ni de las pruebas unitarias.
 - Run [49647746236](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49647746236), Product Image Cutout, Framing, Storefront and PDF tests: **SUCCESS**. Esto confirma que los contratos del PDF comercial siguen pasando en ese workflow.
+- Corrección añadida al HEAD actual: el selector clasifica esas tres rutas retiradas como cambios de política QA y ejecuta el contrato del selector, sin activar auditorías de navegador ni permitir que otras rutas desconocidas pasen inadvertidas. El rerun sobre `c60a88a` aún está pendiente.
 - Auditoría independiente de dependencias: **SUCCESS**, correctamente omitida porque no cambiaron manifiestos/lockfiles.
 
 ## 5. Estado funcional y pendientes
