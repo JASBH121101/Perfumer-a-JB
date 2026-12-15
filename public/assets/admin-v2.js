@@ -350,21 +350,63 @@ async function api(path, options = {}) {
   return result;
 }
 function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
+function openAdminInlineOperation(section,{module=null,view=null,opener=document.activeElement}={}) {
+  const dashboard=$("#dashboard");
+  if(!dashboard||!section)return false;
+  const targetModule=module||section.dataset.adminInlineModule||
+    (section.dataset.adminInlineCatalogSupplier==="true"?"catalog":dashboard.dataset.activeModule||"home");
+  const targetView=view||section.dataset.operationView||section.dataset.supplierView||("inline-"+String(section.id||"operation"));
+  section.dataset.adminInlineModule=targetModule;
+  section.dataset.adminInlineView=targetView;
+  if(targetModule==="catalog"){
+    section.dataset.adminInlineCatalogSupplier="true";
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-supplier-inline-open",{detail:{section,view:targetView,opener}}));
+    return true;
+  }
+  if(dashboard.dataset.activeModule!==targetModule){
+    dashboard.querySelector('.admin-nav [data-admin-nav="'+CSS.escape(targetModule)+'"]')?.click();
+  }
+  dashboard.dispatchEvent(new CustomEvent("jb:admin-inline-operation-open",{
+    detail:{section,module:targetModule,view:targetView,opener}
+  }));
+  return true;
+}
+function closeAdminInlineOperation(section) {
+  const dashboard=$("#dashboard");
+  if(!dashboard||!section)return false;
+  const module=section.dataset.adminInlineModule||
+    (section.dataset.adminInlineCatalogSupplier==="true"?"catalog":dashboard.dataset.activeModule||"home");
+  const view=section.dataset.adminInlineView||section.dataset.operationView||section.dataset.supplierView||"inline-"+String(section.id||"operation");
+  if(module==="catalog"){
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-supplier-inline-close",{detail:{section,view}}));
+  }else{
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-inline-operation-close",{detail:{section,module,view}}));
+  }
+  return true;
+}
 function confirmAdminRecordReview(title, rows, extraContent = "") {
-  const dialog=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
-  if(!dialog||!host)return Promise.resolve(window.confirm(title+"\n\n"+rows.map(row=>row[0]+": "+row[1]).join("\n")));
+  const panel=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
+  if(!panel||!host)return Promise.resolve(window.confirm(title+"\\n\\n"+rows.map(row=>row[0]+": "+row[1]).join("\\n")));
   $("#admin-record-review-title").textContent=title;
   host.innerHTML='<dl>'+rows.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value==null||value===""?"—":value)+'</dd></div>').join("")+'</dl>'+String(extraContent||"");
   return new Promise(resolve=>{
-    const finish=value=>{dialog.removeEventListener("close",onClose);dialog.close(value?"confirm":"cancel");resolve(value);};
-    const onClose=()=>{cleanup();resolve(dialog.returnValue==="confirm");};
-    const cleanup=()=>{dialog.removeEventListener("close",onClose);$("#admin-record-review-confirm")?.removeEventListener("click",onConfirm);$("#admin-record-review-close")?.removeEventListener("click",onCancel);};
-    const onConfirm=()=>{cleanup();dialog.close("confirm");resolve(true);};
-    const onCancel=()=>{cleanup();dialog.close("cancel");resolve(false);};
-    dialog.addEventListener("close",onClose,{once:true});
+    let settled=false;
+    const cleanup=()=>{
+      $("#admin-record-review-confirm")?.removeEventListener("click",onConfirm);
+      $("#admin-record-review-close")?.removeEventListener("click",onCancel);
+    };
+    const settle=value=>{
+      if(settled)return;
+      settled=true;
+      cleanup();
+      closeAdminInlineOperation(panel);
+      resolve(value);
+    };
+    const onConfirm=()=>settle(true);
+    const onCancel=()=>settle(false);
     $("#admin-record-review-confirm")?.addEventListener("click",onConfirm,{once:true});
     $("#admin-record-review-close")?.addEventListener("click",onCancel,{once:true});
-    dialog.showModal();
+    openAdminInlineOperation(panel,{view:"record-review"});
   });
 }
 
@@ -1533,6 +1575,7 @@ async function refreshInventoryRotation() {
   details.hidden = !inventoryIntelligence.length && !report.items?.length && !report.historyAvailable;
 }
 async function openSupplierProfile(id) {
+  const returnFocus=document.activeElement;
   activeSupplierId=String(id);
   const dialog=$("#supplier-profile-dialog");
   $("#supplier-profile-summary").innerHTML='<p class="muted">Cargando resumen…</p>';
@@ -1554,10 +1597,11 @@ async function openSupplierProfile(id) {
       }).join("");
       return '<article class="supplier-profile-purchase"><div><strong>'+escapeHtml(order.invoiceNumber||"Compra sin factura")+'</strong><small>'+escapeHtml(order.purchasedAt)+' · '+order.items.length+' productos</small></div><strong>'+formatMoney(order.total,order.currency)+'</strong><small>Pagado '+formatMoney(order.paid,order.currency)+' · Pendiente '+formatMoney(order.balance,order.currency)+'</small><details class="supplier-profile-purchase-details"><summary>Ver productos y pagos</summary><ul>'+items+'</ul><ul class="purchase-payment-history">'+(payments||'<li class="muted">Sin abonos registrados</li>')+'</ul></details></article>';
     }).join("")||'<p class="muted">Sin historial de compras.</p>';
-    if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
+    openAdminInlineOperation(dialog,{opener:returnFocus});
   }catch(error){message("#supplier-message",error.message,true);}
 }
 async function openPurchaseReceive(id) {
+  const returnFocus=document.activeElement;
   const order=[...purchases,...pendingPurchases].find(item=>String(item.id)===String(id));
   if(!order||order.status!=="reserved")return;
   activePurchaseId=String(order.id);
@@ -1567,9 +1611,10 @@ async function openPurchaseReceive(id) {
   setDayFirstDateInputValue($("#purchase-receive-date"),currentLocalDate());
   $("#purchase-receive-message").textContent="";
   const dialog=$("#purchase-receive-dialog");
-  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
+  if(typeof dialog.showModal==="function")openAdminInlineOperation(dialog);else dialog.hidden=false;
 }
 async function openPurchasePayment(id) {
+  const returnFocus=document.activeElement;
   const order=[...purchases,...pendingPurchases].find(item=>String(item.id)===String(id));if(!order)return;
   activePurchaseId=String(order.id);
   $("#purchase-payment-title").textContent="Abonos · "+order.supplierName;
@@ -1589,7 +1634,7 @@ async function openPurchasePayment(id) {
         :'<small>Sin snapshot contable histórico</small>';
       return '<li><span><strong>'+escapeHtml(paymentKindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+snapshot+'</small></span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
     }).join("")||'<li class="muted">No hay pagos registrados.</li>';
-    if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
+    if(typeof dialog.showModal==="function")openAdminInlineOperation(dialog);else dialog.hidden=false;
   }catch(error){message("#purchase-payment-message",error.message,true);}
 }
 function syncPurchaseStatusControls() {
@@ -1722,7 +1767,7 @@ function initializeProcurement() {
         body:JSON.stringify({receivedAt:readDayFirstDateInputValue($("#purchase-receive-date"))})
       });
       if(!result.success||!result.purchase||result.purchase.status!=="received")throw new Error("La API no confirmó la recepción.");
-      $("#purchase-receive-dialog").close();
+      closeAdminInlineOperation($("#purchase-receive-dialog"));
       await refresh();await refreshProcurement();await refreshInventoryIntelligence();
       message("#purchase-history-message","Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.");
     }catch(error){message("#purchase-receive-message",error.message,true);}
@@ -1739,14 +1784,14 @@ function initializeProcurement() {
         bankAccountId:$("#purchase-payment-bank-account")?.value||null
       })});
       if(!result.success)throw new Error("La API no confirmó el abono.");
-      $("#purchase-payment-dialog").close();await refreshProcurement();
+      closeAdminInlineOperation($("#purchase-payment-dialog"));await refreshProcurement();
       message("#purchase-message","Abono registrado. La cuenta pendiente se actualizó.");
     }catch(error){message("#purchase-payment-message",error.message,true);}
     finally{button.disabled=false;}
   });
-  $("#supplier-profile-close").addEventListener("click",()=>$("#supplier-profile-dialog").close());
+  $("#supplier-profile-close").addEventListener("click",()=>closeAdminInlineOperation($("#supplier-profile-dialog")));
   $("#purchase-payment-close").addEventListener("click",()=>$("#purchase-payment-dialog").close());
-  $("#purchase-receive-close").addEventListener("click",()=>$("#purchase-receive-dialog").close());
+  $("#purchase-receive-close").addEventListener("click",()=>closeAdminInlineOperation($("#purchase-receive-dialog")));
   setDayFirstDateInputValue($("#purchase-date"),currentLocalDate());
   $("#purchase-quantity").value="1";
   $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
@@ -3187,13 +3232,12 @@ function openPdfDesignDialog() {
     return;
   }
   $("#pdf-custom-campaign-field").hidden = $("#pdf-campaign").value !== "custom";
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else message("#admin-message", "Este navegador no admite el selector de diseño PDF.", true);
+  openAdminInlineOperation(dialog);
 }
 function runPdfWithSelectedDesign(printImmediately) {
   const dialog = $("#pdf-design-dialog");
   const design = readPdfDesignOptions();
-  if (dialog?.open) dialog.close();
+  if (dialog && !dialog.hidden) closeAdminInlineOperation(dialog);
   void generateCatalogPdf({ printImmediately, design });
 }
 async function exportCatalogJSON() {
@@ -3260,8 +3304,8 @@ async function verifyCatalogBackupFile(file) {
 }
 $("#preview-pdf").addEventListener("click", openPdfDesignDialog);
 $("#export-pdf").addEventListener("click", openPdfDesignDialog);
-$("#pdf-design-cancel").addEventListener("click", () => $("#pdf-design-dialog").close());
-$("#pdf-design-cancel-top").addEventListener("click", () => $("#pdf-design-dialog").close());
+$("#pdf-design-cancel").addEventListener("click", () => closeAdminInlineOperation($("#pdf-design-dialog")));
+$("#pdf-design-cancel-top").addEventListener("click", () => closeAdminInlineOperation($("#pdf-design-dialog")));
 $("#pdf-design-preview").addEventListener("click", () => runPdfWithSelectedDesign(false));
 $("#pdf-design-generate").addEventListener("click", () => runPdfWithSelectedDesign(true));
 $("#pdf-campaign").addEventListener("change", () => {
@@ -3597,6 +3641,7 @@ function renderOperatingExpenses(rows) {
   });
 }
 async function openOperatingExpensePaymentDialog(expenseId) {
+  const returnFocus=document.activeElement;
   const expense=operatingExpenses.find(item=>item.id===String(expenseId));
   const dialog=$("#operating-expense-payment-dialog"),form=$("#operating-expense-payment-form");
   if(!expense||!dialog||!form)return;
@@ -3630,7 +3675,7 @@ async function openOperatingExpensePaymentDialog(expenseId) {
   $("#operating-expense-payment-bank-field").hidden=true;
   bankSelect.required=false;
   message("#operating-expense-payment-message","");
-  dialog.showModal();
+  openAdminInlineOperation(dialog,{opener:returnFocus});
 }
 function initializeOperatingExpensePaymentDialog() {
   const dialog=$("#operating-expense-payment-dialog"),form=$("#operating-expense-payment-form");
@@ -3656,7 +3701,7 @@ function initializeOperatingExpensePaymentDialog() {
         method:"POST",body:JSON.stringify(payload)
       });
       if(!result?.success||!result.payment)throw new Error("La API no confirmó el abono.");
-      dialog.close();
+      closeAdminInlineOperation(dialog);
       operatingExpensesLoaded=false;
       await refreshOperatingExpenses();
       await refreshDashboardFinanceSummary().catch(()=>{});
@@ -3845,7 +3890,7 @@ async function openCreditPaymentDialog(orderId) {
   updateCreditPaymentTotal();
   message("#credit-payment-message",Number(order.balance)>0?"Podés dividir este abono entre varias formas de pago. La suma no puede superar el saldo pendiente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
   const dialog=$("#credit-payment-dialog");
-  if(!dialog.open)dialog.showModal();
+  if(dialog.hidden)openAdminInlineOperation(dialog,{opener:returnFocus});
   try{await loadCreditPaymentHistory(activeCreditOrderId);}
   catch(error){
     const history=$("#credit-payment-history");
@@ -3853,7 +3898,7 @@ async function openCreditPaymentDialog(orderId) {
     message("#credit-payment-message","No se pudo cargar el historial: "+error.message,true);
   }
 }
-$("#credit-payment-close")?.addEventListener("click",()=>$("#credit-payment-dialog")?.close());
+$("#credit-payment-close")?.addEventListener("click",()=>closeAdminInlineOperation($("#credit-payment-dialog")));
 $("#credit-payment-form")?.addEventListener("submit",async event=>{
   event.preventDefault();
   const form=event.currentTarget,submit=$("#credit-payment-submit");
@@ -3983,6 +4028,7 @@ function renderCustomerProfile(orders) {
   });
 }
 async function openCustomerProfile(customerId) {
+  const returnFocus=document.activeElement;
   const customer=customers.find(item=>String(item.id)===String(customerId));
   if(!customer)return;
   activeCustomerProfileId=String(customer.id);
@@ -3991,7 +4037,7 @@ async function openCustomerProfile(customerId) {
   $("#customer-profile-summary").innerHTML='<p class="muted">Cargando resumen del cliente…</p>';
   $("#customer-profile-orders").innerHTML='<p class="muted">Cargando compras…</p>';
   const dialog=$("#customer-profile-dialog");
-  if(!dialog.open)dialog.showModal();
+  if(!dialog.open)openAdminInlineOperation(dialog);
   try{
     const result=await api("/api/admin/sales/orders?customerId="+encodeURIComponent(customer.id)+"&limit=500");
     const orders=Array.isArray(result.orders)?result.orders:[];
@@ -4003,7 +4049,7 @@ async function openCustomerProfile(customerId) {
     $("#customer-profile-orders").innerHTML="";
   }
 }
-$("#customer-profile-close")?.addEventListener("click",()=>$("#customer-profile-dialog")?.close());
+$("#customer-profile-close")?.addEventListener("click",()=>closeAdminInlineOperation($("#customer-profile-dialog")));
 function renderCustomers() {
   const list = $("#customers-list");
   if (!list) return;

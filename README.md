@@ -75,8 +75,8 @@ Esta sección refleja la lectura del código real en el HEAD auditado, no solo e
 ### Bloque B — Navegación sin ventanas operativas
 **Parcialmente implementado.** Ya existe infraestructura de vistas y navegación de submódulos: Inicio (analítica, finanzas, caja, bancos e inventario), Ventas, Gastos, Créditos/Clientes, PDF y Ajustes. `admin-operations-navigation.js` gestiona apertura, retorno, foco y cambio de vistas. Esto se debe reutilizar; no crear un segundo sistema de navegación.
 
-**Diálogos Admin que todavía existen en `public/admin/index.html` y requieren conversión:**
-1. `#operating-expense-payment-dialog`
+**Diálogos Admin convertidos en paneles/vistas integradas en el código actual (pendientes de certificación funcional y responsive):**
+- [x] `#operating-expense-payment-dialog`
 2. `#credit-payment-dialog`
 3. `#admin-record-review-dialog`
 4. `#customer-profile-dialog`
@@ -85,7 +85,7 @@ Esta sección refleja la lectura del código real en el HEAD auditado, no solo e
 7. `#purchase-receive-dialog`
 8. `#purchase-payment-dialog`
 
-El JS de `admin-v2.js` todavía abre estos flujos con `showModal()` o cierra con `dialog.close()`. Convertirlos en vistas o paneles integrados, conservando formularios, validaciones, envío, historiales, estados, retorno y foco.
+`admin-operations-navigation.js` y `admin-catalog-navigation.js` gestionan el cambio de vista y el retorno al submódulo de origen. Los paneles ya no usan `showModal()` ni `dialog.close()`; conservan formularios, validaciones, envío, historiales y estados. Falta ejecutar y corregir la batería E2E que verifica los ocho flujos completos, foco/scroll y el retorno desde operaciones en cada módulo.
 
 **Capas públicas:**
 - [x] `#advisor-dialog` convertido en sección integrada: apertura/cierre mediante `hidden`, scroll al área, foco en el campo y anuncio de estado. No bloquea ni oscurece el resto del catálogo.
@@ -93,7 +93,7 @@ El JS de `admin-v2.js` todavía abre estos flujos con `showModal()` o cierra con
 - [x] Visor de imagen convertido a sección expandida no modal; conserva zoom/pan, rueda, pinch, doble toque, Escape, foco de retorno y entrada temporal del historial para Atrás de Android.
 - «Mi cuenta»: `customer-account-ui.mjs` crea dinámicamente `#customer-account-dialog`; **debe seguir siendo el único modal público al finalizar el Bloque B**.
 
-Las tres superficies públicas (asesor, pedido y visor de imagen) ya son vistas integradas/no modales. La conversión de los ocho diálogos operativos del Admin continúa pendiente. La auditoría Chromium debe validar apertura/cierre, teclado, scroll y foco en el HEAD de este cambio.
+Las tres superficies públicas (asesor, pedido y visor de imagen) ya son vistas integradas/no modales. Los ocho diálogos ya están convertidos en el código a paneles integrados. La certificación E2E de cada flujo y la revisión física móvil siguen pendientes. La auditoría Chromium debe validar apertura/cierre, teclado, scroll y foco en el HEAD de este cambio.
 
 **Pruebas pendientes:** teclado Android, visual viewport, scroll táctil, foco/teclado, Escape donde corresponda, navegación Atrás, restauración de posición, ausencia de bloqueo residual y formularios completos. No eliminar acciones existentes ni sustituirlas por enlaces sin funcionalidad.
 
