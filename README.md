@@ -3,8 +3,8 @@
 **Actualizado:** 15-dic-2026 04:25 UTC  
 **PR principal:** [#359 — MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
-**HEAD actual del PR:** `613ac1058105edca539439aae655258597dbe6f7` (commit documental de checkpoint).  
-**HEAD de código funcional referenciado:** `4c76ace57a7efb1e08f76125c88aa9fca09774bb`. Los dos commits posteriores (`84aeeef0ec72566bcdc72cc21a18e846158e6702` y `613ac1058105edca539439aae655258597dbe6f7`) modifican únicamente este README; no cambian el código funcional.  
+**HEAD de la rama PR:** consultar el commit más reciente en la cabecera de [PR #359](https://github.com/JASBH121101/Perfumer-a-JB/pull/359); este README no fija su propio SHA documental.  
+**HEAD de código funcional auditado en este checkpoint:** `4c76ace57a7efb1e08f76125c88aa9fca09774bb`. Los commits posteriores registrados en esta rama son actualizaciones documentales de README y no modifican código funcional. Cualquier nueva certificación debe ejecutarse y quedar asociada al SHA de código exacto vigente en ese momento.  
 **Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
 **Estado:** abierto · Draft · no fusionado · no desplegado.
 
