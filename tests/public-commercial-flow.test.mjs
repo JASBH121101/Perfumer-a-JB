@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const script = await readFile(new URL("../scripts/audit-public-commercial-flow.mjs", import.meta.url), "utf8");
+const commercialModuleSource = await readFile(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const workflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 
 test("Block 6 runs the public commercial browser audit on pull requests and main", () => {
@@ -47,6 +48,15 @@ test("Commercial browser audit isolates catalog reads, persists public order req
   assert.match(script, /Browser Forward restores the confirmed search/u);
 });
 
+
+test("Closing the integrated order view restores its opening page scroll before product-history navigation", () => {
+  assert.match(commercialModuleSource, /let orderViewReturnScrollY = null/u);
+  assert.match(commercialModuleSource, /orderViewReturnScrollY = Number\.isFinite\(globalThis\.window\?\.scrollY\)/u);
+  assert.match(commercialModuleSource, /window\.scrollTo\(\{\s*left: globalThis\.window\.scrollX,\s*top: returnScrollY,\s*behavior: "instant"/u);
+  assert.match(script, /const orderViewOpenScrollY = await page\.evaluate\(\(\) => Math\.round\(window\.scrollY\)\)/u);
+  assert.match(script, /Closing the integrated order view restores the catalog scroll position/u);
+  assert.match(script, /auditPhase = "product-detail-history-restoration"/u);
+});
 
 test("Product image history and focus are certified by the dedicated viewer audit, not the commercial flow", async () => {
   const viewerAudit = await readFile(new URL("../scripts/audit-product-image-lightbox.mjs", import.meta.url), "utf8");
