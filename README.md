@@ -4,7 +4,7 @@
 **PR:** [#359 — MAISON JB: compactar Admin, mejorar carrusel e iniciar motor olfativo](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
 **Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
-**Últimos cambios visuales:** `2b97e270f03bdd876e44e6ff66ebd7de0c035f33` (carruseles de descubrimiento compactos y filas Admin móviles). Se añadieron parámetros secundarios de caché manteniendo los identificadores base esperados por las pruebas existentes. La certificación debe repetirse sobre el HEAD final.  
+**HEAD actual de implementación/pruebas:** `dab66c7d15a8cd829f2214a446884cf25a7be031`. Incluye refinamientos de carruseles móviles, filas compactas Admin, conversión de los ocho paneles operativos y actualización de las pruebas estructurales. La certificación integral sigue pendiente.  
 **Estado:** PR abierto, Draft, sin fusionar y sin desplegar. Implementación parcial. La certificación integral del HEAD exacto sigue pendiente.
 
 > Este documento es el checkpoint operativo del PR: distingue código ya incorporado, tareas pendientes, criterios de aceptación y condiciones de release. No interpretar una casilla implementada como certificación de producción.
@@ -171,12 +171,12 @@ No duplicar el motor existente ni llamar «IA generativa» al ranking determinis
 
 ## 6. Estado de CI y release
 
-La ejecución `49444295843` registró SUCCESS en dependencias, validación/bundle, JB Expert QA inicial, comparación de rendimiento/accesibilidad, responsive Admin/catálogo, navegación, PWA, flujos comerciales y paso funcional 29. El paso 32 (JB Expert QA responsive/accesibilidad) quedó CANCELLED y los pasos 34–35/38 SKIPPED. Las comprobaciones independientes de imágenes y API también finalizaron SUCCESS en ese HEAD previo. El commit posterior `129bcf8` aún no tiene certificación; por tanto, la certificación integral no está aprobada.
+Resultados más recientes asociados al HEAD `dab66c7d15a8cd829f2214a446884cf25a7be031`:
+- Product Image Cutout, Framing and Catalog Tests — run `49450020634`: **SUCCESS**.
+- Production API smoke test (CORS + Access) — run `49450020646`: **SUCCESS**.
+- JB Expert QA — run `49450020750`: **IN PROGRESS** en el paso de auditoría del proyecto. La auditoría independiente de dependencias ya terminó **SUCCESS**.
 
-- Product Image Cutout, Framing and Catalog Tests: último resultado consultado SUCCESS en el HEAD de implementación anterior.
-- Production API smoke test: último resultado consultado SUCCESS en el HEAD de implementación anterior.
-- JB Expert QA: la ejecución consultada seguía en progreso; el job de auditoría de dependencias había terminado SUCCESS. No se ha confirmado SUCCESS integral del HEAD actual.
-- El README se actualiza en el HEAD `30afd8ae2696c4318b9a0193d2ae3803065af7c3`; la última ejecución de CI conocida corresponde a un commit anterior. Hay que volver a certificar el HEAD definitivo.
+En la ejecución anterior `49449850923` la auditoría de dependencias terminó SUCCESS y el job seleccionado reportó dos comprobaciones estructurales que aún esperaban comportamiento antiguo de diálogos. Las aserciones se actualizaron para reflejar paneles integrados y el montaje de Gastos dentro de su módulo; el HEAD actual está ejecutando una nueva ronda. No se debe declarar la certificación integral aprobada hasta que termine JB Expert QA y todas las pruebas requeridas estén en SUCCESS sobre el mismo SHA.
 
 **Reglas de release:**
 1. No fusionar mientras falte implementación o certificación.
@@ -188,13 +188,12 @@ La ejecución `49444295843` registró SUCCESS en dependencias, validación/bundl
 
 ## 7. Orden de trabajo acordado
 
-La lectura comparativa evita repetir el Bloque A, la navegación por submódulos ya existente, la primera etapa del carrusel y la UI/API segura JBAE. El trabajo restante comienza con la corrección/validación de la señal de estado de categorías y la conversión progresiva de los diálogos existentes en vistas reutilizando la navegación instalada.
+La comparación del código y las pruebas evita reconstruir el Bloque A, la navegación por submódulos, la primera etapa del carrusel y la UI/API segura de JBAE. Los ocho diálogos Admin ya están convertidos en secciones integradas; ahora corresponde certificar sus flujos reales.
 
-1. Completar y probar navegación sin ventanas, comenzando por las vistas públicas de asesor/pedido y el visor de imagen; después convertir los ocho diálogos operativos del Admin.
-2. Completar pruebas de teclado, móvil, scroll, foco y navegación.
-3. Resolver licencia/compatibilidad y desplegar el servicio real JBAE; verificar búsqueda de extremo a extremo.
-4. Ampliar el motor inteligente del carrusel con reglas explicables y datos suficientes.
-5. Ejecutar certificación integral en el HEAD definitivo, actualizar resultados y solicitar aprobación.
-6. Solo con aprobación expresa: fusionar, desplegar y certificar post-merge.
+1. Terminar y corregir la auditoría E2E de los ocho paneles Admin: abono de gasto, pago de crédito, revisión previa al guardado, perfil de cliente, diseño PDF, perfil proveedor, recepción de compra y pago a proveedor. Validar retorno a la vista de origen, foco, Escape, scroll y teclado.
+2. Completar la segunda etapa del carrusel por ocasión/familia, con señales de disponibilidad/demanda/temporada solo cuando haya datos confiables; mantener la selección bajo control del propietario.
+3. Resolver autorización/licencia del paquete JBAE `UNLICENSED`, compatibilidad del runtime y proveedores de búsqueda antes de configurar el servicio real.
+4. Ejecutar certificación integral responsive, accesibilidad, seguridad/RBAC, contratos, imágenes, API, navegación y regresión sobre un único HEAD definitivo.
+5. Solo después de todos los checks SUCCESS, solicitar aprobación expresa para fusionar y desplegar; después ejecutar QA post-merge.
 
-**Estado final del checkpoint:** PR #359 abierto y Draft. Admin compacto, navegación pública sin ventanas (asesor, pedido y visor), modos iniciales del carrusel y UI/API protegida de JBAE están incorporados. Siguen pendientes los ocho diálogos operativos del Admin, el servicio real JBAE (incluida licencia/autorización), la segunda etapa de inteligencia y la certificación integral del HEAD actual.
+**Estado final del checkpoint:** PR #359 abierto y Draft. Admin compacto, navegación pública sin ventanas (asesor, pedido y visor), conversión en código de los ocho paneles operativos Admin, modos iniciales del carrusel y UI/API protegida de JBAE están incorporados. La certificación E2E de los paneles sigue pendiente; también el servicio real JBAE (incluida licencia/autorización), la segunda etapa de inteligencia y la certificación integral del HEAD actual.
