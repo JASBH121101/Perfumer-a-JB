@@ -82,8 +82,25 @@ function setup() {
     state: { jbCatalogState: true, jbCatalogScrollY: 1870 },
     scrollRestoration: "auto",
     entries: [],
-    pushState(state) { this.entries.push(this.state); this.state = state; },
-    back() { this.state = this.entries.pop() || null; windowRef.dispatch("popstate"); },
+    forwardEntries: [],
+    pushState(state) {
+      this.entries.push(this.state);
+      this.forwardEntries = [];
+      this.state = state;
+    },
+    replaceState(state) { this.state = state; },
+    back() {
+      this.forwardEntries.push(this.state);
+      this.state = this.entries.pop() || null;
+      windowRef.dispatch("popstate");
+    },
+    forward() {
+      const next = this.forwardEntries.pop();
+      if (!next) return;
+      this.entries.push(this.state);
+      this.state = next;
+      windowRef.dispatch("popstate");
+    },
   };
   windowRef.history = historyRef;
   const documentRef = {
@@ -291,6 +308,26 @@ test("Escape closes the expanded view after removing its temporary history marke
   assert.equal(viewer.view.hidden, true);
   assert.equal(historyRef.state.jbImageViewer, undefined);
   assert.equal(trigger.focused, true);
+});
+
+test("browser Forward consumes a stale closed-viewer marker without reopening the image", () => {
+  const { root, historyRef, windowRef, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
+
+  root.dispatch("click", clickEvent(trigger));
+  const viewerId = viewer.view.id;
+  assert.equal(historyRef.state.jbImageViewer, viewerId);
+
+  historyRef.back();
+  flushAnimationFrames();
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+
+  historyRef.forward();
+  assert.equal(viewer.view.hidden, true, "Forward must not reopen a viewer that no longer has an image session");
+  assert.equal(historyRef.state.jbImageViewer, undefined, "the stale temporary marker must be removed from the active history entry");
+  assert.equal(historyRef.state.jbCatalogState, true);
+  assert.equal(windowRef.lastDispatched.stopped, true);
 });
 
 test("mouse-wheel zoom keeps the image point beneath the cursor anchored across repeated zooms", () => {
