@@ -186,7 +186,7 @@ test("Postgres repository maps categories, currencies, custom fields, contacts a
     storefront: {
       template: "luxury", campaignId: "none", customCampaignName: "",
       campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
-      heroCarouselEnabled: false, heroProductIds: [],
+      heroCarouselEnabled: false, heroProductIds: [], heroCarouselMode: "manual", heroCarouselIntervalSeconds: 8,
     },
   });
 });
