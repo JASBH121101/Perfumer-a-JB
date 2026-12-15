@@ -2,6 +2,12 @@ import { appendFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
+const RETIRED_QA_ONLY_FILES = new Set([
+  ".github/workflows/pdf-a4-focused.yml",
+  "scripts/audit-catalog-pdf-layout.mjs",
+  "tests/pdf-a4-qa-runtime-reuse.test.mjs",
+]);
+
 const IMAGE_TESTS = [
   "tests/product-image-background-removal.test.mjs",
   "tests/admin-existing-image-background-review.test.mjs",
@@ -239,6 +245,11 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
   } else {
     for (const path of files) {
       if (isDocs(path)) continue;
+
+      if (RETIRED_QA_ONLY_FILES.has(path)) {
+        addPolicy();
+        continue;
+      }
 
       if (
         path === ".github/workflows/jb-expert-qa.yml" ||
