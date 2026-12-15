@@ -182,6 +182,7 @@ test("La vista pública del asesor ejecuta únicamente sus contratos de asesor y
   assert.equal(result.full, false);
   assert.deepEqual(result.tests, [
     "tests/fragrance-advisor.test.mjs",
+    "tests/public-advisor-focus-audit.test.mjs",
     "tests/public-storefront-experience.test.mjs",
   ]);
   assert.equal(result.runBrowser, false);
@@ -208,12 +209,14 @@ test("El runtime público selecciona regresión de catálogo/pedido, no Admin", 
   assert.deepEqual(result.tests, [
     "tests/fragrance-advisor.test.mjs",
     "tests/hero-carousel-intelligence.test.mjs",
+    "tests/public-advisor-focus-audit.test.mjs",
     "tests/public-storefront-experience.test.mjs",
   ]);
   assert.ok(!result.tests.some((path) => path.startsWith("tests/admin-")));
   assert.equal(result.audits.publicCommercialFlow, false);
   assert.equal(result.audits.catalogNavigation, false);
   assert.equal(result.audits.storefrontVisual, true);
+  assert.equal(result.audits.publicAdvisorFocus, true);
   assert.equal(result.runPreview, true);
   assert.equal(result.runBrowser, false);
   assert.equal(result.audits.performance, false);
@@ -244,6 +247,17 @@ test("El visor de producto ejecuta su contrato y E2E dedicado, sin pedidos, fina
   assert.equal(result.sales, false);
   assert.equal(result.inventory, false);
   assert.equal(result.finance, false);
+});
+
+test("Editar el auditor de foco del asesor valida su contrato sin ejecutar otra vez el navegador", () => {
+  const result = classifyChangedFiles(["scripts/audit-public-advisor-focus.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/public-advisor-focus-audit.test.mjs"]);
+  assert.equal(result.audits.publicAdvisorFocus, false);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.runScopeGuard, false);
 });
 
 test("Editar el auditor específico del visor valida su contrato sin volver a ejecutar Chromium", () => {
@@ -327,6 +341,7 @@ test("Cambiar la vista pública del asesor no activa pedidos, pagos ni ventas", 
   const result = classifyChangedFiles(["public/assets/advisor-ui.js"], { availableTests });
   assert.deepEqual(result.tests, [
     "tests/fragrance-advisor.test.mjs",
+    "tests/public-advisor-focus-audit.test.mjs",
     "tests/public-storefront-experience.test.mjs",
   ]);
   assert.equal(result.audits.publicCommercialFlow, false);
