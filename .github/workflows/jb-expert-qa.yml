@@ -353,6 +353,30 @@ jobs:
             --output=.jb-expert-qa/reports/maison-jb-hero-centering.json \
             --screenshots=.jb-expert-qa/reports/maison-jb-hero-evidence
 
+      - name: Certificar carrusel hero MAISON JB — interacción, posición y responsive
+        if: steps.qa_scope.outputs.run_storefront_visual == 'true'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/maison-jb-hero-carousel
+          node scripts/audit-maison-jb-hero-carousel.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/maison-jb-hero-carousel.json \
+            --screenshots=.jb-expert-qa/reports/maison-jb-hero-carousel
+          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "$TARGET_URL" \
+            --allow-private-network \
+            --full-matrix \
+            --themes=light,dark \
+            --language=es \
+            --explore-interactions \
+            --max-interaction-actions=8 \
+            --visual-contract=scripts/qa/maison-jb-hero-carousel.contract.json \
+            --screenshots=.jb-expert-qa/reports/maison-jb-hero-carousel-engine \
+            --format=json \
+            --output=.jb-expert-qa/reports/maison-jb-hero-carousel-engine.json
+
       - name: Render visual de escenarios MAISON JB — cuatro pedestales y dos tonos de frasco
         if: steps.qa_scope.outputs.run_storefront_layout == 'true'
         env:
