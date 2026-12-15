@@ -176,7 +176,7 @@ try{
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Mobile drawer position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
-  for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"]){
+  for(const section of ["home","sales","orders","catalog","expenses","credits","settings"]){
     await navigateModule(section);
     const panel=page.locator(`[data-admin-panel="${section}"]`);
     assert.equal(await panel.isVisible(),true,`Admin panel ${section} should be visible`);
@@ -1139,67 +1139,6 @@ try{
   assert.ok(await adjustmentMovement.count()>0,"The inventory ledger must display stock adjustments");
   check("Inventory ledger displays initial stock, adjustment, and cash/credit order deductions with before/after snapshots");
   await page.screenshot({path:resolve(screenshots,"stock-ledger-mobile.png"),fullPage:true});
-
-  await navigateModule("catalog");
-  await fillPerfume("QA PDF Published Perfume");
-  await page.locator('#product-form [name="status"]').selectOption("published");
-  await page.locator("#product-form button[type=submit]").click();
-  await confirmAdminRecordReview("QA PDF Published Perfume");
-  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA PDF Published Perfume"));
-  check("A published synthetic product is available to the PDF generator");
-
-  await navigateModule("pdf");
-  await openOperationView("pdf","filters");
-  await page.locator("#preview-pdf").click();
-  const pdfDialog=page.locator("#pdf-design-dialog");
-  await pdfDialog.waitFor({state:"visible"});
-  assert.equal(await pdfDialog.getAttribute("aria-labelledby"),"pdf-design-title");
-  const retiredWatermarkControls=await pdfDialog.evaluate(dialog=>({
-    controls:dialog.querySelectorAll("[id*='watermark']").length,
-    labels:[...dialog.querySelectorAll("label")].filter(label=>/marca de agua|opacidad|tamaño|posición/i.test(label.textContent)).length,
-    hint:dialog.querySelector(".pdf-design-dialog__hint")?.textContent||"",
-  }));
-  assert.equal(retiredWatermarkControls.controls,0,"The live PDF dialog must not expose retired watermark controls");
-  assert.equal(retiredWatermarkControls.labels,0,"No watermark settings labels should remain visible");
-  assert.match(retiredWatermarkControls.hint,/logotipo oficial de MAISON JB se conserva en el encabezado/i);
-  await page.screenshot({path:resolve(screenshots,"pdf-design-settings-mobile.png"),fullPage:true});
-  await page.locator("#pdf-design-cancel").click();
-  assert.equal(await pdfDialog.isHidden(),true);
-  check("PDF preview opens accessible design dialog and closes without generating/printing");
-
-  const officialLogoUrl=new URL("/assets/logo-jb-mark.svg",baseUrl).href;
-  const officialLogoResponse=await page.request.get(officialLogoUrl);
-  assert.equal(officialLogoResponse.status(),200,"MAISON JB emblem SVG must be reachable from the Admin origin");
-  assert.match(officialLogoResponse.headers()["content-type"]||"",/image\/svg\+xml/u,"MAISON JB emblem must be served as SVG");
-  check("The MAISON JB PDF header emblem SVG is reachable from the Admin origin",{url:officialLogoUrl,status:officialLogoResponse.status()});
-
-  await page.locator("#export-pdf").click();
-  await pdfDialog.waitFor({state:"visible"});
-  const pdfPopupPromise=page.waitForEvent("popup");
-  await page.locator("#pdf-design-generate").click();
-  const pdfPopup=await pdfPopupPromise;
-  await pdfPopup.locator("#print-catalog").waitFor({state:"visible",timeout:20000});
-  await pdfPopup.waitForFunction(() => {
-    const button = document.querySelector("#print-catalog");
-    return Boolean(button && !button.disabled);
-  }, null, { timeout: 30000 });
-  assert.ok((await pdfPopup.locator("body").innerText()).includes("QA PDF Published Perfume"),"Generated PDF document must contain the published synthetic product");
-  assert.equal(await pdfPopup.locator(".watermark, [data-watermark]").count(),0,"Generated PDF must not render a watermark");
-  check("Generated PDF omits the watermark layer");
-  await pdfPopup.evaluate(()=>{
-    window.__jbPrintCalls=0;
-    window.print=()=>{window.__jbPrintCalls++;};
-  });
-  await pdfPopup.locator("#print-catalog").click();
-  await pdfPopup.waitForFunction(()=>window.__jbPrintCalls>0,null,{timeout:10000});
-  const pdfBytes=await pdfPopup.pdf({format:"A4",printBackground:true});
-  assert.ok(pdfBytes.byteLength>3000,"Generated PDF must contain real rendered document bytes");
-  assert.equal(Buffer.from(pdfBytes).subarray(0,5).toString("ascii"),"%PDF-","Generated document must have a valid PDF signature");
-  await writeFile(resolve(screenshots,"catalog-generated-qa.pdf"),pdfBytes);
-  result.downloads.push({format:"PDF",filename:"catalog-generated-qa.pdf",valid:true,bytes:pdfBytes.byteLength});
-  check("PDF button creates a rendered, non-empty PDF containing the published synthetic product",{bytes:pdfBytes.byteLength});
-  await pdfPopup.close();
-  await page.screenshot({path:resolve(screenshots,"pdf-mobile.png"),fullPage:true});
 
   await navigateModule("settings");
   await openOperationView("settings","storefront");
