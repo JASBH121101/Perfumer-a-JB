@@ -1,13 +1,21 @@
-# MAISON JB — Checkpoint operativo PR #359
+# MAISON JB — Repositorio y checkpoint operativo
 
-**Actualizado:** 15-dic-2026 18:18 UTC  
-**PR principal:** [#359 — MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
-**Rama:** `feat/remove-admin-storefront-modals-20261215`  
-**HEAD funcional con QA aprobado:** `da17c9bd3d4b3ba76b9c2287f0ad5c2b3eec6199`  
-**Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
-**Estado:** abierto · Draft · no fusionado · no desplegado.
+**Estado vigente:** [CHECKPOINT-2026-12-15.md](docs/CHECKPOINT-2026-12-15.md)  
+**Mantenimiento QA:** [PR #368 — retirar artefactos PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/pull/368) · Draft · pendiente de CI/merge.  
+**Última actualización:** 15-dic-2026 21:10 UTC.
 
-> Este checkpoint sustituye los estados anteriores de CI consignados más abajo. Los bloques que citan otros run IDs o SHA anteriores son históricos. La certificación descrita aquí corresponde al código de `da17c9b`; cualquier nuevo cambio funcional requiere repetir las pruebas afectadas sobre su nuevo SHA.
+El checkpoint enlazado es la fuente de verdad para fusiones, despliegues, certificación, pendientes y artefactos de GitHub Actions. El resto de este README conserva notas históricas de implementación; sus estados de PR, SHA y CI anteriores pueden estar desactualizados y no deben usarse como estado actual.
+
+## Alcance del producto
+
+MAISON JB conserva el catálogo PDF comercial para compartir por WhatsApp y Facebook. Lo que se retira en PR #368 es exclusivamente la generación de previews/evidencias visuales PDF A4 dentro de GitHub Actions, junto con su almacenamiento como artefactos de QA.
+
+Para el estado técnico actual, conexiones JBAE, fallos de CI y secuencia de trabajo, consulta el [checkpoint vigente](docs/CHECKPOINT-2026-12-15.md).
+
+---
+
+## Historial técnico previo (referencia, no estado vigente)
+
 
 ## Último resultado verificado — certificación por impacto
 
