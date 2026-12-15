@@ -3880,9 +3880,21 @@ function renderCreditPortfolio() {
   const countNode=$("#credit-orders-count");if(countNode)countNode.textContent=creditOrders.length+(creditOrders.length===1?" cuenta":" cuentas");
   const table=$("#credit-orders-table");if(!table)return;
   table.innerHTML=creditOrders.map(order=>'<tr><td data-label="Fecha">'+escapeHtml(order.soldAt)+'</td><td data-label="Cliente">'+escapeHtml(order.customerName||"—")+'</td><td data-label="Productos">'+escapeHtml(order.productName||"—")+'</td><td data-label="Total">'+formatMoney(order.total,order.currency)+'</td><td data-label="Cobrado">'+formatMoney(order.paid,order.currency)+'</td><td data-label="Pendiente">'+formatMoney(order.balance,order.currency)+'</td><td data-label="Vence">'+escapeHtml(order.dueDate||"—")+'</td><td data-label="Acciones"><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(Number(order.balance)>0?"Gestionar":"Ver pagos")+'</button></td></tr>').join("")||'<tr><td colspan="8" class="muted">Todavía no hay ventas a crédito.</td></tr>';
-  table.querySelectorAll("[data-credit-order-payment]").forEach(button=>{
-    button.addEventListener("click",()=>{void openCreditPaymentDialog(button.dataset.creditOrderPayment);});
-  });
+}
+
+// Delegate the action from the document so it survives table re-renders and
+// remains available when the credit ledger is rebuilt after API refreshes.
+if(!document.documentElement.dataset.creditPaymentActionBound){
+  document.documentElement.dataset.creditPaymentActionBound="true";
+  document.addEventListener("click",event=>{
+    const button=event.target instanceof Element
+      ?event.target.closest("#credit-orders-table [data-credit-order-payment]")
+      :null;
+    if(!button)return;
+    event.preventDefault();
+    event.stopPropagation();
+    void openCreditPaymentDialog(button.dataset.creditOrderPayment);
+  },true);
 }
 async function refreshCreditPortfolio() {
   const [summaryResult,ordersResult]=await Promise.all([api("/api/admin/sales/credit-summary"),api("/api/admin/sales/orders?paymentType=credit")]);
@@ -3923,7 +3935,22 @@ async function openCreditPaymentDialog(orderId) {
   updateCreditPaymentTotal();
   message("#credit-payment-message",Number(order.balance)>0?"Podés dividir este abono entre varias formas de pago. La suma no puede superar el saldo pendiente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
   const dialog=$("#credit-payment-dialog");
-  if(dialog.hidden)openAdminInlineOperation(dialog,{opener:returnFocus});
+  if(dialog.hidden){
+    openAdminInlineOperation(dialog,{module:"credits",view:"credit-payment",opener:returnFocus});
+  }
+  // Defensive fallback: if the navigation controller did not handle the
+  // inline event, reveal the owning view rather than leaving the click inert.
+  if(dialog.hidden){
+    const panel=$("#admin-panel-credits");
+    const nav=$("#admin-nav-credits");
+    if(panel&&$("#dashboard")?.dataset.activeModule!=="credits")nav?.click();
+    if(panel){
+      panel.querySelectorAll("[data-operation-view]").forEach(view=>{view.hidden=view!==dialog;});
+      panel.hidden=false;
+      panel.dataset.activeOperation="credit-payment";
+      dialog.hidden=false;
+    }
+  }
   try{await loadCreditPaymentHistory(activeCreditOrderId);}
   catch(error){
     const history=$("#credit-payment-history");

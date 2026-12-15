@@ -55,5 +55,9 @@ test("Credit payment inline view captures its opener before entering the payment
     ? admin.slice(functionStart, functionEnd)
     : "";
   assert.ok(creditPaymentOpen.includes("const returnFocus=document.activeElement;"));
-  assert.ok(creditPaymentOpen.includes("openAdminInlineOperation(dialog,{opener:returnFocus})"));
+  assert.ok(creditPaymentOpen.includes('openAdminInlineOperation(dialog,{module:"credits",view:"credit-payment",opener:returnFocus})'));
+  assert.ok(creditPaymentOpen.includes('if(dialog.hidden){'));
+  assert.ok(creditPaymentOpen.includes('panel.dataset.activeOperation="credit-payment"'));
+  assert.ok(admin.includes('document.addEventListener("click",event=>{'));
+  assert.ok(admin.includes('closest("#credit-orders-table [data-credit-order-payment]")'));
 });
