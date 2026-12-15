@@ -262,6 +262,15 @@ test("Editar la comparación de rendimiento ejecuta el contrato del auditor, no 
   assert.equal(result.runPreview, false);
 });
 
+test("El helper del selector PDF ejecuta el mismo contrato unitario", () => {
+  const result = classifyChangedFiles(["scripts/lib/pdf-design-chooser-state.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/compare-browser-performance.test.mjs"]);
+  assert.equal(result.audits.performance, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.runPreview, false);
+});
+
 test("El benchmark solo corre cuando cambian sus componentes de runtime o se solicita QA integral", () => {
   const result = classifyChangedFiles(["scripts/performance-preview-server.mjs"], { availableTests });
   assert.equal(result.full, false);
