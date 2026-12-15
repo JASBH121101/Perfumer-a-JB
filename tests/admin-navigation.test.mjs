@@ -10,11 +10,10 @@ const historyScript = await readFile(new URL("../public/assets/product-history-n
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
-const modules = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings"];
+const modules = ["home", "sales", "orders", "catalog", "credits", "expenses", "settings"];
 const existingHooks = [
   "setup-panel", "login-panel", "dashboard", "export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file", "logout-button",
-  "pdf-availability", "pdf-classification", "pdf-product-type", "pdf-category", "preview-pdf",
-  "export-pdf", "sales-period", "sales-summary-cards", "sale-form", "sale-product", "sale-date",
+  "sales-period", "sales-summary-cards", "sale-form", "sale-product", "sale-date",
   "sale-currency", "sale-message", "sales-table", "stat-products", "stat-published", "stat-drafts",
   "new-product", "admin-message", "products-table", "category-form", "category-name", "category-list",
   "contact-form", "contact-id", "contact-label", "contact-phone", "contact-primary", "contact-public",
@@ -25,7 +24,7 @@ const existingHooks = [
   "product-image-gallery", "image-upload-status", "retry-photo-uploads", "editor-message"
 ];
 
-test("Admin exposes eight navigation controls and matching labelled regions", () => {
+test("Admin exposes seven navigation controls and matching labelled regions", () => {
   for (const module of modules) {
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
@@ -90,7 +89,7 @@ test("Credits directory is linked to navigation and the dashboard without fabric
   assert.match(script, /jb:admin-module-change[\s\S]*?module === "credits"[\s\S]*?ensureCustomersLoaded/u);
   assert.match(html, /La ganancia se calcula una vez sobre la venta neta/u);
   assert.match(html, /No se enviarán mensajes por WhatsApp desde este módulo/u);
-  const creditsPanel = html.slice(html.indexOf('id="admin-panel-credits"'), html.indexOf('id="admin-panel-pdf"'));
+  const creditsPanel = html.slice(html.indexOf('id="admin-panel-credits"'), html.indexOf('id="admin-panel-sales"'));
   assert.doesNotMatch(creditsPanel, /wa\.me|data-whatsapp|whatsapp-button/iu);
 });
 
