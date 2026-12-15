@@ -331,6 +331,27 @@ test("browser Forward consumes a stale closed-viewer marker without reopening th
   assert.equal(windowRef.lastDispatched.stopped, true);
 });
 
+test("browser Forward during deferred scroll restoration clears its marker without reopening the viewer", () => {
+  const { root, historyRef, windowRef, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
+  windowRef.scrollTo(0, 620);
+
+  root.dispatch("click", clickEvent(trigger));
+  historyRef.back();
+  assert.equal(viewer.view.hidden, false, "the view remains mounted until the Back traversal's scroll restoration completes");
+
+  historyRef.forward();
+  assert.equal(viewer.view.hidden, false, "Forward during restoration must not expose the catalogue early");
+  assert.equal(historyRef.state.jbImageViewer, undefined, "the re-entered temporary marker is consumed while the viewer is still visible");
+
+  flushAnimationFrames();
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+  assert.equal(windowRef.scrollY, 620);
+  assert.equal(historyRef.scrollRestoration, "auto");
+  assert.equal(trigger.focused, true);
+});
+
 test("mouse-wheel zoom keeps the image point beneath the cursor anchored across repeated zooms", () => {
   const { viewer } = setup();
   assert.equal(viewer.open("https://assets.example.test/divine.webp", "Divine"), true);
