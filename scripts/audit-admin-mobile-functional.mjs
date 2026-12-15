@@ -900,6 +900,18 @@ try{
   assert.ok(ledgerGeometry.headerScrollWidth<=ledgerGeometry.headerWidth+1,"Credit ledger title and account count must fit without clipping");
   check("Mobile credit portfolio presents the order as a full-width card",{ledgerGeometry});
   await page.screenshot({path:resolve(screenshots,"credit-ledger-mobile.png"),fullPage:true});
+  const fallbackDispatchSetup=await page.evaluate(()=>{
+    const dashboard=document.querySelector("#dashboard");
+    if(!dashboard)return false;
+    const nativeDispatch=dashboard.dispatchEvent.bind(dashboard);
+    Object.defineProperty(dashboard,"__qaNativeDispatchEvent",{value:nativeDispatch,configurable:true});
+    dashboard.dispatchEvent=function(event){
+      if(event?.type==="jb:admin-inline-operation-open"||event?.type==="jb:admin-inline-operation-close")return true;
+      return this.__qaNativeDispatchEvent(event);
+    };
+    return true;
+  });
+  assert.equal(fallbackDispatchSetup,true,"The synthetic Admin audit must be able to isolate the inline-navigation fallback");
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().waitFor({state:"visible"});
   const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
@@ -988,7 +1000,11 @@ try{
   assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,3,"History must retain both split rows from the first installment and the final installment");
   await page.locator("#credit-payment-close").click();
   await paymentDialog.waitFor({state:"hidden",timeout:5000});
-  assert.equal(await page.locator('[data-admin-panel="credits"] [data-operation-view="portfolio"]').isVisible(),true,"Closing the credit payment panel must return to the credit portfolio");
+  assert.equal(await page.locator('[data-admin-panel="credits"] [data-operation-view="portfolio"]').isVisible(),true,"Closing the credit payment panel must return to the credit portfolio through the fallback");
+  await page.evaluate(()=>{
+    const dashboard=document.querySelector("#dashboard");
+    if(dashboard){delete dashboard.dispatchEvent;delete dashboard.__qaNativeDispatchEvent;}
+  });
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
 
   // Customer account profile — exercise the new Blocks 1–2 UI against isolated synthetic data.
