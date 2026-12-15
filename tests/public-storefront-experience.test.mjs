@@ -10,6 +10,7 @@ const customerAccountUi = readFileSync(new URL("../public/assets/customer-accoun
 const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
 const modalScrollLock = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.mjs", import.meta.url), "utf8");
 const modalScrollCss = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.css", import.meta.url), "utf8");
+const inlineViewsCss = readFileSync(new URL("../public/assets/storefront-inline-views.css", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
@@ -356,30 +357,30 @@ test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-si
   assert.match(shopifyCss, /max-width:520px/u);
 });
 
-test("all public storefront modals share one background scroll-lock manager", () => {
+test("remaining public modals share one background scroll-lock manager", () => {
   const sharedImport = './storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1';
-  for (const source of [customerAccountUi, commercialUi, advisor, productImageLightbox]) {
-    assert.ok(source.includes(sharedImport), "Every public modal must import the same singleton lock module");
+  for (const source of [customerAccountUi, productImageLightbox]) {
+    assert.ok(source.includes(sharedImport), "Every remaining public modal must import the same singleton lock module");
   }
   assert.match(customerAccountUi, /showStorefrontModal\(dialog\)/u);
   assert.match(customerAccountUi, /dialog\.addEventListener\("click",[\s\S]*?event\.target === dialog[\s\S]*?dialog\.close\(\)/u);
-  assert.match(commercialUi, /showStorefrontModal\(dialog\)/u);
-  assert.match(advisor, /showStorefrontModal\(dialog\)/u);
   assert.match(productImageLightbox, /showStorefrontModal\(dialog, \{ documentRef, windowRef \}\)/u);
   assert.match(productImageLightbox, /closeStorefrontModal\(dialog\)/u);
-  assert.doesNotMatch(commercialUi, /lockOrderDialogBackground|unlockOrderDialogBackground/u);
+  assert.doesNotMatch(commercialUi, /showStorefrontModal|storefront-modal-scroll-lock/u);
+  assert.doesNotMatch(advisor, /showStorefrontModal|storefront-modal-scroll-lock/u);
   assert.ok(html.includes("storefront-modal-scroll-lock.css?v=20261211-keyboard-viewport-v1"));
   assert.match(modalScrollLock, /body\.style\.position = "fixed"/u);
   assert.match(modalScrollLock, /root\.style\.overflow = "hidden"/u);
   assert.match(modalScrollLock, /windowRef\.scrollTo\?\.\(snapshot\.scrollX, snapshot\.scrollY\)/u);
 });
 
-test("public dialog content scrolls internally while touch overscroll stays inside the modal", () => {
+test("integrated public views keep normal page flow while retained modals contain overscroll", () => {
   assert.match(modalScrollCss, /body\.storefront-modal-open\s*\{[^}]*overscroll-behavior:none/u);
   assert.match(modalScrollCss, /\.customer-account-shell\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain[\s\S]*?touch-action:pan-y/u);
-  assert.match(modalScrollCss, /\.order-dialog\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.match(modalScrollCss, /\.advisor-dialog\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
   assert.match(modalScrollCss, /\.product-image-lightbox\s*\{[^}]*overscroll-behavior:contain/u);
+  assert.match(inlineViewsCss, /\.storefront-inline-view:not\(\[hidden\]\)\s*\{[^}]*position:relative;inset:auto;display:block/u);
+  assert.match(inlineViewsCss, /\.storefront-inline-view\[hidden\]\{display:none!important\}/u);
+  assert.match(inlineViewsCss, /scroll-margin-block:24px/u);
 });
 test("product detail isolates scroll chaining and persists catalog/product history positions", () => {
   assert.match(shopifyCss, /body\.is-product-page\{overflow:hidden/u);
