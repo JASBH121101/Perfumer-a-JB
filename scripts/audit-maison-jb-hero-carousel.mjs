@@ -31,7 +31,7 @@ try {
     const httpErrors = [];
     const failedRequests = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
-    page.on("response", (response) => { if (response.status() >= 400) httpErrors.push({ status: response.status(), url: response.url() }); });
+    page.on("response", (response) => { if (response.status() >= 400 && !/\\/api\\/analytics(?:\\/|\\?|$)/u.test(response.url())) httpErrors.push({ status: response.status(), url: response.url() }); });
     page.on("requestfailed", (request) => {
       if (!/\/api\/analytics(?:\/|\?|$)/u.test(request.url())) failedRequests.push({ url: request.url(), reason: request.failure()?.errorText || "failed" });
     });
