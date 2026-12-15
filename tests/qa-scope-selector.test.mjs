@@ -68,7 +68,6 @@ const availableTests = [
   "tests/shopify-catalog-navigation.test.mjs",
   "tests/storefront-keyboard-account.test.mjs",
   "tests/catalog-pdf.test.mjs",
-  "tests/pdf-a4-qa-runtime-reuse.test.mjs",
   "tests/product-photo-presentation.test.mjs",
   "tests/worker-api.test.mjs",
   "tests/worker-api-hardening.test.mjs",
@@ -123,6 +122,19 @@ test("El cambio del selector/workflow ejecuta solo la certificación de polític
   assert.equal(result.runWorker, false);
   assert.equal(result.runDependencies, false);
   assert.equal(result.runScopeGuard, false);
+});
+
+test("Retirar el workflow, auditor y contrato exclusivos de PDF A4 ejecuta solo la política QA", () => {
+  const result = classifyChangedFiles([
+    ".github/workflows/pdf-a4-focused.yml",
+    "scripts/audit-catalog-pdf-layout.mjs",
+    "tests/pdf-a4-qa-runtime-reuse.test.mjs",
+  ], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/qa-scope-selector.test.mjs"]);
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.audits.pdfLayout, undefined);
 });
 
 test("El CSS compacto Admin certifica únicamente ergonomía y responsive Admin", () => {
@@ -322,14 +334,17 @@ test("El benchmark solo corre cuando cambian sus componentes de runtime o se sol
   assert.equal(result.runEngine, true);
 });
 
-test("Un cambio de PDF activa únicamente contratos PDF y auditoría de layout PDF", () => {
+test("Un cambio del catálogo PDF conserva sus contratos comerciales sin generar evidencia visual A4", () => {
   const result = classifyChangedFiles(["public/assets/catalog-pdf-renderer.mjs"], { availableTests });
   assert.equal(result.full, false);
   assert.ok(result.tests.includes("tests/catalog-pdf.test.mjs"));
-  assert.ok(result.tests.includes("tests/pdf-a4-qa-runtime-reuse.test.mjs"));
-  assert.equal(result.audits.pdfLayout, true);
+  assert.ok(result.tests.includes("tests/product-photo-presentation.test.mjs"));
+  assert.ok(!result.tests.includes("tests/pdf-a4-qa-runtime-reuse.test.mjs"));
   assert.equal(result.audits.adminBrowser, false);
   assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.pdf, true, "commercial PDF remains a supported product capability");
+  assert.equal(result.audits.pdfLayout, undefined, "the retired A4 audit is not scheduled");
+  assert.equal(result.runPreview, false);
 });
 
 test("Editar el auditor comercial ejecuta su contrato, no el recorrido funcional completo", () => {
