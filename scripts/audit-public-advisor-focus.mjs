@@ -201,6 +201,10 @@ try {
   // available. The second pass installs a fixed product hit target that forces
   // the production obstruction observer to hide the FAB.
   await page.evaluate(() => {
+    // The audit must be able to reach both saved scroll positions even after
+    // hiding the product cards and controls used only as collision candidates.
+    const main = document.querySelector("#storefront-main");
+    if (main) main.style.minHeight = "2400px";
     const targets = [
       ...document.querySelectorAll(".product-open, #search, #segment-filter-wrap, #product-type-filter-wrap, #category-filter-wrap, #availability-filter-wrap, [data-brand-tagline], #inicio .maison-hero-carousel__controls, #inicio .maison-hero-slide__cta, .site-footer"),
     ];
