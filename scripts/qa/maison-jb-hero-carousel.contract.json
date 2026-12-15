@@ -1,0 +1,15 @@
+{
+  "requiredVisible": [
+    "#inicio [data-hero-carousel]",
+    "#inicio .maison-hero-slide",
+    "#inicio .maison-hero-slide__image",
+    "#inicio .maison-hero-slide__cta",
+    "#inicio .maison-hero-carousel__controls"
+  ],
+  "requiredAtTop": [
+    { "selector": "#inicio [data-hero-carousel]", "maxTopPx": 220 }
+  ],
+  "order": [
+    { "before": "#inicio [data-hero-carousel]", "after": "#catalogo" }
+  ]
+}
