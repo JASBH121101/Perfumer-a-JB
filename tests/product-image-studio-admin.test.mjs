@@ -75,8 +75,9 @@ test("Admin PWA ships the studio module and invalidates the previous shell cache
   assert.match(studio,/PRODUCT_IMAGE_STUDIO_LAYOUT/u);
   assert.match(admin,/fondo limpio de estudio con una sombra suave de apoyo/u);
   assert.match(admin,/sin mesas ni objetos/u);
-  assert.match(admin,/Borgoña Luxury · frascos claros/u);
-  assert.match(admin,/Azul Nocturno/u);
+  assert.match(admin,/Borgoña · mármol claro/u);
+  assert.match(admin,/Borgoña · mármol negro/u);
+  assert.match(admin,/Azul noche · mármol azul/u);
   assert.match(worker,/"\/assets\/product-image-studio\.js"/u);
   assert.match(styles,/\.product-image-studio__comparison/u);
   assert.match(styles,/\.product-image-studio__adjustments/u);

@@ -143,7 +143,7 @@ test("the three flat studio backgrounds share a lower bottle baseline while Carb
   const charcoal=getProductImageStudioLayout(900,1200,300,{presetId:"charcoal-gold"});
   assert.ok(Math.abs(reference.surfaceY-1128)<1e-9);
   assert.equal(charcoal.surfaceY,1164);
-  assert.equal(charcoal.maxBottleHeightRatio,0.82);
+  assert.equal(charcoal.maxBottleHeightRatio,0.96);
   assert.equal(charcoal.maxBottleWidthRatio,0.62);
   assert.equal(charcoal.platformWidth,reference.platformWidth);
 });
