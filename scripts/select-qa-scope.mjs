@@ -339,6 +339,12 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         addAudit("catalogNavigation");
         continue;
       }
+      if (path === "scripts/qa/maison-jb-hero-carousel.contract.json") {
+        areas.add("storefront-hero-carousel-contract");
+        addTests("tests/maison-jb-hero-carousel-audit.test.mjs");
+        addAudit("storefrontVisual");
+        continue;
+      }
       if (path === "scripts/audit-maison-jb-hero-carousel.mjs" || path === "scripts/performance-preview-server.mjs") {
         areas.add("storefront-hero-carousel-visual-audit");
         addTests("tests/maison-jb-hero-carousel-audit.test.mjs");
