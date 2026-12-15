@@ -42,6 +42,8 @@
 | `catalog-commercial-ui.mjs` | Vista de pedido integrada y flujo comercial público | Admin PWA, inventario y finanzas |
 | `storefront-modal-scroll-lock.css` | Modal de cuenta que se conserva | Asesor, pedido y visor ya convertidos en vistas integradas |
 | `store.js` | Carrusel hero, asesor flotante y auditoría visual del storefront | Historial de búsqueda, pedido, pagos y navegación de ficha si no cambian |
+| `scripts/compare-browser-performance.mjs` | Test unitario del selector PDF (nativo e inline) | Benchmark completo de rendimiento |
+| `scripts/performance-preview-server.mjs` / `scripts/measure-live-storefront.mjs` | Comparación de rendimiento con Chromium | — (solo cuando cambia esa infraestructura o se solicita QA integral) |
 | `src/worker/**` / `wrangler.api.toml` | Contratos/hardening Worker y bundle Wrangler dry-run | Matrices visuales Admin/storefront |
 | `package-lock.json` | Auditoría de dependencias | Matriz funcional completa |
 
