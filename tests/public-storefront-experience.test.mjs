@@ -99,7 +99,7 @@ test("floating advisor action opens an integrated advisor view without occupying
   assert.ok(html.includes('<section id="advisor-dialog" class="advisor-dialog storefront-inline-view"'));
   assert.ok(html.includes('id="advisor-form"'));
   assert.ok(html.includes('aria-expanded="false"'));
-  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261211-keyboard-viewport-v1"\)/u);
+  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261215-instant-scroll-restore-v2"\)/u);
   assert.match(store, /\$\("#advisor-fab"\)\?\.addEventListener\("click", openAdvisorDialog\)/u);
   assert.match(advisor, /export function openAdvisorDialog\(\)/u);
   assert.match(advisor, /view\.hidden = false/u);
