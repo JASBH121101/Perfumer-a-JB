@@ -9,6 +9,7 @@ on:
       - "feature/tienda-jb-block-*"
       - "feature/maison-jb-phase3-commercial-lines-foundation-20261214"
       - "feat/admin-*"
+      - "feat/maison-jb-public-catalog-*"
     paths:
       - "*.html"
       - "**/*.html"
@@ -521,7 +522,7 @@ jobs:
           fi
 
       - name: Ejecutar auditoría responsive y accesibilidad
-        if: steps.qa_scope.outputs.run_remote == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || github.event_name == 'push')
+        if: steps.qa_scope.outputs.run_remote == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         env:
           TARGET_URL: ${{ inputs.target_url || 'https://perfumeria-jb.pages.dev/' }}
         run: |

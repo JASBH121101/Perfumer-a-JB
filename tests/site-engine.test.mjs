@@ -268,6 +268,36 @@ test("public type facets are derived from published product classification and c
   assert.equal(expanded.products[0].id, "facet-inspired");
 });
 
+test("limited-edition public segment is derived from the existing product tags and filters server-side", () => {
+  const limited = {
+    ...products[1],
+    id: "facet-limited-edition",
+    tags: ["Edición Limitada"],
+    attributes: { ...products[1].attributes, classification: "Original", commercialFamily: "Diseñador" },
+  };
+  const all = buildPublicCatalog({ products: [limited], categories });
+  assert.deepEqual(all.segments, [
+    { id: "tag:edicion-limitada", label: "Edición Limitada", count: 1 },
+  ]);
+
+  const selected = buildPublicCatalog({
+    products: [limited],
+    categories,
+    filters: { segment: "tag:edicion-limitada" },
+  });
+  assert.equal(selected.selectedSegment, "tag:edicion-limitada");
+  assert.equal(selected.total, 1);
+  assert.equal(selected.products[0].id, "facet-limited-edition");
+
+  const unrelated = buildPublicCatalog({
+    products: [{ ...limited, id: "not-limited", tags: ["Colección Especial"] }],
+    categories,
+    filters: { segment: "tag:edicion-limitada" },
+  });
+  assert.equal(unrelated.selectedSegment, "");
+  assert.equal(unrelated.total, 1);
+});
+
 test("public type facet filters combine with category and text search and ignore stale options", () => {
   const inspired = {
     ...products[0],

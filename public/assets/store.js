@@ -225,6 +225,20 @@ function renderContacts(contacts = []) {
     container.append(link);
   }
   container.hidden = valid.length === 0;
+
+  const houseLink = $("#maison-house-whatsapp");
+  const firstValidContact = valid.find(item => safeWhatsAppContactUrl(item, storefrontBrand.contactMessage));
+  const houseUrl = firstValidContact ? safeWhatsAppContactUrl(firstValidContact, storefrontBrand.contactMessage) : null;
+  if (houseLink) {
+    houseLink.href = houseUrl || "#contacto";
+    if (houseUrl) {
+      houseLink.target = "_blank";
+      houseLink.rel = "noopener noreferrer";
+    } else {
+      houseLink.removeAttribute("target");
+      houseLink.removeAttribute("rel");
+    }
+  }
 }
 let advisorFabCheckFrame = 0;
 function updateAdvisorFabObstruction() {
@@ -464,6 +478,38 @@ function applyStorefrontSettings(settings = {}, heroProducts = []) {
   else delete banner.dataset.campaignMotif;
   banner.hidden = !campaignActive;
 }
+function catalogTagValues(value, limit = 4) {
+  const source = Array.isArray(value) ? value : [value];
+  const values = source.flatMap(item => String(item ?? "").split(/[,;|\n]+/u))
+    .map(item => item.replace(/\s+/gu, " ").trim())
+    .filter(Boolean);
+  return [...new Map(values.map(item => [item.toLocaleLowerCase("es"), item])).values()].slice(0, limit);
+}
+
+function catalogTagKey(value) {
+  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es").replace(/[^a-z0-9]+/gu, " ").trim();
+}
+
+function buildDiscoveryGroups(products, getLabels, limit = 3) {
+  const grouped = new Map();
+  for (const product of Array.isArray(products) ? products : []) {
+    const labels = [...new Set((getLabels(product) || []).map(label => String(label ?? "").trim()).filter(Boolean))];
+    for (const label of labels) {
+      const key = catalogTagKey(label);
+      if (!key) continue;
+      if (!grouped.has(key)) grouped.set(key, { label, products: [] });
+      if (!grouped.get(key).products.some(item => String(item.id) === String(product.id))) {
+        grouped.get(key).products.push(product);
+      }
+    }
+  }
+  return [...grouped.values()]
+    .filter(group => group.products.length >= 2)
+    .sort((a, b) => b.products.length - a.products.length || a.label.localeCompare(b.label, "es"))
+    .slice(0, limit);
+}
+
 function renderProducts(products, targetGrid = $("#product-grid")) {
   if (!targetGrid) return;
   if (!products.length) {
@@ -481,15 +527,21 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
 
   const cards = products.map((product, index) => {
     const attributes = product.attributes || {};
-    const inspiration = getInspirationLabel(attributes);
-    const aromaticProfiles = Array.isArray(attributes.aromaticProfiles)
-      ? attributes.aromaticProfiles.filter(value => typeof value === "string" && value.trim()).slice(0, 4)
-      : [];
+    const aromaticProfiles = catalogTagValues(attributes.aromaticProfiles, 4);
+    const olfactoryFamily = String(attributes.olfactoryFamily || aromaticProfiles[0] || "").trim();
+    const keyNotes = [
+      catalogTagValues(attributes.topNotes, 1)[0],
+      catalogTagValues(attributes.heartNotes ?? attributes.middleNotes, 1)[0],
+      catalogTagValues(attributes.baseNotes, 1)[0],
+    ].filter(Boolean);
+    const concentration = String(attributes.concentration || "").trim();
+    const volumeMl = String(attributes.volumeMl || "").trim();
     const availability = getAvailabilityPresentation(product.availability);
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
 
     const article = document.createElement("article");
-    article.className = "product-card";
+    article.className = "product-card product-card--sensory";
+    if (olfactoryFamily) article.dataset.olfactoryFamily = olfactoryFamily;
 
     let visual;
     if (cover) {
@@ -548,34 +600,44 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     kind.textContent = getCatalogCategoryLabel(product.categoryName) ||
       getProductTypeLabel(product.productType) || "Producto";
 
-    const category = document.createElement("div");
-    category.className = "product-category";
-    category.textContent = attributes.brand || getProductTypeLabel(product.productType) || "Producto";
-
-    const title = document.createElement("h3");
-    title.textContent = String(product.name || "");
-
-    info.append(kind, category, title);
-
-    if (aromaticProfiles.length) {
-      const profileList = document.createElement("div");
-      profileList.className = "product-aromatic-profiles";
-      profileList.setAttribute("aria-label", "Perfil aromático");
-      for (const profile of aromaticProfiles) {
-        const chip = document.createElement("span");
-        chip.className = "product-aromatic-profile";
-        chip.dataset.profile = String(profile).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-        chip.textContent = profile;
-        profileList.append(chip);
-      }
-      info.append(profileList);
+    const brand = String(attributes.brand || "").trim();
+    const productName = String(product.name || "").trim();
+    const showBrand = Boolean(brand && catalogTagKey(brand) !== catalogTagKey(productName));
+    const category = showBrand ? document.createElement("div") : null;
+    if (category) {
+      category.className = "product-category";
+      category.textContent = brand;
     }
 
-    const inspirationText = document.createElement("p");
-    inspirationText.className = "product-inspiration" + (inspiration ? "" : " is-empty");
-    if (!inspiration) inspirationText.setAttribute("aria-hidden", "true");
-    inspirationText.textContent = inspiration || "";
-    info.append(inspirationText);
+    const title = document.createElement("h3");
+    title.textContent = productName;
+
+    if (category) info.append(kind, category, title);
+    else info.append(kind, title);
+
+    if (olfactoryFamily) {
+      const family = document.createElement("span");
+      family.className = "product-sensory-family";
+      family.dataset.profile = catalogTagKey(olfactoryFamily).replace(/\s+/gu, "-");
+      family.textContent = olfactoryFamily;
+      family.setAttribute("aria-label", "Familia olfativa: " + olfactoryFamily);
+      info.append(family);
+    }
+
+    if (keyNotes.length) {
+      const notes = document.createElement("p");
+      notes.className = "product-key-notes";
+      notes.textContent = keyNotes.join(" · ");
+      notes.setAttribute("aria-label", "Notas principales: " + keyNotes.join(", "));
+      info.append(notes);
+    }
+
+    if (concentration || volumeMl) {
+      const specs = document.createElement("p");
+      specs.className = "product-card-specs";
+      specs.textContent = [concentration, volumeMl ? volumeMl + " ml" : ""].filter(Boolean).join(" · ");
+      info.append(specs);
+    }
 
     const availabilityLabel = document.createElement("span");
     availabilityLabel.className = "product-availability";
@@ -623,6 +685,56 @@ const COMMERCIAL_LINE_RENDER_ORDER = Object.freeze([
   "maison-jb-signature",
   "fragancias",
 ]);
+
+function renderAromaticDiscoverySections(products) {
+  const container = $("#aromatic-discovery-sections");
+  if (!container) return;
+  const source = Array.isArray(products) ? products : [];
+  const familyGroups = buildDiscoveryGroups(source, product => {
+    const attributes = product?.attributes || {};
+    const family = String(attributes.olfactoryFamily || "").trim();
+    return family ? [family] : catalogTagValues(attributes.aromaticProfiles, 1);
+  }, 3);
+  const occasionGroups = buildDiscoveryGroups(source, product =>
+    catalogTagValues(product?.attributes?.timesOfDay, 1), 2);
+
+  container.replaceChildren();
+  const appendGroupBlock = (titleText, eyebrowText, groups, key) => {
+    if (!groups.length) return;
+    const block = document.createElement("section");
+    block.className = "aromatic-discovery__block";
+    block.dataset.discoveryType = key;
+    const heading = document.createElement("header");
+    heading.className = "aromatic-discovery__heading";
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "eyebrow";
+    eyebrow.textContent = eyebrowText;
+    const title = document.createElement("h2");
+    title.textContent = titleText;
+    heading.append(eyebrow, title);
+    block.append(heading);
+
+    for (const group of groups) {
+      const groupSection = document.createElement("section");
+      groupSection.className = "aromatic-discovery__group";
+      groupSection.dataset.discoveryLabel = group.label;
+      const groupHeading = document.createElement("h3");
+      groupHeading.textContent = group.label;
+      const track = document.createElement("div");
+      track.className = "product-grid aromatic-discovery__track";
+      track.setAttribute("aria-label", titleText + " · " + group.label);
+      groupSection.append(groupHeading, track);
+      block.append(groupSection);
+      renderProducts(group.products, track);
+    }
+    container.append(block);
+  };
+
+  appendGroupBlock("Familias olfativas", "DESCUBRÍ TU AROMA", familyGroups, "family");
+  appendGroupBlock("Para cada ocasión", "ENCONTRÁ TU MOMENTO", occasionGroups, "occasion");
+  container.hidden = container.childElementCount === 0;
+  scheduleAdvisorFabObstructionCheck();
+}
 
 function renderCommercialLineSections(products) {
   const container = $("#commercial-line-sections");
@@ -759,8 +871,10 @@ function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, cu
 }
 
 function renderSegments(segments, visibility = "auto") {
-  const options = Array.isArray(segments) ? segments : [];
-  const minimumOptions = visibility === "show" ? 1 : visibility === "hide" ? Number.MAX_SAFE_INTEGER : 2;
+  const sourceOptions = Array.isArray(segments) ? segments : [];
+  const allowedSegmentIds = new Set(["family:arabe", "family:disenador", "tag:edicion-limitada"]);
+  const options = sourceOptions.filter(item => item && allowedSegmentIds.has(String(item.id ?? "")));
+  const minimumOptions = visibility === "show" ? 1 : visibility === "hide" ? Number.MAX_SAFE_INTEGER : 1;
   const isCurrentAvailable = options.some(item => item && String(item.id) === String(state.segment));
   const nextSegment = options.length >= minimumOptions && isCurrentAvailable ? state.segment : "";
   const selectionCleared = nextSegment !== state.segment;
@@ -774,9 +888,17 @@ function renderSegments(segments, visibility = "auto") {
     "segment",
     item => {
       const id = String(item.id ?? "");
+      const normalizedId = catalogTagKey(id);
+      const label = String(item.label ?? "");
+      const normalizedLabel = catalogTagKey(label);
       if (id === "family:arabe") return "Línea Árabe";
       if (id === "family:disenador") return "Diseñador";
-      return getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? "");
+      if (normalizedId.includes("edicion limitada") || normalizedId.includes("limited edition") ||
+          normalizedId.includes("edition limited") || normalizedId === "limited" ||
+          normalizedLabel.includes("edicion limitada") || normalizedLabel.includes("limited edition")) {
+        return "Edición Limitada";
+      }
+      return getCatalogCategoryLabel(label) || label;
     },
     minimumOptions,
     false,
@@ -970,6 +1092,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
       !COMMERCIAL_LINE_RENDER_ORDER.includes(product?.commercialLine?.id)
     );
     renderCommercialLineSections(classifiedProducts);
+    renderAromaticDiscoverySections(currentCatalogProducts);
     const generalProductGrid = $("#product-grid");
     if (generalProducts.length) {
       generalProductGrid.hidden = false;
@@ -998,6 +1121,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   } catch (error) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
     renderCommercialLineSections([]);
+    renderAromaticDiscoverySections([]);
     $("#product-grid")?.replaceChildren();
     $("#product-grid").hidden = false;
     renderDepartmentNavigation([]);

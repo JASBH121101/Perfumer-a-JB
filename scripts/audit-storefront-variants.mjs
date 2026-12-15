@@ -338,6 +338,8 @@ const report = {
   campaigns: campaigns.map(({ id, name }) => ({ id, name })),
   viewports,
   themes,
+  // Every MAISON JB template uses the approved Dark Luxury palette.
+  // OS light/dark preference must not reintroduce the retired ivory palette.
   themePreferenceComparisons: templates.flatMap(template => viewports.map(viewport => {
     const light = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "light");
     const dark = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "dark");
@@ -366,7 +368,7 @@ const report = {
       const light = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "light");
       const dark = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "dark");
       const unchanged = Boolean(light && dark && light.metrics.bodyBackground === dark.metrics.bodyBackground);
-      return Boolean(light && dark) && unchanged === (template === "luxury");
+      return Boolean(light && dark) && unchanged === true;
     })).filter(Boolean).length,
     runtimeErrorCount: runtimeErrors.length,
     externalRequestsBlocked: externalRequestsBlocked.length,

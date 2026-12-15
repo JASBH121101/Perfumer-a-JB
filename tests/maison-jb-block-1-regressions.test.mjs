@@ -12,8 +12,8 @@ const brand = readFileSync(new URL("../public/assets/storefront-brand.mjs", impo
 test("Block 1 loads the approved fragrance description with a fresh module URL", () => {
   assert.ok(html.includes("./assets/store.js?v=20261214-unified-product-media-v1"));
   assert.ok(store.includes("./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2"));
-  assert.ok(html.includes("data-brand-about-description>Fragancias que dejan huella. Esencias para cada ocasión.</"));
-  assert.ok(brand.includes('aboutDescription: "Fragancias que dejan huella. Esencias para cada ocasión."'));
+  assert.ok(html.includes("data-brand-about-description>Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada.</"));
+  assert.ok(brand.includes('aboutDescription: "Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada."'));
   assert.doesNotMatch(brand, /Belleza, moda y estilo de vida/u);
 });
 
