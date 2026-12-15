@@ -9,6 +9,7 @@ const availableTests = [
   "tests/customer-account-ui.test.mjs",
   "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
+  "tests/compare-browser-performance.test.mjs",
   "tests/product-image-background-removal.test.mjs",
   "tests/admin-existing-image-background-review.test.mjs",
   "tests/product-image-framing.test.mjs",
@@ -250,6 +251,22 @@ test("Los estilos de cuenta y vistas inline se certifican por separado", () => {
   assert.ok(inlineViews.tests.includes("tests/public-storefront-experience.test.mjs"));
   assert.ok(inlineViews.tests.includes("tests/fragrance-advisor.test.mjs"));
   assert.equal(inlineViews.audits.adminPwa, false);
+});
+
+test("Editar la comparación de rendimiento ejecuta el contrato del auditor, no el benchmark", () => {
+  const result = classifyChangedFiles(["scripts/compare-browser-performance.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/compare-browser-performance.test.mjs"]);
+  assert.equal(result.audits.performance, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.runPreview, false);
+});
+
+test("El benchmark solo corre cuando cambian sus componentes de runtime o se solicita QA integral", () => {
+  const result = classifyChangedFiles(["scripts/performance-preview-server.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.equal(result.audits.performance, true);
+  assert.equal(result.runEngine, true);
 });
 
 test("Un cambio de PDF activa únicamente contratos PDF y auditoría de layout PDF", () => {
