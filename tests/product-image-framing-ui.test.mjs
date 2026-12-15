@@ -180,7 +180,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(styles.includes(".detail-image-frame>img"));
   assert.ok(styles.includes(".product-visual img.is-subject-framed"));
   const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
-  assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
+  assert.ok(sharingStyles.includes(".product-image-lightbox:not([hidden])"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1"));
   assert.ok(storeHtml.includes("store.js?v=20261214-unified-product-media-v1"));
