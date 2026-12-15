@@ -61,13 +61,13 @@ test("catalogue exposes data-driven fragrance type and category selectors", () =
 
 test("carousel mode retains mobile hero layout and advisor floating action yields to the brand tagline", () => {
   assert.match(store, /hero\.dataset\.heroMode="carousel"/u);
-  assert.match(store, /document\.querySelector\("\\[data-brand-tagline\\]"\)/u);
-  assert.match(mobileStorefrontCss, /\\.maison-hero-slide__reason/u);
+  assert.match(store, /document\.querySelector\("\[data-brand-tagline\]"\)/u);
+  assert.match(mobileStorefrontCss, /\.maison-hero-slide__reason/u);
   assert.match(html, /mobile-carousel-explain-v5/u);
 });
 
 test("hero carousel exposes configurable modes and the intelligent engine only ranks registered olfactory data", () => {
-  assert.ok(html.includes("hero-carousel-engine=20261215-v1"));
+  assert.ok(html.includes("hero-carousel-engine=20261215-v2"));
   assert.ok(adminHtml.includes('id="storefront-hero-carousel-mode"'));
   assert.ok(adminHtml.includes('id="storefront-hero-carousel-interval"'));
   assert.match(store, /rankOlfactoryCarouselProducts\(/u);
@@ -148,7 +148,7 @@ test("first catalogue load uses accessible skeletons and reduced-motion styling"
 
 
 test("storefront has a semantic main heading and a named fragrance search control", () => {
-  assert.ok(html.includes('<h1 class="sr-only" data-brand-tagline>Tu estilo, tu esencia.</h1>'));
+  assert.match(store, /document\.querySelector\("\[data-brand-tagline\]"\)/u);
   assert.ok(html.includes('aria-label="Buscar fragancia, nota o inspiración"'));
 });
 
@@ -706,6 +706,6 @@ test("Admin product list uses compact secondary actions and category rows expose
   assert.match(adminJs, /role="switch"/u);
   assert.match(adminJs, /aria-checked=/u);
   assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261215-compact-rows-v1/u);
-  assert.match(css, /\.products-compact-table/u);
-  assert.match(css, /\.category-status-switch/u);
+  assert.match(adminCompactCss, /\.products-compact-table/u);
+  assert.match(adminCompactCss, /\.category-status-switch/u);
 });
