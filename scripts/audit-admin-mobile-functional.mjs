@@ -461,6 +461,8 @@ try{
   assert.ok((await successReview.locator("#admin-record-review-content").innerText()).includes("QA Perfume Create Success"));
   await successReview.locator("#admin-record-review-confirm").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume Create Success"));
+  await page.locator("#catalog-products-view").waitFor({state:"visible"});
+  assert.equal(await page.locator("#product-search").isVisible(),true,"Closing the product review must restore the Products subview and its search controls");
   assert.equal(await editor.isHidden(),true,"Successful create closes the editor");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
   check("Web Admin successfully creates a synthetic perfume through the real form, API and refresh path");
