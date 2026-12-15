@@ -1,0 +1,51 @@
+/* MAISON JB — compact product and category rows, Dark Luxury */
+.products-table-wrap{overflow-x:auto}
+.products-compact-table{min-width:760px}
+.products-compact-table th,.products-compact-table td{padding:8px 9px;vertical-align:middle}
+.products-compact-table td{white-space:nowrap}
+.product-list-identity{gap:9px;align-items:center}
+.product-list-thumbnail{width:38px;height:38px;flex:0 0 38px;border-radius:7px;object-fit:contain;background:#111114;border:1px solid rgba(212,175,55,.22)}
+.product-list-copy{display:grid;gap:3px;min-width:0;max-width:190px}
+.product-list-copy strong{font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.product-list-copy small{font-size:10px;opacity:.72}
+.product-stock-value{font-variant-numeric:tabular-nums;font-weight:700}
+.product-stock-state{display:block;font-size:10px;margin-top:2px}
+.table-actions{align-items:center;gap:6px}
+.table-actions .product-row-edit{padding:6px 10px;border-radius:7px;background:#5A0D1C;color:#fff;font-weight:700}
+.product-row-actions{position:relative}
+.product-row-actions summary{cursor:pointer;list-style:none;border:1px solid rgba(212,175,55,.35);color:#D4AF37;border-radius:7px;padding:5px 8px;font-size:11px;font-weight:700}
+.product-row-actions summary::-webkit-details-marker{display:none}
+.product-row-actions__menu{position:absolute;z-index:15;right:0;top:calc(100% + 5px);min-width:156px;padding:6px;border:1px solid rgba(212,175,55,.28);border-radius:9px;background:#1E1E1E;box-shadow:0 10px 25px rgba(0,0,0,.35);display:grid;gap:4px}
+.product-row-actions__menu button{width:100%;text-align:left;padding:8px;border-radius:6px}
+.product-row-actions__menu button:hover{background:rgba(212,175,55,.10)}
+.category-list{display:grid;gap:0}
+.category-list li.category-list-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px}
+.category-list-row__identity{display:grid;gap:3px;min-width:0}
+.category-list-row__identity strong{font-size:12px;overflow-wrap:anywhere}
+.category-list-row__identity small{font-size:10px;line-height:1.3}
+.category-list-row__controls{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.category-list-row__controls select{max-width:132px;font-size:11px;padding:6px}
+.category-status-switch{width:38px;height:22px;padding:2px;border:1px solid rgba(212,175,55,.35);border-radius:999px;background:#30242A;display:inline-flex;align-items:center;cursor:pointer}
+.category-status-switch span{width:16px;height:16px;border-radius:50%;background:#777;transition:transform .16s ease,background .16s ease}
+.category-status-switch[aria-checked="true"]{background:#5A0D1C;border-color:#D4AF37}
+.category-status-switch[aria-checked="true"] span{transform:translateX(16px);background:#D4AF37}
+.category-status-switch:focus-visible,.product-row-actions summary:focus-visible,.product-row-actions button:focus-visible{outline:2px solid #D4AF37;outline-offset:3px}
+@media(max-width:767px){
+  .products-table-wrap{overflow:visible}
+  .products-compact-table{min-width:0}
+  .products-compact-table thead{display:none}
+  .products-compact-table,.products-compact-table tbody{display:block;width:100%}
+  .products-compact-table tbody{display:grid;gap:8px}
+  .products-compact-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:10px;border:1px solid rgba(212,175,55,.18);border-radius:10px;background:#1E1E1E}
+  .products-compact-table td{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;padding:2px 0;white-space:normal;min-width:0}
+  .products-compact-table td[data-label="Producto"]{grid-column:1/-1;justify-content:flex-start}
+  .products-compact-table td[data-label="Ganancia / unidad"],.products-compact-table td[data-label="Margen bruto"]{display:none}
+  .products-compact-table td[data-label="Acciones"]{grid-column:1/-1;justify-content:flex-end;border-top:1px solid rgba(212,175,55,.14);padding-top:7px;margin-top:3px}
+  .products-compact-table td[data-label="Tipo"]::before{content:"Tipo";font-size:10px;opacity:.65}
+  .products-compact-table td[data-label="Precio"]::before{content:"Precio";font-size:10px;opacity:.65}
+  .products-compact-table td[data-label="Stock"]::before{content:"Stock";font-size:10px;opacity:.65}
+  .products-compact-table td[data-label="Estado"]::before{content:"Estado";font-size:10px;opacity:.65}
+  .product-list-copy{max-width:none}
+  .category-list-row__controls select{max-width:108px}
+}
+@media(prefers-reduced-motion:reduce){.category-status-switch span{transition:none}}

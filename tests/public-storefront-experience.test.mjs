@@ -689,3 +689,15 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
   assert.match(mobileStorefrontCss, /\.product-bottom \.text-link\s*\{[^}]*align-self: center;/u);
   assert.match(mobileStorefrontCss, /rgba\(17,17,20,\.22\)/u);
 });
+
+
+test("Admin product list uses compact secondary actions and category rows expose product counts with accessible switches", () => {
+  assert.match(adminJs, /product-row-actions/);
+  assert.match(adminJs, /product-row-edit/);
+  assert.match(adminJs, /productCount=data\.products\.filter/u);
+  assert.match(adminJs, /role="switch"/u);
+  assert.match(adminJs, /aria-checked=/u);
+  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261215-compact-rows-v1/u);
+  assert.match(css, /\.products-compact-table/u);
+  assert.match(css, /\.category-status-switch/u);
+});

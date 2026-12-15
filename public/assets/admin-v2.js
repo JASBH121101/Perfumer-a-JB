@@ -2111,6 +2111,7 @@ function renderProducts() {
     const heroActionDisabled=!inHero&&(!productPublished||!hasPhoto||heroProductIds.length>=8);
     const heroActionLabel=inHero?"Quitar del hero":"Añadir al hero";
     const heroAction='<button type="button" data-hero-carousel="'+(inHero?"remove":"add")+'" data-product-id="'+escapeHtml(product.id)+'" '+(heroActionDisabled?"disabled":"")+'>'+heroActionLabel+'</button>';
+    const secondaryActions='<details class="product-row-actions"><summary>Más</summary><div class="product-row-actions__menu">'+heroAction+'<button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></details>';
     return '<tr>'+
       '<td data-label="Producto"><div class="product-list-identity">'+imageMarkup+'<span class="product-list-copy"><strong>'+escapeHtml(product.name)+'</strong>'+
         (product.isFeatured?'<span class="pill-status featured">Destacado</span>':"")+
@@ -2121,7 +2122,7 @@ function renderProducts() {
       '<td data-label="Ganancia / unidad">'+formatMoney(unitProfit,currency)+'</td>'+
       '<td data-label="Margen bruto">'+unitMargin+'</td>'+
       '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":product.status==="inactive"?"No publicado":"Borrador")+'</span></td>'+
-      '<td data-label="Acciones"><div class="table-actions">'+heroAction+'<button type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button><button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></td>'+
+      '<td data-label="Acciones"><div class="table-actions"><button class="product-row-edit" type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button>'+secondaryActions+'</div></td>'+
     '</tr>';
   }).join("") || (data.products.length
     ? '<tr><td colspan="8" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
@@ -2178,8 +2179,16 @@ function renderCategories() {
     if(statusFilter==="inactive"&&category.isActive)return false;
     return !query||normalizeProductSearch(category.name).includes(query);
   }).sort((a,b)=>collator.compare(a.name||"",b.name||"")*(sort==="name-desc"?-1:1));
-  $("#category-list").innerHTML=categories.map(category=>{const department=departmentLabels[category.departmentId]||"Sin departamento";const options=departmentOptions.map(option=>'<option value="'+option.id+'"'+(option.id===String(category.departmentId||"")?" selected":"")+'>'+option.label+'</option>').join("");return `<li><span>${escapeHtml(category.name)} <small class="muted">· ${department}</small></span><span><select data-category-department="${escapeHtml(category.id)}" aria-label="Departamento de ${escapeHtml(category.name)}">${options}</select> ${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`;}).join("")
-    || '<li class="muted">'+(data.categories.length?"No hay categorías que coincidan.":"Todavía no hay categorías registradas.")+'</li>';
+  $("#category-list").innerHTML=categories.map(category=>{
+    const department=departmentLabels[category.departmentId]||"Sin departamento";
+    const options=departmentOptions.map(option=>'<option value="'+option.id+'"'+(option.id===String(category.departmentId||"")?" selected":"")+'>'+option.label+'</option>').join("");
+    const productCount=data.products.filter(product=>String(product.catalogCategoryId||"")===String(category.id)).length;
+    return '<li class="category-list-row">'+
+      '<span class="category-list-row__identity"><strong>'+escapeHtml(category.name)+'</strong><small class="muted">'+department+' · '+productCount+' producto'+(productCount===1?"":"s")+'</small></span>'+
+      '<span class="category-list-row__controls"><select data-category-department="'+escapeHtml(category.id)+'" aria-label="Departamento de '+escapeHtml(category.name)+'">'+options+'</select>'+
+      '<button type="button" role="switch" aria-checked="'+(category.isActive?"true":"false")+'" aria-label="'+(category.isActive?"Desactivar ":"Activar ")+escapeHtml(category.name)+'" class="category-status-switch" data-toggle-category="'+escapeHtml(category.id)+'" data-active="'+(category.isActive?"false":"true")+'"><span aria-hidden="true"></span></button></span>'+
+      '</li>';
+  }).join("") || '<li class="muted">No hay categorías que coincidan.</li>';
   $("#category-list").querySelectorAll("[data-category-department]").forEach(select=>select.addEventListener("change",()=>updateCategoryDepartment(select.dataset.categoryDepartment,select.value||null)));
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
