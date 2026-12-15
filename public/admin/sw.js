@@ -37,7 +37,6 @@ const STATIC_ASSETS=[
   "/assets/catalog-share-qr.js",
   "/assets/qrcode-generator.js",
   "/assets/catalog-sharing.css",
-  "/assets/storefront-campaigns.js",
   "/assets/admin-pwa-install.js",
   "/assets/runtime-config.js",
   "/assets/logo-jb-mark.svg",
