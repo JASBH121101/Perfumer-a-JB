@@ -4,7 +4,7 @@
 **PR:** [#359 — MAISON JB: compactar Admin, mejorar carrusel e iniciar motor olfativo](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
 **Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
-**HEAD auditado en la lectura comparativa:** `561cb3361b6a5dfd9ef5fbe927b366723b25e3e4` (el ajuste de esta actualización queda en el historial posterior).  
+**Último ajuste de código:** `129bcf8929ae1272e522d6d6e5df353d4f026c83` (cierra una etiqueta `link` incompleta en `public/index.html`). La certificación debe repetirse sobre este HEAD.  
 **Estado:** PR abierto, Draft, sin fusionar y sin desplegar. Implementación parcial. La certificación integral del HEAD exacto sigue pendiente.
 
 > Este documento es el checkpoint operativo del PR: distingue código ya incorporado, tareas pendientes, criterios de aceptación y condiciones de release. No interpretar una casilla implementada como certificación de producción.
@@ -126,12 +126,13 @@ No duplicar el motor existente ni llamar «IA generativa» al ranking determinis
 - [x] Product Image Cutout, Framing and Catalog Tests: SUCCESS en el HEAD auditado.
 - [x] Production API smoke test: SUCCESS en el HEAD auditado.
 - [ ] Repetir la certificación completa después de este ajuste y de todas las implementaciones restantes.
-- [ ] Resolver el fallo de la auditoría funcional Admin catálogo/configuración/contactos y ejecutar los jobs que quedaron omitidos.
+- [x] La auditoría funcional del catálogo, configuraciones y contactos pasó en la ejecución `49444295843` (paso 29: SUCCESS). La ejecución integral quedó cancelada en el paso 32 de JB Expert QA; no equivale a certificación completa.
+- [ ] Repetir todos los jobs sobre el HEAD posterior `129bcf8929ae1272e522d6d6e5df353d4f026c83`, incluidos los pasos cancelados/omitidos.
 - [ ] Ejecutar regresión de formularios operativos, compras, pagos, créditos, gastos, clientes, proveedores, PDF, pedidos y «Mi cuenta».
 - [ ] Completar responsive 320–1440 px, pruebas físicas, accesibilidad, RBAC, consola, rendimiento y caché.
 - [ ] Confirmar que «Mi cuenta» es la única capa modal pública y registrar SHA exacto certificado con enlaces de workflows.
 
-**Fallo concreto que debe corregirse/verificarse:** el workflow `49442818251` falló en el paso 29 (`Auditoría funcional del catálogo, configuraciones y contactos`). La API y la acción de cambio de estado de categoría sí se ejecutaron, pero la prueba esperaba ver el texto «Inactiva» dentro de la fila y el componente solo exponía el estado mediante `aria-checked` y el switch visual. Se agrega la etiqueta textual visible «Activa/Inactiva» en este checkpoint; debe confirmarse con una nueva ejecución. Los pasos posteriores quedaron omitidos por esa falla.
+**Incidencia anterior resuelta en CI:** el workflow `49442818251` había fallado en el paso 29 por la comprobación del estado de categoría. En la ejecución posterior `49444295843`, ese mismo paso terminó SUCCESS. La ejecución posterior fue cancelada en el paso 32 (JB Expert QA responsive/accesibilidad); los pasos condicionados posteriores quedaron omitidos. Además, la revisión detectó y corrigió una etiqueta `link` sin cierre en `public/index.html`; el cambio está en el commit `129bcf8` y aún debe certificarse.
 
 **Reglas de release:** no fusionar mientras falte implementación o certificación; no desplegar a producción antes de que todos los checks requeridos sean SUCCESS sobre el HEAD exacto; no ejecutar migraciones ni escrituras de prueba en Neon/R2 de producción; no incorporar servicios pagados; esperar aprobación expresa antes de merge/deploy; después del merge, correr QA post-merge y verificar el despliegue real.
 
@@ -162,7 +163,7 @@ No duplicar el motor existente ni llamar «IA generativa» al ranking determinis
 
 ## 6. Estado de CI y release
 
-La ejecución auditada del HEAD `561cb3361b6a5dfd9ef5fbe927b366723b25e3e4` es `49442818251` (JB Expert QA), con fallo localizado en el job de auditoría estática/visual, paso 29. La auditoría de dependencias, la validación/bundle, auditorías responsive anteriores y las dos ejecuciones independientes de imágenes/API finalizaron SUCCESS. La certificación integral no está aprobada.
+La ejecución `49444295843` registró SUCCESS en dependencias, validación/bundle, JB Expert QA inicial, comparación de rendimiento/accesibilidad, responsive Admin/catálogo, navegación, PWA, flujos comerciales y paso funcional 29. El paso 32 (JB Expert QA responsive/accesibilidad) quedó CANCELLED y los pasos 34–35/38 SKIPPED. Las comprobaciones independientes de imágenes y API también finalizaron SUCCESS en ese HEAD previo. El commit posterior `129bcf8` aún no tiene certificación; por tanto, la certificación integral no está aprobada.
 
 - Product Image Cutout, Framing and Catalog Tests: último resultado consultado SUCCESS en el HEAD de implementación anterior.
 - Production API smoke test: último resultado consultado SUCCESS en el HEAD de implementación anterior.
@@ -188,4 +189,4 @@ La lectura comparativa evita repetir el Bloque A, la navegación por submódulos
 5. Ejecutar certificación integral en el HEAD definitivo, actualizar resultados y solicitar aprobación.
 6. Solo con aprobación expresa: fusionar, desplegar y certificar post-merge.
 
-**Estado final del checkpoint:** PR #359 abierto y Draft. Los bloques Admin compacto, modos iniciales del carrusel y UI/API protegida de JBAE están incorporados. La navegación sin ventanas, el servicio real JBAE, la segunda etapa de inteligencia y la certificación integral siguen pendientes.
+**Estado final del checkpoint:** PR #359 abierto y Draft. Admin compacto, navegación pública sin ventanas (asesor, pedido y visor), modos iniciales del carrusel y UI/API protegida de JBAE están incorporados. Siguen pendientes los ocho diálogos operativos del Admin, el servicio real JBAE (incluida licencia/autorización), la segunda etapa de inteligencia y la certificación integral del HEAD actual.
