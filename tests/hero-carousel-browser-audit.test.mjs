@@ -9,7 +9,8 @@ const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-stor
 
 test("carousel browser audit runs only against an isolated local preview with synthetic responses", () => {
   assert.match(audit, /restricted to the isolated localhost preview/u);
-  assert.match(audit, /window\.location\.origin \+ '\\/api\\/'/u);
+  assert.ok(audit.includes("window.PERFUMERIA_CONFIG = Object.freeze"));
+  assert.ok(audit.includes("apiBaseUrl: window.location.origin + '/api/'"));
   assert.match(audit, /heroCarousel:\s*\{\s*enabled:\s*true/u);
   assert.match(audit, /route\.fetch\(\)/u);
   assert.match(audit, /selectedProducts/u);
