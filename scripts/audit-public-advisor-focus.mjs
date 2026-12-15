@@ -197,9 +197,9 @@ try {
     "The isolated storefront renders the synthetic catalog product",
   );
 
-  // Hide real overlap candidates for the first pass so the FAB is deliberately
-  // available. The second pass installs a fixed product hit target that forces
-  // the production obstruction observer to hide the FAB.
+  // Hide unrelated overlap candidates so the first pass can exercise the FAB.
+  // The second pass introduces one controlled product hit target while the advisor
+  // is already open, preserving a realistic and accessible opening interaction.
   await page.evaluate(() => {
     // The audit must be able to reach both saved scroll positions even after
     // hiding the product cards and controls used only as collision candidates.
@@ -301,6 +301,16 @@ try {
     "Closing the advisor returns focus to its unobstructed floating action and restores the opening scroll",
   );
 
+  // Open the advisor through its real, keyboard-accessible floating action first.
+  // Only then introduce the overlapping catalogue control. Calling .click() on a
+  // trigger after aria-hidden/tabIndex=-1 would bypass the very accessibility
+  // behavior this audit is intended to certify.
+  await page.evaluate(() => {
+    window.scrollTo({ left: 0, top: 620, behavior: "instant" });
+  });
+  await page.waitForFunction(() => Math.abs(window.scrollY - 620) < 8, null, { timeout: 5000 });
+  await openAdvisor();
+
   await page.evaluate(() => {
     const obstruction = document.createElement("button");
     obstruction.type = "button";
@@ -341,13 +351,6 @@ try {
     obstructedState,
   );
 
-  await page.evaluate(() => {
-    window.scrollTo({ left: 0, top: 620, behavior: "instant" });
-  });
-  await page.waitForFunction(() => Math.abs(window.scrollY - 620) < 8, null, { timeout: 5000 });
-  await trigger.evaluate(node => node.click());
-  await view.waitFor({ state: "visible", timeout: 5000 });
-  await page.waitForFunction(() => document.activeElement?.id === "advisor-message", null, { timeout: 5000 });
   await closeAndVerifyFocus(
     "[data-brand-catalog-title]",
     620,
