@@ -49,3 +49,14 @@ test("JBAE preview has responsive Dark Luxury styling and accessible status anno
   assert.match(adminCss, /@media\(max-width:767px\)[\s\S]*?\.jbae-assistant__search\{grid-template-columns:minmax\(0,1fr\)\}/u);
   assert.match(adminCss, /background:#111114;color:#F3EEE9/u);
 });
+
+
+test("JBAE is the first assistant section in step 2, before manual profile and olfactory fields", () => {
+  const jbaeStart = adminJs.indexOf("const jbaeMarkup=categoryId===\"perfumes\"");
+  const markupStart = adminJs.indexOf("const markup=", jbaeStart);
+  const markupEnd = adminJs.indexOf("\\n    (fields.some", markupStart);
+  const block = adminJs.slice(markupStart, markupEnd > markupStart ? markupEnd : markupStart + 1200);
+  assert.ok(jbaeStart >= 0 && markupStart > jbaeStart);
+  assert.ok(block.indexOf("jbaeMarkup+") < block.indexOf("regularMarkup+"));
+  assert.ok(block.indexOf("jbaeMarkup+") < block.indexOf("profileMarkup+"));
+});
