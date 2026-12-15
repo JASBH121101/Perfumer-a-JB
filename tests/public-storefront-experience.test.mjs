@@ -277,7 +277,7 @@ test("storefront product category label renders beside product details, never ov
 });
 
 
-test("product photo opens a separate fullscreen viewer while details remain a distinct action", () => {
+test("product photo opens an accessible expanded image view while details remain a distinct action", () => {
   const viewer = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
   const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
   assert.match(store, /const imageOpen = document\.createElement\("button"\)/u);
@@ -288,7 +288,15 @@ test("product photo opens a separate fullscreen viewer while details remain a di
   assert.match(store, /openProduct\.dataset\.product = String\(product\.slug \|\| ""\)/u);
   assert.ok(viewer.includes('IMAGE_TRIGGER = "[data-image-preview]"'));
   assert.ok(viewer.includes("event.stopPropagation?.()"));
-  assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
+  assert.ok(viewer.includes('createElement("section")'));
+  assert.ok(viewer.includes('view.setAttribute("role", "region")'));
+  assert.ok(viewer.includes('view.hidden = true'));
+  assert.ok(viewer.includes('view.hidden = false'));
+  assert.ok(viewer.includes('event.key !== "Escape"'));
+  assert.ok(viewer.includes('jbImageViewer'));
+  assert.doesNotMatch(viewer, /createElement\("dialog"\)|showStorefrontModal|closeStorefrontModal|aria-modal/u);
+  assert.ok(sharingStyles.includes(".product-image-lightbox:not([hidden])"));
+  assert.ok(sharingStyles.includes(".product-image-lightbox[hidden]{display:none!important}"));
   assert.ok(sharingStyles.includes("#product-grid>.product-card{"));
   assert.ok(sharingStyles.includes("#product-grid>.product-card>.product-open{"));
 });
