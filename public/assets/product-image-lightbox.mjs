@@ -47,13 +47,17 @@ export function initializeProductImageLightbox({
   let lastTapAt = 0;
   let lastTapPoint = null;
   let historyEntryOpen = false;
-  let suppressNextPopState = false;
+  let historyTraversalPending = false;
+  let hidePending = false;
   let savedCatalogScroll = null;
   let savedHistoryScrollRestoration = null;
   let returnFocusTarget = null;
 
-  const restoreCatalogScroll = () => {
-    if (!savedCatalogScroll) return;
+  const restoreCatalogScroll = (afterRestore = null) => {
+    if (!savedCatalogScroll) {
+      afterRestore?.();
+      return false;
+    }
     const { x, y } = savedCatalogScroll;
     const previousScrollRestoration = savedHistoryScrollRestoration;
     savedCatalogScroll = null;
@@ -62,8 +66,8 @@ export function initializeProductImageLightbox({
     const restore = () => {
       const scrollingElement = documentRef.scrollingElement || documentRef.documentElement;
       try {
-        // Use an instant scroll so a site-wide smooth-scroll rule cannot leave
-        // the catalogue between its opening position and the browser's target.
+        // Keep the original restoration policy suspended until the explicit
+        // scroll position has survived the browser's history/paint cycle.
         windowRef?.scrollTo?.({ left: x, top: y, behavior: "instant" });
       } catch {
         try { windowRef?.scrollTo?.(x, y); } catch {}
@@ -74,17 +78,17 @@ export function initializeProductImageLightbox({
           scrollingElement.scrollTop = y;
         }
       } catch {}
-      // Restore the user's original browser policy only after our explicit
-      // position has been reapplied beyond the history traversal's paint cycle.
       if (previousScrollRestoration !== null) {
         try { historyRef.scrollRestoration = previousScrollRestoration; } catch {}
       }
+      afterRestore?.();
     };
 
     const frame = windowRef?.requestAnimationFrame?.bind(windowRef);
     if (frame) frame(() => frame(() => frame(restore)));
     else if (typeof windowRef?.setTimeout === "function") windowRef.setTimeout(restore, 0);
     else restore();
+    return true;
   };
 
   const renderTransform = () => {
@@ -139,49 +143,56 @@ export function initializeProductImageLightbox({
     image.alt = "";
   };
 
-  const hideView = ({ restoreFocus = true, restoreScroll = true } = {}) => {
-    if (view.hidden) return false;
+  const finishHide = ({ restoreFocus = true } = {}) => {
+    if (view.hidden) {
+      hidePending = false;
+      return false;
+    }
     view.hidden = true;
     view.setAttribute("aria-hidden", "true");
     if (returnFocusTarget?.setAttribute) returnFocusTarget.setAttribute("aria-expanded", "false");
-    if (restoreScroll) restoreCatalogScroll();
     clearImage();
     const target = returnFocusTarget;
     returnFocusTarget = null;
+    hidePending = false;
     if (restoreFocus && target?.isConnected) target.focus?.({ preventScroll: true });
     return true;
   };
 
-  const close = () => {
-    if (view.hidden) return false;
-    let restoreAfterHistoryTraversal = false;
-    if (historyEntryOpen) {
-      historyEntryOpen = false;
-      if (historyRef?.state?.jbImageViewer === view.id) {
-        suppressNextPopState = true;
-        try {
-          historyRef.back();
-          restoreAfterHistoryTraversal = true;
-        } catch {
-          suppressNextPopState = false;
-        }
-      }
-    }
-    // history.back() is asynchronous in browsers. Keep native restoration
-    // disabled until its matching popstate confirms that traversal completed.
-    return hideView({ restoreScroll: !restoreAfterHistoryTraversal });
+  const hideView = ({ restoreFocus = true, restoreScroll = true } = {}) => {
+    if (view.hidden || hidePending) return false;
+    if (!restoreScroll || !savedCatalogScroll) return finishHide({ restoreFocus });
+    // Keep the full-screen view in place until history traversal and exact scroll
+    // restoration finish. Otherwise the catalogue can be clicked while a
+    // history.back() is still pending and the next route may inherit stale state.
+    hidePending = true;
+    restoreCatalogScroll(() => finishHide({ restoreFocus }));
+    return true;
   };
 
-  // Android/system Back closes only this temporary image-view history entry.
-  const onPopState = event => {
-    if (suppressNextPopState) {
-      suppressNextPopState = false;
-      restoreCatalogScroll();
-      event?.stopImmediatePropagation?.();
-      return;
+  const close = () => {
+    if (view.hidden || hidePending || historyTraversalPending) return false;
+    if (historyEntryOpen && historyRef?.state?.jbImageViewer === view.id &&
+        typeof historyRef?.back === "function") {
+      historyTraversalPending = true;
+      try {
+        // The matching popstate owns the close. Do not expose the catalogue until
+        // the temporary history entry has actually been removed.
+        historyRef.back();
+        return true;
+      } catch {
+        historyTraversalPending = false;
+      }
     }
-    if (!historyEntryOpen) return;
     historyEntryOpen = false;
+    return hideView();
+  };
+
+  // Explicit close and Android/system Back follow the same completed traversal.
+  const onPopState = event => {
+    if (!historyEntryOpen || historyRef?.state?.jbImageViewer === view.id) return;
+    historyEntryOpen = false;
+    historyTraversalPending = false;
     hideView();
     event?.stopImmediatePropagation?.();
   };
@@ -194,6 +205,7 @@ export function initializeProductImageLightbox({
   };
 
   const open = (source, alt = "", trigger = null) => {
+    if (historyTraversalPending || hidePending) return false;
     const rawSource = String(source ?? "").trim();
     if (!rawSource || rawSource.length > 2048) return false;
     let url;
@@ -321,8 +333,8 @@ export function initializeProductImageLightbox({
           try { historyRef.replaceState(nextState, ""); } catch {}
         }
         historyEntryOpen = false;
-        suppressNextPopState = false;
-        hideView();
+        historyTraversalPending = false;
+        hideView({ restoreFocus: false });
       }
       root.removeEventListener?.("click", onRootClick);
       closeButton.removeEventListener("click", close);
