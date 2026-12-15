@@ -227,7 +227,7 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 });
 
 test("active seasonal campaigns use web-only campaign copy and a full storefront art direction", () => {
-  assert.match(store, /resolvePdfDesign\(\{ campaignId: campaign\.id, customCampaignName: campaign\.name \}\)/u);
+  assert.match(store, /resolveStorefrontCampaignDesign\(\{ campaignId: campaign\.id, customCampaignName: campaign\.name \}\)/u);
   assert.ok(html.includes('id="storefront-campaign-kicker"'));
   assert.ok(html.includes('id="storefront-campaign-subtitle"'));
   assert.ok(html.includes('id="storefront-campaign-badge"'));
