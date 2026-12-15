@@ -421,8 +421,8 @@ export function initializeCatalogCommercialUI({
     window.dispatchEvent(new CustomEvent("jb:analytics-track", {
       detail: { type: "cart_add", productId: product.id || null },
     }));
-    // Keep the current product detail mounted behind the order dialog.
-    // Closing the dialog returns the customer to the same product context.
+    // Keep the current product detail mounted behind the integrated order view.
+    // Closing the view returns the customer to the same product context.
     openOrderDialog();
     setStatus(name + " se agregó a tu pedido.");
     return true;
