@@ -173,7 +173,6 @@
   .olfactory-profile-fields{margin:10px;padding:12px;gap:12px}
 }
 
-.pdf-export-choice{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);font-weight:600}.pdf-export-choice select{max-width:190px;min-width:0;border:1px solid var(--line);background:var(--white);padding:10px;color:var(--ink);font:inherit}@media(max-width:650px){.pdf-export-choice{width:100%;align-items:stretch;flex-direction:column}.pdf-export-choice select{max-width:none;width:100%;min-height:42px}}
 
 
 /* JB Advisor Engine — isolated Fragrance experience */
@@ -205,15 +204,6 @@
 @media(max-width:760px){.advisor-section{grid-template-columns:1fr;padding:54px 18px;gap:16px}.advisor-form{padding:15px}.advisor-product-grid{grid-template-columns:1fr}.advisor-product-card{grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto;min-height:140px}.advisor-product-image{min-height:140px}.advisor-product-copy{padding:11px}.advisor-product-copy h3{font-size:17px}.advisor-form-footer{align-items:stretch;flex-direction:column}.advisor-form-footer .button{width:100%}.advisor-results{grid-column:auto}}
 
 
-/* PDF catalog export controls */
-.pdf-export-panel{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,2.3fr);gap:18px;align-items:end;margin:20px 0 24px;padding:17px 18px;border:1px solid var(--line);background:var(--white)}
-.pdf-export-heading .eyebrow{margin-bottom:4px}.pdf-export-heading h2{font:500 21px var(--serif);margin:0 0 5px}.pdf-export-heading p{margin:0;color:var(--muted);font-size:11px}
-.pdf-export-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;align-items:end}
-.pdf-export-controls label{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:10px;font-weight:700}
-.pdf-export-controls select{width:100%;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:2px;background:var(--white);padding:8px;color:var(--ink);font:inherit;font-size:11px}
-.pdf-export-buttons{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-@media(max-width:850px){.pdf-export-panel{grid-template-columns:1fr}.pdf-export-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){.pdf-export-panel{padding:14px}.pdf-export-controls{grid-template-columns:1fr}.pdf-export-buttons{display:grid;grid-template-columns:1fr 1fr}.pdf-export-buttons .button{width:100%;font-size:11px}}
 
 
 /* Compact spacing for the advisor-to-catalog flow and mobile Admin */
@@ -236,10 +226,6 @@
   .admin-title{gap:12px;margin-bottom:14px}
   .admin-shell h1{font-size:30px;margin-bottom:0}
   .admin-actions{gap:6px}
-  .pdf-export-panel{margin:10px 0 14px;padding:12px;gap:10px}
-  .pdf-export-heading h2{font-size:19px}
-  .pdf-export-controls{gap:8px}
-  .pdf-export-controls select{min-height:38px;padding:7px}
   .stats-grid{margin-bottom:14px}
   .stat-card{padding:11px}
   .stat-card strong{font-size:28px}
@@ -322,7 +308,6 @@
 .admin-nav button:hover,.admin-nav button[aria-current="page"]{background:#f6f0e7;color:var(--ink)}
 .admin-module{grid-column:2;grid-row:2;min-width:0}
 .admin-module[hidden]{display:none!important}
-.admin-module>.pdf-export-panel{margin:0 0 16px}
 .admin-home-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
 .admin-home-heading h2{font:500 25px var(--serif);margin:0 0 5px}
 .admin-home-heading p{margin:0}
@@ -438,23 +423,6 @@
 @media(prefers-reduced-motion:reduce){.catalog-skeleton-image,.catalog-skeleton-line{animation:none;background:#eee7de}}
 
 
-/* PDF template picker — isolated from the public storefront */
-.pdf-design-dialog{width:min(680px,calc(100% - 28px));max-width:680px;max-height:min(90dvh,860px);padding:0;border:1px solid #d8c9b5;border-radius:12px;background:#fffdf9;color:#201b17;box-shadow:0 24px 80px #17141140}
-.pdf-design-dialog::backdrop{background:#1714119c;backdrop-filter:blur(3px)}
-.pdf-design-dialog__header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:22px 24px 16px;border-bottom:1px solid #e8dfd4}
-.pdf-design-dialog__header h2{margin:0 0 6px;font:500 24px/1.15 Georgia,serif}
-.pdf-design-dialog__header p:last-child{margin:0;color:#6a6057;font-size:13px}
-.pdf-design-dialog__header .eyebrow{margin-bottom:8px;color:#76552f;font-size:11px}
-.pdf-design-dialog__header>button{min-width:40px;padding:8px;font-size:18px}
-.pdf-design-dialog__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:20px 24px 12px}
-.pdf-design-dialog__grid label{display:grid;gap:7px;color:#4f453b;font-size:12px;font-weight:700}
-.pdf-design-dialog__grid label[hidden]{display:none}
-.pdf-design-dialog__grid select,.pdf-design-dialog__grid input:not([type=range]){width:100%;min-height:42px;padding:9px 11px;border:1px solid #d9cfc2;border-radius:6px;background:#fff;color:#201b17;font-size:14px}
-.pdf-design-dialog__grid input[type=range]{width:100%;accent-color:#8b6b43}
-.pdf-design-dialog__grid output{font-weight:500;color:#76552f}
-.pdf-design-dialog__hint{margin:0;padding:0 24px 18px;color:#756a5f;font-size:12px;line-height:1.5}
-.pdf-design-dialog__actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;padding:15px 24px 22px;border-top:1px solid #e8dfd4}
-@media(max-width:560px){.pdf-design-dialog__grid{grid-template-columns:1fr;padding:16px}.pdf-design-dialog__header{padding:18px 16px 14px}.pdf-design-dialog__hint{padding:0 16px 14px}.pdf-design-dialog__actions{padding:14px 16px 18px}.pdf-design-dialog__actions .button{flex:1 1 auto}}
 
 
 /* Storefront template and seasonal campaign presentation. */
