@@ -4,7 +4,7 @@
 **PR:** [#359 — MAISON JB: compactar Admin, mejorar carrusel e iniciar motor olfativo](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
 **Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
-**Últimos cambios visuales:** `2b97e270f03bdd876e44e6ff66ebd7de0c035f33` (carruseles de descubrimiento compactos y filas Admin móviles). Se actualizaron los identificadores de caché de ambos CSS; la certificación debe repetirse sobre el HEAD final.  
+**Últimos cambios visuales:** `2b97e270f03bdd876e44e6ff66ebd7de0c035f33` (carruseles de descubrimiento compactos y filas Admin móviles). Se añadieron parámetros secundarios de caché manteniendo los identificadores base esperados por las pruebas existentes. La certificación debe repetirse sobre el HEAD final.  
 **Estado:** PR abierto, Draft, sin fusionar y sin desplegar. Implementación parcial. La certificación integral del HEAD exacto sigue pendiente.
 
 > Este documento es el checkpoint operativo del PR: distingue código ya incorporado, tareas pendientes, criterios de aceptación y condiciones de release. No interpretar una casilla implementada como certificación de producción.
