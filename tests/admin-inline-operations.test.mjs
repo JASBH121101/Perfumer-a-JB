@@ -71,3 +71,18 @@ test("credit abonos require a visible review before POST and the history close a
   assert.ok(submitFlow.indexOf("confirmAdminRecordReview(")<submitFlow.indexOf('api("/api/admin/sales/orders/'));
   assert.ok(admin.includes('$("#credit-payment-close")?.addEventListener("click",()=>closeAdminInlineOperation($("#credit-payment-dialog")))'));
 });
+
+test("Inline admin operations have a direct DOM fallback when navigation listeners are unavailable",()=>{
+  const openStart=admin.indexOf("function openAdminInlineOperation(");
+  const closeStart=admin.indexOf("function closeAdminInlineOperation(",openStart);
+  const escapeStart=admin.indexOf('document.addEventListener("keydown"',closeStart);
+  const openFlow=openStart>=0&&closeStart>openStart?admin.slice(openStart,closeStart):"";
+  const closeFlow=closeStart>=0&&escapeStart>closeStart?admin.slice(closeStart,escapeStart):"";
+  assert.ok(openFlow.includes("const ownerPanel=dashboard.querySelector("));
+  assert.ok(openFlow.includes("section.dataset.adminInlineReturnView=ownerPanel.dataset.activeOperation||\"menu\""));
+  assert.ok(openFlow.includes("if(section.hidden&&ownerPanel)"));
+  assert.ok(openFlow.includes("ownerPanel.dataset.activeOperation=targetView"));
+  assert.ok(closeFlow.includes("if(!section.hidden)"));
+  assert.ok(closeFlow.includes("const requestedReturn=section.dataset.adminInlineReturnView||\"menu\""));
+  assert.ok(closeFlow.includes("views.forEach(item=>{item.hidden=item!==target;})"));
+});
