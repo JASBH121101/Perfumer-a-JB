@@ -507,6 +507,17 @@ jobs:
             --url="$TARGET_URL" \
             --output=.jb-expert-qa/reports/product-image-lightbox.json
 
+      - name: Auditoría de foco del asesor público (PR)
+        if: steps.qa_scope.outputs.run_public_advisor_focus == 'true'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          node scripts/audit-public-advisor-focus.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/public-advisor-focus.json
+
       - name: Auditoría comercial del catálogo público — pedido WhatsApp y PDF
         if: steps.qa_scope.outputs.run_public_commercial_flow == 'true'
         env:
