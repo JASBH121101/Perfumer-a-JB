@@ -398,6 +398,19 @@ test("Editar scripts de auditoría Admin/PWA/hero valida contratos sin ejecutar 
   }
 });
 
+test("El workflow de bundle API ejecuta contrato Worker y auditoría de bundle", () => {
+  const result = classifyChangedFiles([".github/workflows/build-worker-bundle.yml"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/worker-api-hardening.test.mjs",
+    "tests/worker-api.test.mjs",
+    "tests/worker-photo-upload.test.mjs",
+  ]);
+  assert.equal(result.runWorker, true);
+  assert.equal(result.audits.workerBundle, true);
+  assert.equal(result.runBrowser, false);
+});
+
 test("Cambios del Worker ejecutan su contrato y bundle, no auditoría integral", () => {
   const result = classifyChangedFiles(["src/worker/index.mjs", "wrangler.api.toml"], { availableTests });
   assert.equal(result.full, false);
