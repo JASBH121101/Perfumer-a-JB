@@ -1,6 +1,23 @@
 /* MAISON JB — Desktop storefront polish
    Desktop-only composition: mobile keeps its independent compact layout. */
 @media (min-width: 651px) {
+  /* When the product carousel is active, the hero must grow with it.
+     The static brand mark is shorter; reusing its 480px cap clipped the
+     desktop carousel's 500–700px content and its controls. */
+  #inicio[data-hero-mode="carousel"] {
+    height: clamp(500px, 58vw, 700px);
+    min-height: clamp(500px, 58vw, 700px);
+    max-height: 700px;
+    padding: 0;
+    overflow: hidden;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+  }
+
   /* The hero is the first visible brand element; actions live with the catalog. */
   #site-header.maison-header { display: none !important; }
 
