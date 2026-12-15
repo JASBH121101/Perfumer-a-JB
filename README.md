@@ -1,14 +1,66 @@
 # MAISON JB — Checkpoint operativo PR #359
 
-**Actualizado:** 15-dic-2026 04:25 UTC  
+**Actualizado:** 15-dic-2026 18:18 UTC  
 **PR principal:** [#359 — MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
-**HEAD de la rama PR:** consultar el commit más reciente en la cabecera de [PR #359](https://github.com/JASBH121101/Perfumer-a-JB/pull/359); este README no fija su propio SHA documental.  
-**HEAD de código funcional auditado en este checkpoint:** `4c76ace57a7efb1e08f76125c88aa9fca09774bb`. Los commits posteriores registrados en esta rama son actualizaciones documentales de README y no modifican código funcional. Cualquier nueva certificación debe ejecutarse y quedar asociada al SHA de código exacto vigente en ese momento.  
+**HEAD funcional con QA aprobado:** `da17c9bd3d4b3ba76b9c2287f0ad5c2b3eec6199`  
 **Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
 **Estado:** abierto · Draft · no fusionado · no desplegado.
 
-> Este encabezado es la fuente prioritaria del estado más reciente. Las secciones históricas inferiores conservan contexto y no deben interpretarse como estado actual cuando sus SHA o run IDs sean anteriores.
+> Este checkpoint sustituye los estados anteriores de CI consignados más abajo. Los bloques que citan otros run IDs o SHA anteriores son históricos. La certificación descrita aquí corresponde al código de `da17c9b`; cualquier nuevo cambio funcional requiere repetir las pruebas afectadas sobre su nuevo SHA.
+
+## Último resultado verificado — certificación por impacto
+
+**Resultado:** PASS para el alcance seleccionado por el mapa de impacto; no equivale a certificación integral de JB Expert QA ni de todo el ecosistema.
+
+| Ejecución | Resultado | Alcance |
+|---|---|---|
+| JB Expert QA — run [49612427113](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49612427113) | **SUCCESS** | Suite contractual/migración seleccionada, dry-run del Worker, visual, responsive y auditorías funcionales asociadas |
+| Auditoría independiente de dependencias — dentro de run 49612427113 | **SUCCESS** | Dependencias del proyecto |
+| Product Image Cutout, Framing and Catalog Tests — run [49612427185](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49612427185) | **SUCCESS** | Recorte, encuadre, catálogo e integración PDF |
+| Production API smoke test — run [49612427196](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49612427196) | **SUCCESS** | Smoke test de API, CORS y Access |
+| Reportes de QA | **Publicados** | Artefacto `perfumeria-jb-qa-reports`, ID `16915985255` |
+
+### Auditorías funcionales aprobadas
+
+- Admin móvil: **71/71 checks**.
+- Matriz responsive de los ocho módulos Admin: **74/74 checks**.
+- Hero MAISON JB: **55/55 checks** de geometría/centrado.
+- Navegación e historial del catálogo público: **37/37 checks**.
+- Visor de imágenes: **16/16 checks**.
+- Foco del asesor público: **14/14 checks**.
+- Flujo comercial público: **67/67 checks**. Incluye pedido desde la ficha, capa de pedido sobre la ficha, retorno del foco, restauración de scroll, disponibilidad bajo pedido, límites de stock, persistencia sintética, WhatsApp y separación entre catálogo público y generación PDF Admin.
+- Responsive y accesibilidad del catálogo y del Admin simulado: **SUCCESS**.
+- Navegación fija Admin: **SUCCESS**.
+- Render de los escenarios visuales MAISON JB: **SUCCESS**.
+
+### Correcciones verificadas durante esta ejecución
+
+1. La auditoría del asesor ahora abre el control cuando está accesible y prueba la obstrucción después; no usa clic programático sobre un control oculto.
+2. El cierre del carrito restituye el scroll de catálogo capturado al abrir.
+3. Al abrir el pedido desde una ficha de producto, la vista del pedido ocupa la capa superior (`z-index: 1001` frente a `1000` de la ficha), y la ficha queda temporalmente `inert`/oculta a tecnologías de asistencia. Al cerrar, restaura la ficha, el estado accesible y el foco en el botón de origen.
+4. Se actualizaron las expectativas de pruebas estáticas para los nuevos identificadores de caché de recursos.
+
+### Pasos omitidos por selección de alcance — NO cuentan como PASS
+
+- Auditoría PWA instalable/fallback offline Admin y auditoría funcional de configuración de tienda sintética.
+- Matriz visual completa de plantillas/campañas y auditoría de navegador de configuración/contactos.
+- Auditoría responsive/accesibilidad global de JB Expert QA y certificación integral del motor.
+- Auditoría visual A4 del PDF y publicación de sus evidencias específicas.
+- Galería visual completa bajo demanda.
+- Benchmark comparativo general y medición de tienda real; no eran necesarios para este mapa de impacto.
+
+Las pruebas unitarias/contractuales seleccionadas de configuración del storefront sí forman parte del job principal y pasaron; lo omitido es la auditoría de navegador independiente de configuración/contactos. Los pasos omitidos siguen pendientes de una solicitud de certificación/release que los incluya.
+
+### Pendientes reales antes de cerrar PR #359
+
+- Completar y aprobar la conexión operativa JBAE: PR #318 del repositorio `JB-Expert-QA` sigue separado, Draft y sin desplegar. El dry-run del Worker no acredita un Service Binding operativo ni búsqueda en vivo desde MAISON JB.
+- Segunda etapa del carrusel inteligente (ocasiones, demanda y temporada) sigue pendiente; no se deben simular señales no disponibles.
+- Ejecutar las auditorías omitidas si se requiere certificación de PWA, configuración/contactos, campañas o PDF A4.
+- Revisión final del PR y aprobación expresa del propietario.
+
+**No fusionar ni desplegar:** PR #359 sigue en Draft. La aprobación de esta selección de QA no autoriza merge/deploy ni cambia datos de producción. El flujo comercial y Admin se probaron con datos sintéticos/fixtures; el smoke test fue separado. No se realizaron escrituras de prueba en Neon/R2 de producción.
+
 
 ## Política vigente de selección y certificación QA por impacto — 15-dic-2026
 
@@ -56,7 +108,7 @@
 - El paso **«Bloquear cambios sin mapa de impacto QA»** hace visible cualquier archivo que necesite clasificación.
 - La prueba `tests/qa-scope-selector.test.mjs` verifica rutas de política, CSS Admin, navegación, asesor, catálogo, PDF, Worker, dependencias, archivos desconocidos y certificación integral.
 
-**Estado actual:** la implementación del selector, las pruebas y los gates del workflow ya fue escrita en esta rama. Aún no se debe declarar certificada hasta que GitHub Actions termine sobre el HEAD exacto y las pruebas del propio selector resulten SUCCESS. PR #359 permanece Draft, abierto, sin merge y sin deploy.
+**Estado actual (reemplazado por el checkpoint superior):** el selector, sus contratos y los gates del workflow pasaron la suite de impacto en el run `49612427113`, sobre el código `da17c9bd3d4b3ba76b9c2287f0ad5c2b3eec6199`. Esta aprobación cubre solo la selección de pruebas indicada en el checkpoint; no certifica integralmente el motor ni el ecosistema. PR #359 permanece Draft, abierto, sin merge y sin deploy.
 
 ## Reconciliación obligatoria del alcance de las capturas
 
