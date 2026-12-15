@@ -18,7 +18,7 @@ test("Block 1 compacts Admin cards and dashboard rhythm at mobile and tablet wid
   assert.match(block, /\.admin-body \.stat-card span\s*\{[\s\S]*?font-size:12px/u);
 });
 
-test("Block 1 keeps touch targets and all five Admin modules intact", () => {
+test("Block 1 keeps touch targets and core Admin sections intact", () => {
   assert.match(styles, /\.admin-body \.form-grid input:not\(\[type=checkbox\]\):not\(\[type=radio\]\)[\s\S]*?min-height:\s*44px/u);
   assert.match(styles, /\.admin-body \.admin-nav button\s*\{[\s\S]*?min-height:\s*54px/u);
   for (const section of ["home", "catalog", "sales", "settings"]) {
