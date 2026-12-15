@@ -200,3 +200,12 @@
 .admin-inline-operation .pdf-design-dialog__actions { border-top-color: rgba(212,175,55,.18); }
 .admin-inline-operation .supplier-profile-history,
 .admin-inline-operation .credit-payment-history { min-width: 0; }
+
+@media (max-width: 560px) {
+  .admin-inline-operation :is(.credit-payment-dialog__header,.customer-profile-dialog__header,.supplier-dialog-header,.pdf-design-dialog__header) {
+    flex-wrap: wrap;
+  }
+  .admin-inline-operation [data-admin-inline-close] {
+    min-width: 82px;
+  }
+}

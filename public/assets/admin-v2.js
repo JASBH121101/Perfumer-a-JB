@@ -384,6 +384,15 @@ function closeAdminInlineOperation(section) {
   }
   return true;
 }
+
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape")return;
+  const active=document.querySelector(".admin-inline-operation:not([hidden])");
+  if(!active)return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeAdminInlineOperation(active);
+},true);
 function confirmAdminRecordReview(title, rows, extraContent = "") {
   const panel=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
   if(!panel||!host)return Promise.resolve(window.confirm(title+"\\n\\n"+rows.map(row=>row[0]+": "+row[1]).join("\\n")));
@@ -1634,7 +1643,7 @@ async function openPurchasePayment(id) {
         :'<small>Sin snapshot contable histórico</small>';
       return '<li><span><strong>'+escapeHtml(paymentKindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+snapshot+'</small></span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
     }).join("")||'<li class="muted">No hay pagos registrados.</li>';
-    if(typeof dialog.showModal==="function")openAdminInlineOperation(dialog);else dialog.hidden=false;
+    openAdminInlineOperation(dialog,{opener:returnFocus});
   }catch(error){message("#purchase-payment-message",error.message,true);}
 }
 function syncPurchaseStatusControls() {
