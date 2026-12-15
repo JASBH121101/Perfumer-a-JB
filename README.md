@@ -1,4 +1,36 @@
-# MAISON JB — Checkpoint operativo PR #359
+# MAISON JB — Checkpoint operativo vigente
+
+**Actualizado:** 15-dic-2026  
+**Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
+**Último merge funcional:** PR [#359](https://github.com/JASBH121101/Perfumer-a-JB/pull/359) · merge commit `11c18fcc48ab37fb2d2c3d3ef9275eaf346717c1`  
+**Integración JBAE:** PR [#318](https://github.com/JASBH121101/JB-Expert-QA/pull/318) fusionado; Worker privado `jbae-fragrance` desplegado.  
+**Rama de esta tarea:** `chore/remove-pdf-catalog-20261215`  
+**Estado de esta tarea:** cambios aislados en rama; pendiente de CI y revisión. No fusionado ni desplegado a producción.
+
+## Decisión vigente: catálogo exclusivamente web
+
+MAISON JB dejará de ofrecer generación/impresión de catálogo PDF. La experiencia comercial oficial será el catálogo web.
+
+- Se retira el módulo PDF del Admin, su navegación, filtros, selector de diseño, generación e impresión.
+- Se retiran el generador PDF, la portada PDF y la auditoría visual A4 específica.
+- Se elimina la generación/publicación de artefactos de evidencia PDF A4 en GitHub Actions.
+- Se conservan las campañas estacionales del catálogo web mediante `storefront-campaigns.js`; no se conservan plantillas de documentos PDF.
+- Se conservan respaldos y transferencias JSON/CSV, las fotografías originales y sus derivados de estudio, el catálogo, pedidos, pagos, inventario, clientes y proveedores.
+- La limpieza histórica se limita a artefactos dedicados PDF/A4. El artefacto general `perfumeria-jb-qa-reports`, los bundles de Worker y los informes QA de otras áreas se preservan.
+
+### Estado técnico de la rama
+
+**Implementado en esta rama:** retirada del módulo PDF del Admin y sus handlers; módulo separado de campañas web; shell PWA Admin rotado a v100; auditorías móviles, responsive, navegación, rendimiento y flujos comerciales actualizadas para siete módulos; selector QA sin ejecución A4; workflows sin publicación de evidencia PDF A4.
+
+**Pendiente:** ejecutar y aprobar los workflows sobre el HEAD exacto, revisar el log de limpieza de artefactos históricos, corregir cualquier regresión, abrir PR Draft y actualizar este checkpoint con el SHA realmente certificado.
+
+**Guardrails:** no se modifica precio, costo, inventario, publicaciones, pedidos ni datos comerciales; no se borran fotografías; no se alteran datos de Neon/R2; no se despliega Pages/Worker ni se fusiona esta rama sin aprobación expresa.
+
+> Los resultados y pendientes de PR #359 documentados debajo son un registro histórico anterior a su fusión. No representan el estado actual de main ni certifican esta rama de retirada PDF.
+
+---
+
+## Checkpoint histórico — PR #359 (captura del 15-dic-2026 18:18 UTC)
 
 **Actualizado:** 15-dic-2026 18:18 UTC  
 **PR principal:** [#359 — MAISON JB](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
