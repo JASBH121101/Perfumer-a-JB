@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const admin = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const operationNavigation = await readFile(new URL("../public/assets/admin-operations-navigation.js", import.meta.url), "utf8");
 const serviceWorker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("initial expense payment date and additional payment date use unique DOM IDs", () => {
@@ -29,5 +30,5 @@ test("expense installment panel belongs to Expenses and is mounted into that mod
   const panel=html.match(/<section id="operating-expense-payment-dialog"[^>]*>/u)?.[0]||"";
   assert.match(panel,/data-admin-inline-module="expenses"/u);
   assert.match(panel,/data-operation-view="expense-payment"/u);
-  assert.match(admin,/dashboard\.querySelectorAll\("\[data-admin-inline-module\]"\)[\s\S]*?owner\.append\(section\)/u);
+  assert.match(operationNavigation,/dashboard\.querySelectorAll\("\[data-admin-inline-module\]"\)[\s\S]*?owner\.append\(section\)/u);
 });
