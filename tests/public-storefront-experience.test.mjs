@@ -59,6 +59,13 @@ test("catalogue exposes data-driven fragrance type and category selectors", () =
 });
 
 
+test("carousel mode retains mobile hero layout and advisor floating action yields to the brand tagline", () => {
+  assert.match(store, /hero\.dataset\.heroMode="carousel"/u);
+  assert.match(store, /document\.querySelector\("\\[data-brand-tagline\\]"\)/u);
+  assert.match(mobileStorefrontCss, /\\.maison-hero-slide__reason/u);
+  assert.match(html, /mobile-carousel-explain-v5/u);
+});
+
 test("hero carousel exposes configurable modes and the intelligent engine only ranks registered olfactory data", () => {
   assert.ok(html.includes("hero-carousel-engine=20261215-v1"));
   assert.ok(adminHtml.includes('id="storefront-hero-carousel-mode"'));

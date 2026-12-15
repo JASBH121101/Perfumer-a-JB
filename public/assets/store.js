@@ -259,6 +259,9 @@ function updateAdvisorFabObstruction() {
     ...document.querySelectorAll(".product-open"),
     ...catalogueControls,
     // Yield the footer while the fixed advisor overlaps its content or JB monogram.
+    document.querySelector("[data-brand-tagline]"),
+    document.querySelector("#inicio .maison-hero-carousel__controls"),
+    document.querySelector("#inicio .maison-hero-slide__cta"),
     document.querySelector(".site-footer"),
   ].filter(Boolean);
   const obstructed = obstructionTargets.some(node => {
@@ -478,7 +481,7 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
   };
   staticContent.hidden=true;
   carousel.hidden=false;
-  hero.dataset.heroMode=configuredMode==="intelligent"&&!intelligent?.canRecommend?"carousel-manual-fallback":"carousel-"+configuredMode;
+  hero.dataset.heroMode="carousel";
 }
 
 function applyStorefrontSettings(settings = {}, heroProducts = []) {

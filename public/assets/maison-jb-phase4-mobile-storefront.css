@@ -64,8 +64,8 @@
   #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
     display: block;
     min-height: 0;
-    height: 190px;
-    max-height: 200px;
+    height: 204px;
+    max-height: 214px;
     overflow: hidden;
   }
   #inicio[data-hero-mode="carousel"] .maison-hero-slide {
@@ -73,7 +73,7 @@
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     grid-template-rows: 1fr;
     align-items: center;
-    height: 190px;
+    height: 204px;
     min-height: 0;
   }
   #inicio[data-hero-mode="carousel"] .maison-hero-slide[hidden] { display: none; }
@@ -110,6 +110,16 @@
   }
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__description {
     display: none;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__reason {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 5px 0 0;
+    font-size: 9px;
+    line-height: 1.25;
+    opacity: .82;
   }
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta {
     min-height: 30px;
