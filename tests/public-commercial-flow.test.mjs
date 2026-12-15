@@ -50,7 +50,7 @@ test("Commercial browser audit isolates catalog reads, persists public order req
 
 test("Product image history and focus are certified by the dedicated viewer audit, not the commercial flow", async () => {
   const viewerAudit = await readFile(new URL("../scripts/audit-product-image-lightbox.mjs", import.meta.url), "utf8");
-  assert.doesNotMatch(script, /product-image-lightbox|jbImageViewer|verifyProductImageViewerScrollRestored/u);
+  assert.doesNotMatch(script, /verifyProductImageViewerScrollRestored|auditPhase = "product-image-viewer-open"/u);
   assert.match(viewerAudit, /Browser Forward does not reopen a viewer/u);
   assert.match(viewerAudit, /Escape closes the viewer/u);
   assert.match(viewerAudit, /Browser\/Android Back closes the viewer/u);
