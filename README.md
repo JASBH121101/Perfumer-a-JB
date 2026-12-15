@@ -38,13 +38,18 @@
 | `src/domain/storefront-settings.mjs` | Normalización/publicación de preferencias y modos del carrusel; tests de settings + ranking | Worker API, ventas, inventario y finanzas |
 | `store.js` | Catálogo público, asesor, navegación de producto y flujo comercial | Auditorías funcionales Admin y PWA |
 | `catalog-pdf-*.mjs` | Contratos y auditoría visual PDF A4 | Admin general, navegación pública y flujo WhatsApp |
+| `product-image-lightbox.mjs` / `catalog-sharing.css` | Visor, zoom/pan, teclado e integración de fotografía | Recorte, eliminación de fondo y framing del producto |
+| `catalog-commercial-ui.mjs` | Vista de pedido integrada y flujo comercial público | Admin PWA, inventario y finanzas |
+| `storefront-modal-scroll-lock.css` | Modal de cuenta que se conserva | Asesor, pedido y visor ya convertidos en vistas integradas |
+| `store.js` | Carrusel hero, asesor flotante y auditoría visual del storefront | Historial de búsqueda, pedido, pagos y navegación de ficha si no cambian |
 | `src/worker/**` / `wrangler.api.toml` | Contratos/hardening Worker y bundle Wrangler dry-run | Matrices visuales Admin/storefront |
 | `package-lock.json` | Auditoría de dependencias | Matriz funcional completa |
 
 ### Resultado esperado de este cambio
 
 - El job principal consume las salidas granulares del selector; cada auditoría Admin y pública tiene su propia condición.
-- La instalación de dependencias del job principal se omite cuando solo se ejecuta la prueba autocontenida del selector.
+- Las auditorías Playwright seleccionadas usan un preview local y Chromium; la matriz general de JB Expert QA (responsive/accesibilidad global) queda reservada para certificación integral. Una auditoría puntual no dispara esa matriz general.
+- La instalación del motor se hace solo cuando hay auditorías que requieren Playwright, comparación de rendimiento, auditoría remota o certificación integral. La instalación de Perfumería JB se omite si solo se ejecutan pruebas contractuales autocontenidas.
 - La auditoría independiente de dependencias solo instala y ejecuta `npm audit` cuando hay cambio de manifiesto/lockfile o certificación integral.
 - El paso **«Bloquear cambios sin mapa de impacto QA»** hace visible cualquier archivo que necesite clasificación.
 - La prueba `tests/qa-scope-selector.test.mjs` verifica rutas de política, CSS Admin, navegación, asesor, catálogo, PDF, Worker, dependencias, archivos desconocidos y certificación integral.
