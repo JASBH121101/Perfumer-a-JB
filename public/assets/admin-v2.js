@@ -2496,9 +2496,9 @@ function renderTemplateFields(categoryId, values={}){
   const markup=
     '<p class="eyebrow field-wide">'+(isPerfumeryTemplate?"DETALLES DE LA FRAGANCIA":"DETALLES DEL PRODUCTO")+'</p>'+
     presentation+
+    jbaeMarkup+
     regularMarkup+
     profileMarkup+
-    jbaeMarkup+
     (fields.some(([key])=>key==="inspiredBy")&&isInspirationClassification(values.classification)
       ?'<p class="field-wide muted inspiration-help">Indicá el perfume y la marca originales para mostrar “Inspirado en…” en el catálogo público.</p>':"")+
     (fields.some(([key])=>key==="concentration")

@@ -12,7 +12,7 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-query/u);
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
-  assert.match(adminHtml, /jbae-fragrance-assistant=20261215-v1&jbae-source-rights=20261215-v2/u);
+  assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
@@ -48,4 +48,15 @@ test("JBAE preview has responsive Dark Luxury styling and accessible status anno
   assert.match(adminCss, /\.jbae-assistant\{/u);
   assert.match(adminCss, /@media\(max-width:767px\)[\s\S]*?\.jbae-assistant__search\{grid-template-columns:minmax\(0,1fr\)\}/u);
   assert.match(adminCss, /background:#111114;color:#F3EEE9/u);
+});
+
+
+test("JBAE is the first assistant section in step 2, before manual profile and olfactory fields", () => {
+  const markupStart = adminJs.indexOf("const markup=");
+  const jbaeIndex = adminJs.indexOf("    jbaeMarkup+", markupStart);
+  const regularIndex = adminJs.indexOf("    regularMarkup+", markupStart);
+  const profileIndex = adminJs.indexOf("    profileMarkup+", markupStart);
+  assert.ok(markupStart >= 0 && jbaeIndex > markupStart);
+  assert.ok(regularIndex > jbaeIndex);
+  assert.ok(profileIndex > jbaeIndex);
 });
