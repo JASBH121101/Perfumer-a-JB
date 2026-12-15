@@ -9,7 +9,7 @@ import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-car
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261215-product-detail-order-layer-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261214-two-photo-roles-v1";
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
+import { resolveStorefrontCampaignDesign } from "./storefront-campaigns.js?v=20261215-web-only-v1";
 import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-customer-username-auth-v1";
 import {
   buildShopifyCatalogUrl,
@@ -501,7 +501,7 @@ function applyStorefrontSettings(settings = {}, heroProducts = []) {
   const title = $("#storefront-campaign-title");
   if (!banner || !title) return;
   const campaignDesign = campaignActive
-    ? resolvePdfDesign({ campaignId: campaign.id, customCampaignName: campaign.name })
+    ? resolveStorefrontCampaignDesign({ campaignId: campaign.id, customCampaignName: campaign.name })
     : null;
   title.textContent = campaignActive ? String(campaign.name || campaignDesign?.campaignName || "Campaña especial") : "";
   const kicker = $("#storefront-campaign-kicker");
