@@ -52,10 +52,23 @@ function setup() {
   const documentElement = { scrollLeft: 0, scrollTop: 420 };
   const scrollingElement = { scrollLeft: 0, scrollTop: 420 };
   const windowListeners = new Map();
+  const animationFrames = [];
   const windowRef = {
     scrollX: 0,
     scrollY: 420,
     innerWidth: 980,
+    requestAnimationFrame(callback) { animationFrames.push(callback); return animationFrames.length; },
+    scrollTo(positionOrX, nextY) {
+      const isOptions = positionOrX && typeof positionOrX === "object";
+      const x = Number(isOptions ? positionOrX.left : positionOrX) || 0;
+      const y = Number(isOptions ? positionOrX.top : nextY) || 0;
+      this.scrollX = x;
+      this.scrollY = y;
+      documentElement.scrollLeft = x;
+      documentElement.scrollTop = y;
+      scrollingElement.scrollLeft = x;
+      scrollingElement.scrollTop = y;
+    },
     addEventListener(name, callback) { const list = windowListeners.get(name) || []; list.push(callback); windowListeners.set(name, list); },
     removeEventListener(name, callback) { windowListeners.set(name, (windowListeners.get(name) || []).filter(item => item !== callback)); },
     dispatch(name, event = {}) {
@@ -67,6 +80,7 @@ function setup() {
   };
   const historyRef = {
     state: { jbCatalogState: true, jbCatalogScrollY: 1870 },
+    scrollRestoration: "auto",
     entries: [],
     pushState(state) { this.entries.push(this.state); this.state = state; },
     back() { this.state = this.entries.pop() || null; windowRef.dispatch("popstate"); },
@@ -85,7 +99,15 @@ function setup() {
     },
   };
   const viewer = initializeProductImageLightbox({ root, documentRef, windowRef, historyRef });
-  return { root, documentRef, body, documentElement, scrollingElement, windowRef, historyRef, viewer, created };
+  const flushAnimationFrames = () => {
+    let frameCount = 0;
+    while (animationFrames.length && frameCount < 10) {
+      const callbacks = animationFrames.splice(0);
+      for (const callback of callbacks) callback();
+      frameCount += 1;
+    }
+  };
+  return { root, documentRef, body, documentElement, scrollingElement, windowRef, historyRef, viewer, created, flushAnimationFrames };
 }
 function clickEvent(target) {
   return {
@@ -132,6 +154,30 @@ test("closing the expanded view clears the image and restores focus to its trigg
   assert.equal(trigger.getAttribute("aria-expanded"), "false");
   assert.equal(trigger.focused, true);
   assert.deepEqual(trigger.focusOptions, { preventScroll: true });
+});
+
+test("Escape restores the exact catalog scroll after history traversal without native scroll override", () => {
+  const { root, historyRef, windowRef, scrollingElement, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/divine.webp", "Divine");
+  windowRef.scrollTo(0, 620);
+
+  root.dispatch("click", clickEvent(trigger));
+  assert.equal(historyRef.scrollRestoration, "manual");
+
+  // Simulate the browser's competing history restoration target.
+  windowRef.scrollTo(0, 1964);
+  viewer.view.dispatch("keydown", {
+    key: "Escape",
+    preventDefault() {},
+    stopPropagation() {},
+  });
+
+  assert.equal(viewer.view.hidden, true);
+  flushAnimationFrames();
+
+  assert.equal(windowRef.scrollY, 620);
+  assert.equal(scrollingElement.scrollTop, 620);
+  assert.equal(historyRef.scrollRestoration, "auto");
 });
 
 test("rejects unsafe or malformed image URLs", () => {
