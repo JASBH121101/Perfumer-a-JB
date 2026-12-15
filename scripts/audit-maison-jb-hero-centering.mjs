@@ -15,7 +15,7 @@ const targetUrl = new URL(readArg("url", process.env.TARGET_URL || "http://127.0
 const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/maison-jb-hero-centering.json"));
 const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/maison-jb-hero-evidence"));
 const expectedStylesheet = "styles.css?v=20261210-maison-jb-cache-fix-v3";
-const expectedMobileHeroStylesheet = "maison-jb-phase4-mobile-storefront.css?v=20261214-mobile-brand-actions-cards-reflection-v4";
+const expectedMobileHeroStylesheet = "maison-jb-phase4-mobile-storefront.css?v=20261215-mobile-carousel-explain-v5";
 
 if (!["http:", "https:"].includes(targetUrl.protocol)) {
   throw new Error("Target URL must use HTTP or HTTPS");
