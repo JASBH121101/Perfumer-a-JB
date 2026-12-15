@@ -1488,7 +1488,7 @@ void loadCatalog().then(() => {
 
 let advisorModulePromise = null;
 function loadAdvisorModule() {
-  advisorModulePromise ||= import("./advisor-ui.js?v=20261211-keyboard-viewport-v1")
+  advisorModulePromise ||= import("./advisor-ui.js?v=20261215-instant-scroll-restore-v2")
     .then(module => {
       module.initializeAdvisor({
         postRequest,
