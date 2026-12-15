@@ -208,6 +208,52 @@ export function initializeProductImageLightbox({
     event?.stopImmediatePropagation?.();
   };
 
+  const clearViewerHistoryMarker = () => {
+    if (historyRef?.state?.jbImageViewer !== view.id) return false;
+    const nextState = { ...(historyRef.state || {}) };
+    delete nextState.jbImageViewer;
+    try {
+      historyRef.replaceState(nextState, "");
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const releasePageLifecycleState = () => {
+    if (savedHistoryScrollRestoration !== null) {
+      try { historyRef.scrollRestoration = savedHistoryScrollRestoration; } catch {}
+    }
+    savedHistoryScrollRestoration = null;
+    savedCatalogScroll = null;
+    historyEntryOpen = false;
+    historyTraversalPending = false;
+    hidePending = false;
+  };
+
+  // A fullscreen viewer must never be restored as the entry screen when a
+  // standalone/PWA tab is closed, reopened, or restored from the back-forward
+  // cache. Page lifecycle events own this cleanup; ordinary image close keeps
+  // its existing asynchronous history/scroll restoration path.
+  const onPageHide = () => {
+    clearViewerHistoryMarker();
+    if (view.hidden) return;
+    releasePageLifecycleState();
+    finishHide({ restoreFocus: false });
+  };
+
+  const onPageShow = event => {
+    const staleMarker = historyRef?.state?.jbImageViewer === view.id;
+    if (!event?.persisted && !staleMarker && view.hidden) return;
+    clearViewerHistoryMarker();
+    if (!view.hidden) {
+      releasePageLifecycleState();
+      finishHide({ restoreFocus: false });
+    } else {
+      releasePageLifecycleState();
+    }
+  };
+
   const onKeyDown = event => {
     if (view.hidden || event.key !== "Escape") return;
     event.preventDefault?.();
@@ -325,6 +371,8 @@ export function initializeProductImageLightbox({
   closeButton.addEventListener("click", close);
   view.addEventListener("keydown", onKeyDown);
   windowRef?.addEventListener?.("popstate", onPopState, true);
+  windowRef?.addEventListener?.("pagehide", onPageHide, true);
+  windowRef?.addEventListener?.("pageshow", onPageShow, true);
   image.addEventListener("pointerdown", onPointerDown);
   image.addEventListener("pointermove", onPointerMove);
   image.addEventListener("pointerup", onPointerUp);
@@ -351,6 +399,8 @@ export function initializeProductImageLightbox({
       closeButton.removeEventListener("click", close);
       view.removeEventListener?.("keydown", onKeyDown);
       windowRef?.removeEventListener?.("popstate", onPopState, true);
+      windowRef?.removeEventListener?.("pagehide", onPageHide, true);
+      windowRef?.removeEventListener?.("pageshow", onPageShow, true);
       image.removeEventListener("pointerdown", onPointerDown);
       image.removeEventListener("pointermove", onPointerMove);
       image.removeEventListener("pointerup", onPointerUp);
