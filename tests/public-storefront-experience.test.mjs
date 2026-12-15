@@ -36,6 +36,19 @@ test("public catalogue does not expose PDF generation; PDF controls remain in Ad
   assert.match(admin, /id="preview-pdf"[^>]*>Vista previa/u);
 });
 
+test("public order and advisor flows are integrated views; customer account remains the retained modal", () => {
+  assert.match(html, /<section id="advisor-dialog" class="advisor-dialog storefront-inline-view"[^>]*hidden/u);
+  assert.match(html, /<section id="order-dialog" class="order-dialog storefront-inline-view"[^>]*hidden/u);
+  assert.doesNotMatch(html, /<dialog id="(?:advisor-dialog|order-dialog)"/u);
+  assert.match(commercialUi, /view\.hidden = false/u);
+  assert.match(commercialUi, /view\.hidden = true/u);
+  assert.match(commercialUi, /orderViewOpener/u);
+  assert.match(advisor, /view\.hidden = false/u);
+  assert.match(advisor, /view\.hidden = true/u);
+  assert.match(customerAccountUi, /makeElement\("dialog", "customer-account-dialog"\)/u);
+  assert.match(modalScrollLock, /export function showStorefrontModal/u);
+});
+
 test("public page proceeds from the hero directly to the catalogue", () => {
   const heroIndex = html.search(/<section class="hero hero-image(?: hero-brand)?"/u);
   const catalogIndex = html.indexOf('<section class="catalog-section" id="catalogo">');
@@ -76,15 +89,17 @@ test("hero carousel exposes configurable modes and the intelligent engine only r
   assert.match(store, /intelligent\?\.canRecommend/u);
 });
 
-test("floating advisor action opens the advisor modal without occupying hero space", () => {
+test("floating advisor action opens an integrated advisor view without occupying hero space", () => {
   assert.doesNotMatch(html, /data-open-advisor|hero-image-hotspot/u);
   assert.ok(html.includes('id="advisor-fab"'));
-  assert.ok(html.includes('<dialog id="advisor-dialog"'));
+  assert.ok(html.includes('<section id="advisor-dialog" class="advisor-dialog storefront-inline-view"'));
   assert.ok(html.includes('id="advisor-form"'));
+  assert.ok(html.includes('aria-expanded="false"'));
   assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261211-keyboard-viewport-v1"\)/u);
   assert.match(store, /\$\("#advisor-fab"\)\?\.addEventListener\("click", openAdvisorDialog\)/u);
   assert.match(advisor, /export function openAdvisorDialog\(\)/u);
-  assert.match(advisor, /showStorefrontModal\(dialog\)/u);
+  assert.match(advisor, /view\.hidden = false/u);
+  assert.doesNotMatch(advisor, /showStorefrontModal|dialog\.close\(\)/u);
 });
 
 test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
@@ -99,7 +114,7 @@ test("public product inspiration references meet the 12px minimum", () => {
   assert.match(css, /\.product-inspiration\s*\{[^}]*font-size:12px!important/u);
 });
 
-test("shared advisor links still prefill and open the modal instead of scrolling to a removed section", () => {
+test("shared advisor links still prefill and open the integrated advisor view instead of scrolling to a removed section", () => {
   assert.match(store, /get\("asesoria"\)/u);
   assert.match(store, /loadAdvisorModule\(\)/u);
   assert.match(advisor, /input\.value = "Me interesa "/u);
@@ -107,8 +122,8 @@ test("shared advisor links still prefill and open the modal instead of scrolling
   assert.equal(store.includes('$("#asesor")?.scrollIntoView'), false);
 });
 
-test("advisor result navigation closes its modal before opening a product detail dialog", () => {
-  assert.match(advisor, /const dialog = \$\("#advisor-dialog"\);[\s\S]*?if \(dialog\?\.open\) dialog\.close\(\);[\s\S]*?onShowProduct\(button\.dataset\.advisorProduct\)/u);
+test("advisor result navigation closes its integrated view before opening a product detail page", () => {
+  assert.match(advisor, /closeAdvisorDialog\(\{ restoreFocus: false \}\);[\s\S]*?onShowProduct\(button\.dataset\.advisorProduct\)/u);
 });
 
 test("Advisor UI is removed from the initial store bundle and loaded on demand", () => {
@@ -326,7 +341,7 @@ test("product detail keeps order, labelled WhatsApp and share actions without re
   assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
   assert.match(detailPage, /id="share-product-link"/u);
   assert.match(store, /hideProductPage\(\)/u);
-  assert.match(commercialUi, /Keep the current product detail mounted behind the order dialog/u);
+  assert.match(commercialUi, /Keep the current product detail mounted behind the integrated order view/u);
 });
 
 test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-sized", () => {
@@ -567,7 +582,7 @@ test("MAISON JB search field preserves WCAG AA placeholder contrast in both them
 });
 
 
-test("adding a product keeps its detail page behind the order dialog and close returns to that product", () => {
+test("adding a product keeps its detail page mounted behind the integrated order view", () => {
   assert.doesNotMatch(commercialUi, /onProductAdded\(\)/u);
   assert.match(commercialUi, /Keep the current product detail mounted behind the order dialog/u);
   assert.doesNotMatch(store, /onProductAdded: \(\) =>[\s\S]*?hideProductPage\(\)/u);
