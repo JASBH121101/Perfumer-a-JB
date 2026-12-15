@@ -9,9 +9,162 @@ const IMAGE_TESTS = [
   "tests/product-image-studio-admin.test.mjs",
 ];
 
+const TEST_GROUPS = {
+  adminLayout: [
+    "tests/admin-compact-ergonomics.test.mjs",
+    "tests/admin-compact-organization.test.mjs",
+    "tests/admin-content-height-compact.test.mjs",
+    "tests/admin-dark-luxury-compact.test.mjs",
+    "tests/admin-mobile-responsive.test.mjs",
+    "tests/admin-responsive-consistency-block4.test.mjs",
+    "tests/accessibility-color-contrast.test.mjs",
+  ],
+  adminCore: [
+    "tests/admin-engine.test.mjs",
+    "tests/admin-form.test.mjs",
+    "tests/admin-form-containment.test.mjs",
+    "tests/admin-compact-ergonomics.test.mjs",
+    "tests/admin-product-form-ergonomics.test.mjs",
+    "tests/admin-mobile-focus.test.mjs",
+    "tests/admin-inline-operations.test.mjs",
+  ],
+  adminNavigation: [
+    "tests/admin-operations-navigation.test.mjs",
+    "tests/admin-back-navigation.test.mjs",
+    "tests/admin-fixed-navigation.test.mjs",
+    "tests/admin-navigation.test.mjs",
+    "tests/admin-mobile-focus.test.mjs",
+    "tests/admin-inline-operations.test.mjs",
+  ],
+  adminCatalog: [
+    "tests/admin-catalog-menu.test.mjs",
+    "tests/admin-navigation.test.mjs",
+    "tests/catalog-settings.test.mjs",
+    "tests/catalog-settings-application.test.mjs",
+  ],
+  fragranceAdvisor: [
+    "tests/admin-fragrance-assistant.test.mjs",
+    "tests/admin-fragrance-assistant-ui.test.mjs",
+    "tests/fragrance-advisor.test.mjs",
+    "tests/advisor-bridge.test.mjs",
+    "tests/olfactory-notes.test.mjs",
+  ],
+  carousel: [
+    "tests/hero-carousel-intelligence.test.mjs",
+    "tests/catalog-commercial-grouping.test.mjs",
+    "tests/catalog-sensory-experience.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ],
+  storefront: [
+    "tests/public-storefront-experience.test.mjs",
+    "tests/storefront-application.test.mjs",
+    "tests/storefront-integration.test.mjs",
+    "tests/catalog-application.test.mjs",
+    "tests/catalog-commercial.test.mjs",
+    "tests/catalog-accessibility.test.mjs",
+    "tests/catalog-publication-engine.test.mjs",
+    "tests/public-catalog-query.test.mjs",
+  ],
+  publicCommercial: [
+    "tests/public-commercial-flow.test.mjs",
+    "tests/public-orders.test.mjs",
+    "tests/public-order-payments.test.mjs",
+    "tests/public-order-inbox.test.mjs",
+    "tests/public-order-repository.test.mjs",
+    "tests/sales-orders.test.mjs",
+  ],
+  catalogNavigation: [
+    "tests/product-detail-page-race.test.mjs",
+    "tests/product-image-lightbox.test.mjs",
+    "tests/catalog-application.test.mjs",
+    "tests/shopify-catalog-navigation.test.mjs",
+    "tests/storefront-keyboard-account.test.mjs",
+  ],
+  pdf: [
+    "tests/catalog-pdf.test.mjs",
+    "tests/pdf-a4-qa-runtime-reuse.test.mjs",
+    "tests/product-photo-presentation.test.mjs",
+  ],
+  worker: [
+    "tests/worker-api.test.mjs",
+    "tests/worker-api-hardening.test.mjs",
+    "tests/worker-photo-upload.test.mjs",
+  ],
+  database: [
+    "tests/neon-database.test.mjs",
+    "tests/database-backup.test.mjs",
+    "tests/currency-foreign-key-indexes.test.mjs",
+    "tests/foreign-key-supporting-indexes-migration.test.mjs",
+    "tests/postgres-analytics-repository.test.mjs",
+    "tests/postgres-bank-account-repository.test.mjs",
+    "tests/postgres-catalog-mappers.test.mjs",
+    "tests/postgres-catalog-repository.test.mjs",
+    "tests/postgres-commerce-operations.test.mjs",
+    "tests/postgres-procurement-operations.test.mjs",
+    "tests/currency-settings-application.test.mjs",
+  ],
+  inventory: [
+    "tests/inventory-locations.test.mjs",
+    "tests/inventory-metrics.test.mjs",
+    "tests/inventory-replenishment.test.mjs",
+    "tests/inventory-reservations.test.mjs",
+    "tests/inventory-rotation.test.mjs",
+    "tests/inventory-stock-movements.test.mjs",
+    "tests/suppliers-procurement.test.mjs",
+    "tests/procurement-application.test.mjs",
+    "tests/admin-dashboard-inventory-blocks34.test.mjs",
+  ],
+  sales: [
+    "tests/sales-orders.test.mjs",
+    "tests/sales-register.test.mjs",
+    "tests/order-deliveries.test.mjs",
+    "tests/commerce-operations.test.mjs",
+    "tests/credit-customers.test.mjs",
+    "tests/credits-mobile-responsive.test.mjs",
+    "tests/hybrid-payment-ui.test.mjs",
+  ],
+  finance: [
+    "tests/operating-expenses.test.mjs",
+    "tests/finance-date-presentation.test.mjs",
+    "tests/cash-register.test.mjs",
+    "tests/admin-bank-account-form.test.mjs",
+  ],
+  auth: [
+    "tests/admin-access-control.test.mjs",
+    "tests/admin-auth.test.mjs",
+    "tests/admin-rbac.test.mjs",
+    "tests/admin-session.test.mjs",
+    "tests/admin-passkeys.test.mjs",
+    "tests/content-security-policy.test.mjs",
+    "tests/security-headers.test.mjs",
+  ],
+  qaPolicy: ["tests/qa-scope-selector.test.mjs"],
+};
+
+const AUDIT_NAMES = [
+  "adminBrowser",
+  "adminResponsive",
+  "adminNavigation",
+  "adminPwa",
+  "adminStorefrontSettings",
+  "adminMobileFunctional",
+  "adminCatalogSettings",
+  "storefrontVisual",
+  "storefrontLayout",
+  "storefrontVariants",
+  "catalogNavigation",
+  "publicCommercialFlow",
+  "pdfLayout",
+  "performance",
+  "workerBundle",
+  "remote",
+];
+
 const availableTestsOnDisk = () => {
   try {
-    return readdirSync("tests").filter((name) => name.endsWith(".test.mjs")).map((name) => "tests/" + name);
+    return readdirSync("tests")
+      .filter((name) => name.endsWith(".test.mjs"))
+      .map((name) => "tests/" + name);
   } catch {
     return [];
   }
@@ -23,197 +176,357 @@ const isDocs = (path) =>
   path.endsWith(".md") ||
   path.endsWith(".mdx");
 
-function categoryForTest(path) {
-  if (IMAGE_TESTS.includes(path)) return "images";
-  if (/^tests\/(catalog-pdf|pdf-)/u.test(path)) return "pdf";
-  if (/^tests\/(catalog-|public-storefront|shopify-catalog|storefront-)/u.test(path)) return "storefront";
-  if (/^tests\/admin-/u.test(path)) return "admin";
-  if (/^tests\/(inventory-|stock-|supplier-|procurement-|purchase-)/u.test(path)) return "inventory";
-  if (/^tests\/(sales-|order-|checkout-|payment-)/u.test(path)) return "sales";
-  if (/^tests\/(finance-|expense-|bank-|cash-)/u.test(path)) return "finance";
-  if (/^tests\/(auth-|security-|session-)/u.test(path)) return "auth";
-  return "unit";
-}
+const createAudits = () => Object.fromEntries(AUDIT_NAMES.map((name) => [name, false]));
 
 export function classifyChangedFiles(changedFiles, { forceFull = false, availableTests } = {}) {
-  const files = [...new Set(changedFiles.map((path) => path.replaceAll("\\", "/")).filter(Boolean))].sort();
+  const files = [...new Set(changedFiles.map((path) => path.replaceAll("\\", "/").replace(/^\.\//u, "")).filter(Boolean))].sort();
   const available = new Set(availableTests ?? availableTestsOnDisk());
-  const scopes = {
-    full: Boolean(forceFull),
-    images: false,
-    storefront: false,
-    admin: false,
-    inventory: false,
-    sales: false,
-    finance: false,
-    auth: false,
-    pdf: false,
-  };
-  const directTests = new Set();
-  let unknown = false;
-
-  for (const path of files) {
-    if (isDocs(path)) continue;
-
-    if (
-      path.startsWith(".github/workflows/") ||
-      path.startsWith("scripts/") ||
-      path.startsWith("src/") ||
-      path.startsWith("migrations/") ||
-      path.startsWith("schemas/") ||
-      /^(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|\.node-version|wrangler[^/]*\.toml|cloudflare[^/]*)$/u.test(path) ||
-      /(^|\/)(schema|database|db|worker|api|security)(\/|\.|$)/iu.test(path)
-    ) {
-      scopes.full = true;
-      continue;
-    }
-
-    if (path.startsWith("tests/") && path.endsWith(".test.mjs")) {
-      directTests.add(path);
-      const category = categoryForTest(path);
-      if (category !== "unit") scopes[category] = true;
-      continue;
-    }
-
-    if (path.startsWith("tests/")) {
-      unknown = true;
-      continue;
-    }
-
-    if (path.startsWith("public/assets/product-image-")) {
-      scopes.images = true;
-      continue;
-    }
-
-    if (path === "public/assets/admin-v2.js") {
-      // Resolved after all paths are known because this is a shared Admin bundle.
-      continue;
-    }
-
-    if (path.startsWith("public/admin/") || path.startsWith("public/assets/admin-") || path.startsWith("public/assets/admin.")) {
-      scopes.admin = true;
-      continue;
-    }
-
-    if (path.startsWith("public/assets/catalog-pdf") || path.startsWith("public/assets/pdf-")) {
-      scopes.pdf = true;
-      continue;
-    }
-
-    if (
-      path === "public/index.html" ||
-      path.startsWith("public/assets/catalog-") ||
-      path.startsWith("public/assets/storefront-") ||
-      path === "public/assets/store.js" ||
-      path === "public/assets/styles.css"
-    ) {
-      scopes.storefront = true;
-      continue;
-    }
-
-    if (/^public\/assets\/(inventory|stock|supplier|procurement|purchase)[^/]*\./u.test(path)) {
-      scopes.inventory = true;
-      continue;
-    }
-    if (/^public\/assets\/(sales|orders?|checkout|payment)[^/]*\./u.test(path)) {
-      scopes.sales = true;
-      continue;
-    }
-    if (/^public\/assets\/(finance|expense|bank|cash)[^/]*\./u.test(path)) {
-      scopes.finance = true;
-      continue;
-    }
-    if (/^public\/assets\/(auth|security|session)[^/]*\./u.test(path)) {
-      scopes.auth = true;
-      continue;
-    }
-    if (/^public\/assets\/(catalog-pdf|pdf)[^/]*\./u.test(path)) {
-      scopes.pdf = true;
-      continue;
-    }
-
-    unknown = true;
-  }
-
-  const hasAdminV2 = files.includes("public/assets/admin-v2.js");
-  const imageOnlyAdminV2 =
-    hasAdminV2 &&
-    files.some((path) => path.startsWith("public/assets/product-image-")) &&
-    files.every((path) =>
-      isDocs(path) ||
-      path === "public/assets/admin-v2.js" ||
-      path.startsWith("public/assets/product-image-") ||
-      IMAGE_TESTS.includes(path)
-    );
-  if (hasAdminV2 && !imageOnlyAdminV2) scopes.admin = true;
-  if (unknown) scopes.full = true;
-
-  if (scopes.full) {
-    scopes.images = true;
-    scopes.storefront = true;
-    scopes.admin = true;
-    scopes.inventory = true;
-    scopes.sales = true;
-    scopes.finance = true;
-    scopes.auth = true;
-    scopes.pdf = true;
-  }
-
-  const allTests = [...available];
   const selectedTests = new Set();
-  if (scopes.full) {
-    for (const path of allTests) selectedTests.add(path);
+  const audits = createAudits();
+  const areas = new Set();
+  const unmapped = [];
+  let full = Boolean(forceFull);
+  let dependencies = Boolean(forceFull);
+  let worker = Boolean(forceFull);
+  let policyOnly = false;
+
+  const addTests = (...groups) => {
+    for (const group of groups) {
+      for (const path of group) if (available.has(path)) selectedTests.add(path);
+    }
+  };
+  const addAudit = (...names) => {
+    for (const name of names) audits[name] = true;
+  };
+  const addPolicy = () => {
+    policyOnly = true;
+    areas.add("qa-policy");
+    addTests(TEST_GROUPS.qaPolicy);
+  };
+
+  if (full) {
+    for (const path of available) selectedTests.add(path);
+    for (const name of AUDIT_NAMES) audits[name] = true;
+    areas.add("integral");
   } else {
-    for (const path of directTests) {
-      if (available.has(path)) selectedTests.add(path);
-    }
-    const enabledCategories = new Set(
-      Object.entries(scopes)
-        .filter(([key, enabled]) => enabled && key !== "full")
-        .map(([key]) => key),
-    );
-    for (const path of allTests) {
-      if (enabledCategories.has(categoryForTest(path))) selectedTests.add(path);
-    }
-    if (scopes.images) {
-      for (const path of IMAGE_TESTS) if (available.has(path)) selectedTests.add(path);
+    for (const path of files) {
+      if (isDocs(path)) continue;
+
+      if (
+        path === ".github/workflows/jb-expert-qa.yml" ||
+        path === "scripts/select-qa-scope.mjs" ||
+        path === "tests/qa-scope-selector.test.mjs"
+      ) {
+        addPolicy();
+        continue;
+      }
+
+      if (path.startsWith("tests/") && path.endsWith(".test.mjs")) {
+        if (available.has(path)) {
+          selectedTests.add(path);
+          areas.add("direct-test");
+        } else {
+          unmapped.push(path);
+        }
+        continue;
+      }
+
+      if (path.startsWith("tests/")) {
+        unmapped.push(path);
+        continue;
+      }
+
+      if (/^(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|\.node-version)$/u.test(path)) {
+        dependencies = true;
+        areas.add("dependencies");
+        continue;
+      }
+
+      if (path === "wrangler.api.toml" || path.startsWith("src/worker/")) {
+        worker = true;
+        areas.add("worker-api");
+        addTests(TEST_GROUPS.worker);
+        addAudit("workerBundle");
+        continue;
+      }
+
+      if (path === "src/domain/admin-rbac.mjs" || path.startsWith("src/domain/auth/")) {
+        areas.add("admin-security");
+        addTests(TEST_GROUPS.auth);
+        continue;
+      }
+
+      if (path.startsWith("migrations/") || path.startsWith("schemas/") || path.startsWith("src/domain/database/")) {
+        areas.add("database-schema");
+        addTests(TEST_GROUPS.database);
+        continue;
+      }
+
+      if (path === "scripts/audit-admin-responsive-modules.mjs") {
+        areas.add("admin-layout-audit");
+        addTests(TEST_GROUPS.adminLayout);
+        addAudit("adminResponsive");
+        continue;
+      }
+      if (path === "scripts/audit-admin-fixed-navigation.mjs") {
+        areas.add("admin-navigation-audit");
+        addTests(TEST_GROUPS.adminNavigation);
+        addAudit("adminNavigation");
+        continue;
+      }
+      if (path === "scripts/audit-admin-pwa.mjs") {
+        areas.add("admin-pwa-audit");
+        addTests("tests/admin-pwa.test.mjs", "tests/integrated-web-pwa.test.mjs");
+        addAudit("adminPwa");
+        continue;
+      }
+      if (path === "scripts/test-admin-storefront-settings.mjs") {
+        areas.add("admin-storefront-settings-audit");
+        addTests("tests/storefront-settings.test.mjs", "tests/admin-delivery-settings.test.mjs", "tests/admin-currency-settings.test.mjs");
+        addAudit("adminStorefrontSettings");
+        continue;
+      }
+      if (path === "scripts/audit-admin-mobile-functional.mjs") {
+        areas.add("admin-mobile-functional-audit");
+        addTests("tests/admin-mobile-functional-audit.test.mjs", "tests/admin-mobile-focus.test.mjs", "tests/admin-inline-operations.test.mjs");
+        addAudit("adminMobileFunctional");
+        continue;
+      }
+      if (path === "scripts/audit-admin-catalog-settings.mjs") {
+        areas.add("admin-catalog-settings-audit");
+        addTests(TEST_GROUPS.adminCatalog);
+        addAudit("adminCatalogSettings");
+        continue;
+      }
+      if (path === "scripts/audit-catalog-pdf-layout.mjs") {
+        areas.add("pdf-layout-audit");
+        addTests(TEST_GROUPS.pdf);
+        addAudit("pdfLayout");
+        continue;
+      }
+      if (path === "scripts/audit-catalog-product-navigation.mjs") {
+        areas.add("catalog-navigation-audit");
+        addTests(TEST_GROUPS.catalogNavigation);
+        addAudit("catalogNavigation");
+        continue;
+      }
+      if (path === "scripts/audit-maison-jb-hero-centering.mjs" || path === "scripts/audit-maison-jb-studio-compositions.mjs") {
+        areas.add("storefront-hero-audit");
+        addTests(TEST_GROUPS.storefront);
+        addAudit("storefrontLayout");
+        continue;
+      }
+      if (path === "scripts/audit-public-commercial-flow.mjs") {
+        areas.add("public-commercial-audit");
+        addTests(TEST_GROUPS.publicCommercial);
+        addAudit("publicCommercialFlow");
+        continue;
+      }
+      if (path === "scripts/audit-storefront-variants.mjs") {
+        areas.add("storefront-variants-audit");
+        addTests(TEST_GROUPS.storefront);
+        addAudit("storefrontVariants");
+        continue;
+      }
+      if (
+        path === "scripts/compare-browser-performance.mjs" ||
+        path === "scripts/performance-preview-server.mjs" ||
+        path === "scripts/measure-live-storefront.mjs"
+      ) {
+        areas.add("performance-audit");
+        addAudit("performance");
+        continue;
+      }
+
+      if (path.startsWith("scripts/") || path.startsWith(".github/workflows/")) {
+        unmapped.push(path);
+        continue;
+      }
+
+      if (path.startsWith("public/assets/product-image-")) {
+        areas.add("product-images");
+        addTests(IMAGE_TESTS);
+        continue;
+      }
+
+      if (path === "public/assets/admin-operations-navigation.js") {
+        areas.add("admin-navigation");
+        addTests(TEST_GROUPS.adminNavigation);
+        addAudit("adminNavigation");
+        continue;
+      }
+
+      if (path === "public/assets/admin-fragrance-assistant.mjs" || path.startsWith("public/assets/admin-fragrance-assistant/")) {
+        areas.add("fragrance-advisor");
+        addTests(TEST_GROUPS.fragranceAdvisor);
+        continue;
+      }
+
+      if (path === "public/assets/admin-catalog-navigation.js") {
+        areas.add("admin-catalog-navigation");
+        addTests(TEST_GROUPS.adminCatalog);
+        addAudit("adminCatalogSettings");
+        continue;
+      }
+
+      if (path === "public/admin/index.html" || path.startsWith("public/admin/") || path === "public/assets/maison-jb-admin-compact.css" || /^public\/assets\/admin[^/]*\.css$/u.test(path)) {
+        areas.add("admin-layout");
+        addTests(TEST_GROUPS.adminLayout);
+        addAudit("adminBrowser", "adminResponsive");
+        continue;
+      }
+
+      if (path === "public/assets/admin-v2.js") {
+        areas.add("admin-core");
+        addTests(TEST_GROUPS.adminCore);
+        addAudit("adminMobileFunctional");
+        continue;
+      }
+
+      if (/^public\/assets\/admin[^/]*\.(js|mjs)$/u.test(path)) {
+        unmapped.push(path);
+        continue;
+      }
+
+      if (path === "public/assets/hero-carousel-intelligence.mjs") {
+        areas.add("hero-carousel");
+        addTests(TEST_GROUPS.carousel);
+        continue;
+      }
+
+      if (path === "public/assets/store.js") {
+        areas.add("public-store-runtime");
+        addTests(TEST_GROUPS.storefront, TEST_GROUPS.fragranceAdvisor, TEST_GROUPS.publicCommercial);
+        addAudit("storefrontVisual", "catalogNavigation", "publicCommercialFlow");
+        continue;
+      }
+
+      if (path === "public/index.html") {
+        areas.add("public-catalog-shell");
+        addTests(TEST_GROUPS.storefront, TEST_GROUPS.catalogNavigation);
+        addAudit("storefrontVisual", "catalogNavigation");
+        continue;
+      }
+
+      if (path === "public/assets/styles.css" || /^public\/assets\/(storefront|maison-jb-phase4-mobile-storefront)[^/]*\.css$/u.test(path)) {
+        areas.add("public-storefront-layout");
+        addTests("tests/public-storefront-experience.test.mjs", "tests/storefront-product-photo-layout.test.mjs", "tests/maison-jb-desktop-storefront.test.mjs", "tests/catalog-accessibility.test.mjs");
+        addAudit("storefrontVisual", "storefrontLayout");
+        continue;
+      }
+
+      if (/^public\/assets\/(catalog-pdf|pdf-)[^/]*\./u.test(path)) {
+        areas.add("catalog-pdf");
+        addTests(TEST_GROUPS.pdf);
+        addAudit("pdfLayout");
+        continue;
+      }
+
+      if (/^public\/assets\/(catalog|storefront|product-detail|product-card)[^/]*\.(js|mjs|css)$/u.test(path)) {
+        areas.add("public-catalog-components");
+        addTests(TEST_GROUPS.storefront, TEST_GROUPS.catalogNavigation);
+        addAudit("storefrontVisual", "catalogNavigation");
+        continue;
+      }
+
+      if (/^public\/assets\/(inventory|stock|supplier|procurement|purchase)[^/]*\./u.test(path)) {
+        areas.add("inventory-procurement");
+        addTests(TEST_GROUPS.inventory);
+        continue;
+      }
+
+      if (/^public\/assets\/(sales|orders?|checkout|payment)[^/]*\./u.test(path)) {
+        areas.add("sales-orders");
+        addTests(TEST_GROUPS.sales, TEST_GROUPS.publicCommercial);
+        addAudit("publicCommercialFlow");
+        continue;
+      }
+
+      if (/^public\/assets\/(finance|expense|bank|cash)[^/]*\./u.test(path)) {
+        areas.add("finance-cash");
+        addTests(TEST_GROUPS.finance);
+        continue;
+      }
+
+      if (/^public\/assets\/(auth|security|session)[^/]*\./u.test(path)) {
+        areas.add("authentication-security");
+        addTests(TEST_GROUPS.auth);
+        continue;
+      }
+
+      if (path.startsWith("public/")) {
+        unmapped.push(path);
+        continue;
+      }
+
+      unmapped.push(path);
     }
   }
 
-  const runTests = scopes.full || selectedTests.size > 0;
-  const runBrowser = scopes.full || scopes.images || scopes.storefront || scopes.admin;
-  const runStorefrontVisual = scopes.full || scopes.storefront || scopes.images;
-  const runStorefrontLayout = scopes.full || scopes.storefront;
-  const runPerformance = scopes.full || scopes.storefront || scopes.images;
-  const runLive = scopes.full || scopes.storefront;
-  const runAdmin = scopes.full || scopes.admin;
-  const runProjectAudit = scopes.full;
-  const runWorker = scopes.full;
-  const runPdf = scopes.full || scopes.pdf;
-  const runRemote = scopes.full;
+  if (full) {
+    for (const name of AUDIT_NAMES) audits[name] = true;
+  }
+
+  const tests = [...selectedTests].sort();
+  const runTests = tests.length > 0;
+  const browserAuditNames = [
+    "adminBrowser",
+    "adminResponsive",
+    "adminNavigation",
+    "adminPwa",
+    "adminStorefrontSettings",
+    "adminMobileFunctional",
+    "adminCatalogSettings",
+    "storefrontVisual",
+    "storefrontLayout",
+    "storefrontVariants",
+    "catalogNavigation",
+    "publicCommercialFlow",
+    "pdfLayout",
+    "performance",
+    "remote",
+  ];
+  const runBrowser = browserAuditNames.some((name) => audits[name]);
+  const runProjectAudit = full;
+  const runRemote = audits.remote;
+  const runWorker = worker;
+  const runDependencies = dependencies;
+  const onlyPolicyTest = tests.length > 0 && tests.every((path) => path === "tests/qa-scope-selector.test.mjs");
+  const runInstall = (runTests && !onlyPolicyTest) || runBrowser || runWorker || runProjectAudit;
+  const runEngine = runBrowser || runProjectAudit;
 
   return {
     files,
-    ...scopes,
+    full,
+    areas: [...areas].sort(),
+    tests,
+    audits,
+    unmapped: [...new Set(unmapped)].sort(),
+    policyOnly,
+    images: areas.has("product-images"),
+    storefront: [...areas].some((area) => area.startsWith("public-") || area.startsWith("storefront-") || area === "hero-carousel"),
+    admin: [...areas].some((area) => area.startsWith("admin-") || area === "fragrance-advisor"),
+    inventory: areas.has("inventory-procurement"),
+    sales: areas.has("sales-orders"),
+    finance: areas.has("finance-cash"),
+    auth: areas.has("authentication-security") || areas.has("admin-security"),
+    pdf: areas.has("catalog-pdf") || areas.has("pdf-layout-audit"),
     runTests,
-    tests: [...selectedTests].sort(),
     runBrowser,
-    runStorefrontVisual,
-    runStorefrontLayout,
-    runPerformance,
-    runLive,
-    runAdmin,
-    runProjectAudit,
+    runEngine,
+    runInstall,
+    runDependencies,
     runWorker,
-    runPdf,
+    runProjectAudit,
     runRemote,
-    runEngine: runBrowser || runProjectAudit,
+    runScopeGuard: unmapped.length > 0,
   };
 }
 
 function getChangedFiles() {
   const base = process.env.BASE_SHA || "";
   const head = process.env.HEAD_SHA || "";
+  if (process.env.EVENT_NAME === "workflow_dispatch" && !base) return [];
   if (!base || !head || /^0+$/u.test(base)) throw new Error("No valid base/head commit pair");
   return execFileSync("git", ["diff", "--name-only", base, head], { encoding: "utf8" })
     .split(/\r?\n/u)
@@ -223,47 +536,63 @@ function getChangedFiles() {
 function writeOutputs(result) {
   const outputPath = process.env.GITHUB_OUTPUT;
   if (!outputPath) return;
+
   const values = {
     run_full: result.full,
-    run_images: result.images,
-    run_storefront: result.storefront,
-    run_admin: result.admin,
-    run_inventory: result.inventory,
-    run_sales: result.sales,
-    run_finance: result.finance,
-    run_auth: result.auth,
     run_tests: result.runTests,
     run_browser: result.runBrowser,
-    run_storefront_visual: result.runStorefrontVisual,
-    run_storefront_layout: result.runStorefrontLayout,
-    run_performance: result.runPerformance,
-    run_live: result.runLive,
-    run_project_audit: result.runProjectAudit,
-    run_dependencies: result.full,
-    run_worker: result.runWorker,
-    run_pdf: result.runPdf,
-    run_remote: result.runRemote,
     run_engine: result.runEngine,
+    run_install: result.runInstall,
+    run_dependencies: result.runDependencies,
+    run_worker: result.runWorker,
+    run_project_audit: result.runProjectAudit,
+    run_remote: result.runRemote,
+    run_scope_guard: result.runScopeGuard,
+    run_admin_browser: result.audits.adminBrowser,
+    run_admin_responsive: result.audits.adminResponsive,
+    run_admin_navigation: result.audits.adminNavigation,
+    run_admin_pwa: result.audits.adminPwa,
+    run_admin_storefront_settings: result.audits.adminStorefrontSettings,
+    run_admin_mobile_functional: result.audits.adminMobileFunctional,
+    run_admin_catalog_settings: result.audits.adminCatalogSettings,
+    run_storefront_visual: result.audits.storefrontVisual,
+    run_storefront_layout: result.audits.storefrontLayout,
+    run_storefront_variants: result.audits.storefrontVariants,
+    run_catalog_navigation: result.audits.catalogNavigation,
+    run_public_commercial_flow: result.audits.publicCommercialFlow,
+    run_pdf_layout: result.audits.pdfLayout,
+    run_performance: result.audits.performance,
+    run_worker_bundle: result.audits.workerBundle,
   };
   const lines = Object.entries(values).map(([key, value]) => key + "=" + String(value));
   lines.push("test_files=" + result.tests.join(" "));
+  lines.push("unmapped_files=" + result.unmapped.join(" "));
+  lines.push("qa_areas=" + result.areas.join(","));
   appendFileSync(outputPath, lines.join("\n") + "\n");
+
   console.log("Archivos modificados:", result.files.length);
-  console.log("Alcance QA:", result.full ? "completo" : Object.entries(result).filter(([key, value]) => ["images","storefront","admin","inventory","sales","finance","auth","pdf"].includes(key) && value).map(([key]) => key).join(", ") || "sin pruebas funcionales");
+  console.log("Áreas impactadas:", result.areas.join(", ") || "ninguna");
   console.log("Pruebas seleccionadas:", result.tests.length);
+  console.log("Auditorías de navegador:", AUDIT_NAMES.filter((name) => result.audits[name]).join(", ") || "ninguna");
+  if (result.unmapped.length) console.error("Archivos sin mapa de impacto:", result.unmapped.join(", "));
 }
 
 try {
-  const forceFull = process.env.FORCE_FULL_QA === "true" || process.env.EVENT_NAME === "workflow_dispatch";
+  const forceFull = process.env.FORCE_FULL_QA === "true";
   const files = forceFull ? [] : getChangedFiles();
   const result = classifyChangedFiles(files, { forceFull });
-  if (!forceFull && files.length === 0 && process.env.EVENT_NAME !== "pull_request") {
-    result.full = true;
-    result.images = result.storefront = result.admin = true;
-    result.inventory = result.sales = result.finance = result.auth = result.pdf = true;
+  if (!forceFull && files.length === 0 && process.env.EVENT_NAME !== "pull_request" && process.env.EVENT_NAME !== "workflow_dispatch") {
+    throw new Error("Empty changed-file list outside pull_request/workflow_dispatch; cannot prove impact scope");
+  }
+  if (process.env.EVENT_NAME === "workflow_dispatch" && process.env.TARGET_URL) {
+    result.audits.remote = true;
+    result.runRemote = true;
   }
   writeOutputs(result);
 } catch (error) {
-  console.error("No se pudo determinar con seguridad el alcance; se activa QA completo:", error.message);
-  writeOutputs(classifyChangedFiles([], { forceFull: true }));
+  console.error("No se pudo determinar el alcance con seguridad:", error.message);
+  const failedSafe = classifyChangedFiles([], { forceFull: false });
+  failedSafe.unmapped = ["<scope-detection-error:" + error.message.replace(/\s+/gu, "_") + ">"];
+  failedSafe.runScopeGuard = true;
+  writeOutputs(failedSafe);
 }
