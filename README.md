@@ -33,7 +33,9 @@
 |---|---|---|
 | `maison-jb-admin-compact.css` | Contratos de ergonomía/compactación/accesibilidad Admin y matriz responsive Admin | PWA, pagos, inventario, compras, gastos y finanzas |
 | `admin-operations-navigation.js` | Navegación, historial, foco y auditoría de navegación Admin | PWA, configuración comercial, inventario y finanzas |
-| `admin-fragrance-assistant.mjs` | UI/contrato del asesor, JBAE bridge y notas olfativas | Ventas, inventario, finanzas y Worker API si no cambió |
+| `admin-fragrance-assistant.mjs` | UI/contrato Admin del asesor, JBAE bridge y notas olfativas | Ventas, inventario, finanzas y Worker API si no cambió |
+| `advisor-ui.js` | Contrato del asesor público y experiencia storefront integrada | Admin PWA, inventario, finanzas y flujo de pago |
+| `src/domain/storefront-settings.mjs` | Normalización/publicación de preferencias y modos del carrusel; tests de settings + ranking | Worker API, ventas, inventario y finanzas |
 | `store.js` | Catálogo público, asesor, navegación de producto y flujo comercial | Auditorías funcionales Admin y PWA |
 | `catalog-pdf-*.mjs` | Contratos y auditoría visual PDF A4 | Admin general, navegación pública y flujo WhatsApp |
 | `src/worker/**` / `wrangler.api.toml` | Contratos/hardening Worker y bundle Wrangler dry-run | Matrices visuales Admin/storefront |
