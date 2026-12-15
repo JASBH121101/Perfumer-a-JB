@@ -289,6 +289,12 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "src/platform/postgres-sales-operations.mjs") {
+        areas.add("sales-orders");
+        addTests(TEST_GROUPS.sales);
+        continue;
+      }
+
       if (path === "src/domain/admin-rbac.mjs" || path.startsWith("src/domain/auth/")) {
         areas.add("admin-security");
         addTests(TEST_GROUPS.auth);
