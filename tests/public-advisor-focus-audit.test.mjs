@@ -21,6 +21,9 @@ test("Public advisor focus audit covers both normal trigger return and obstructe
   assert.match(script, /Closing the advisor while its floating action is obstructed returns focus to the accessible catalogue heading/u);
   assert.match(script, /dataset\.obstructed/u);
   assert.match(script, /data-brand-catalog-title/u);
+  assert.match(script, /Open the advisor through its real, keyboard-accessible floating action first/u);
+  assert.match(script, /await openAdvisor\(\);[\s\S]*?dataset\.qaAdvisorObstruction/u);
+  assert.doesNotMatch(script, /trigger\.evaluate\(node => node\.click\(\)\)/u);
   assert.match(script, /main\.style\.minHeight = "2400px"/u);
   assert.match(script, /restoredScrollPositions: \[420, 620\]/u);
   assert.match(advisor, /window\.requestAnimationFrame\(\(\) => \{\s*window\.requestAnimationFrame\(/u);
