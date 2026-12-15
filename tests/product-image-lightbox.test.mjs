@@ -206,7 +206,7 @@ test("rejects unsafe or malformed image URLs", () => {
 });
 
 test("supports pointer zoom, pan and gesture reset for touchscreens", () => {
-  const { viewer } = setup();
+  const { viewer, flushAnimationFrames } = setup();
   assert.equal(viewer.open("https://assets.example.test/divine.webp", "Divine"), true);
   const image = viewer.image;
   image.dispatch("pointerdown", { pointerId: 1, clientX: 120, clientY: 180 });
