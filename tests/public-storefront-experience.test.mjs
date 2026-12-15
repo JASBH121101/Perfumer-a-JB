@@ -99,7 +99,7 @@ test("floating advisor action opens an integrated advisor view without occupying
   assert.ok(html.includes('<section id="advisor-dialog" class="advisor-dialog storefront-inline-view"'));
   assert.ok(html.includes('id="advisor-form"'));
   assert.ok(html.includes('aria-expanded="false"'));
-  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261215-instant-scroll-restore-v2"\)/u);
+  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261215-stable-obstruction-focus-v3"\)/u);
   assert.match(store, /\$\("#advisor-fab"\)\?\.addEventListener\("click", openAdvisorDialog\)/u);
   assert.match(advisor, /export function openAdvisorDialog\(\)/u);
   assert.match(advisor, /view\.hidden = false/u);
@@ -108,15 +108,15 @@ test("floating advisor action opens an integrated advisor view without occupying
 
 test("advisor waits for obstruction layout before restoring focus and falls back if the trigger is blurred", () => {
   const start = advisor.indexOf("function restoreAdvisorTriggerFocus(returnScrollY)");
-  const end = advisor.indexOf("\\n\\nexport function openAdvisorDialog()", start);
+  const end = advisor.indexOf("\n\nexport function openAdvisorDialog()", start);
   const block = advisor.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(block, /window\\.requestAnimationFrame\\(\\(\\) => \\{\\s*window\\.requestAnimationFrame\\(/u);
-  assert.match(block, /triggerIsAvailable/gu);
-  assert.match(block, /document\\.activeElement === trigger && triggerIsAvailable\\(trigger\\)/u);
-  assert.match(block, /focusCatalogFallback\\(\\)/u);
-  assert.match(block, /fallback\\.setAttribute\\("tabindex", "-1"\\)/u);
-});
+  assert.match(block, /window\.requestAnimationFrame\(\(\) => \{\s*window\.requestAnimationFrame\(/u);
+  assert.match(block, /triggerIsAvailable/u);
+  assert.match(block, /document\.activeElement === trigger && triggerIsAvailable\(trigger\)/u);
+  assert.match(block, /focusCatalogFallback\(\)/u);
+  assert.match(block, /fallback\.setAttribute\("tabindex", "-1"\)/u);
+});;
 
 test("advisor cancels pending scroll motion and restores the saved catalog position instantly", () => {
   assert.match(advisor, /behavior:\s*"instant"/u);
