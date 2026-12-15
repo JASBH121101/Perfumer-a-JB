@@ -156,23 +156,33 @@ test("closing the expanded view clears the image and restores focus to its trigg
   assert.deepEqual(trigger.focusOptions, { preventScroll: true });
 });
 
-test("Escape restores the exact catalog scroll after history traversal without native scroll override", () => {
+test("Escape waits for asynchronous history traversal before restoring the exact catalog scroll", () => {
   const { root, historyRef, windowRef, scrollingElement, viewer, flushAnimationFrames } = setup();
   const trigger = imageTrigger("https://assets.example.test/divine.webp", "Divine");
+  const pendingPopStates = [];
+  historyRef.back = () => {
+    const previousState = historyRef.entries.pop() || null;
+    pendingPopStates.push(() => {
+      historyRef.state = previousState;
+      windowRef.dispatch("popstate");
+    });
+  };
   windowRef.scrollTo(0, 620);
 
   root.dispatch("click", clickEvent(trigger));
   assert.equal(historyRef.scrollRestoration, "manual");
 
-  // Simulate the browser's competing history restoration target.
-  windowRef.scrollTo(0, 1964);
   viewer.view.dispatch("keydown", {
     key: "Escape",
     preventDefault() {},
     stopPropagation() {},
   });
-
   assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.scrollRestoration, "manual");
+
+  // Browser traversal resolves after close() has already hidden the viewer.
+  windowRef.scrollTo(0, 1964);
+  pendingPopStates.shift()();
   flushAnimationFrames();
 
   assert.equal(windowRef.scrollY, 620);
@@ -215,21 +225,26 @@ test("destroy closes an open viewer, clears the image and removes listeners", ()
   assert.equal(body.children.length, 1);
 });
 
-test("Android Back closes the image view without consuming catalog history or scroll", () => {
-  const { root, historyRef, windowRef, viewer } = setup();
+test("Android Back closes the image view and restores the captured catalog scroll", () => {
+  const { root, historyRef, windowRef, viewer, flushAnimationFrames } = setup();
   const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
   windowRef.scrollY = 1870;
   root.dispatch("click", clickEvent(trigger));
   assert.equal(historyRef.state.jbImageViewer, viewer.view.id);
   assert.equal(viewer.view.hidden, false);
 
+  windowRef.scrollTo(0, 1964);
   historyRef.back();
   const backEvent = windowRef.lastDispatched;
+  flushAnimationFrames();
+
   assert.equal(backEvent.stopped, true);
   assert.equal(viewer.view.hidden, true);
   assert.equal(viewer.image.src, "");
   assert.equal(historyRef.state.jbCatalogScrollY, 1870);
   assert.equal(historyRef.state.jbCatalogState, true);
+  assert.equal(windowRef.scrollY, 1870);
+  assert.equal(historyRef.scrollRestoration, "auto");
   assert.equal(trigger.focused, true);
 });
 
