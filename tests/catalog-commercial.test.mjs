@@ -76,7 +76,7 @@ test("order helper rejects invalid quantities and unsafe product URLs", () => {
   assert.doesNotMatch(message, /javascript:/u);
 });
 
-test("public storefront exposes WhatsApp ordering while PDF generation stays in Admin", () => {
+test("public storefront orders through WhatsApp and Admin has no catalog PDF export", () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../public/assets/catalog-commercial.css", import.meta.url), "utf8");
@@ -98,7 +98,7 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   assert.doesNotMatch(commercialUi, /filterCatalogProductsForPdf|catalog-pdf\.js|openPublicCatalogPdf/u);
   assert.match(store, /initializeCatalogCommercialUI/u);
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
+  assert.doesNotMatch(admin, /admin-nav-pdf|admin-panel-pdf|preview-pdf|export-pdf|catalog-pdf/i);
   assert.match(commercialUi, /buildCatalogOrderWhatsAppUrl/u);
   assert.match(commercialUi, /window\.open\("about:blank"/u, "WhatsApp popup is reserved synchronously for the user-initiated submission");
   assert.doesNotMatch(commercialUi, /catalog-pdf\.js|openPublicCatalogPdf/u, "public catalog actions must not launch PDF generation");
