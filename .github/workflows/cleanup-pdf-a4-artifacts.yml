@@ -27,7 +27,7 @@ jobs:
               { owner, repo, per_page: 100 }
             );
             const targets = artifacts.filter((artifact) =>
-              !artifact.expired && /pdf|a4/i.test(artifact.name)
+              !artifact.expired && /(?:pdf.*a4|a4.*pdf)/i.test(artifact.name) && artifact.name !== "perfumeria-jb-qa-reports"
             );
             for (const artifact of targets) {
               await github.rest.actions.deleteArtifact({
