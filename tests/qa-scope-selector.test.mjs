@@ -230,14 +230,30 @@ test("El módulo de pedido público certifica la vista integrada y el flujo come
   assert.equal(result.inventory, false);
 });
 
-test("El visor de producto no ejecuta suites de eliminación o framing de imágenes", () => {
+test("El visor de producto ejecuta su contrato y E2E dedicado, sin pedidos, finanzas o framing de imágenes", () => {
   const result = classifyChangedFiles(["public/assets/product-image-lightbox.mjs", "public/assets/catalog-sharing.css"], { availableTests });
   assert.equal(result.full, false);
   assert.ok(result.tests.includes("tests/product-image-lightbox.test.mjs"));
+  assert.ok(result.tests.includes("tests/product-image-lightbox-audit.test.mjs"));
   assert.ok(result.tests.includes("tests/catalog-sharing.test.mjs"));
   assert.ok(!result.tests.includes("tests/product-image-background-removal.test.mjs"));
-  assert.equal(result.audits.adminResponsive, false);
+  assert.equal(result.audits.productImageViewer, true);
   assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.audits.adminResponsive, false);
+  assert.equal(result.sales, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+});
+
+test("Editar el auditor específico del visor valida su contrato sin volver a ejecutar Chromium", () => {
+  const result = classifyChangedFiles(["scripts/audit-product-image-lightbox.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/product-image-lightbox-audit.test.mjs"]);
+  assert.equal(result.audits.productImageViewer, false);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.runScopeGuard, false);
 });
 
 test("Los estilos de cuenta y vistas inline se certifican por separado", () => {
@@ -418,6 +434,7 @@ test("El workflow tiene auditorías condicionadas por impacto y conserva la entr
   const workflow = readFileSync(".github/workflows/jb-expert-qa.yml", "utf8");
   assert.match(workflow, /run_admin_responsive/u);
   assert.match(workflow, /run_admin_navigation/u);
+  assert.match(workflow, /run_product_image_viewer/u);
   assert.match(workflow, /run_public_commercial_flow/u);
   assert.match(workflow, /run_full_qa/u);
   assert.match(workflow, /run_scope_guard/u);
