@@ -165,7 +165,7 @@ test("Admin wires procurement operations and inventory intelligence without addi
   assert.match(html, /data-admin-nav="catalog"/u);
   assert.match(html, /data-admin-nav="sales"/u);
   assert.match(html, /data-admin-nav="credits"/u);
-  assert.match(html, /data-admin-nav="pdf"/u);
+  assert.doesNotMatch(html, /data-admin-nav="pdf"/u);
   assert.match(html, /data-admin-nav="settings"/u);
 });
 
