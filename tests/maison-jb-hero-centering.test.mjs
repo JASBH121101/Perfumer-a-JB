@@ -53,7 +53,7 @@ test("MAISON JB mobile masthead keeps the full SVG logo visible at its natural a
   assert.match(imageRule, /height\s*:\s*auto/u);
   assert.match(imageRule, /max-height\s*:\s*none/u);
   assert.match(imageRule, /object-fit\s*:\s*contain/u);
-  assert.ok(html.includes("maison-jb-phase4-mobile-storefront.css?v=20261214-mobile-brand-actions-cards-reflection-v4"));
+  assert.ok(html.includes("maison-jb-phase4-mobile-storefront.css?v=20261215-mobile-carousel-explain-v5"));
 });
 
 
