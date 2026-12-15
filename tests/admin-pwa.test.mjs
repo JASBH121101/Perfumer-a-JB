@@ -9,6 +9,7 @@ const catalogPdf = await readFile(new URL("../public/assets/catalog-pdf.js", imp
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 const installScript = await readFile(new URL("../public/assets/admin-pwa-install.js", import.meta.url), "utf8");
 const offlineHtml = await readFile(new URL("../public/admin/offline.html", import.meta.url), "utf8");
+const pwaAudit = await readFile(new URL("../scripts/audit-admin-pwa.mjs", import.meta.url), "utf8");
 const appleTouchIcon = await readFile(new URL("../public/assets/pwa-admin-apple-touch-icon.png", import.meta.url));
 
 test("Admin manifest defines a standalone application and app-scoped entry point", () => {
@@ -106,4 +107,9 @@ test("Install UI communicates dismissed and failed native prompt states", () => 
   assert.match(installScript, /La instalación fue cancelada/);
   assert.match(installScript, /No se pudo iniciar la instalación/);
   assert.match(installScript, /removeAttribute\("aria-disabled"\)/);
+});
+
+
+test("PWA audit contract checks the product editor is suspended during inline review", () => {
+  assert.match(pwaAudit, /Product editor must be suspended while its inline review is active/u);
 });

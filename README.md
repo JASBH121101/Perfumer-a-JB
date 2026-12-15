@@ -411,3 +411,26 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 - [ ] Confirmar que la nueva prueba `tests/qa-scope-selector.test.mjs` pasa en Actions sobre el SHA resultante.
 - [ ] Revisar la lista real de suites seleccionadas por el diff de la PR #359 después del ajuste; los componentes funcionales que sí cambiaron conservan su certificación de impacto.
 - [ ] Registrar resultados PASS/FAIL/PENDING y SHA exacto del nuevo HEAD. No fusionar ni desplegar sin aprobación expresa.
+
+
+## 9. Corrección del visor y granularidad QA — 15-12-2026
+
+### Hallazgo del último fallo
+- La auditoría comercial buscaba `dialog.product-image-lightbox` y consultaba la propiedad nativa `dialog.open`.
+- La implementación real del visor crea `section.product-image-lightbox[role="region"]`, con estado accesible `aria-hidden`, pantalla completa mediante CSS y cierre por Escape.
+- El fallo de Actions era una incompatibilidad del selector/assert del auditor con el contrato vigente del componente; no demostraba que el visor estuviera roto.
+
+### Ajustes incorporados en este checkpoint
+- [x] El E2E identifica el visor como región accesible, comprueba que ocupa el viewport y valida el estado abierto.
+- [x] La comprobación de cierre con Escape valida `hidden`, `aria-hidden` y restauración de scroll, sin exigir una API nativa de `<dialog>` que el componente no utiliza.
+- [x] Se agregó una prueba de contrato para impedir que vuelva el selector obsoleto `dialog.product-image-lightbox`.
+- [x] Editar los auditores Admin móvil, catálogo, PWA o hero ejecuta las pruebas de contrato asociadas, no la auditoría de navegador completa por el mero hecho de editar el script.
+- [x] La navegación interna del catálogo Admin ejecuta los contratos de menú, operaciones inline y navegación; no dispara el recorrido completo de CRUD, configuración, compras y contactos.
+- [x] Los cambios de CSS de las vistas inline públicas ejecutan contratos de experiencia pública y asesoría, no el flujo completo de pedidos/pagos/ventas.
+- [x] Los cambios funcionales de `admin-v2.js`, navegación operativa Admin, checkout público, storefront y Worker conservan las auditorías de impacto que corresponden a las superficies funcionales modificadas.
+
+### Estado de certificación
+- [ ] Ejecutar y revisar la suite de contratos seleccionada sobre el nuevo HEAD.
+- [ ] Confirmar que el E2E del visor y el recorrido comercial completo terminan PASS.
+- [ ] Revisar de nuevo la lista de pasos ejecutados para confirmar que ningún auditor no relacionado se active por editar su propio script.
+- [ ] Registrar SHA y evidencia PASS/FAIL/PENDING. PR #359 sigue abierta y Draft; sin merge ni despliegue.
