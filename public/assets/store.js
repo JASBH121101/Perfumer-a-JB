@@ -1,4 +1,5 @@
 import { groupProductsByCommercialFamily } from "./catalog-commercial-grouping.mjs?v=20261214-family-groups-v1";
+import { rankOlfactoryCarouselProducts } from "./hero-carousel-intelligence.mjs?v=20261215-olfactory-ranking-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
@@ -305,12 +306,21 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
   const heroSettings=settings.heroCarousel&&typeof settings.heroCarousel==="object"?settings.heroCarousel:{};
   const ids=Array.isArray(heroSettings.productIds)?heroSettings.productIds.map(String):[];
   const byId=new Map((Array.isArray(products)?products:[]).map(product=>[String(product.id),product]));
-  const slidesData=heroSettings.enabled===true
+  const baseSlidesData=heroSettings.enabled===true
     ? ids.map(id=>byId.get(id)).filter(Boolean).map(product=>({
       product,
       image:(Array.isArray(product.images)?product.images:[]).map(publicImageUrl).find(Boolean),
     })).filter(item=>item.image)
     : [];
+  const configuredMode=["manual","automatic","intelligent"].includes(heroSettings.mode)?heroSettings.mode:"manual";
+  const intelligent= configuredMode==="intelligent"
+    ? rankOlfactoryCarouselProducts(baseSlidesData.map(item=>item.product))
+    : null;
+  const rankedById=new Map((intelligent?.products||[]).map(item=>[String(item.product.id),item]));
+  const slidesData=configuredMode==="intelligent"&&intelligent?.canRecommend
+    ? baseSlidesData.slice().sort((a,b)=>(rankedById.get(String(b.product.id))?.score||0)-(rankedById.get(String(a.product.id))?.score||0)||
+      ids.indexOf(String(a.product.id))-ids.indexOf(String(b.product.id)))
+    : baseSlidesData;
   if(!slidesData.length){
     carousel.hidden=true;
     carousel.replaceChildren();
@@ -369,6 +379,14 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
     description.textContent=family
       ? "Familia olfativa: "+family+"."
       : suppliedDescription.slice(0,150)||"Una fragancia seleccionada para acompañar tu estilo y cada ocasión.";
+    if(configuredMode==="intelligent"){
+      const explanation=document.createElement("p");
+      explanation.className="maison-hero-slide__description maison-hero-slide__reason";
+      explanation.textContent=intelligent?.canRecommend
+        ? (rankedById.get(String(product.id))?.reason||"Orden de selección del propietario.")
+        : "Selección manual: faltan datos olfativos suficientes para ordenar automáticamente.";
+      copy.append(explanation);
+    }
     const cta=document.createElement("button");
     cta.type="button";
     cta.className="maison-hero-slide__cta";
@@ -430,6 +448,21 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
     if(heroHeading)heroHeading.textContent=String(slidesData[activeIndex].product.name||"Selección MAISON JB");
   };
   showSlide(0);
+  if(carousel.__heroRotationTimer){
+    window.clearInterval(carousel.__heroRotationTimer);
+    carousel.__heroRotationTimer=null;
+  }
+  const intervalSeconds=Number.isInteger(heroSettings.intervalSeconds)?Math.min(60,Math.max(5,heroSettings.intervalSeconds)):8;
+  const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
+  if(configuredMode==="automatic"&&slides.length>1&&!reducedMotion){
+    carousel.__heroRotationTimer=window.setInterval(()=>{
+      const paused=document.hidden||carousel.matches(":hover")||carousel.contains(document.activeElement);
+      if(!paused)showSlide(activeIndex+1);
+    },intervalSeconds*1000);
+  }
+  carousel.dataset.heroCarouselMode=configuredMode;
+  if(configuredMode==="intelligent"&&!intelligent?.canRecommend)carousel.dataset.heroRecommendation="manual-fallback";
+  else delete carousel.dataset.heroRecommendation;
   carousel.onclick=event=>{
     const previous=event.target.closest("[data-hero-previous]");
     const next=event.target.closest("[data-hero-next]");
@@ -445,7 +478,7 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
   };
   staticContent.hidden=true;
   carousel.hidden=false;
-  hero.dataset.heroMode="carousel";
+  hero.dataset.heroMode=configuredMode==="intelligent"&&!intelligent?.canRecommend?"carousel-manual-fallback":"carousel-"+configuredMode;
 }
 
 function applyStorefrontSettings(settings = {}, heroProducts = []) {

@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { rankOlfactoryCarouselProducts } from "../public/assets/hero-carousel-intelligence.mjs";
+
+test("intelligent ranking prioritizes recorded olfactory coverage and preserves stable ties", () => {
+  const sparse = { id: "a", name: "A", attributes: { olfactoryFamily: "Floral" } };
+  const rich = { id: "b", name: "B", attributes: { olfactoryFamily: "Amaderada", topNotes: ["Bergamota"], heartNotes: ["Rosa"], baseNotes: ["Cedro"] } };
+  const equal = { id: "c", name: "C", attributes: { olfactoryFamily: "Cítrica", topNotes: ["Limón"], baseNotes: ["Almizcle"] } };
+  const result = rankOlfactoryCarouselProducts([sparse, rich, equal]);
+  assert.equal(result.canRecommend, true);
+  assert.deepEqual(result.products.map(item => item.product.id), ["b", "c", "a"]);
+  assert.match(result.products[0].reason, /familia olfativa, notas de salida, notas de corazón, notas de fondo/u);
+});
+
+test("intelligent ranking falls back to manual order when fewer than two products have olfactory data", () => {
+  const products = [
+    { id: "a", attributes: {} },
+    { id: "b", attributes: { description: "Solo texto comercial" } },
+    { id: "c", attributes: { topNotes: ["Limón"] } },
+  ];
+  const result = rankOlfactoryCarouselProducts(products);
+  assert.equal(result.canRecommend, false);
+  assert.deepEqual(result.products.map(item => item.product.id), ["a", "b", "c"]);
+  assert.match(result.reason, /orden manual/u);
+});
+
+test("intelligent ranking never invents olfactory data for an empty catalogue profile", () => {
+  const result = rankOlfactoryCarouselProducts([{ id: "a", attributes: {} }]);
+  assert.equal(result.products[0].score, 0);
+  assert.equal(result.products[0].recordedFields, 0);
+  assert.match(result.products[0].reason, /Sin datos olfativos/u);
+});

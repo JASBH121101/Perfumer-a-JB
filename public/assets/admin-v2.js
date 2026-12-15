@@ -1075,6 +1075,8 @@ function buildStorefrontSettingsPayload(overrides = {}) {
     curatedCollections:Array.isArray(current.curatedCollections)?current.curatedCollections:[],
     heroCarouselEnabled:typeof overrides.heroCarouselEnabled==="boolean"?overrides.heroCarouselEnabled:Boolean($("#storefront-hero-carousel-enabled")?.checked),
     heroProductIds,
+    heroCarouselMode:$("#storefront-hero-carousel-mode")?.value||current.heroCarouselMode||"manual",
+    heroCarouselIntervalSeconds:Number($("#storefront-hero-carousel-interval")?.value||current.heroCarouselIntervalSeconds||8),
   };
 }
 async function saveHeroProductSelection(productId, action) {
@@ -1210,7 +1212,7 @@ function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
     template: "luxury", campaignId: "none", customCampaignName: "",
     campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
-    heroCarouselEnabled:false, heroProductIds:[],
+    heroCarouselEnabled:false, heroProductIds:[], heroCarouselMode:"manual", heroCarouselIntervalSeconds:8,
   };
   $("#storefront-template").value = settings.template || "luxury";
   $("#storefront-campaign").value = settings.campaignId || "none";
@@ -1220,6 +1222,10 @@ function renderStorefrontSettings() {
   $("#storefront-campaign-end").value = toDateTimeLocal(settings.endsAt);
   const heroToggle=$("#storefront-hero-carousel-enabled");
   if(heroToggle)heroToggle.checked=settings.heroCarouselEnabled===true;
+  const heroMode=$("#storefront-hero-carousel-mode");
+  if(heroMode)heroMode.value=["manual","automatic","intelligent"].includes(settings.heroCarouselMode)?settings.heroCarouselMode:"manual";
+  const heroInterval=$("#storefront-hero-carousel-interval");
+  if(heroInterval)heroInterval.value=String(Number.isInteger(settings.heroCarouselIntervalSeconds)?settings.heroCarouselIntervalSeconds:8);
   renderCuratedCollections();
   renderHeroCarouselSelection();
   syncStorefrontCampaignFields();

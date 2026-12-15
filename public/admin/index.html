@@ -1300,6 +1300,19 @@
                   <input id="storefront-hero-carousel-enabled" name="heroCarouselEnabled" type="checkbox">
                   Activar carrusel principal en el hero
                 </label>
+                <div class="hero-carousel-options">
+                  <label>Comportamiento del carrusel
+                    <select id="storefront-hero-carousel-mode" name="heroCarouselMode">
+                      <option value="manual">Manual · respeta mi orden</option>
+                      <option value="automatic">Automático · rota las fragancias</option>
+                      <option value="intelligent">Inteligente · prioriza perfiles olfativos completos</option>
+                    </select>
+                  </label>
+                  <label>Intervalo automático (segundos)
+                    <input id="storefront-hero-carousel-interval" name="heroCarouselIntervalSeconds" type="number" min="5" max="60" step="1" value="8">
+                  </label>
+                </div>
+                <p class="muted">El modo inteligente solo ordena los perfumes que seleccionaste y explica qué datos registrados influyeron. Si faltan datos, mantiene el orden manual; nunca inventa notas.</p>
                 <p id="hero-carousel-selection-summary" class="muted" role="status" aria-live="polite">No hay perfumes seleccionados para el carrusel.</p>
                 <small class="muted">Elegí los productos desde Catálogo → Productos con la acción «Añadir al carrusel». Podés conservar la selección mientras el carrusel está desactivado. Máximo 8 productos publicados con fotografía.</small>
               </div>
