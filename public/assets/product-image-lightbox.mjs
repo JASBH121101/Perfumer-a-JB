@@ -1,5 +1,3 @@
-import { closeStorefrontModal, showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1";
-
 const IMAGE_TRIGGER = "[data-image-preview]";
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
@@ -12,12 +10,17 @@ export function initializeProductImageLightbox({
   historyRef = windowRef?.history ?? globalThis.history,
 } = {}) {
   if (!root?.addEventListener || !documentRef?.createElement || !documentRef?.body) {
-    return { open: () => false, close: () => false, destroy: () => {} };
+    return { view: null, image: null, open: () => false, close: () => false, destroy: () => {} };
   }
 
-  const dialog = documentRef.createElement("dialog");
-  dialog.className = "product-image-lightbox";
-  dialog.setAttribute("aria-label", "Fotografía del producto ampliada");
+  const view = documentRef.createElement("section");
+  view.className = "product-image-lightbox";
+  view.id = "product-image-viewer-" + (String(root.id || "storefront").replace(/[^a-z0-9_-]/giu, "") || "storefront");
+  view.setAttribute("role", "region");
+  view.setAttribute("aria-label", "Fotografía del producto ampliada");
+  view.setAttribute("aria-hidden", "true");
+  view.tabIndex = -1;
+  view.hidden = true;
 
   const closeButton = documentRef.createElement("button");
   closeButton.type = "button";
@@ -33,8 +36,8 @@ export function initializeProductImageLightbox({
   image.style.transformOrigin = "center center";
   image.style.touchAction = "none";
 
-  dialog.append(closeButton, image);
-  documentRef.body.append(dialog);
+  view.append(closeButton, image);
+  documentRef.body.append(view);
 
   let scale = 1;
   let offsetX = 0;
@@ -46,6 +49,7 @@ export function initializeProductImageLightbox({
   let historyEntryOpen = false;
   let suppressNextPopState = false;
   let savedCatalogScroll = null;
+  let returnFocusTarget = null;
 
   const restoreCatalogScroll = () => {
     if (!savedCatalogScroll) return;
@@ -78,6 +82,8 @@ export function initializeProductImageLightbox({
     offsetY = 0;
     pointers.clear();
     pinchStart = null;
+    lastTapAt = 0;
+    lastTapPoint = null;
     renderTransform();
   };
   const constrainPan = (renderedScale = scale) => {
@@ -86,8 +92,8 @@ export function initializeProductImageLightbox({
     // renderTransform runs, so divide by that scale rather than the target.
     const baseWidth = (Number(rect?.width) || image.clientWidth || 1) / Math.max(renderedScale, 1);
     const baseHeight = (Number(rect?.height) || image.clientHeight || 1) / Math.max(renderedScale, 1);
-    const maxX = Math.max(0, (baseWidth * scale - (dialog.clientWidth || windowRef.innerWidth || baseWidth)) / 2);
-    const maxY = Math.max(0, (baseHeight * scale - (dialog.clientHeight || windowRef.innerHeight || baseHeight)) / 2);
+    const maxX = Math.max(0, (baseWidth * scale - (view.clientWidth || windowRef.innerWidth || baseWidth)) / 2);
+    const maxY = Math.max(0, (baseHeight * scale - (view.clientHeight || windowRef.innerHeight || baseHeight)) / 2);
     offsetX = clamp(offsetX, -maxX, maxX);
     offsetY = clamp(offsetY, -maxY, maxY);
   };
@@ -99,8 +105,6 @@ export function initializeProductImageLightbox({
       offsetY = 0;
     } else if (centerX != null && centerY != null && previous > 0) {
       const rect = image.getBoundingClientRect?.();
-      // getBoundingClientRect includes the current CSS translation. Remove it
-      // to recover the stable, untransformed image center before anchoring zoom.
       const center = rect
         ? { x: rect.left + rect.width / 2 - offsetX, y: rect.top + rect.height / 2 - offsetY }
         : { x: 0, y: 0 };
@@ -121,23 +125,32 @@ export function initializeProductImageLightbox({
     image.alt = "";
   };
 
+  const hideView = ({ restoreFocus = true } = {}) => {
+    if (view.hidden) return false;
+    view.hidden = true;
+    view.setAttribute("aria-hidden", "true");
+    if (returnFocusTarget?.setAttribute) returnFocusTarget.setAttribute("aria-expanded", "false");
+    restoreCatalogScroll();
+    clearImage();
+    const target = returnFocusTarget;
+    returnFocusTarget = null;
+    if (restoreFocus && target?.isConnected) target.focus?.({ preventScroll: true });
+    return true;
+  };
+
   const close = () => {
+    if (view.hidden) return false;
     if (historyEntryOpen) {
       historyEntryOpen = false;
-      if (historyRef?.state?.jbImageLightbox === true) {
+      if (historyRef?.state?.jbImageViewer === view.id) {
         suppressNextPopState = true;
         try { historyRef?.back?.(); } catch { suppressNextPopState = false; }
       }
     }
-    closeStorefrontModal(dialog);
-    restoreCatalogScroll();
-    clearImage();
-    return true;
+    return hideView();
   };
 
-  // Treat the image viewer as a temporary history layer. Android's system
-  // Back button then closes the viewer instead of navigating away from the
-  // catalog entry and losing its scroll position.
+  // Android/system Back closes only this temporary image-view history entry.
   const onPopState = event => {
     if (suppressNextPopState) {
       suppressNextPopState = false;
@@ -146,27 +159,18 @@ export function initializeProductImageLightbox({
     }
     if (!historyEntryOpen) return;
     historyEntryOpen = false;
-    if (dialog.open) {
-      closeStorefrontModal(dialog);
-      restoreCatalogScroll();
-      clearImage();
-    }
+    hideView();
     event?.stopImmediatePropagation?.();
   };
-  const onDialogClose = () => {
-    restoreCatalogScroll();
-    clearImage();
-    // Escape or a native dialog dismissal closes the visual layer first;
-    // remove its matching history entry without exposing that popstate to
-    // the storefront's product/catalog navigation handlers.
-    if (historyEntryOpen) {
-      historyEntryOpen = false;
-      suppressNextPopState = true;
-      try { historyRef?.back?.(); } catch { suppressNextPopState = false; }
-    }
+
+  const onKeyDown = event => {
+    if (view.hidden || event.key !== "Escape") return;
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    close();
   };
 
-  const open = (source, alt = "") => {
+  const open = (source, alt = "", trigger = null) => {
     const rawSource = String(source ?? "").trim();
     if (!rawSource || rawSource.length > 2048) return false;
     let url;
@@ -178,29 +182,34 @@ export function initializeProductImageLightbox({
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
 
     resetZoom();
-    savedCatalogScroll = {
-      x: Number(windowRef?.scrollX ?? windowRef?.pageXOffset ?? 0) || 0,
-      y: Number(windowRef?.scrollY ?? windowRef?.pageYOffset ?? 0) || 0,
-    };
-    image.src = url.href;
-    image.alt = String(alt ?? "").trim().slice(0, 200);
-    if (!dialog.open) {
+    if (view.hidden) {
+      returnFocusTarget = trigger || documentRef.activeElement || null;
+      savedCatalogScroll = {
+        x: Number(windowRef?.scrollX ?? windowRef?.pageXOffset ?? 0) || 0,
+        y: Number(windowRef?.scrollY ?? windowRef?.pageYOffset ?? 0) || 0,
+      };
+      returnFocusTarget?.setAttribute?.("aria-controls", view.id);
+      returnFocusTarget?.setAttribute?.("aria-expanded", "true");
       if (typeof historyRef?.pushState === "function") {
         try {
-          historyRef.pushState({ ...(historyRef.state || {}), jbImageLightbox: true }, "");
+          historyRef.pushState({ ...(historyRef.state || {}), jbImageViewer: view.id }, "");
           historyEntryOpen = true;
         } catch {
           historyEntryOpen = false;
         }
       }
-      showStorefrontModal(dialog, { documentRef, windowRef });
+      view.hidden = false;
+      view.setAttribute("aria-hidden", "false");
     }
+    image.src = url.href;
+    image.alt = String(alt ?? "").trim().slice(0, 200);
+    closeButton.focus?.({ preventScroll: true });
     return true;
   };
 
   const pointFromEvent = event => ({ x: Number(event.clientX) || 0, y: Number(event.clientY) || 0 });
   const onPointerDown = event => {
-    if (!image.src || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+    if (view.hidden || !image.src || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
     image.setPointerCapture?.(event.pointerId);
     pointers.set(event.pointerId, pointFromEvent(event));
     if (pointers.size === 2) {
@@ -209,7 +218,7 @@ export function initializeProductImageLightbox({
     }
   };
   const onPointerMove = event => {
-    if (!pointers.has(event.pointerId)) return;
+    if (view.hidden || !pointers.has(event.pointerId)) return;
     const previous = pointers.get(event.pointerId);
     const current = pointFromEvent(event);
     pointers.set(event.pointerId, current);
@@ -245,7 +254,7 @@ export function initializeProductImageLightbox({
     }
   };
   const onWheel = event => {
-    if (!image.src) return;
+    if (view.hidden || !image.src) return;
     event.preventDefault?.();
     setZoom(scale * (event.deltaY < 0 ? 1.15 : 1 / 1.15), event.clientX, event.clientY);
   };
@@ -255,19 +264,14 @@ export function initializeProductImageLightbox({
     if (!trigger || (typeof root.contains === "function" && !root.contains(trigger))) return;
     const source = trigger.getAttribute("data-image-preview") || trigger.dataset?.imagePreview;
     const alt = trigger.getAttribute("data-image-alt") || trigger.dataset?.imageAlt || "Fotografía del producto";
-    if (!open(source, alt)) return;
+    if (!open(source, alt, trigger)) return;
     event.preventDefault?.();
     event.stopPropagation?.();
   };
 
-  const onDialogClick = event => {
-    if (event.target === dialog) close();
-  };
-
   root.addEventListener("click", onRootClick);
-  dialog.addEventListener("click", onDialogClick);
   closeButton.addEventListener("click", close);
-  dialog.addEventListener("close", onDialogClose);
+  documentRef.addEventListener("keydown", onKeyDown);
   windowRef?.addEventListener?.("popstate", onPopState, true);
   image.addEventListener("pointerdown", onPointerDown);
   image.addEventListener("pointermove", onPointerMove);
@@ -276,22 +280,22 @@ export function initializeProductImageLightbox({
   image.addEventListener("wheel", onWheel, { passive: false });
 
   return {
-    dialog,
+    view,
     image,
     open,
     close,
     destroy() {
-      close();
+      if (!view.hidden) close();
       root.removeEventListener?.("click", onRootClick);
-      dialog.removeEventListener?.("click", onDialogClick);
-      dialog.removeEventListener?.("close", onDialogClose);
+      closeButton.removeEventListener("click", close);
+      documentRef.removeEventListener?.("keydown", onKeyDown);
       windowRef?.removeEventListener?.("popstate", onPopState, true);
       image.removeEventListener("pointerdown", onPointerDown);
       image.removeEventListener("pointermove", onPointerMove);
       image.removeEventListener("pointerup", onPointerUp);
       image.removeEventListener("pointercancel", onPointerUp);
       image.removeEventListener("wheel", onWheel);
-      dialog.remove();
+      view.remove();
     },
   };
 }
