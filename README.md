@@ -4,8 +4,10 @@
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
 **Último merge funcional:** PR [#359](https://github.com/JASBH121101/Perfumer-a-JB/pull/359) · merge commit `11c18fcc48ab37fb2d2c3d3ef9275eaf346717c1`  
 **Integración JBAE:** PR [#318](https://github.com/JASBH121101/JB-Expert-QA/pull/318) fusionado; Worker privado `jbae-fragrance` desplegado.  
+**PR de retiro PDF:** [#369 — retirar catálogo PDF y mantener MAISON JB web-only](https://github.com/JASBH121101/Perfumer-a-JB/pull/369) · Draft · abierto  
 **Rama de esta tarea:** `chore/remove-pdf-catalog-20261215`  
-**Estado de esta tarea:** cambios aislados en rama; pendiente de CI y revisión. No fusionado ni desplegado a producción.
+**HEAD de la PR:** `6fa6f9d3a33b1ff440671dcb7c95c1a36ecbc565`  
+**Estado de esta tarea:** cambios propuestos en PR Draft; validación CI pendiente de resultados consultables. No fusionado ni desplegado a producción.
 
 ## Decisión vigente: catálogo exclusivamente web
 
@@ -22,7 +24,7 @@ MAISON JB dejará de ofrecer generación/impresión de catálogo PDF. La experie
 
 **Implementado en esta rama:** retirada del módulo PDF del Admin y sus handlers; módulo separado de campañas web; shell PWA Admin rotado a v100; auditorías móviles, responsive, navegación, rendimiento y flujos comerciales actualizadas para siete módulos; selector QA sin ejecución A4; workflows sin publicación de evidencia PDF A4.
 
-**Pendiente:** ejecutar y aprobar los workflows sobre el HEAD exacto, corregir cualquier regresión, abrir PR Draft y actualizar este checkpoint con el SHA realmente certificado. La limpieza verificó que no había artefactos PDF/A4 separados para borrar; los PDFs históricos dentro de los informes QA permanecen como archivo de auditoría.
+**Pendiente:** obtener los resultados de CI de PR #369, corregir cualquier regresión y actualizar este checkpoint con el SHA realmente certificado. La limpieza verificó que no había artefactos PDF/A4 separados para borrar; los PDFs históricos dentro de los informes QA permanecen como archivo de auditoría.
 
 **Guardrails:** no se modifica precio, costo, inventario, publicaciones, pedidos ni datos comerciales; no se borran fotografías; no se alteran datos de Neon/R2; no se despliega Pages/Worker ni se fusiona esta rama sin aprobación expresa.
 
