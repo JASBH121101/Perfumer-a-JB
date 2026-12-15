@@ -2702,3 +2702,45 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - Añadir pruebas unitarias del motor, contratos de configuración, pruebas de UI Admin/storefront, regresión de pedidos/cuenta y matriz responsive 320–1440 px.
 - Auditar que solo `#customer-account-dialog` siga siendo modal; pruebas de scroll táctil, teclado Android, foco y navegación Atrás.
 - Actualizar este checkpoint con archivos, commits, SHA exacto, resultados de JB Expert QA, Product Image Framing y API smoke test. Solo fusionar/desplegar tras certificación SUCCESS y autorización expresa.
+
+
+### Enmienda — autorrelleno de productos mediante JB Advisor Engine (JBAE)
+
+**Decisión funcional aprobada:** el alta de perfumes debe incorporar un flujo de búsqueda, selección de coincidencia y propuesta de autorrelleno. El administrador no tendrá que investigar y transcribir manualmente la ficha olfativa.
+
+**Arquitectura verificada en el repositorio central** JASBH121101/JB-Expert-QA, paquete packages/advisor-engine:
+- Paquete @jb/advisor-engine v0.1.1, ESM, Node >=22.
+- Dominio Fragrance Advisor, normalización de productos, matching de perfiles, evidencia y recomendaciones.
+- Incluye snapshot local de Scento Perfume Database (2026-10-29, CC BY 4.0) y documentación de atribución.
+- JBAE es un paquete de motor, no se ha confirmado que sea por sí solo una API HTTP pública. Su README indica que el motor clasifica/rankea candidatos suministrados y que el descubrimiento en vivo se realiza mediante proveedores de investigación configurados explícitamente.
+- No se debe asumir que existe una API de búsqueda externa lista ni inventar proveedor, endpoint, notas o resultados. Primero se debe inspeccionar e integrar las interfaces reales del paquete y determinar la cobertura de la biblioteca local y proveedores disponibles.
+- No copiar ni duplicar el motor dentro de MAISON JB/Nexora. Consumir el paquete o adaptar una integración mínima que respete su separación de dominios, evidencia y políticas de confianza.
+
+**Flujo esperado en Admin — Nuevo producto:**
+1. El administrador escribe el perfume de referencia (ej. «Invictus») y ejecuta Buscar.
+2. Se muestran coincidencias diferenciadas por nombre, marca, versión/edición y concentración cuando existan esos datos.
+3. El administrador selecciona la coincidencia exacta; no se importa la primera coincidencia automáticamente.
+4. Se presenta una propuesta de autorrelleno para revisar: marca original/comercial (ej. Paco Rabanne), nombre del perfume de referencia (Invictus), familia olfativa, notas de salida/corazón/fondo, perfiles/etiquetas (cítrico, amaderado, acuático, gourmand, etc.) y descripción comercial.
+5. Estela, intensidad, duración y ocasiones solo se sugieren si la evidencia disponible las respalda; se muestra origen/confianza y se dejan vacías cuando no hay soporte.
+6. El administrador puede editar cada campo, aceptar la propuesta o descartarla. Nada se guarda automáticamente: el guardado final sigue dependiendo de la acción explícita del administrador.
+7. Fotografía, nombre comercial propio del producto de MAISON JB, costo, precio y stock permanecen bajo control manual.
+
+**Separación de identidad del producto:**
+- Tipo: Original / Inspiración / Genérico, según el modelo vigente.
+- Para una inspiración, el nombre comercial que MAISON JB vende lo escribe el administrador.
+- «Marca de referencia» y «Perfume de referencia» guardan por separado la marca y el perfume original (ej. Paco Rabanne → Invictus).
+- La ficha importada describe el perfume de referencia; no debe sustituir el nombre propio, marca propia, fotografía, precio ni datos comerciales de la inspiración.
+- Las etiquetas olfativas son datos estructurados seleccionables y deben reutilizar el vocabulario y persistencia existentes, sin duplicar categorías.
+
+**Criterios de aceptación específicos:**
+- [ ] Búsqueda local primero en la biblioteca disponible de JBAE; investigación en vivo solo mediante proveedores reales configurados y permitidos.
+- [ ] Coincidencias/versiones visibles y selección explícita de la correcta.
+- [ ] Mapeo validado de campos JBAE al formulario MAISON JB; sin sobrescribir datos que el administrador ya escribió.
+- [ ] Etiquetas múltiples normalizadas y compatibles con los perfiles aromáticos ya existentes.
+- [ ] Cada campo importado conserva fuente/estado de evidencia; no presentar afirmaciones reportadas como verificadas.
+- [ ] Sin evidencia: campo vacío o sugerencia marcada como no confirmada; nunca completar por intuición.
+- [ ] Vista previa editable y botón explícito «Aplicar datos»; el guardado del producto sigue siendo manual.
+- [ ] Pruebas para perfume original, inspiración (marca + referencia separadas), varias ediciones, coincidencia ambigua, datos parciales, sin resultados, error de proveedor y preservación de campos manuales.
+- [ ] Sin API/servicios de pago, sin publicar el paquete UNLICENSED, sin migraciones ni escrituras de prueba en producción.
+
+**Estado:** alcance funcional aprobado y documentado. Implementación, inspección completa de interfaces JBAE, integración, pruebas y certificación siguen pendientes. No afirmar que el autorrelleno ya existe ni que la API de búsqueda está disponible hasta verificarlo.
