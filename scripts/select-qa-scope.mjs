@@ -361,7 +361,10 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         addAudit("storefrontVariants");
         continue;
       }
-      if (path === "scripts/compare-browser-performance.mjs") {
+      if (
+        path === "scripts/compare-browser-performance.mjs" ||
+        path === "scripts/lib/pdf-design-chooser-state.mjs"
+      ) {
         areas.add("performance-audit-contract");
         addTests(TEST_GROUPS.performanceAuditContract);
         continue;
