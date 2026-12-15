@@ -36,7 +36,7 @@ let productImageBackgroundRemovalPromise = null;
 let productImageStudioModulePromise = null;
 async function loadProductImageStudioModule(){
   if(!productImageStudioModulePromise){
-    productImageStudioModulePromise=import("./product-image-studio.js?v=20261213-studio-quality-v2").catch(error=>{
+    productImageStudioModulePromise=import("./product-image-studio.js?v=20261215-template-picker-v1&bottle-framing=20261215-v1").catch(error=>{
       productImageStudioModulePromise=null;
       throw error;
     });
@@ -100,6 +100,7 @@ async function prepareProductImageStudio(item){
     item.studioRecommendation= recommendation;
     item.studioRecommendedPreset=studio.getProductImageStudioPreset(recommendation.preset)
       ?recommendation.preset:"charcoal-gold";
+    item.studioSelectionMode=item.studioSelectionMode||"auto";
     item.studioPreset=item.studioPreset||item.studioRecommendedPreset;
     item.studioScalePercent=Number(item.studioScalePercent)||100;
     item.studioOffsetX=Number(item.studioOffsetX)||0;
@@ -801,25 +802,58 @@ function renderImagePreview(){
       intro.textContent="Eliminá el fondo, elegí uno de los tres fondos lisos de estudio o Carbón Premium y ajustá el tamaño y la posición, sin mesas ni objetos."
       heading.append(title,intro);
       panel.append(heading);
-      const selectLabel=document.createElement("label");
-      selectLabel.textContent="Estilo de fondo";
-      const select=document.createElement("select");
-      select.dataset.imageStudioPreset="true";
-      const auto=document.createElement("option");
-      auto.value="auto";
-      auto.textContent="Automático · "+(item.studioRecommendedPreset==="blue-night"?"Azul Nocturno":item.studioRecommendedPreset==="champagne-luxury"?"Borgoña Luxury · frascos claros":item.studioRecommendedPreset==="burgundy-luxury"?"Borgoña Luxury":"Carbón Premium");
-      select.append(auto);
-      for(const option of [
-        ["champagne-luxury","Borgoña Luxury · frascos claros"],
-        ["burgundy-luxury","Borgoña Luxury"],
-        ["blue-night","Azul Nocturno"],
-        ["charcoal-gold","Carbón Premium · escenario original"],
-      ]){
-        const entry=document.createElement("option");entry.value=option[0];entry.textContent=option[1];select.append(entry);
+      const templateHeading=document.createElement("strong");
+      templateHeading.className="product-image-studio__template-heading";
+      templateHeading.textContent="Elegí una de las 3 plantillas MAISON JB";
+      panel.append(templateHeading);
+      const selectedPreset=item.studioPreset||item.studioRecommendedPreset||"charcoal-gold";
+      const selectionMode=item.studioSelectionMode||"auto";
+      const templateGrid=document.createElement("div");
+      templateGrid.className="product-image-studio__template-grid";
+      templateGrid.setAttribute("role","group");
+      templateGrid.setAttribute("aria-label","Plantillas fotográficas MAISON JB");
+      const templates=[
+        {id:"champagne-luxury",label:"Borgoña · mármol claro",file:"burgundy-marble-light.svg",detail:"Fondo borgoña y superficie de mármol claro"},
+        {id:"burgundy-luxury",label:"Borgoña · mármol negro",file:"burgundy-marble-black.svg",detail:"Fondo borgoña y superficie de mármol negro"},
+        {id:"blue-night",label:"Azul noche · mármol azul",file:"blue-night-marble.svg",detail:"Fondo azul noche y superficie de mármol azul"},
+      ];
+      for(const template of templates){
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="product-image-studio__template";
+        button.dataset.imageStudioSelect=template.id;
+        const selected=selectedPreset===template.id;
+        button.classList.toggle("is-selected",selected);
+        button.setAttribute("aria-pressed",String(selected));
+        button.setAttribute("aria-label",template.label+". "+template.detail);
+        const image=document.createElement("img");
+        image.src="../assets/studio-scenes/"+template.file;
+        image.alt="";
+        image.loading="lazy";
+        image.decoding="async";
+        const name=document.createElement("strong");
+        name.textContent=template.label;
+        const detail=document.createElement("span");
+        detail.textContent=template.detail+(selectionMode==="auto"&&selected?" · Recomendado":"");
+        button.append(image,name,detail);
+        templateGrid.append(button);
       }
-      select.value=item.studioPreset||"auto";
-      selectLabel.append(select);
-      panel.append(selectLabel);
+      panel.append(templateGrid);
+      const originalOption=document.createElement("button");
+      originalOption.type="button";
+      originalOption.className="product-image-studio__original-template";
+      originalOption.dataset.imageStudioSelect="charcoal-gold";
+      const originalSelected=selectionMode==="manual"&&selectedPreset==="charcoal-gold";
+      originalOption.setAttribute("aria-pressed",String(originalSelected));
+      originalOption.textContent="Carbón Premium · conservar escenario original";
+      panel.append(originalOption);
+      const autoOption=document.createElement("button");
+      autoOption.type="button";
+      autoOption.className="product-image-studio__auto-template";
+      autoOption.dataset.imageStudioSelect="auto";
+      autoOption.setAttribute("aria-pressed",String(selectionMode==="auto"));
+      autoOption.textContent="Usar recomendación automática";
+      panel.append(autoOption);
       const note=document.createElement("p");
       note.className="product-image-studio__note";
       note.textContent=item.studioError||item.studioNote||"Preparando recomendación…";
@@ -4889,28 +4923,6 @@ $("#retry-photo-uploads").addEventListener("click",()=>{
     .forEach(item=>void enqueueImageUpload(item,{retry:true}));
 });
 $("#product-image-gallery").addEventListener("change",event=>{
-  const select=event.target.closest("[data-image-studio-preset]");
-  if(!select)return;
-  const card=select.closest("[data-image-item-id]");
-  const item=editingImages.find(entry=>entry.id===card?.dataset.imageItemId);
-  if(!item)return;
-  item.studioPreset=select.value==="auto"?(item.studioRecommendedPreset||"charcoal-gold"):select.value;
-  item.studioError="";
-  if(!item.studioCutoutFile){
-    item.studioNote="Preparando el frasco para mostrar el acabado seleccionado…";
-    renderImagePreview();
-    if(!item.studioPreparing&&!item.studioBusy)void prepareProductImageStudio(item);
-    return;
-  }
-  if(item.studioBusy){
-    item.studioQueuedPreset=item.studioPreset;
-    item.studioNote="Aplicando el acabado seleccionado en cuanto termine la vista previa actual…";
-    renderImagePreview();
-    return;
-  }
-  void generateProductImageStudio(item,{variationStep:0});
-});
-$("#product-image-gallery").addEventListener("change",event=>{
   const input=event.target.closest("[data-image-studio-adjust]");
   if(!input)return;
   const card=input.closest("[data-image-item-id]");
@@ -4926,7 +4938,26 @@ $("#product-image-gallery").addEventListener("click",event=>{
   const card=event.target.closest("[data-image-item-id]");
   if(!card)return;
   const item=editingImages.find(entry=>entry.id===card.dataset.imageItemId);
-  if(event.target.closest("[data-image-studio-open]")&&item){
+  const templateChoice=event.target.closest("[data-image-studio-select]");
+  if(templateChoice&&item){
+    const selected=templateChoice.dataset.imageStudioSelect;
+    const allowed=new Set(["champagne-luxury","burgundy-luxury","blue-night","charcoal-gold","auto"]);
+    if(!allowed.has(selected))return;
+    item.studioSelectionMode=selected==="auto"?"auto":"manual";
+    item.studioPreset=selected==="auto"?(item.studioRecommendedPreset||"charcoal-gold"):selected;
+    item.studioError="";
+    if(!item.studioCutoutFile){
+      item.studioNote="Preparando el frasco para aplicar la plantilla seleccionada…";
+      renderImagePreview();
+      if(!item.studioPreparing&&!item.studioBusy)void prepareProductImageStudio(item);
+    }else if(item.studioBusy){
+      item.studioQueuedPreset=item.studioPreset;
+      item.studioNote="Aplicando la plantilla seleccionada al terminar la vista previa actual…";
+      renderImagePreview();
+    }else{
+      void generateProductImageStudio(item,{variationStep:0});
+    }
+  }else if(event.target.closest("[data-image-studio-open]")&&item){
     item.studioOpen=!item.studioOpen;
     renderImagePreview();
     if(item.studioOpen&&!item.studioCutoutFile&&!item.studioPreparing)void prepareProductImageStudio(item);

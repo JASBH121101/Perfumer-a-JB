@@ -91,3 +91,12 @@ test("desktop hero gives the master logo clear space above the crown", () => {
   assert.match(desktop, /padding: 26px 24px 16px/u);
   assert.match(desktop, /width: min\(100%, 684px\)/u);
 });
+
+
+test("catalog search stays charcoal with legible text in every campaign mode",()=>{
+  assert.ok(desktop.includes("body[data-storefront-template] .catalog-section .catalog-tools .search-wrap"));
+  assert.ok(desktop.includes("background:#1E1E1E!important"));
+  assert.ok(desktop.includes("color:#F3EEE9!important"));
+  assert.ok(desktop.includes("color:#BDB2B7!important"));
+  assert.ok(html.includes("maison-jb-desktop-storefront.css?v=20261214-responsive-desktop-v5&search-dark=20261215-v1"));
+});

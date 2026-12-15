@@ -14,10 +14,25 @@ test("product editor offers automatic recommendations and three flat studio temp
   assert.match(studio,/champagne-luxury/u);
   assert.match(studio,/charcoal-gold/u);
   assert.match(admin,/recommendProductImageStudioFile/u);
-  assert.match(admin,/data-image-studio-preset/u);
+  assert.match(admin,/data-image-studio-select/u);
   assert.match(admin,/data-image-studio-adjust/u);
   assert.match(admin,/VISTA PREVIA EN CATÁLOGO/u);
   assert.match(admin,/Recomendación automática/u);
+});
+
+
+test("studio selector presents the three existing SVG scenes and keeps automatic/original modes separate",()=>{
+  assert.match(admin,/Elegí una de las 3 plantillas MAISON JB/u);
+  assert.match(admin,/data-image-studio-select/u);
+  assert.match(admin,/selectionMode==="auto"/u);
+  assert.match(admin,/studioSelectionMode=item\.studioSelectionMode\|\|"auto"/u);
+  assert.match(admin,/burgundy-marble-light\.svg/u);
+  assert.match(admin,/burgundy-marble-black\.svg/u);
+  assert.match(admin,/blue-night-marble\.svg/u);
+  assert.match(styles,/product-image-studio__template-grid/u);
+  assert.match(styles,/product-image-studio__template\.is-selected/u);
+  assert.match(html,/studio-template-picker=20261215-v1/u);
+  assert.match(html,/photo-template-picker=20261215-v1/u);
 });
 
 test("studio workflow compares original and preview and requires an explicit approval",()=>{
@@ -43,8 +58,8 @@ test("local studio keeps originals intact and does not call an external image se
 test("Admin PWA ships the studio module and invalidates the previous shell cache",()=>{
   assert.match(html,/admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html,/admin-v2\.js\?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5/u);
-  assert.match(worker,/perfumeria-jb-admin-shell-v99/u);
-  assert.match(admin,/product-image-studio\.js\?v=20261213-studio-quality-v2/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v100/u);
+  assert.match(admin,/product-image-studio\.js\?v=20261215-template-picker-v1&bottle-framing=20261215-v1/u);
   assert.match(admin,/product-image-background-removal\.js\?v=20261213-cutout-fidelity-v5/u);
   assert.match(html,/studio-quality=20261213-v2/u);
   assert.match(studio,/context\.imageSmoothingQuality = "high"/u);
@@ -82,6 +97,6 @@ test("studio composition uses a high-resolution output and does not overwrite th
 
 test("cutout edge refinement is versioned separately from the approved studio backdrop",()=>{
   assert.match(admin,/product-image-background-removal\.js\?v=20261213-cutout-fidelity-v5/u);
-  assert.match(admin,/product-image-studio\.js\?v=20261213-studio-quality-v2/u);
+  assert.match(admin,/product-image-studio\.js\?v=20261215-template-picker-v1&bottle-framing=20261215-v1/u);
   assert.match(studio,/imageSmoothingQuality = "high"/u);
 });
