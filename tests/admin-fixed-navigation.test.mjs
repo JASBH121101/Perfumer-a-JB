@@ -5,9 +5,9 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
-const modules = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings"];
+const modules = ["home", "sales", "orders", "catalog", "credits", "expenses", "settings"];
 
-test("Fixed Admin navigation exposes eight real button controls and panel relationships", () => {
+test("Fixed Admin navigation exposes seven real button controls and panel relationships", () => {
   const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const navEnd = html.indexOf("</nav>", navStart);
   assert.ok(navStart >= 0 && navEnd > navStart);
@@ -19,7 +19,7 @@ test("Fixed Admin navigation exposes eight real button controls and panel relati
   }
   assert.match(navMarkup, /aria-label="Secciones de administración"/);
   assert.match(navMarkup, /aria-current="page"/);
-  assert.equal((navMarkup.match(/<button/g) || []).length, 8);
+  assert.equal((navMarkup.match(/<button/g) || []).length, 7);
 });
 
 test("Mobile navigation is an accessible left drawer instead of a compressed bottom row", () => {
