@@ -142,6 +142,44 @@ function imageTrigger(src = "https://assets.example.test/santal.webp", alt = "Sa
   return trigger;
 }
 
+test("a fresh catalogue entry keeps the fullscreen image viewer hidden", () => {
+  const { windowRef, viewer, historyRef } = setup();
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(viewer.view.getAttribute("aria-hidden"), "true");
+  windowRef.dispatch("pageshow", { persisted: false });
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+});
+
+test("leaving the catalogue while a photo is expanded clears the viewer before back-forward cache restoration", () => {
+  const { root, windowRef, historyRef, viewer } = setup();
+  const trigger = imageTrigger("https://assets.example.test/divine.webp", "Divine");
+  root.dispatch("click", clickEvent(trigger));
+  assert.equal(viewer.view.hidden, false);
+  assert.equal(historyRef.state.jbImageViewer, viewer.view.id);
+  assert.equal(historyRef.scrollRestoration, "manual");
+
+  windowRef.dispatch("pagehide", { persisted: true });
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(viewer.view.getAttribute("aria-hidden"), "true");
+  assert.equal(viewer.image.src, "");
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+  assert.equal(historyRef.scrollRestoration, "auto");
+
+  windowRef.dispatch("pageshow", { persisted: true });
+  assert.equal(viewer.view.hidden, true, "restoring a standalone catalogue must return to the catalogue, not the previous photo overlay");
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+});
+
+test("pageshow removes a stale fullscreen marker without reopening an image", () => {
+  const { windowRef, historyRef, viewer } = setup();
+  historyRef.state = { ...(historyRef.state || {}), jbImageViewer: viewer.view.id };
+  windowRef.dispatch("pageshow", { persisted: true });
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+  assert.equal(historyRef.state.jbCatalogState, true);
+});
+
 test("opens selected product photo in an accessible expanded view without product navigation", () => {
   const { root, body, viewer } = setup();
   const trigger = imageTrigger();
