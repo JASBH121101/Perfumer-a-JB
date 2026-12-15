@@ -40,6 +40,8 @@ test("public order and advisor flows are integrated views; customer account rema
   assert.match(html, /<section id="advisor-dialog" class="advisor-dialog storefront-inline-view"[^>]*hidden/u);
   assert.match(html, /<section id="order-dialog" class="order-dialog storefront-inline-view"[^>]*hidden/u);
   assert.doesNotMatch(html, /<dialog id="(?:advisor-dialog|order-dialog)"/u);
+  assert.ok(html.indexOf('<main id="product-page"') < html.indexOf('<section id="advisor-dialog"'));
+  assert.ok(html.indexOf('<section id="order-dialog"') < html.indexOf('<footer id="contacto"'));
   assert.match(commercialUi, /view\.hidden = false/u);
   assert.match(commercialUi, /view\.hidden = true/u);
   assert.match(commercialUi, /orderViewOpener/u);
