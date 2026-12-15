@@ -62,6 +62,7 @@ const availableTests = [
   "tests/public-order-repository.test.mjs",
   "tests/sales-orders.test.mjs",
   "tests/product-detail-page-race.test.mjs",
+  "tests/product-image-lightbox-audit.test.mjs",
   "tests/product-image-lightbox.test.mjs",
   "tests/shopify-catalog-navigation.test.mjs",
   "tests/storefront-keyboard-account.test.mjs",
