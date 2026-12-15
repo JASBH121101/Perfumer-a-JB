@@ -3913,6 +3913,7 @@ async function loadCreditPaymentHistory(orderId) {
 async function openCreditPaymentDialog(orderId) {
   const order=creditOrders.find(item=>String(item.id)===String(orderId));
   if(!order)return;
+  const returnFocus=document.activeElement;
   activeCreditOrderId=String(order.id);
   $("#credit-payment-title").textContent="Pagos · "+(order.customerName||"Cliente");
   $("#credit-payment-order-summary").textContent="Venta "+order.soldAt+" · Total "+formatMoney(order.total,order.currency)+" · Cobrado "+formatMoney(order.paid,order.currency)+" · Saldo "+formatMoney(order.balance,order.currency)+(order.baseCurrency&&order.baseTotal!=null?" · Contable "+formatMoney(order.baseTotal,order.baseCurrency):"");
