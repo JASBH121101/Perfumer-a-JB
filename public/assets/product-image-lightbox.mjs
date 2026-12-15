@@ -271,7 +271,7 @@ export function initializeProductImageLightbox({
 
   root.addEventListener("click", onRootClick);
   closeButton.addEventListener("click", close);
-  documentRef.addEventListener("keydown", onKeyDown);
+  view.addEventListener("keydown", onKeyDown);
   windowRef?.addEventListener?.("popstate", onPopState, true);
   image.addEventListener("pointerdown", onPointerDown);
   image.addEventListener("pointermove", onPointerMove);
@@ -288,7 +288,7 @@ export function initializeProductImageLightbox({
       if (!view.hidden) close();
       root.removeEventListener?.("click", onRootClick);
       closeButton.removeEventListener("click", close);
-      documentRef.removeEventListener?.("keydown", onKeyDown);
+      view.removeEventListener?.("keydown", onKeyDown);
       windowRef?.removeEventListener?.("popstate", onPopState, true);
       image.removeEventListener("pointerdown", onPointerDown);
       image.removeEventListener("pointermove", onPointerMove);
