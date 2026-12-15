@@ -5,9 +5,8 @@
 **PR de mantenimiento:** [#368 — retirar artefactos PDF A4 y actualizar QA](https://github.com/JASBH121101/Perfumer-a-JB/pull/368)  
 **Rama:** `maintenance/qa-checkpoint-disable-pdf-a4-artifacts-v2-20261215`  
 **Base de la PR:** `main` · `1e6267d2480474af809240711934a336e657ba17`  
-**SHA funcional inicial:** `168167b07c0d1fec3df5819957b4483e1377193a`  
-**Último HEAD de código enviado:** `c60a88a29ad90b1e943f0b71f8832672d50a9564`  
-**Estado:** Draft · abierta · sin merge · sin despliegue. La PR se actualizó con 13 commits y 9 archivos cambiados; consultar el HEAD vivo en GitHub.
+**HEAD de código y workflow validado:** `47355dc882417c68d9e596a1a1515f452348b842`  
+**Estado:** Draft · abierta · mergeable · sin merge · sin despliegue. 16 commits y 9 archivos cambiados; ver el HEAD vivo en GitHub.
 
 > Este documento es el checkpoint vigente. Las secciones antiguas de este README y los estados históricos de PR/run no deben interpretarse como estado actual.
 
@@ -62,13 +61,16 @@ Cambios incluidos en la PR:
 
 - Run [49612427113](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49612427113): artefacto general `perfumeria-jb-qa-reports`, ID `16915985255`, 28.261.227 bytes, con expiración 16-dic-2026 18:18:40 UTC. En ese run la auditoría visual A4 estaba omitida; no se debe describir este artefacto como un paquete A4 confirmado.
 - Run [49617125819](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49617125819): la consulta de artefactos no devolvió artefactos.
-- La conexión GitHub disponible permite enumerar/descargar artefactos, pero no expone el endpoint de borrado. En los runs inspeccionados no apareció un artefacto A4 específico: el artefacto general anterior no debe borrarse porque contiene reportes QA no-A4 y la auditoría A4 estaba omitida. Por tanto, no se eliminó ese paquete general. PR #368 impide nuevas generaciones después de fusionarse; el paquete general expira automáticamente según GitHub si no se elimina antes.
+- En los runs inspeccionados no apareció ningún artefacto A4 específico: el artefacto general de QA no debe borrarse porque contiene reportes no-A4 y la auditoría A4 estaba omitida. El run 49648178141 y el run 49648178168 no publicaron artefactos. No se borró el paquete general histórico. La conexión GitHub disponible permite enumerar/descargar artefactos, pero no expone el endpoint de borrado; ese paquete general expira automáticamente el 16-dic-2026 18:18:40 UTC. PR #368 impide nuevas generaciones una vez fusionada.
 
 ### Validación de PR #368 — último sondeo
 
 - Primer run [49647746043](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49647746043), JB Expert QA: **FAIL** en el guard de alcance, antes de ejecutar las suites. El selector marcó como no mapeadas las tres rutas eliminadas (workflow A4, auditor A4 y test de contrato A4). No fue un fallo de funcionalidad comercial ni de las pruebas unitarias.
 - Run [49647746236](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49647746236), Product Image Cutout, Framing, Storefront and PDF tests: **SUCCESS**. Esto confirma que los contratos del PDF comercial siguen pasando en ese workflow.
-- Corrección añadida al HEAD actual: el selector clasifica esas tres rutas retiradas como cambios de política QA y ejecuta el contrato del selector, sin activar auditorías de navegador ni permitir que otras rutas desconocidas pasen inadvertidas. El rerun sobre `c60a88a` aún está pendiente.
+- Corrección verificada: el selector clasifica esas tres rutas retiradas como cambios de política QA y ejecuta los contratos afectados, sin activar auditorías de navegador ni permitir que otras rutas desconocidas pasen inadvertidas.
+- Run [49648178141](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49648178141), JB Expert QA: **SUCCESS** sobre `47355dc`. El guard de alcance pasó; dos pruebas contractuales seleccionadas pasaron; las auditorías no afectadas se omitieron.
+- Run [49648178168](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49648178168), Product Image Cutout, Framing, Storefront and PDF tests: **SUCCESS** sobre `47355dc`. Incluye los contratos del PDF comercial.
+- Auditoría independiente de dependencias: **SUCCESS**; instalación y npm audit se omitieron correctamente porque no hubo cambios en manifiestos/lockfiles.
 - Auditoría independiente de dependencias: **SUCCESS**, correctamente omitida porque no cambiaron manifiestos/lockfiles.
 
 ## 5. Estado funcional y pendientes
