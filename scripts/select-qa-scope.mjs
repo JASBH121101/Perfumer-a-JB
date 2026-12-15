@@ -547,6 +547,7 @@ function writeOutputs(result) {
     run_worker: result.runWorker,
     run_project_audit: result.runProjectAudit,
     run_remote: result.runRemote,
+    run_live: result.full,
     run_scope_guard: result.runScopeGuard,
     run_admin_browser: result.audits.adminBrowser,
     run_admin_responsive: result.audits.adminResponsive,
@@ -587,6 +588,9 @@ try {
   if (process.env.EVENT_NAME === "workflow_dispatch" && process.env.TARGET_URL) {
     result.audits.remote = true;
     result.runRemote = true;
+    result.runBrowser = true;
+    result.runEngine = true;
+    result.runInstall = true;
   }
   writeOutputs(result);
 } catch (error) {
