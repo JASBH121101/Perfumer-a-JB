@@ -10,6 +10,9 @@ test("product image viewer browser audit is restricted to an isolated local prev
   assert.match(audit, /read_only_lightbox_audit/u);
   assert.match(audit, /apiMutations\.length === 0/u);
   assert.match(audit, /externalRequests\.length === 0/u);
+  assert.match(audit, /httpErrors\.length === 0/u);
+  assert.match(audit, /failedRequests\.length === 0/u);
+  assert.match(audit, /assets\/qa-modal-photo\.svg/u);
 });
 
 test("viewer close certification waits for the temporary history marker, prior scroll policy and exact scroll to restore", () => {
