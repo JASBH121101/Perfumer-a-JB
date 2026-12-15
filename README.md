@@ -10,6 +10,45 @@
 
 > Este encabezado es la fuente prioritaria del estado más reciente. Las secciones históricas inferiores conservan contexto y no deben interpretarse como estado actual cuando sus SHA o run IDs sean anteriores.
 
+## Política vigente de selección y certificación QA por impacto — 15-dic-2026
+
+**Cambio aplicado en código; certificación CI pendiente sobre el HEAD que contiene esta política.** El selector anterior ejecutaba QA integral ante cualquier cambio en `scripts/**`, `.github/workflows/**` o `src/**`, y además activaba categorías completas mediante prefijos genéricos como `admin-`. Esa conducta no respetaba la política aprobada de impacto.
+
+### Reglas obligatorias
+
+1. **Mapeo explícito:** cada archivo/cambio funcional se asigna a un componente, capacidad, pruebas directas, auditorías y dependencias relacionadas mediante `scripts/select-qa-scope.mjs`.
+2. **Cierre de dependencias:** se agregan únicamente las pruebas del módulo o integración que consume el componente modificado. No se ejecutan suites ajenas solo porque comparten una categoría o prefijo.
+3. **Auditorías de navegador separadas:** responsive Admin, navegación, PWA, configuración, operación móvil, configuración de catálogo, visual storefront, hero, variantes, navegación de producto, flujo comercial y PDF tienen salidas/condiciones independientes en el workflow.
+4. **Pruebas editadas:** al cambiar un archivo `tests/*.test.mjs`, se ejecuta esa prueba directamente; no se habilita por defecto la batería de toda su área.
+5. **Infraestructura QA:** cambios en `scripts/select-qa-scope.mjs`, su prueba contractual o `.github/workflows/jb-expert-qa.yml` ejecutan la prueba de política `tests/qa-scope-selector.test.mjs`; no disparan certificación integral por sí solos.
+6. **Scripts de auditoría:** cada auditoría conocida activa su propio conjunto de pruebas y su paso de workflow. Un cambio en `scripts/audit-public-commercial-flow.mjs`, por ejemplo, no activa PWA Admin, inventario, finanzas ni todas las suites.
+7. **Dependencias:** cambios en `package.json` o lockfiles activan instalación/auditoría de dependencias, sin forzar por sí solos todas las pruebas funcionales.
+8. **Worker y base de datos:** cambios del Worker ejecutan contratos Worker y validación de bundle; cambios de esquema/migraciones ejecutan pruebas de base de datos/repositories relacionadas. No se hacen escrituras de prueba en Neon/R2 de producción.
+9. **Rutas sin clasificar:** cualquier archivo de código sin regla explícita detiene el CI con la lista de rutas pendientes de mapear. No se convierte silenciosamente en QA integral ni se omite como si estuviera certificado.
+10. **Certificación integral separada:** la batería completa se conserva para solicitud explícita `run_full_qa=true` o las ramas de fase de release que ya la exigen. CI verde de una selección parcial no equivale a certificación integral del motor ni del ecosistema.
+
+### Ejemplos de selección esperada
+
+| Cambio | Se ejecuta | Se omite, salvo impacto adicional probado |
+|---|---|---|
+| `maison-jb-admin-compact.css` | Contratos de ergonomía/compactación/accesibilidad Admin y matriz responsive Admin | PWA, pagos, inventario, compras, gastos y finanzas |
+| `admin-operations-navigation.js` | Navegación, historial, foco y auditoría de navegación Admin | PWA, configuración comercial, inventario y finanzas |
+| `admin-fragrance-assistant.mjs` | UI/contrato del asesor, JBAE bridge y notas olfativas | Ventas, inventario, finanzas y Worker API si no cambió |
+| `store.js` | Catálogo público, asesor, navegación de producto y flujo comercial | Auditorías funcionales Admin y PWA |
+| `catalog-pdf-*.mjs` | Contratos y auditoría visual PDF A4 | Admin general, navegación pública y flujo WhatsApp |
+| `src/worker/**` / `wrangler.api.toml` | Contratos/hardening Worker y bundle Wrangler dry-run | Matrices visuales Admin/storefront |
+| `package-lock.json` | Auditoría de dependencias | Matriz funcional completa |
+
+### Resultado esperado de este cambio
+
+- El job principal consume las salidas granulares del selector; cada auditoría Admin y pública tiene su propia condición.
+- La instalación de dependencias del job principal se omite cuando solo se ejecuta la prueba autocontenida del selector.
+- La auditoría independiente de dependencias solo instala y ejecuta `npm audit` cuando hay cambio de manifiesto/lockfile o certificación integral.
+- El paso **«Bloquear cambios sin mapa de impacto QA»** hace visible cualquier archivo que necesite clasificación.
+- La prueba `tests/qa-scope-selector.test.mjs` verifica rutas de política, CSS Admin, navegación, asesor, catálogo, PDF, Worker, dependencias, archivos desconocidos y certificación integral.
+
+**Estado actual:** la implementación del selector, las pruebas y los gates del workflow ya fue escrita en esta rama. Aún no se debe declarar certificada hasta que GitHub Actions termine sobre el HEAD exacto y las pruebas del propio selector resulten SUCCESS. PR #359 permanece Draft, abierto, sin merge y sin deploy.
+
 ## Reconciliación obligatoria del alcance de las capturas
 
 Esta sección consolida los requisitos funcionales aprobados en las capturas compartidas el 14–15-dic-2026. Tiene prioridad para interpretar qué está implementado, qué requiere completar y qué sigue bloqueando la certificación. No convertir un elemento implementado en código en una afirmación de certificación.
