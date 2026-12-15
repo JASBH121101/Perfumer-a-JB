@@ -57,6 +57,23 @@ const TEST_GROUPS = {
     "tests/storefront-settings.test.mjs",
     "tests/hero-carousel-intelligence.test.mjs",
   ],
+  publicOrderView: [
+    "tests/public-storefront-experience.test.mjs",
+    "tests/public-commercial-flow.test.mjs",
+    "tests/public-orders.test.mjs",
+    "tests/public-order-payments.test.mjs",
+    "tests/public-order-inbox.test.mjs",
+  ],
+  customerAccountModal: [
+    "tests/customer-account-ui.test.mjs",
+    "tests/storefront-keyboard-account.test.mjs",
+    "tests/storefront-modal-scroll-lock.test.mjs",
+  ],
+  productImageViewer: [
+    "tests/product-image-lightbox.test.mjs",
+    "tests/catalog-sharing.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ],
   carousel: [
     "tests/hero-carousel-intelligence.test.mjs",
     "tests/catalog-commercial-grouping.test.mjs",
@@ -357,6 +374,18 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "public/assets/product-image-lightbox.mjs") {
+        areas.add("product-image-viewer");
+        addTests(TEST_GROUPS.productImageViewer);
+        continue;
+      }
+
+      if (path === "public/assets/catalog-sharing.css") {
+        areas.add("product-image-viewer-styles");
+        addTests(TEST_GROUPS.productImageViewer);
+        continue;
+      }
+
       if (path.startsWith("public/assets/product-image-")) {
         areas.add("product-images");
         addTests(IMAGE_TESTS);
@@ -414,10 +443,17 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "public/assets/catalog-commercial-ui.mjs") {
+        areas.add("public-order-inline-view");
+        addTests(TEST_GROUPS.publicOrderView);
+        addAudit("publicCommercialFlow");
+        continue;
+      }
+
       if (path === "public/assets/store.js") {
-        areas.add("public-store-runtime");
-        addTests(TEST_GROUPS.storefront, TEST_GROUPS.fragranceAdvisor, TEST_GROUPS.publicCommercial);
-        addAudit("storefrontVisual", "catalogNavigation", "publicCommercialFlow");
+        areas.add("public-advisor-carousel-runtime");
+        addTests(TEST_GROUPS.carousel, TEST_GROUPS.advisorUi);
+        addAudit("storefrontVisual");
         continue;
       }
 
@@ -425,6 +461,19 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         areas.add("public-catalog-shell");
         addTests(TEST_GROUPS.storefront, TEST_GROUPS.catalogNavigation);
         addAudit("storefrontVisual", "catalogNavigation");
+        continue;
+      }
+
+      if (path === "public/assets/storefront-modal-scroll-lock.css") {
+        areas.add("customer-account-modal-style");
+        addTests(TEST_GROUPS.customerAccountModal);
+        continue;
+      }
+
+      if (path === "public/assets/storefront-inline-views.css") {
+        areas.add("public-inline-view-style");
+        addTests(TEST_GROUPS.publicOrderView, TEST_GROUPS.advisorUi);
+        addAudit("publicCommercialFlow");
         continue;
       }
 
