@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const script = await readFile(new URL("../scripts/audit-public-commercial-flow.mjs", import.meta.url), "utf8");
 const commercialModuleSource = await readFile(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
+const inlineViewsCss = await readFile(new URL("../public/assets/storefront-inline-views.css", import.meta.url), "utf8");
 const workflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 
 test("Block 6 runs the public commercial browser audit on pull requests and main", () => {
@@ -56,6 +57,17 @@ test("Closing the integrated order view restores its opening page scroll before 
   assert.match(script, /const orderViewOpenScrollY = await page\.evaluate\(\(\) => Math\.round\(window\.scrollY\)\)/u);
   assert.match(script, /Closing the integrated order view restores the catalog scroll position/u);
   assert.match(script, /auditPhase = "product-detail-history-restoration"/u);
+});
+
+test("Order opened from product detail overlays the fixed product route accessibly", () => {
+  assert.match(commercialModuleSource, /productPage\.inert = true/u);
+  assert.match(commercialModuleSource, /productPage\.setAttribute\("aria-hidden", "true"\)/u);
+  assert.match(commercialModuleSource, /view\.classList\.add\("is-product-detail-order-view"\)/u);
+  assert.match(commercialModuleSource, /orderViewProductPageWasInert/u);
+  assert.match(inlineViewsCss, /#order-dialog\.storefront-inline-view\.is-product-detail-order-view:not\(\[hidden\]\)[\s\S]*?z-index:\s*1001/u);
+  assert.match(script, /Order opened from product detail becomes the top accessible page view/u);
+  assert.match(script, /Closing the product-detail order view restores the product route and focus/u);
+  assert.match(script, /auditPhase = "product-detail-on-order-order-view"/u);
 });
 
 test("Product image history and focus are certified by the dedicated viewer audit, not the commercial flow", async () => {
