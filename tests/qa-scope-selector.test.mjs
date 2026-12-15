@@ -124,6 +124,19 @@ test("El cambio del selector/workflow ejecuta solo la certificación de polític
   assert.equal(result.runScopeGuard, false);
 });
 
+test("Retirar el workflow, auditor y contrato exclusivos de PDF A4 ejecuta solo la política QA", () => {
+  const result = classifyChangedFiles([
+    ".github/workflows/pdf-a4-focused.yml",
+    "scripts/audit-catalog-pdf-layout.mjs",
+    "tests/pdf-a4-qa-runtime-reuse.test.mjs",
+  ], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/qa-scope-selector.test.mjs"]);
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.audits.pdfLayout, undefined);
+});
+
 test("El CSS compacto Admin certifica únicamente ergonomía y responsive Admin", () => {
   const result = classifyChangedFiles(["public/assets/maison-jb-admin-compact.css"], { availableTests });
   assert.equal(result.full, false);
