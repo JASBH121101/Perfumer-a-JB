@@ -33,6 +33,10 @@ test("role matrix follows least privilege and reserves personnel administration 
 test("route permissions distinguish read and write operations", () => {
   assert.equal(permissionForAdminRoute("/api/admin/products", "GET"), "catalog.read");
   assert.equal(permissionForAdminRoute("/api/admin/products", "POST"), "catalog.write");
+  assert.equal(permissionForAdminRoute("/api/admin/advisor/fragrance-search", "POST"), "catalog.write");
+  assert.equal(permissionForAdminRoute("/api/admin/advisor/fragrance-search", "GET"), "catalog.read");
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("catalog") } }, "/api/admin/advisor/fragrance-search", "POST"), true);
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("warehouse") } }, "/api/admin/advisor/fragrance-search", "POST"), false);
   assert.equal(permissionForAdminRoute("/api/admin/credits", "GET"), "credits.read");
   assert.equal(permissionForAdminRoute("/api/admin/public-orders/123/payments", "GET"), "sales.read");
   assert.equal(permissionForAdminRoute("/api/admin/public-orders/123/payments", "POST"), "sales.write");

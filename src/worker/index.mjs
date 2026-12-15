@@ -1187,6 +1187,35 @@ async function handleAdmin(request, url, application, database, now, env) {
       throw error;
     }
   }
+  if (pathname === "/api/admin/advisor/fragrance-search" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    if (!env?.JBAE_FRAGRANCE || typeof env.JBAE_FRAGRANCE.fetch !== "function") {
+      throw new HttpError(503, "jbae_fragrance_unavailable", "El motor olfativo JBAE todavía no está conectado. No se aplicó ni guardó ningún dato.");
+    }
+    const input = await readJson(request);
+    if (!input || typeof input !== "object" || Array.isArray(input)
+      || typeof input.query !== "string" || input.query.trim().length < 2 || input.query.trim().length > 120
+      || (input.brand !== undefined && (typeof input.brand !== "string" || input.brand.trim().length > 80))) {
+      throw new HttpError(400, "invalid_fragrance_search", "Indicá un perfume de referencia válido y una marca opcional.");
+    }
+    const requestBody = { query: input.query.trim(), ...(input.brand?.trim() ? { brand: input.brand.trim() } : {}), limit: 6 };
+    let upstream;
+    try {
+      upstream = await env.JBAE_FRAGRANCE.fetch(new Request("https://jbae.internal/v1/fragrance/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(requestBody),
+      }));
+    } catch {
+      throw new HttpError(503, "jbae_fragrance_unavailable", "No se pudo contactar el motor olfativo JBAE. Los datos del producto siguen sin cambios.");
+    }
+    if (!upstream.ok) throw new HttpError(503, "jbae_fragrance_unavailable", "JBAE no pudo completar la búsqueda. Los datos del producto siguen sin cambios.");
+    const result = await upstream.json().catch(() => null);
+    if (!result || result.engine !== "JBAE" || !Array.isArray(result.matches)) {
+      throw new HttpError(502, "invalid_jbae_response", "JBAE devolvió una respuesta no reconocida. No se aplicó ningún dato.");
+    }
+    return json({ success: true, ...result });
+  }
   const productMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
   const categoryDepartmentMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/department$/u);
