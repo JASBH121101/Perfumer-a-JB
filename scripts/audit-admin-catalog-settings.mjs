@@ -474,7 +474,10 @@ try {
   check("Admin reassigns an existing category department without changing its product template");
 
   await categoryToggle.click();
-  await categoryRow.getByText("Inactiva").waitFor({ timeout: 10000 });
+  await page.waitForFunction(id => {
+    const toggle = document.querySelector(`[data-toggle-category="${CSS.escape(id)}"]`);
+    return toggle?.getAttribute("aria-checked") === "false";
+  }, categoryId, { timeout: 10000 });
   await page.locator("#new-product").click();
   const productCategoryOptions = await page.locator("#template-category option").allTextContents();
   assert.ok(!productCategoryOptions.some(option => option.includes("QA Colección temporal")));
@@ -484,7 +487,7 @@ try {
   const bodyMistRow = page.locator("#category-list li").filter({ hasText: "Body mist" });
   const bodyMistToggle = bodyMistRow.locator("[data-toggle-category]");
   await bodyMistToggle.click();
-  await bodyMistRow.getByText("Inactiva").waitFor({ timeout: 10000 });
+  await expect(bodyMistToggle).toHaveAttribute("aria-checked", "false", { timeout: 10000 });
   let publicCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
   assert.ok(publicCatalog.categories.every(category => category.id !== "qa-category-body-mist"));
   assert.ok(publicCatalog.products.every(product => product.catalogCategoryId !== "qa-category-body-mist"));
