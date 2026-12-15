@@ -65,11 +65,12 @@ function isAllowedOrigin(request, env = {}) {
   const origin = request.headers.get("Origin");
   if (!origin) return false;
   if (origin === new URL(request.url).origin || allowedOrigins(env).has(origin)) return true;
+  // Pages preview URLs for this project have exactly one generated subdomain label.
   try {
     const parsed = new URL(origin);
     return parsed.protocol === "https:" &&
       parsed.origin === origin &&
-      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.perfumeria-jb\\.pages\\.dev$/u.test(parsed.hostname);
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.perfumeria-jb\.pages\.dev$/u.test(parsed.hostname);
   } catch {
     return false;
   }
@@ -1544,8 +1545,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     const transparentKey = url.searchParams.get("transparentKey");
     if (originalKey || transparentKey) {
       if (!photoId ||
-          (originalKey && !new RegExp("^products/" + photoId + "\\.original\\.[a-z0-9]+$", "iu").test(originalKey)) ||
-          (transparentKey && !new RegExp("^products/" + photoId + "\\.transparent\\.[a-z0-9]+$", "iu").test(transparentKey))) {
+          (originalKey && !new RegExp("^products/" + photoId + "\.original\.[a-z0-9]+$", "iu").test(originalKey)) ||
+          (transparentKey && !new RegExp("^products/" + photoId + "\.transparent\.[a-z0-9]+$", "iu").test(transparentKey))) {
         throw new HttpError(400, "invalid_photo_variant_key", "La ruta de una variante de imagen no es válida.");
       }
       if (originalKey) removeKeys.push(originalKey);
