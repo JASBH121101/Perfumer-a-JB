@@ -388,6 +388,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       }
 
       if (path === ".github/workflows/build-worker-bundle.yml") {
+        worker = true;
         areas.add("worker-bundle-pipeline");
         addTests(TEST_GROUPS.worker);
         addAudit("workerBundle");
