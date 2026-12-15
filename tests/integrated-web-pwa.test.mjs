@@ -104,13 +104,12 @@ test("Block 4: catalog preferences and storefront settings are part of the same 
   assert.match(adminJs, /catalog-settings-form/u);
 });
 
-test("Block 5: PDF and full-fidelity JSON/CSV transfer use one shared browser contract", () => {
-  assert.match(adminHtml, /id="preview-pdf"/u);
-  assert.match(adminHtml, /id="export-pdf"/u);
+test("Block 5: full-fidelity JSON/CSV backup and transfer use one shared browser contract", () => {
+  assert.doesNotMatch(adminHtml, /preview-pdf|export-pdf|admin-panel-pdf|catalog-pdf/u);
   assert.match(adminHtml, /id="export-json"/u);
   assert.match(adminHtml, /id="export-csv"/u);
   assert.match(adminHtml, /id="verify-catalog-backup"/u);
-  assert.match(adminJs, /loadCatalogPdfModule/u);
+  assert.doesNotMatch(adminJs, /loadCatalogPdfModule|generateCatalogPdf|catalog-pdf/u);
   assert.match(adminJs, /loadCatalogTransferModule/u);
   for (const exportName of ["exportCatalogJSON", "exportProductsCSV", "importCatalogJSON", "importProductsCSV"]) {
     assert.ok(transfer.includes("export function " + exportName), "Missing shared transfer API " + exportName);
