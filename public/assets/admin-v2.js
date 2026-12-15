@@ -196,14 +196,6 @@ async function optimizeProductImageFile(file) {
   const { optimizeProductImage } = await productImageOptimizerPromise;
   return optimizeProductImage(file);
 }
-let catalogPdfModulePromise = null;
-async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261210-maison-jb-brand-v1").catch(error => {
-    catalogPdfModulePromise = null;
-    throw error;
-  });
-  return catalogPdfModulePromise;
-}
 let catalogTransferModulePromise = null;
 async function loadCatalogTransferModule() {
   catalogTransferModulePromise ||= import("./catalog-transfer.js?v=20261122-transfer-v2");
@@ -1311,7 +1303,7 @@ async function refresh() {
   data=result;
   canReadFinancialData=result.canReadFinancialData===true;
   document.querySelectorAll("[data-financial-only]").forEach(element=>{element.hidden=!canReadFinancialData;});
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderCurrencySettings(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderCurrencySettings(); renderStorefrontSettings();
   initializeSalesForm();
   initializeOperatingExpenses();
   initializeCashRegister();
@@ -3064,214 +3056,6 @@ function downloadCatalogFile(filename, content, type) {
   link.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function renderPdfFilters() {
-  const typeSelect = $("#pdf-product-type");
-  if (typeSelect) {
-    const selectedType = typeSelect.value || "all";
-    const typeLabels = {
-      perfumes: "Perfumes y atomizadores",
-      "body-mist": "Body mist",
-      sets: "Sets",
-      decants: "Decants",
-    };
-    const activeTypes = getActiveTemplateTypeOptions(data.categories);
-    typeSelect.innerHTML = '<option value="all">Todos los tipos activos</option>' +
-      activeTypes.map(type => '<option value="' + escapeHtml(type.id) + '">' +
-        escapeHtml(typeLabels[type.id] || type.name) + "</option>").join("");
-    typeSelect.value = activeTypes.some(type => type.id === selectedType) ? selectedType : "all";
-  }
-
-  const select = $("#pdf-category");
-  if (!select) return;
-  const selected = select.value || "all";
-  const categories = (Array.isArray(data.categories) ? data.categories : [])
-    .filter(isCategoryActive)
-    .slice()
-    .sort((a,b) => Number(a.sortOrder ?? a.sort_order ?? 0) - Number(b.sortOrder ?? b.sort_order ?? 0)
-      || String(a.name || "").localeCompare(String(b.name || ""), "es"));
-  select.innerHTML = '<option value="all">Todas las categorías</option>' +
-    categories.map(category => '<option value="' + escapeHtml(category.id) + '">' +
-      escapeHtml(category.name) + "</option>").join("");
-  select.value = categories.some(category => String(category.id) === String(selected)) ? selected : "all";
-}
-
-async function generateCatalogPdf({ printImmediately = false, design = {} } = {}) {
-  message("#admin-message", "Preparando el generador de PDF…");
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) {
-    message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
-    return;
-  }
-  printWindow.document.open();
-  printWindow.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Preparando catálogo</title><body style="font:16px Arial,sans-serif;padding:24px;color:#251e18"><h1 style="font-size:22px">Preparando el catálogo de JB…</h1><p>Estamos cargando los productos y las fotografías.</p></body></html>');
-  printWindow.document.close();
-  const showPreviewError = error => {
-    if (printWindow.closed) return;
-    const detail = error instanceof Error ? error.message : "Error inesperado al preparar el PDF.";
-    const panel = printWindow.document.createElement("main");
-    panel.style.cssText = "max-width:680px;margin:10vh auto;padding:28px;border:1px solid #decfbd;border-radius:12px;background:#fffaf3;color:#251e18;font:16px/1.5 Arial,sans-serif";
-    const heading = printWindow.document.createElement("h1");
-    heading.textContent = "No se pudo abrir la vista previa";
-    const description = printWindow.document.createElement("p");
-    description.textContent = detail;
-    const hint = printWindow.document.createElement("p");
-    hint.textContent = "Cerrá esta ventana y volvé a intentar generar el catálogo desde JB.";
-    const close = printWindow.document.createElement("button");
-    close.type = "button";
-    close.textContent = "Cerrar";
-    close.style.cssText = "padding:9px 16px;border:1px solid #9a7442;border-radius:8px;background:#251e18;color:#fff;font:600 14px Arial,sans-serif";
-    close.addEventListener("click", () => printWindow.close());
-    panel.append(heading, description, hint, close);
-    printWindow.document.body.replaceChildren(panel);
-    printWindow.document.title = "Error al preparar el catálogo PDF";
-  };
-  try {
-    const { buildCatalogPdfHtml, filterCatalogProductsForPdf } = await loadCatalogPdfModule();
-  const filters = {
-    availability: $("#pdf-availability")?.value || "both",
-    classification: $("#pdf-classification")?.value || "all",
-    productType: $("#pdf-product-type")?.value || "all",
-    categoryId: $("#pdf-category")?.value || "all",
-  };
-  const products = filterCatalogProductsForPdf(data.products, data.categories, filters);
-  if (!products.length) {
-    printWindow.close();
-    message("#admin-message", "No hay productos publicados que coincidan con esos filtros.", true);
-    return;
-  }
-  const selectedCategory = data.categories.find(item => String(item.id) === String(filters.categoryId));
-  const filterLabels = [
-    filters.availability === "available" ? "Solo disponibles" :
-      filters.availability === "on_order" ? "Solo bajo pedido" : "Disponibles y bajo pedido",
-    filters.classification === "all" ? "Todas las clasificaciones" : filters.classification,
-    filters.productType === "all" ? "Todos los tipos" : ({
-      perfumes: "Perfumes y atomizadores",
-      "body-mist": "Body mist",
-      sets: "Sets",
-      decants: "Decants",
-    }[filters.productType] || filters.productType),
-    selectedCategory ? "Categoría: " + selectedCategory.name : "",
-  ].filter(Boolean);
-  const officialLogoUrl = new URL("/assets/logo-jb-mark.svg", location.origin).href;
-  let html;
-  try {
-    html = buildCatalogPdfHtml({
-      products,
-      allProducts: data.products,
-      categories: data.categories,
-      contacts: data.contacts || [],
-      imageUrl: imageItemSource,
-      logoUrl: officialLogoUrl,
-      brandName: "MAISON JB",
-      design,
-      coverImageUrl: new URL("/assets/maison-jb-logo-principal-borgona.svg?v=20261210-maison-jb-master-svg-v1", location.origin).href,
-      publicUrl: new URL("../", location.href).href,
-      dateLabel: new Date().toLocaleDateString("es-NI", {
-        year: "numeric", month: "long", day: "numeric",
-      }),
-      filterDescription: filterLabels.join(" · "),
-    });
-  } catch (error) {
-    showPreviewError(error);
-    message("#admin-message", error instanceof Error ? error.message : "No se pudo construir el catálogo PDF.", true);
-    return;
-  }
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
-  const printButton = printWindow.document.getElementById("print-catalog");
-  if (printButton) {
-    printButton.disabled = true;
-    printButton.setAttribute("aria-describedby", "pdf-image-preparation");
-    printButton.addEventListener("click", () => {
-      if (printButton.disabled) return;
-      printWindow.focus();
-      printWindow.print();
-    });
-  }
-  printWindow.document.getElementById("close-catalog")?.addEventListener("click", () => printWindow.close());
-
-  const waitForAssets = async () => {
-    const waitWithTimeout = (task, timeoutMs) => new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("Tiempo límite preparando una imagen del PDF.")), timeoutMs);
-      Promise.resolve(task).then(value => {
-        clearTimeout(timer);
-        resolve(value);
-      }, error => {
-        clearTimeout(timer);
-        reject(error);
-      });
-    });
-    const images = [...printWindow.document.images];
-    await Promise.all(images.map(async image => {
-      try {
-        if (typeof image.decode === "function") await waitWithTimeout(image.decode(), 8000);
-        else if (!image.complete) await waitWithTimeout(new Promise(resolve => {
-          image.addEventListener("load", resolve, { once: true });
-          image.addEventListener("error", resolve, { once: true });
-        }), 8000);
-      } catch { /* A stalled or failed photo uses the safe placeholder/contain fallback. */ }
-      if (!image.naturalWidth) {
-        if (image.dataset.cover) image.closest(".pdf-cover")?.remove();
-        else if (image.dataset.logo) image.remove();
-        else {
-          const fallback = printWindow.document.createElement("div");
-          fallback.className = "product-placeholder";
-          fallback.textContent = "JB";
-          image.replaceWith(fallback);
-        }
-      }
-    }));
-
-    // The shared framing engine only analyzes decoded images. CORS/network stalls
-    // are aborted after five seconds; the original image remains in full-image contain.
-    const productImages = images.filter(image =>
-      image.dataset.productImageFrame && image.isConnected && image.naturalWidth > 0
-    );
-    await Promise.all(productImages.map(image =>
-      frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 }).catch(() => null)
-    ));
-
-    if (printButton) {
-      printButton.disabled = false;
-      printButton.removeAttribute("aria-describedby");
-    }
-    printWindow.focus();
-    if (printImmediately) printWindow.print();
-  };
-  // Start immediately after document.close(); the popup load event can fire before a listener is attached.
-  void waitForAssets().catch(error => {
-    showPreviewError(error);
-    message("#admin-message", error instanceof Error ? error.message : "No se pudo preparar la vista previa PDF.", true);
-  });
-  message("#admin-message", products.length + " productos preparados. Revisá la vista previa antes de guardar el PDF.");
-  } catch (error) {
-    showPreviewError(error);
-    message("#admin-message", error instanceof Error ? error.message : "No se pudo abrir la vista previa del catálogo PDF.", true);
-  }
-}
-function readPdfDesignOptions() {
-  return {
-    templateId: $("#pdf-template")?.value || "luxury",
-    campaignId: $("#pdf-campaign")?.value || "none",
-    customCampaignName: $("#pdf-custom-campaign-name")?.value || "",
-  };
-}
-function openPdfDesignDialog() {
-  const dialog = $("#pdf-design-dialog");
-  if (!dialog) {
-    message("#admin-message", "No se encontró el selector de diseño PDF.", true);
-    return;
-  }
-  $("#pdf-custom-campaign-field").hidden = $("#pdf-campaign").value !== "custom";
-  openAdminInlineOperation(dialog);
-}
-function runPdfWithSelectedDesign(printImmediately) {
-  const dialog = $("#pdf-design-dialog");
-  const design = readPdfDesignOptions();
-  if (dialog && !dialog.hidden) closeAdminInlineOperation(dialog);
-  void generateCatalogPdf({ printImmediately, design });
-}
 async function exportCatalogJSON() {
   try {
     const { exportCatalogJSON: serializeCatalog } = await loadCatalogTransferModule();
@@ -3334,15 +3118,6 @@ async function verifyCatalogBackupFile(file) {
     message("#admin-message","Respaldo no válido: "+error.message,true);
   }
 }
-$("#preview-pdf").addEventListener("click", openPdfDesignDialog);
-$("#export-pdf").addEventListener("click", openPdfDesignDialog);
-$("#pdf-design-cancel").addEventListener("click", () => closeAdminInlineOperation($("#pdf-design-dialog")));
-$("#pdf-design-cancel-top").addEventListener("click", () => closeAdminInlineOperation($("#pdf-design-dialog")));
-$("#pdf-design-preview").addEventListener("click", () => runPdfWithSelectedDesign(false));
-$("#pdf-design-generate").addEventListener("click", () => runPdfWithSelectedDesign(true));
-$("#pdf-campaign").addEventListener("change", () => {
-  $("#pdf-custom-campaign-field").hidden = $("#pdf-campaign").value !== "custom";
-});
 function formatMoney(value,currency) {
   return formatCatalogPrice(Number(value)||0,currency);
 }
