@@ -608,15 +608,15 @@ test("MAISON JB order dialog uses Dark Luxury surfaces and readable contrast", (
 
 
 test("Admin customer and sale records show an integrated pre-save review before mutating the API", () => {
-  assert.match(adminHtml, /id="admin-record-review-dialog"/u);
-  assert.match(adminHtml, /id="admin-record-review-content"/u);
+  assert.ok(adminHtml.includes('id="admin-record-review-dialog"'));
+  assert.ok(adminHtml.includes('id="admin-record-review-content"'));
   assert.match(adminHtml, /<section id="admin-record-review-dialog"[^>]*data-operation-view="record-review"/u);
-  assert.doesNotMatch(adminHtml, /<dialog\\b/u);
-  assert.match(adminJs, /confirmAdminRecordReview\\(/u);
+  assert.ok(!adminHtml.includes("<dialog"));
+  assert.ok(adminJs.includes("confirmAdminRecordReview("));
   assert.match(adminJs, /Verificar nuevo cliente/u);
   assert.match(adminJs, /Verificar datos de la venta/u);
-  assert.match(adminJs, /openAdminInlineOperation\\(panel,\\{module:\\$\\("#dashboard"\\)\\?\\.dataset\\.activeModule\\|\\|"credits",view:"record-review"\\}\\)/u);
-  assert.match(adminJs, /jb:admin-inline-operation-open/u);
+  assert.ok(adminJs.includes('openAdminInlineOperation(panel,{module:$("#dashboard")?.dataset.activeModule||"credits",view:"record-review"}'));
+  assert.ok(adminJs.includes("jb:admin-inline-operation-open"));
 });
 
 test("Admin avoids duplicate customer reload and parallelizes independent refresh work", () => {

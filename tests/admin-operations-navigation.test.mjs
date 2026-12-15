@@ -135,7 +135,7 @@ test("All Admin modules remain dashboard siblings and client profile is an integ
   assert.match(controller,/jb:admin-inline-operation-open/u);
   assert.match(controller,/jb:admin-inline-operation-close/u);
   const pdfStart=html.indexOf('<section id="admin-panel-pdf"');
-  const dashboardClose=html.lastIndexOf("</section>\\n  </main>");
+  const dashboardClose=html.lastIndexOf("</section>\n  </main>");
   assert.ok(dashboardClose>pdfStart,"PDF module must remain inside the dashboard root");
 });
 
