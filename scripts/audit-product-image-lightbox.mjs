@@ -87,6 +87,12 @@ try {
     serviceWorkers: "block",
   });
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.__jbQaLightboxPopstateCount = 0;
+    window.addEventListener("popstate", () => {
+      window.__jbQaLightboxPopstateCount += 1;
+    }, true);
+  });
   page.on("pageerror", error => report.pageErrors.push(error.message));
   page.on("console", message => {
     if (message.type() === "error") report.consoleErrors.push(message.text());
@@ -274,10 +280,12 @@ try {
 
   // Forward re-enters the temporary pushState item. It must consume the stale
   // marker instead of leaving a phantom image-view state in the catalog history.
+  const popstatesBeforeForward = await page.evaluate(() => window.__jbQaLightboxPopstateCount);
   await page.evaluate(() => history.forward());
-  await page.waitForFunction(() =>
-    !Object.prototype.hasOwnProperty.call(history.state || {}, "jbImageViewer"),
-  null, { timeout: 5000 });
+  await page.waitForFunction(before => (
+    window.__jbQaLightboxPopstateCount > before &&
+    !Object.prototype.hasOwnProperty.call(history.state || {}, "jbImageViewer")
+  ), popstatesBeforeForward, { timeout: 5000 });
   verify(
     await viewer.isHidden(),
     "Browser Forward does not reopen a viewer after its image session was closed",
