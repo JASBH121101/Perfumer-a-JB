@@ -160,7 +160,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(admin.includes("if(comparison)card.append(comparison);"));
   assert.ok(admin.includes("card.append(badge,caption,roleLabel,progress,controls);"));
   assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";'));
-  assert.ok(storefront.includes('import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261214-wheel-zoom-anchor-v1";'));
+  assert.ok(storefront.includes('import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261215-page-lifecycle-reset-v1";'));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#catalogo\") })"));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#product-detail\") })"));
   assert.ok(storefront.includes("dataset.imagePreview"));
@@ -183,7 +183,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(sharingStyles.includes(".product-image-lightbox:not([hidden])"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261214-unified-product-media-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261215-viewer-lifecycle-cache-v1"));
   assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261215-product-detail-order-layer-v1";'));
   assert.doesNotMatch(commercialUi, /catalog-pdf\.js/u, "public storefront must not load the PDF generator");
 });
@@ -195,7 +195,7 @@ test("public storefront invalidates cached CSS, app entrypoint and gesture light
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.ok(storeHtml.includes("catalog-sharing.css?v=20261211-public-stock-v1&lightbox-gestures=20261214-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261214-unified-product-media-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v3&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1&mobile-catalog-actions=20261214-v3&pagination=20261214-v1&wheel-zoom-anchor=20261214-v1"));
-  assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261214-wheel-zoom-anchor-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261215-viewer-lifecycle-cache-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v3&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1&mobile-catalog-actions=20261214-v3&pagination=20261214-v1&wheel-zoom-anchor=20261214-v1"));
+  assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261215-page-lifecycle-reset-v1"));
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1"));
 });
