@@ -330,6 +330,9 @@ test("La certificación integral solo se activa por solicitud explícita", () =>
   assert.ok(Object.values(result.audits).every(Boolean));
   assert.equal(result.runWorker, true);
   assert.equal(result.runDependencies, true);
+  assert.equal(result.runBrowser, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runEngine, true);
 });
 
 test("El workflow tiene auditorías condicionadas por impacto y conserva la entrada de certificación integral", () => {
