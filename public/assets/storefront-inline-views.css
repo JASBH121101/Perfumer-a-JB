@@ -22,3 +22,29 @@
   .storefront-inline-view .dialog-close{right:0;top:0}
 }
 @media(prefers-reduced-motion:reduce){.storefront-inline-view{scroll-behavior:auto}}
+
+/* The order flow opened from product detail is a full-screen page view, not a dialog.
+   It stays above the fixed product route and scrolls internally on small screens. */
+#order-dialog.storefront-inline-view.is-product-detail-order-view:not([hidden]){
+  position:fixed;
+  inset:0;
+  z-index:1001;
+  display:block;
+  width:100%;
+  max-width:none;
+  height:100dvh;
+  max-height:100dvh;
+  margin:0;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  border:0;
+  border-radius:0;
+  overscroll-behavior:contain;
+}
+#order-dialog.storefront-inline-view.is-product-detail-order-view > .order-dialog-inner{
+  width:min(680px,100%);
+  min-height:100%;
+  margin-inline:auto;
+  padding:clamp(18px,4vw,28px) 14px;
+}
