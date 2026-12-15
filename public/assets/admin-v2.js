@@ -387,7 +387,7 @@ function closeAdminInlineOperation(section) {
 
 document.addEventListener("keydown",event=>{
   if(event.key!=="Escape")return;
-  const active=document.querySelector(".admin-inline-operation:not([hidden])");
+  const active=[...document.querySelectorAll(".admin-inline-operation:not([hidden])")].find(section=>!section.closest("[hidden]"));
   if(!active)return;
   event.preventDefault();
   event.stopPropagation();

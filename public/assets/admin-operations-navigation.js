@@ -106,6 +106,16 @@ function initializeAdminOperationNavigation() {
     focus(opener?.isConnected ? opener : panels.get(module)?.querySelector("[data-operation-open]"));
   });
 
+  dashboard.addEventListener("jb:admin-module-change", event => {
+    const nextModule = event.detail?.module;
+    dashboard.querySelectorAll(".admin-inline-operation").forEach(section => {
+      const ownerModule = section.dataset.adminInlineModule;
+      if (ownerModule && ownerModule !== nextModule && typeof section.__adminInlineEscape === "function") {
+        section.__adminInlineEscape();
+      }
+    });
+  });
+
   dashboard.addEventListener("jb:admin-operation-open", event => {
     const module = event.detail?.module;
     const view = event.detail?.view;
