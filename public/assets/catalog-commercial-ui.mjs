@@ -36,6 +36,7 @@ export function initializeCatalogCommercialUI({
   let pendingIdempotencyKey = null;
   let deliveryGpsCoordinates = null;
   let orderViewOpener = null;
+  let orderViewReturnScrollY = null;
 
   function persistCart() {
     try {
@@ -233,6 +234,9 @@ export function initializeCatalogCommercialUI({
     const view = $("#order-dialog");
     if (!view || !view.hidden) return;
     orderViewOpener = globalThis.document?.activeElement || $("#open-order-dialog");
+    orderViewReturnScrollY = Number.isFinite(globalThis.window?.scrollY)
+      ? globalThis.window.scrollY
+      : null;
     view.hidden = false;
     view.setAttribute("aria-hidden", "false");
     $("#open-order-dialog")?.setAttribute("aria-expanded", "true");
@@ -250,7 +254,29 @@ export function initializeCatalogCommercialUI({
     view.setAttribute("aria-hidden", "true");
     $("#open-order-dialog")?.setAttribute("aria-expanded", "false");
     const returnTarget = orderViewOpener?.isConnected ? orderViewOpener : $("#open-order-dialog");
+    const returnScrollY = orderViewReturnScrollY;
     orderViewOpener = null;
+    orderViewReturnScrollY = null;
+
+    // The inline order view scrolls itself into view when opened. Restore the
+    // exact page position after hiding it, before returning keyboard focus.
+    if (Number.isFinite(returnScrollY) && globalThis.window?.scrollTo) {
+      const root = globalThis.document?.documentElement;
+      const previousScrollBehavior = root?.style.scrollBehavior || "";
+      if (root) root.style.scrollBehavior = "auto";
+      try {
+        globalThis.window.scrollTo({
+          left: globalThis.window.scrollX,
+          top: returnScrollY,
+          behavior: "instant",
+        });
+      } catch {
+        globalThis.window.scrollTo(0, returnScrollY);
+      } finally {
+        if (root) root.style.scrollBehavior = previousScrollBehavior;
+      }
+    }
+
     returnTarget?.focus?.({ preventScroll: true });
   }
 
