@@ -178,7 +178,7 @@ jobs:
       - name: Obtener JB Expert QA (fuente pública fijada)
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         env:
-          ENGINE_SHA: 3d9d47ea6aeae39d5a49f8f4fd502f983081c7b9
+          ENGINE_SHA: d2282a46d88a394ea1aba7ef18fb1bfa21732d55
         run: |
           set -euo pipefail
           engine_dir="$RUNNER_TEMP/jb-expert-qa"
@@ -380,6 +380,19 @@ jobs:
             --format=json \
             --output=.jb-expert-qa/reports/browser-audit.json
           test -s .jb-expert-qa/reports/browser-audit.json
+
+      - name: Auditoría funcional del carrusel hero — PC, tablet y móvil (PR)
+        if: steps.qa_scope.outputs.run_storefront_visual == 'true'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/maison-jb-carousel-evidence
+          node scripts/audit-maison-jb-carousel.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/maison-jb-carousel.json \
+            --screenshots=.jb-expert-qa/reports/maison-jb-carousel-evidence
 
       - name: Auditoría responsive + accesibilidad — Admin simulado (PR)
         if: steps.qa_scope.outputs.run_admin_browser == 'true'
