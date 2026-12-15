@@ -312,17 +312,25 @@ try {
   await openAdvisor();
 
   await page.evaluate(() => {
+    const trigger = document.querySelector("#advisor-fab");
+    const triggerRect = trigger?.getBoundingClientRect();
+    if (!triggerRect || triggerRect.width <= 0 || triggerRect.height <= 0) {
+      throw new Error("The advisor trigger must have a measurable hit target before adding the synthetic obstruction.");
+    }
     const obstruction = document.createElement("button");
     obstruction.type = "button";
     obstruction.className = "product-open";
     obstruction.dataset.qaAdvisorObstruction = "true";
     obstruction.setAttribute("aria-label", "Synthetic fixed catalogue action");
+    // Cover only the actual floating action. A broad bottom-right rectangle can
+    // accidentally cover the advisor's own close control and test the fixture
+    // instead of the production focus fallback.
     obstruction.style.cssText = [
       "position:fixed!important",
-      "right:0!important",
-      "bottom:0!important",
-      "width:340px!important",
-      "height:140px!important",
+      "left:" + triggerRect.left + "px!important",
+      "top:" + triggerRect.top + "px!important",
+      "width:" + triggerRect.width + "px!important",
+      "height:" + triggerRect.height + "px!important",
       "display:block!important",
       "visibility:visible!important",
       "z-index:99999!important",
