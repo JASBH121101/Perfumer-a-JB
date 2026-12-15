@@ -1,12 +1,10 @@
-import { chromium } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const playwrightModule = process.env.PLAYWRIGHT_MODULE;
-const { chromium: installedChromium } = playwrightModule
-  ? await import(pathToFileURL(resolve(playwrightModule)).href)
-  : { chromium };
+if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE is required");
+const { chromium: installedChromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
 const args = process.argv.slice(2);
 const arg = (name, fallback) => args.find((item) => item.startsWith("--" + name + "="))?.slice(name.length + 3) ?? fallback;
 const target = new URL(arg("url", process.env.TARGET_URL || "http://127.0.0.1:8787/"));
