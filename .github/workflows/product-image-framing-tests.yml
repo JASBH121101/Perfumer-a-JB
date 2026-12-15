@@ -1,4 +1,4 @@
-name: Product Image Cutout, Framing and Catalog Tests
+name: Product Image Cutout, Framing and Web Catalog Tests
 
 on:
   pull_request:
@@ -7,7 +7,6 @@ on:
       - "public/assets/product-image-framing.js"
       - "public/assets/product-image-framing-ui.js"
       - "public/assets/admin-v2.js"
-      - "public/assets/catalog-pdf.js"
       - "public/assets/product-image-lightbox.mjs"
       - "tests/product-image-lightbox.test.mjs"
       - "tests/public-storefront-experience.test.mjs"
@@ -16,8 +15,6 @@ on:
       - "tests/product-image-framing.test.mjs"
       - "tests/product-image-framing-ui.test.mjs"
       - "tests/product-image-studio-admin.test.mjs"
-      - "tests/catalog-pdf.test.mjs"
-      - "scripts/audit-catalog-pdf-layout.mjs"
       - ".github/workflows/product-image-framing-tests.yml"
   push:
     branches:
@@ -28,7 +25,6 @@ on:
       - "public/assets/product-image-framing.js"
       - "public/assets/product-image-framing-ui.js"
       - "public/assets/admin-v2.js"
-      - "public/assets/catalog-pdf.js"
       - "public/assets/product-image-lightbox.mjs"
       - "tests/product-image-lightbox.test.mjs"
       - "tests/public-storefront-experience.test.mjs"
@@ -37,15 +33,13 @@ on:
       - "tests/product-image-framing.test.mjs"
       - "tests/product-image-framing-ui.test.mjs"
       - "tests/product-image-studio-admin.test.mjs"
-      - "tests/catalog-pdf.test.mjs"
-      - "scripts/audit-catalog-pdf-layout.mjs"
 
 permissions:
   contents: read
 
 jobs:
   framing-unit-tests:
-    name: Product image cutout, framing, storefront and PDF tests
+    name: Product image cutout, framing and web catalog tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -54,7 +48,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run cutout, framing, storefront and PDF tests
+      - name: Run cutout, framing and web catalog tests
         run: >-
           node --test
           tests/product-image-background-removal.test.mjs
@@ -62,6 +56,5 @@ jobs:
           tests/product-image-framing.test.mjs
           tests/product-image-framing-ui.test.mjs
           tests/product-image-lightbox.test.mjs
-          tests/catalog-pdf.test.mjs
           tests/public-storefront-experience.test.mjs
           tests/shopify-catalog-navigation.test.mjs
