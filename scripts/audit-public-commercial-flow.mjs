@@ -876,8 +876,6 @@ try {
   verify((await page.locator("#product-detail").innerText()).includes("Agotado"), "Out-of-stock status remains visible in product detail");
   await page.locator("#back-to-catalog").click();
 
-  const publicPdfButtonCount = await page.locator("#catalog-pdf-download").count();
-  verify(publicPdfButtonCount === 0, "Public storefront does not expose PDF generation", { buttonCount: publicPdfButtonCount });
 
   const commercialModuleResponse = await page.request.get(new URL("/assets/catalog-commercial-ui.mjs", target).href);
   const commercialModuleSource = commercialModuleResponse.ok() ? await commercialModuleResponse.text() : "";
@@ -890,12 +888,11 @@ try {
   const adminResponse = await page.request.get(new URL("/admin/", target).href);
   const adminMarkup = adminResponse.ok() ? await adminResponse.text() : "";
   verify(
-    adminResponse.ok() && adminMarkup.includes('id="preview-pdf"') && adminMarkup.includes('id="export-pdf"'),
-    "PDF preview and generation controls remain available in Admin",
+    adminResponse.ok() && !/admin-nav-pdf|admin-panel-pdf|preview-pdf|export-pdf|catalog-pdf/i.test(adminMarkup),
+    "Admin no longer exposes catalog PDF functionality",
     { status: adminResponse.status() },
   );
-  reports.measurements.publicPdfButtonCount = publicPdfButtonCount;
-  reports.measurements.adminPdfControlsAvailable = adminResponse.ok() &&
+
     adminMarkup.includes('id="preview-pdf"') && adminMarkup.includes('id="export-pdf"');
 
   const analyticsCaptureRequests = reports.apiRequests.filter((item) => item.method === "POST" && item.pathname === "/api/analytics/events");
