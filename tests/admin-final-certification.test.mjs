@@ -40,13 +40,13 @@ test("mobile Admin shell keeps responsive assets and the current PWA cache gener
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(styles, /@media\s*\(max-width:\s*650px\)/u);
   assert.match(styles, /@media\s*\(min-width:\s*651px\)\s*and\s*\(max-width:\s*900px\)/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v99/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v100/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
 test("JB Expert QA includes the integrated mobile and responsive Admin certification", () => {
   assert.match(workflow, /node --test tests\/\*\.test\.mjs/u);
-  assert.match(workflow, /Matriz responsive de los ocho módulos Admin/u);
+  assert.match(workflow, /Matriz responsive de los siete módulos Admin/u);
   assert.match(workflow, /Auditoría funcional móvil Admin/u);
   assert.match(workflow, /Auditoría PWA instalable y fallback offline — Admin/u);
 });
