@@ -5,8 +5,8 @@
 **PR de mantenimiento:** [#368 — retirar artefactos PDF A4 y actualizar QA](https://github.com/JASBH121101/Perfumer-a-JB/pull/368)  
 **Rama:** `maintenance/qa-checkpoint-disable-pdf-a4-artifacts-v2-20261215`  
 **Base de la PR:** `main` · `1e6267d2480474af809240711934a336e657ba17`  
-**HEAD de la PR:** `292a7ca3123c935d9c36fd1c3ddc37e463d8e59e`  
-**Estado:** Draft · abierta · sin merge · sin despliegue. CI del HEAD exacto aún pendiente.
+**HEAD de la PR:** `168167b07c0d1fec3df5819957b4483e1377193a`  
+**Estado:** Draft · abierta · sin merge · sin despliegue. 9 commits, 9 archivos cambiados; CI del HEAD exacto aún pendiente.
 
 > Este documento es el checkpoint vigente. Las secciones antiguas de este README y los estados históricos de PR/run no deben interpretarse como estado actual.
 
