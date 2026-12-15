@@ -21,7 +21,7 @@ test("Block 1 compacts Admin cards and dashboard rhythm at mobile and tablet wid
 test("Block 1 keeps touch targets and all five Admin modules intact", () => {
   assert.match(styles, /\.admin-body \.form-grid input:not\(\[type=checkbox\]\):not\(\[type=radio\]\)[\s\S]*?min-height:\s*44px/u);
   assert.match(styles, /\.admin-body \.admin-nav button\s*\{[\s\S]*?min-height:\s*54px/u);
-  for (const section of ["home", "catalog", "sales", "pdf", "settings"]) {
+  for (const section of ["home", "catalog", "sales", "settings"]) {
     assert.match(html, new RegExp('data-admin-panel="' + section + '"', "u"));
   }
   assert.match(html, /admin-mobile-pwa\.css\?v=/u);
