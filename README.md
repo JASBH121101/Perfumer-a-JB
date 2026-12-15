@@ -2656,4 +2656,49 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 - **Product Image Cutout, Framing and Catalog Tests:** [run](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49363753708) — SUCCESS.
 - **Cloudflare Pages:** deployment `28dd5120` — SUCCESS; [release de producción](https://28dd5120.perfumeria-jb.pages.dev).
 
+## Checkpoint — Experiencia compacta, carrusel inteligente y motor olfativo (15-dic-2026)
 
+**Rama:** `feat/remove-admin-storefront-modals-20261215`  
+**Alcance:** un único PR; cambios por bloques/commits dentro de la misma rama.  
+**Estado:** alcance aprobado; implementación y certificación pendientes. No fusionar ni desplegar hasta aprobar QA sobre el HEAD exacto.
+
+### Bloque A — Experiencia Admin y catálogo
+- Admin Productos: filas compactas y escaneables con miniatura/nombre, precio/estado y stock visible; Editar como acción primaria; «Añadir al hero/carrusel» y Eliminar dentro de menú de acciones secundarias con confirmación segura.
+- Admin Categorías: una fila por categoría con nombre, cantidad de productos y switch compacto; auditar duplicados, categorías heredadas y categorías sin uso antes de desactivar/eliminar. No borrar categorías ni reasignar productos automáticamente.
+- Mantener el editor de producto como vista de página, no convertirlo en modal.
+- Revisar el espacio lateral y superior en móvil para evitar controles pegados a los bordes.
+
+### Bloque B — Catálogo público y carrusel
+- Tarjetas del carrusel compactas en móvil: imagen a la izquierda y nombre, etiquetas, precio y CTA apilados a la derecha; evitar cortes de palabras y mostrar la siguiente tarjeta con un borde limpio.
+- Reducir etiquetas repetidas y priorizar nombre/precio. Mantener la información comercial y accesibilidad.
+- Corregir la posición del botón flotante «Asesor MAISON JB» para que no cubra el eslogan «Tu estilo, tu esencia» ni controles/contenido durante scroll.
+- Conservar Dark Luxury y las fotografías originales/variantes aprobadas; no incrustar texto promocional en los frascos.
+
+### Bloque C — Política de ventanas y navegación
+- Retirar diálogos emergentes operativos del Admin y del catálogo público, convirtiéndolos en vistas o secciones dentro del flujo.
+- Única ventana emergente permitida: «Mi cuenta» del catálogo público.
+- Mantener funcionalidades, estados, accesibilidad, retorno al punto de origen y aislamiento de scroll/táctil. El visor de imagen pasa a expansión integrada en página.
+- Las vistas «Cuenta» del Admin permanecen como navegación normal, no modal.
+
+### Bloque D — Tres modos del carrusel
+- Manual: selección/orden explícitos del propietario; mantener el límite de ocho productos publicados con fotografía.
+- Automático: rotación programada, con intervalo configurable, controles accesibles, respeto a prefers-reduced-motion y sin alterar stock/publicación.
+- Inteligente: recomendaciones explicables a partir de reglas/datos disponibles (ocasión, perfil olfativo, disponibilidad, demanda y temporada). El propietario conserva aprobación y puede fijar/excluir productos.
+- Añadir controles de modo y configuración en Ajustes; desactivar el carrusel conserva selección y preferencias. Fallback al hero estático si no hay candidatos válidos.
+- No presentar recomendaciones basadas en reglas como IA generativa. Registrar por qué se recomendó cada producto.
+
+### Bloque E — Motor de clasificación olfativa (inicio de implementación en este mismo PR)
+- Crear un módulo de dominio independiente, determinista y testeable para clasificar productos por familias/notas/perfiles y ocasiones de uso.
+- Separar datos declarados (notas/familia/concentración), reglas inferidas y asignaciones confirmadas por el administrador. Nunca inventar notas ni atribuir una ocasión como hecho si no hay evidencia.
+- Permitir múltiples ocasiones por perfume (diario, trabajo, casual, citas, noche, eventos/especiales) con nivel de confianza, explicación y origen de la clasificación.
+- Comenzar con reglas transparentes y catálogo editable; no añadir servicios externos, API de pago, migraciones ni escritura productiva. La IA externa queda fuera de alcance hasta una decisión posterior.
+- Casos de referencia para pruebas: Born in Roma, Good Girl clásico, Tommy Girl, Yara Candy e Invictus. No fijarles clasificaciones sin revisar sus datos olfativos y dejar la decisión editable.
+- Integrar el resultado con el modo inteligente del carrusel solo cuando las reglas tengan cobertura suficiente; si no, usar selección manual y explicar que no hay clasificación disponible.
+
+### Guardrails y certificación
+- Mantener la selección manual como control principal y nunca cambiar productos destacados silenciosamente sin configuración explícita.
+- No modificar inventario, precios, publicación, pedidos, permisos ni cuentas como efecto secundario de la selección.
+- Sin migraciones ni escrituras de prueba en Neon/R2 de producción; sin servicios pagados.
+- Añadir pruebas unitarias del motor, contratos de configuración, pruebas de UI Admin/storefront, regresión de pedidos/cuenta y matriz responsive 320–1440 px.
+- Auditar que solo `#customer-account-dialog` siga siendo modal; pruebas de scroll táctil, teclado Android, foco y navegación Atrás.
+- Actualizar este checkpoint con archivos, commits, SHA exacto, resultados de JB Expert QA, Product Image Framing y API smoke test. Solo fusionar/desplegar tras certificación SUCCESS y autorización expresa.
