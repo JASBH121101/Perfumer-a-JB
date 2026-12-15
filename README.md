@@ -86,10 +86,10 @@ El JS de `admin-v2.js` todavía abre estos flujos con `showModal()` o cierra con
 **Capas públicas:**
 - [x] `#advisor-dialog` convertido en sección integrada: apertura/cierre mediante `hidden`, scroll al área, foco en el campo y anuncio de estado. No bloquea ni oscurece el resto del catálogo.
 - [x] `#order-dialog` convertido en sección integrada: conserva cantidades máximas, validación del carrito, datos de contacto, método de pago preferido, dirección/GPS, registro de solicitud, WhatsApp y fallback. Al cerrar devuelve el foco al elemento que abrió la vista.
-- [ ] Visor de imagen: `product-image-lightbox.mjs` todavía crea un `<dialog>` dinámico con zoom/pan e historial; sustituirlo por expansión integrada accesible, preservando gestos y navegación Atrás.
+- [x] Visor de imagen convertido a sección expandida no modal; conserva zoom/pan, rueda, pinch, doble toque, Escape, foco de retorno y entrada temporal del historial para Atrás de Android.
 - «Mi cuenta»: `customer-account-ui.mjs` crea dinámicamente `#customer-account-dialog`; **debe seguir siendo el único modal público al finalizar el Bloque B**.
 
-Las dos vistas nuevas son una primera entrega del Bloque B; la conversión de los ocho diálogos operativos del Admin y del visor de imagen continúa pendiente. La auditoría Chromium debe validar apertura/cierre, teclado, scroll y foco en el HEAD de este cambio.
+Las tres superficies públicas (asesor, pedido y visor de imagen) ya son vistas integradas/no modales. La conversión de los ocho diálogos operativos del Admin continúa pendiente. La auditoría Chromium debe validar apertura/cierre, teclado, scroll y foco en el HEAD de este cambio.
 
 **Pruebas pendientes:** teclado Android, visual viewport, scroll táctil, foco/teclado, Escape donde corresponda, navegación Atrás, restauración de posición, ausencia de bloqueo residual y formularios completos. No eliminar acciones existentes ni sustituirlas por enlaces sin funcionalidad.
 
