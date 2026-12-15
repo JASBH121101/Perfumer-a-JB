@@ -26,8 +26,13 @@ jobs:
               github.rest.actions.listArtifactsForRepo,
               { owner, repo, per_page: 100 }
             );
+            core.info(`Repository artifact count: ${artifacts.length}`);
+            for (const artifact of artifacts) {
+              core.info(`Artifact: ${artifact.name}; expired=${artifact.expired}; id=${artifact.id}; size=${artifact.size_in_bytes}`);
+            }
             const targets = artifacts.filter((artifact) =>
-              !artifact.expired && /(?:pdf.*a4|a4.*pdf)/i.test(artifact.name) && artifact.name !== "perfumeria-jb-qa-reports"
+              /(?:pdf.*a4|a4.*pdf)/i.test(artifact.name) &&
+              artifact.name !== "perfumeria-jb-qa-reports"
             );
             for (const artifact of targets) {
               await github.rest.actions.deleteArtifact({
