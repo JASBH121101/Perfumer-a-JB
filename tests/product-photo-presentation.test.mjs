@@ -26,6 +26,6 @@ test("public product detail identifies primary and ambient photos accessibly",as
 });
 test("photo guidance preserves the physical vinyl and avoids a second label",async()=>{
  const html=await read("public/admin/index.html");
- assert.match(html,/no se agrega una etiqueta superpuesta/u);
- assert.match(html,/vinil adhesivo aplicado al envase debe permanecer intacto y visible/u);
+ assert.match(html,/sin agregar una etiqueta superpuesta/u);
+ assert.match(html,/debe permanecer intacto y visible/u);
 });

@@ -656,9 +656,8 @@ test("new product photo uploads preserve source and send only an explicitly appr
   assert.match(adminJs, /item\.useTransparentBackground=!item\.useTransparentBackground/u);
   assert.match(worker, /originalKey \? \{ originalKey, originalPath/u);
   assert.match(worker, /transparentKey \? \{ transparentKey, transparentPath/u);
-  assert.match(adminHtml, /no es segmentación con IA/u);
-  assert.match(adminHtml, /vidrio transparente, líquidos, reflejos/u);
-  assert.match(adminHtml, /Ante cualquier duda, conservá el original/u);
+  assert.match(adminHtml, /Foto principal y ambiental/u);
+  assert.doesNotMatch(adminHtml, /no es segmentación con IA|vidrio transparente, líquidos, reflejos|Ante cualquier duda, conservá el original/u);
 });
 
 

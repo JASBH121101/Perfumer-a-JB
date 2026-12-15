@@ -1,0 +1,82 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const css = await readFile(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
+const wizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
+const adminJs = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+
+test("Product editor is a three-step mobile flow and retains core product fields", () => {
+  const start = html.indexOf('<section id="product-editor"');
+  const end = html.indexOf('</section>\n    </section>\n  </main>', start);
+  assert.ok(start >= 0 && end > start);
+  const editor = html.slice(start, end);
+  for (const step of ["1", "2", "3"]) assert.match(editor, new RegExp('data-product-wizard-step="' + step + '"'));
+  for (const field of ['name="name"', 'id="template-category"', 'id="product-images"', 'id="attribute-fields"', 'id="price-fields"', 'name="status"']) {
+    assert.ok(editor.includes(field), "Retains " + field);
+  }
+  assert.ok(adminJs.includes('name="purchaseCost"'));
+  assert.ok(adminJs.includes('name="stockQuantity"'));
+  assert.match(editor, /role="progressbar"/u);
+  assert.match(editor, /aria-valuemax="3"/u);
+  assert.match(editor, /data-product-wizard-prev/u);
+  assert.match(editor, /data-product-wizard-next/u);
+  assert.match(editor, /Guardar producto/u);
+});
+
+test("Unnecessary technical photo instructions are removed from the product form", () => {
+  const editor = html.slice(html.indexOf('<section id="product-editor"'));
+  assert.doesNotMatch(editor, /El original se conserva en R2|segmentación con IA|No agregues etiquetas digitales|Ante cualquier duda/u);
+  assert.match(editor, /Foto principal y ambiental/u);
+});
+
+test("Advanced publication fields are collapsed without deleting their controls", () => {
+  assert.match(html, /<details class="product-advanced-fields field-wide">/u);
+  for (const field of ['name="tags"', 'name="sortOrder"', 'name="isFeatured"', 'name="attribute:availabilityMode"', 'name="attribute:availability"']) {
+    assert.ok(html.includes(field));
+  }
+});
+
+test("Mobile dashboard offers four primary actions and folds secondary information", () => {
+  const home = html.slice(html.indexOf('class="admin-home-mobile-actions"'), html.indexOf('class="admin-home-secondary"'));
+  for (const label of ["Registrar venta", "Nuevo producto", "Pedidos pendientes", "Inventario / stock"]) assert.ok(home.includes(label));
+  assert.match(html, /<details class="admin-home-secondary">/u);
+  assert.match(wizard, /secondaryHome\.open=false/u);
+});
+
+test("Mobile wizard validates each step and reveals the first invalid field before saving", () => {
+  assert.match(wizard, /firstInvalidWithin\(wizardSteps\[currentStep-1\]\)/u);
+  assert.match(wizard, /firstInvalidWithin\(form\)/u);
+  assert.match(wizard, /invalid\.reportValidity\(\)/u);
+  assert.match(wizard, /data-product-wizard-step/u);
+  assert.match(wizard, /admin-quick-new-product/u);
+});
+
+test("Olfactory usage and climate fields get touch-friendly multi-select chips", () => {
+  for (const value of ["Día", "Noche", "Oficina", "Citas", "Calor", "Clima fresco", "Frío"]) assert.ok(wizard.includes(value));
+  assert.match(wizard, /aria-pressed/u);
+  assert.match(wizard, /dispatchEvent\(new Event\("input"/u);
+});
+
+test("Mobile dashboard keeps transient PWA errors visually quiet and the install action compact", () => {
+  assert.ok(css.includes("[data-admin-pwa-status]"), "PWA status selector remains available to assistive tech");
+  assert.ok(css.includes("clip-path:inset(50%)"), "PWA status remains visually unobtrusive on mobile");
+  assert.ok(css.includes("[data-admin-pwa-install]") && css.includes("flex:0 0 auto"), "Install action stays compact");
+});
+
+test("Escape closes the product editor from document focus while Tab trapping stays scoped to the editor", () => {
+  assert.ok(adminJs.includes('document.addEventListener("keydown",event=>'));
+  assert.ok(adminJs.includes('if(event.key==="Escape"){'));
+  assert.ok(adminJs.includes('$("#cancel-editor").click();'));
+  assert.ok(adminJs.includes('if(event.key!=="Tab"||!editor.contains(document.activeElement))return;'));
+});
+
+test("Mobile product editor fills the visual viewport and keeps actions reachable", () => {
+  assert.match(css, /@media\(max-width:767px\)/u);
+  assert.ok(css.includes(".admin-home-mobile-actions{display:grid"));
+  assert.equal(css.includes("\\n"),false,"Stylesheet must not contain escaped newline tokens");
+  assert.match(css, /height:var\(--admin-visual-viewport-height,100dvh\)!important/u);
+  assert.match(css, /product-wizard-actions/u);
+  assert.match(css, /admin-home-mobile-actions/u);
+});

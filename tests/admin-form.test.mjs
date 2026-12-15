@@ -87,7 +87,7 @@ test("storefront renders the inspiration label in product cards and product deta
 
 test("admin form separates tags with Enter and explains catalogue sort order", () => {
   assert.match(adminMarkup, /<textarea name="tags" rows="3"/u);
-  assert.match(adminMarkup, /Presioná Enter para agregar la siguiente/u);
+  assert.match(adminMarkup, /Una etiqueta por línea\. Usá «Edición Limitada» para incluir el producto en ese filtro público/u);
   assert.match(adminMarkup, /Los destacados aparecen primero/u);
   assert.match(adminMarkup, /el número menor va antes/u);
 });

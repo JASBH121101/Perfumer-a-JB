@@ -1,10 +1,12 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v98";
+const CACHE_NAME="perfumeria-jb-admin-shell-v99";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
   "/manifest-admin.json",
   "/assets/styles.css",
   "/assets/admin-mobile-pwa.css",
+  "/assets/admin-mobile-ux.css",
+  "/assets/admin-product-wizard.js",
   "/assets/admin-operations-navigation.js",
   "/assets/admin-navigation.js",
   "/assets/admin-catalog-navigation.js",
@@ -50,6 +52,8 @@ self.addEventListener("install",event=>{
     const cache=await caches.open(CACHE_NAME);
     // Refresh Admin navigation, product photo studio, saved-photo review, procurement and inventory assets before precaching the shell.
     await cache.delete("/assets/admin-mobile-pwa.css");
+    await cache.delete("/assets/admin-mobile-ux.css");
+    await cache.delete("/assets/admin-product-wizard.js");
     await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");
     await cache.delete("/assets/product-image-studio.js");

@@ -8,6 +8,7 @@ on:
       - "feature/hybrid-sales-payments-recertification"
       - "feature/tienda-jb-block-*"
       - "feature/maison-jb-phase3-commercial-lines-foundation-20261214"
+      - "feat/admin-*"
     paths:
       - "*.html"
       - "**/*.html"

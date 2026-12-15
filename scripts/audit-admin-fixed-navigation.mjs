@@ -219,11 +219,14 @@ try{
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
       assert.equal(await keyboardButton.getAttribute("aria-current"),"page");
 
-      // Quick actions outside the bar must remain synchronized with the active navigation state.
+      // Dashboard quick actions outside the drawer must synchronize with the active navigation state.
       await selectModule("home");
-      await page.locator('.admin-home-actions [data-admin-nav="catalog"]').click();
-      await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
-      assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
+      const homeQuickSale=viewport.width<=767
+        ? page.locator('.admin-home-mobile-actions [data-admin-nav="sales"]')
+        : page.locator('.admin-home-actions [data-admin-nav="sales"]');
+      await homeQuickSale.click();
+      await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
+      assert.equal(await nav.locator('[data-admin-nav="sales"]').getAttribute("aria-current"),"page");
       await selectModule("catalog");
       await page.locator('#admin-panel-catalog [data-catalog-open="sale"]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales"&&location.hash==="#sales");
@@ -239,7 +242,10 @@ try{
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
 
       await selectModule("home");
-      await page.locator('.admin-home-actions [data-open-sale-form]').click();
+      const finalHomeSale=viewport.width<=767
+        ? page.locator('.admin-home-mobile-actions [data-open-sale-form]')
+        : page.locator('.admin-home-actions [data-open-sale-form]');
+      await finalHomeSale.click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
       assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
 

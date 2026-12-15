@@ -1,3 +1,158 @@
+# CHECKPOINT ACTIVO — MAISON JB · ADMIN MÓVIL + CATÁLOGO PÚBLICO
+**Actualizado:** 2026-12-15 00:04 UTC  
+**Repositorio:** `JASBH121101/Perfumer-a-JB`  
+**Producción actual:** https://perfumeria-jb.pages.dev
+
+> Este bloque es el estado operativo vigente. Los checkpoints históricos que siguen debajo se conservan como trazabilidad y no sustituyen los estados descritos aquí.
+
+## 1. Estado ejecutivo
+
+| Frente | Rama / PR | Estado actual | Release |
+|---|---|---|---|
+| Admin móvil y formulario Nuevo producto | `feat/admin-mobile-focus-wizard-20261214` · [PR #357](https://github.com/JASBH121101/Perfumer-a-JB/pull/357) | Cambios separados del catálogo; reparación de auditoría aplicada; corrección del flujo de auditoría móvil aplicada en HEAD `5112a30`; nueva certificación en ejecución | Abierto, sin merge ni deploy |
+| Catálogo público — experiencia boutique | `feat/maison-jb-public-catalog-stacked-20261214` · [PR #358](https://github.com/JASBH121101/Perfumer-a-JB/pull/358) | Cambios públicos separados en 17 archivos y apilados sobre el HEAD `5112a30` del PR #357; QA posterior a la corrección en cola | Abierto, sin merge ni deploy |
+| Producción | `main` | Sin cambios de estos dos frentes publicados | Mantener producción intacta |
+
+**Regla obligatoria:** no fusionar ni desplegar ninguno de estos frentes hasta que su QA correspondiente termine en SUCCESS sobre el HEAD exacto que se va a integrar. Mantener las ramas y PR separadas: el trabajo público del catálogo no debe bloquear ni mezclarse con la certificación del Admin.
+
+## 2. Frente A — simplificación y auditoría del Admin móvil
+
+**PR:** [#357 — Improve MAISON JB Admin mobile focus and product workflow](https://github.com/JASBH121101/Perfumer-a-JB/pull/357)  
+**Rama:** `feat/admin-mobile-focus-wizard-20261214`  
+**HEAD consultado:** `5112a30e69adcd7d9892176d9b61be2a5dca28d9`  
+**Estado GitHub:** OPEN · mergeable · NOT MERGED.
+
+### Objetivo UX
+
+Reducir la carga cognitiva en pantallas pequeñas: mostrar solo la información y los controles necesarios para la tarea actual. Eliminar instrucciones técnicas repetitivas, textos redundantes, paneles secundarios y controles avanzados que compiten por la atención. No eliminar datos, validaciones ni capacidades de escritorio que sí sean necesarias.
+
+### Cambios incluidos en PR #357
+
+- [x] Retirar el párrafo técnico extenso y repetido de la galería de producto sobre R2, recortes, IA y conservación de originales. Dejar una instrucción breve y útil para fotografía principal/ambiental.
+- [x] Reorganizar «Nuevo producto» en tres pasos:
+  1. **Producto y fotografías:** datos esenciales e imagen principal.
+  2. **Detalles y perfil olfativo:** concentración, volumen, perfil aromático, notas y atributos aplicables.
+  3. **Inventario y publicación:** costo, existencias, estado de publicación y destacado.
+- [x] Añadir progreso, navegación anterior/continuar y validación que lleva al paso donde se encuentra el primer campo incompleto.
+- [x] Mantener el formulario completo en escritorio. En móvil, presentar el flujo a pantalla completa, con acciones fijas y accesibles.
+- [x] Agrupar etiquetas, orden de catálogo, destacado y controles secundarios en «Opciones avanzadas», cerradas por defecto en móvil.
+- [x] Añadir chips para momento de uso y clima recomendado, conservando la posibilidad de entrada manual y sin reemplazar datos existentes.
+- [x] Simplificar Inicio móvil con cuatro accesos directos: Registrar venta, Nuevo producto, Pedidos pendientes e Inventario/Stock. Los resúmenes y herramientas secundarias quedan plegados en móvil.
+- [x] Actualizar shell PWA a v99 y precargar los recursos de esta experiencia móvil.
+
+### QA: último resultado observado
+
+- [x] Reparación 1: el helper del wizard evita pulsar controles móviles ocultos en escritorio.
+- [x] Reparación 2: corregida la aserción del texto de etiquetas que tenía un escape incorrecto.
+- [x] Reparación 3: la auditoría del registro de caja ahora expande «Ver resumen y más herramientas» antes de pulsar «Caja y arqueo». El panel secundario está plegado intencionalmente en móvil; la prueba debe abrirlo antes de interactuar.
+- [x] Imágenes/framing y API smoke habían pasado en un HEAD anterior; se deben repetir/confirmar para el HEAD final.
+- [x] La ejecución completa anterior [49420904962](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49420904962) llegó hasta las suites móviles; falló en la prueba de caja porque el botón estaba dentro del panel secundario plegado. No fue un fallo de API ni de caja real.
+- [ ] Nueva certificación del Admin sobre HEAD `5112a30e69adcd7d9892176d9b61be2a5dca28d9`: push run [49425267343](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49425267343) y PR run [49425273644](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49425273644), ambos en ejecución al actualizar este checkpoint.
+- No se han realizado escrituras de prueba en Neon/R2 de producción. Las pruebas funcionales usan API aislada/datos sintéticos; la lectura de catálogo público usa GET.
+
+### Criterios de aceptación Admin
+
+- [ ] Completar los tres pasos en viewport móvil sin desbordamiento horizontal ni scroll doble accidental.
+- [ ] Continuar, volver y validar campos incompletos; el foco debe llevar al campo correcto.
+- [ ] Acciones fijas accesibles y no superpuestas por teclado virtual/safe-area.
+- [ ] Chips de perfil aromático, ocasión y clima seleccionables, legibles y persistidos correctamente.
+- [ ] Opciones avanzadas plegadas por defecto, expandibles y utilizables.
+- [ ] Cuatro accesos rápidos móviles funcionales; navegación lateral accesible.
+- [ ] Exportaciones PDF, JSON y CSV válidas; formularios, ventas, pedidos, abonos y sesión sin regresiones.
+- [ ] Escritorio conserva el formulario completo y su flujo existente.
+- [ ] Matriz visual y accesibilidad en móviles pequeños, móviles grandes, tablet y escritorio.
+- [ ] JB Expert QA, pruebas de imagen/framing y API smoke en SUCCESS para el mismo HEAD.
+
+## 3. Frente B — catálogo público boutique
+
+**PR:** [#358 — Improve MAISON JB public catalog discovery and sensory experience](https://github.com/JASBH121101/Perfumer-a-JB/pull/358)  
+**Rama:** `feat/maison-jb-public-catalog-stacked-20261214`  
+**Base:** `feat/admin-mobile-focus-wizard-20261214` · HEAD `5112a30e69adcd7d9892176d9b61be2a5dca28d9`.  
+**HEAD catálogo:** `cee6344c88824a5e62f7d7b9974cf059c86fc02c`.  
+**Estado:** implementación pública separada en PR independiente de 17 archivos; rebasada sobre la última corrección de auditoría del Admin. El PR #358 debe integrarse después del #357; entonces se retargeteará a `main`.
+
+### B1. Buscador y filtros compactos
+
+- [ ] Mantener buscador y filtros en una barra unificada y de una sola fila cuando el ancho lo permita.
+- [ ] Filtros rápidos acordados: **Todas**, **Línea Árabe**, **Diseñador** y **Edición Limitada**.
+- [ ] Disponibilidad en un desplegable separado.
+- [ ] En móvil, controles compactos y desplazables horizontalmente cuando sea necesario; no deben tapar el buscador, ocupar media pantalla, recortarse ni generar líneas irregulares.
+- [ ] Mantener la búsqueda existente, el estado de filtros, paginación/historial y accesibilidad; no crear un segundo sistema de filtrado ni duplicar consultas.
+- [ ] Verificar el origen de datos para cada filtro antes de implementarlo. No inferir clasificación por nombre, marca o imagen, ni inventar etiquetas para productos sin datos.
+
+### B2. Carruseles dinámicos por familia olfativa y ocasión
+
+- [ ] Crear filas/carruseles horizontales en móvil y cuadrículas ordenadas en escritorio.
+- [ ] Primeras agrupaciones editoriales propuestas: **Frescos & Uso Diario**, **Dulces & Nocturnos** y **Edición Limitada** (esta última solo si hay productos elegibles).
+- [ ] Alimentar las agrupaciones con los datos existentes de perfil aromático y ocasión/momento de uso en Admin. Reutilizar los campos persistidos; no crear categorías nuevas desde cero ni duplicar atributos en la base de datos.
+- [ ] Mostrar únicamente secciones con productos publicados elegibles; ocultar secciones vacías.
+- [ ] Evitar repeticiones innecesarias del mismo producto entre carruseles y conservar el acceso a la ficha del producto.
+- [ ] La familia editorial debe ser una presentación/curación del catálogo, no una nueva clasificación comercial que sustituya línea comercial, familia comercial o departamento.
+
+### B3. Tarjeta de producto sensorial
+
+- [ ] Fotografía del frasco ambientada, sin modificar el envase, tapa, etiqueta, colores ni identidad del producto.
+- [ ] Etiqueta compacta de familia olfativa/perfil.
+- [ ] Nombre del perfume.
+- [ ] Hasta tres notas principales, tomadas de los datos existentes de notas de salida/corazón/fondo.
+- [ ] Concentración y botón «Ver detalles».
+- [ ] Evitar textos redundantes como «Nombre / Inspirado en Nombre» cuando la referencia ya está clara. No duplicar información visible.
+- [ ] El modal/ficha de detalle conserva la descripción completa, notas de salida, corazón y fondo, perfil aromático, concentración, volumen, disponibilidad y demás datos públicos autorizados.
+- [ ] Mantener las tarjetas accesibles, legibles y compactas; el detalle completo vive dentro de la ficha, no en la tarjeta.
+
+### B4. «La Casa» + Cómo pedir
+
+- [ ] Crear sección ancla `#la-casa`, vinculada desde la navegación superior.
+- [ ] Presentación breve de MAISON JB y lema **«Tu estilo, tu esencia»**.
+- [ ] Explicar el proceso de compra por WhatsApp en tres pasos simples.
+- [ ] Incluir CTA de contacto/asesoría y enlace de WhatsApp ya configurado; no inventar números ni URLs.
+- [ ] Mantener una composición editorial breve, premium y responsive; evitar una historia corporativa larga o una sección excesiva.
+
+### Guardrails del catálogo
+
+- Reutilizar la información de producto existente en Admin/Site Engine y las tres líneas comerciales ya implementadas.
+- No confundir línea comercial (ESSENCES PRIVÉES, MAISON JB SIGNATURE, FRAGANCIAS) con familia comercial (Árabes, Diseñadores, Nicho), departamento, colección, perfil aromático u ocasión.
+- No duplicar campos ni crear migraciones salvo que una auditoría demuestre una necesidad real y el cambio sea aprobado.
+- No inferir familias, ocasiones, notas, disponibilidad ni clasificación a partir del nombre o la imagen.
+- Mantener los productos legacy sin clasificación visibles en el catálogo general.
+- Respetar los estados de publicación y stock; no mostrar productos inactivos/no publicados como disponibles.
+- Mantener identidad Dark Luxury, imágenes originales y encuadre fotográfico aprobado.
+- No introducir dependencias ni servicios de pago.
+- Preservar búsqueda, filtros, ficha de producto, WhatsApp, PDF, analytics, PWA y navegación existente.
+- Probar responsive, accesibilidad, rendimiento, navegación/historial, filtros, tarjetas y ficha en móvil y escritorio.
+
+### Criterios de aceptación catálogo
+
+- [ ] Buscador/filtros utilizables sin ocupar espacio excesivo en móvil.
+- [ ] Cada filtro devuelve únicamente productos que cumplen datos reales y permite volver a «Todas».
+- [ ] Carruseles dinámicos se alimentan de atributos existentes; sin secciones vacías ni duplicación excesiva.
+- [ ] Tarjetas sensoriales muestran información breve, correcta y sin redundancia.
+- [ ] Ficha de detalle conserva toda la información autorizada y las acciones actuales.
+- [ ] «La Casa» aparece en navegación, el ancla funciona y Cómo pedir dirige al canal WhatsApp configurado.
+- [ ] No hay overflow, texto cortado, targets táctiles insuficientes ni errores de consola.
+- [ ] Suite de catálogo, imágenes/PDF, API smoke y JB Expert QA pasan sobre el HEAD final.
+
+## 4. Orden de trabajo y release
+
+1. Reparar la auditoría funcional del wizard; corrección aplicada y certificación del Admin en curso.
+2. Completar JB Expert QA, pruebas de imagen/framing y API smoke sobre el HEAD exacto de PR #357.
+3. Separar B1–B4 del Admin: implementación conservada en `feat/maison-jb-public-catalog-stacked-20261214` y PR independiente #358.
+4. Completar QA de catálogo, rendimiento, accesibilidad e interacciones sobre el HEAD final de PR #358.
+5. Tras SUCCESS, fusionar primero PR #357; luego retargetear PR #358 a `main` y repetir su QA contra la nueva base.
+6. No desplegar hasta que ambos frentes estén certificados y fusionados. Verificar Cloudflare Pages y smoke test post-deploy.
+7. Actualizar este README con SHA, runs, PR, merge commit y deployment reales. No anticipar estados.
+
+## 5. Registro de estado y cambios
+
+| Fecha UTC | Frente | Evento |
+|---|---|---|
+| 2026-12-14 21:38 | Admin | PR #357 abierto para simplificación móvil y wizard de producto. |
+| 2026-12-14 23:13 | Admin | HEAD `1beec1e`; QA principal falló al esperar el control Continuar del wizard; imagen/framing y API smoke SUCCESS. |
+| 2026-12-14 23:22 | Catálogo | Aprobadas propuestas 2–5; se acuerda mantener el Hero implementado y separar el wizard Admin. |
+| 2026-12-14 23:24 | Catálogo | Rama `feat/maison-jb-public-catalog-stacked-20261214` creada desde HEAD de trabajo `1beec1e`; implementación pendiente. |
+
+---
+
 ## CHECKPOINT EN CURSO — REPARACIÓN DE ABONOS, PERFIL AROMÁTICO Y RESPONSIVE
 
 **Estado:** IMPLEMENTADO · JB EXPERT QA SUCCESS · PR ABIERTO · NO FUSIONADO NI DESPLEGADO.  

@@ -15,14 +15,14 @@ test("Block 2 groups product data, photos and publication fields without removin
   for (const id of ["product-form-scroll", "attribute-fields", "price-fields", "product-images", "product-image-gallery", "editor-message"]) {
     assert.ok(editor.includes('id="' + id + '"'), "Product editor keeps " + id);
   }
-  for (const label of ["INFORMACIÓN PRINCIPAL", "Producto y clasificación", "PRESENTACIÓN", "Fotografías del producto", "ORGANIZACIÓN", "Publicación y catálogo"]) {
+  for (const label of ["PASO 1 DE 3", "Producto y fotografías", "PASO 2 DE 3", "Detalles y perfil olfativo", "PASO 3 DE 3", "Inventario y publicación"]) {
     assert.ok(editor.includes(label), "Product editor section is present: " + label);
   }
   for (const field of ['name="name"', 'id="template-category"', 'name="tags"', 'name="sortOrder"', 'name="isFeatured"', 'name="status"', 'name="attribute:availability"']) {
     assert.ok(editor.includes(field), "Existing product field remains: " + field);
   }
   const scrollStart = editor.indexOf('id="product-form-scroll"');
-  const actionsStart = editor.indexOf('class="form-actions product-form-actions"');
+  const actionsStart = editor.indexOf('class="form-actions product-form-actions product-wizard-actions"');
   assert.ok(actionsStart > scrollStart, "Save actions follow the independently scrollable form content");
   assert.match(editor, /aria-describedby="editor-message"/u);
   assert.match(editor, /aria-live="polite" aria-atomic="true"/u);
@@ -63,8 +63,12 @@ test("Block 2 improves validation and save feedback without losing product form 
 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
   assert.ok(html.includes("admin-mobile-pwa.css?v=20261214-product-photo-roles-v1"));
+  assert.ok(html.includes("admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1"));
+  assert.ok(html.includes("admin-product-wizard.js?v=20261214-mobile-focus-wizard-v1"));
+  assert.ok(worker.includes("\"/assets/admin-mobile-ux.css\""));
+  assert.ok(worker.includes("\"/assets/admin-product-wizard.js\""));
   assert.ok(html.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5"));
-  assert.match(worker, /perfumeria-jb-admin-shell-v98/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v99/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });
 

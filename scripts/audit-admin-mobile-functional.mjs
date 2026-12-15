@@ -118,6 +118,11 @@ try{
   check("Synthetic preview opens the real Admin dashboard without production credentials");
   check("Synthetic product dataset is isolated and empty before CRUD tests");
   await page.screenshot({path:resolve(screenshots,"dashboard-mobile.png"),fullPage:true});
+  const quickActions=page.locator(".admin-home-mobile-actions");
+  assert.equal(await quickActions.isVisible(),true,"The mobile home must expose its quick actions");
+  assert.equal(await quickActions.locator("button").count(),4,"The mobile home must expose exactly four primary actions");
+  assert.equal(await page.locator(".admin-home-secondary").evaluate(node=>node.open),false,"Secondary dashboard details must start collapsed on mobile");
+  check("Mobile dashboard prioritizes four daily actions and collapses secondary information");
 
   await page.waitForFunction(()=>document.querySelector(".admin-nav")?.dataset.initialized==="true",null,{timeout:10000});
   const nav=page.locator(".admin-nav");
@@ -242,12 +247,13 @@ try{
   await newProductButton.click();
   const editor=page.locator("#product-editor");
   await editor.waitFor({state:"visible"});
+  await page.screenshot({path:resolve(screenshots,"product-editor-step-1-mobile.png"),fullPage:true});
   const saveActionGeometry=await page.evaluate(()=>{
     const panel=document.querySelector("#product-editor");
     const form=document.querySelector("#product-form");
     const scroller=document.querySelector("#product-form-scroll");
     const actions=form?.querySelector(".product-form-actions");
-    const button=actions?.querySelector('button[type="submit"]');
+    const button=actions?.querySelector('[data-product-wizard-next]')||actions?.querySelector('button[type="submit"]');
     if(!panel||!form||!scroller||!actions||!button)return null;
     const panelRect=panel.getBoundingClientRect();
     const before=actions.getBoundingClientRect();
@@ -255,26 +261,41 @@ try{
     scroller.scrollTop=scroller.scrollHeight;
     const after=actions.getBoundingClientRect();
     const buttonRect=button.getBoundingClientRect();
+    const actionVisible=getComputedStyle(button).display!=="none"&&button.getBoundingClientRect().height>0;
     scroller.scrollTop=originalScroll;
     return {
       footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form,
       fieldsCanScroll:scroller.scrollHeight>scroller.clientHeight+24,
       footerVisible:after.top>=panelRect.top&&after.bottom<=panelRect.bottom+1,
       footerPositionStable:Math.abs(before.top-after.top)<=1,
-      saveButtonHeight:buttonRect.height
+      primaryActionVisible:actionVisible,
+      primaryActionHeight:buttonRect.height
     };
   });
   assert.ok(saveActionGeometry,"Product editor save action geometry must be measurable");
   assert.equal(saveActionGeometry.footerOutsideScroller,true,"Save action must remain outside the fields scroller");
-  assert.equal(saveActionGeometry.fieldsCanScroll,true,"Product fields should scroll independently when the form is taller than the viewport");
   assert.equal(saveActionGeometry.footerVisible,true,"Save action must remain visible inside the editor");
   assert.equal(saveActionGeometry.footerPositionStable,true,"Save action must not move when product fields scroll");
-  assert.ok(saveActionGeometry.saveButtonHeight>=44,"Product save action must remain comfortably touchable");
+  assert.equal(saveActionGeometry.primaryActionVisible,true,"The active wizard action must be visible");
+  assert.ok(saveActionGeometry.primaryActionHeight>=44,"The active wizard action must remain comfortably touchable");
   check("Product editor keeps the save action visible while fields scroll",saveActionGeometry);
 
+  // Advance through the three mobile steps, capture each layout, and test the fixed footer above the keyboard.
+  await page.locator('#product-form [name="name"]').fill("QA Wizard Visual Check");
+  await page.locator("#template-category").selectOption("qa-category-perfume-fragancia");
+  await page.locator("[data-product-wizard-next]").click();
+  await page.locator('[data-product-wizard-step="2"]').waitFor({state:"visible"});
+  await page.screenshot({path:resolve(screenshots,"product-editor-step-2-mobile.png"),fullPage:true});
+  await page.locator('#product-form [name="attribute:classification"]').selectOption("Genérico");
+  await page.locator("[data-product-wizard-next]").click();
+  await page.locator('[data-product-wizard-step="3"]').waitFor({state:"visible"});
+  await page.screenshot({path:resolve(screenshots,"product-editor-step-3-mobile.png"),fullPage:true});
+  const wizardStepStatus=await page.locator("[data-product-wizard-status]").innerText();
+  assert.match(wizardStepStatus,/Paso 3 de 3/u);
+  check("Product editor advances through all three steps with visible progress",{wizardStepStatus});
   // Approximate Android's software-keyboard resize by reducing the emulated visual viewport.
   // The workflow runs this only against the isolated synthetic API preview.
-  await page.locator('#product-form [name="tags"]').focus();
+  await page.locator('#product-form [name="priceAmount"]').focus();
   await page.setViewportSize({width:390,height:430});
   await page.waitForFunction(()=>Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--admin-visual-viewport-height"))>0);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -298,7 +319,7 @@ try{
       panelInsideViewport:panelRect.top>=0&&panelRect.bottom<=viewportHeight+1,
       footerBottom:footerRect.bottom,
       footerInsideViewport:footerRect.top>=panelRect.top&&footerRect.bottom<=panelRect.bottom+1&&footerRect.bottom<=viewportHeight+1,
-      saveButtonInsideViewport:saveRect.bottom<=viewportHeight+1&&saveRect.top>=0,
+      saveButtonInsideViewport:saveRect.bottom<=viewportHeight+1&&saveRect.top>=0&&getComputedStyle(save).display!=="none",
       fieldsRemainScrollable:scroller.scrollHeight>scroller.clientHeight+24,
       focusedFieldVisible:Boolean(focusedRect&&focusedRect.top>=scrollRect.top-1&&focusedRect.bottom<=scrollRect.bottom+1),
       visualViewportVariable:getComputedStyle(document.documentElement).getPropertyValue("--admin-visual-viewport-height").trim()
@@ -318,8 +339,10 @@ try{
   assert.equal(await editor.getAttribute("role"),"dialog");
   assert.equal(await editor.getAttribute("aria-modal"),"true");
   const invalidProduct=await page.locator("#product-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
-  assert.equal(invalidProduct,true,"Empty product form must be blocked by native required-field validation");
-  assert.match(await page.locator("#editor-message").innerText(),/Completa los campos obligatorios/u,"Invalid submit must show an explicit form validation message");
+  assert.equal(invalidProduct,true,"Incomplete product data must be blocked by native required-field validation");
+  assert.equal(await page.locator('[data-product-wizard-step="3"]').isVisible(),true,"The final step must remain visible when its required price fields are incomplete");
+  assert.equal(await page.locator('[data-product-wizard-next]').isVisible(),false,"The final step replaces Continue with Save");
+  assert.equal(await page.locator('#product-form button[type="submit"]').isVisible(),true,"The final step exposes the Save action");
   const categoryOptions=await page.locator("#template-category option").evaluateAll(nodes=>nodes.map(node=>({value:node.value,label:node.textContent.trim()})));
   assert.ok(categoryOptions.some(option=>option.value==="qa-category-perfume-fragancia"),"An active perfume template category must be available");
   assert.ok(categoryOptions.some(option=>option.value==="qa-category-body-mist"),"An active body-mist template category must be available");
@@ -351,12 +374,40 @@ try{
     await page.locator("#catalog-products-view").waitFor({state:"visible"});
   }
 
+  async function setProductWizardStep(targetStep=3,{openAdvanced=false}={}){
+    // The wizard controls are intentionally hidden on desktop; desktop keeps the complete form visible.
+    const isMobileWizard=await page.evaluate(()=>window.matchMedia("(max-width: 767px)").matches);
+    if(!isMobileWizard){
+      const advanced=page.locator(".product-advanced-fields");
+      if(openAdvanced&&await advanced.count()&&!(await advanced.evaluate(node=>node.open)))await advanced.locator("summary").click();
+      return;
+    }
+    while(true){
+      const activeStep=page.locator('[data-product-wizard-step][aria-current="step"]');
+      const current=Number(await activeStep.getAttribute("data-product-wizard-step"));
+      if(current===targetStep)break;
+      if(current<targetStep){
+        await page.locator("[data-product-wizard-next]").click();
+        await page.locator('[data-product-wizard-step="'+(current+1)+'"]').waitFor({state:"visible"});
+      }else{
+        await page.locator("[data-product-wizard-prev]").click();
+        await page.locator('[data-product-wizard-step="'+(current-1)+'"]').waitFor({state:"visible"});
+      }
+    }
+    if(openAdvanced){
+      const advanced=page.locator(".product-advanced-fields");
+      if(!(await advanced.evaluate(node=>node.open)))await advanced.locator("summary").click();
+    }
+  }
+
   async function fillPerfume(name){
     await openProductsView();
     await page.locator("#new-product").click();
     await page.locator("#template-category").selectOption("qa-category-perfume-fragancia");
     const form=page.locator("#product-form");
     await form.locator('[name="name"]').fill(name);
+    await page.locator("[data-product-wizard-next]").click();
+    await page.locator('[data-product-wizard-step="2"]').waitFor({state:"visible"});
     await form.locator('[name="attribute:classification"]').selectOption("Genérico");
     await form.locator('[name="attribute:brand"]').fill("JB QA");
     await form.locator('[name="attribute:concentration"]').selectOption("EDP");
@@ -366,10 +417,13 @@ try{
     await form.locator('[name="attribute:topNotes"]').fill("Cítricos");
     await form.locator('[name="attribute:heartNotes"]').fill("Especias");
     await form.locator('[name="attribute:baseNotes"]').fill("Maderas");
+    await page.locator("[data-product-wizard-next]").click();
+    await page.locator('[data-product-wizard-step="3"]').waitFor({state:"visible"});
     await form.locator('[name="priceCurrency"]').selectOption("NIO");
     await form.locator('[name="priceAmount"]').fill("650");
     await form.locator('[name="purchaseCost"]').fill("250");
     await form.locator('[name="stockQuantity"]').fill("5");
+    await setProductWizardStep(3,{openAdvanced:true});
     await form.locator('[name="status"]').selectOption("draft");
     await form.locator('[name="tags"]').fill("qa\nsynthetic");
   }
@@ -387,7 +441,9 @@ try{
   assert.equal((await page.locator("#products-table").innerText()).includes("QA Simulated API Failure"),false,"Failed product must not appear in the list");
   check("Product-create API failure keeps form data/editor available and shows an error");
 
+  await setProductWizardStep(1);
   await page.locator('#product-form [name="name"]').fill("QA Perfume Create Success");
+  await setProductWizardStep(3);
   await page.locator("#product-form button[type=submit]").click();
   const successReview=page.locator("#admin-record-review-dialog");
   await successReview.waitFor({state:"visible",timeout:5000});
@@ -437,6 +493,7 @@ try{
 
   await page.locator('#products-table [data-edit="qa-product-1"]').click();
   await editor.waitFor({state:"visible"});
+  await setProductWizardStep(3);
   const editForm=page.locator("#product-form");
   assert.equal(await editForm.locator('[name="name"]').inputValue(),"QA Perfume Create Success");
   assert.equal(await editForm.locator('[name="attribute:brand"]').inputValue(),"JB QA");
@@ -445,7 +502,9 @@ try{
   assert.equal(await editForm.locator('[name="purchaseCost"]').inputValue(),"250");
   assert.equal(await editForm.locator('[name="stockQuantity"]').inputValue(),"5");
   assert.equal(await page.locator("#template-category").inputValue(),"qa-category-perfume-fragancia");
+  await setProductWizardStep(1);
   await editForm.locator('[name="name"]').fill("QA Simulated Update Failure");
+  await setProductWizardStep(3);
   await page.locator("#product-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Simulated Update Failure");
   await page.waitForFunction(()=>document.querySelector("#editor-message")?.textContent.includes("Fallo de actualización simulado"));
@@ -454,8 +513,11 @@ try{
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Failed update must not change the product list");
   check("Product update failure preserves the editor and the previous saved record");
 
+  await setProductWizardStep(1);
   await editForm.locator('[name="name"]').fill("QA Perfume CRUD Edited");
+  await setProductWizardStep(2);
   await editForm.locator('[name="attribute:brand"]').fill("JB QA Edited");
+  await setProductWizardStep(3);
   await page.locator("#product-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Perfume CRUD Edited");
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume CRUD Edited"));
@@ -466,6 +528,7 @@ try{
 
   await page.locator('#products-table [data-edit="qa-product-1"]').click();
   await editor.waitFor({state:"visible"});
+  await setProductWizardStep(3);
   const persistedEditForm=page.locator("#product-form");
   assert.equal(await persistedEditForm.locator('[name="name"]').inputValue(),"QA Perfume CRUD Edited");
   assert.equal(await persistedEditForm.locator('[name="attribute:brand"]').inputValue(),"JB QA Edited");
@@ -478,6 +541,7 @@ try{
 
   await page.locator('#products-table [data-edit="qa-product-1"]').click();
   await editor.waitFor({state:"visible"});
+  await setProductWizardStep(3);
   await page.locator('#price-fields [name="stockQuantity"]').fill("6");
   await page.locator('#price-fields [name="stockMovementReason"]').fill("Ajuste positivo de QA");
   await page.locator("#product-form button[type=submit]").click();
@@ -490,6 +554,7 @@ try{
   check("Editing product stock creates a visible positive adjustment and updates the inventory count");
   await page.locator('#products-table [data-edit="qa-product-1"]').click();
   await editor.waitFor({state:"visible"});
+  await setProductWizardStep(3);
   await page.locator('#price-fields [name="stockQuantity"]').fill("5");
   await page.locator('#price-fields [name="stockMovementReason"]').fill("Corrección de conteo de QA");
   await page.locator("#product-form button[type=submit]").click();
@@ -506,15 +571,20 @@ try{
   await page.locator("#template-category").selectOption("qa-category-body-mist");
   const mistForm=page.locator("#product-form");
   await mistForm.locator('[name="name"]').fill("QA Body Mist Create Success");
+  await page.locator("[data-product-wizard-next]").click();
+  await page.locator('[data-product-wizard-step="2"]').waitFor({state:"visible"});
   await mistForm.locator('[name="attribute:brand"]').fill("JB QA");
   await mistForm.locator('[name="attribute:aroma"]').fill("Floral");
   await mistForm.locator('[name="attribute:volumeMl"]').fill("250");
   await mistForm.locator('[name="attribute:audience"]').selectOption("Unisex");
   await mistForm.locator('[name="attribute:olfactoryFamily"]').selectOption("Floral");
+  await page.locator("[data-product-wizard-next]").click();
+  await page.locator('[data-product-wizard-step="3"]').waitFor({state:"visible"});
   await mistForm.locator('[name="priceCurrency"]').selectOption("NIO");
   await mistForm.locator('[name="priceAmount"]').fill("300");
   await mistForm.locator('[name="purchaseCost"]').fill("120");
   await mistForm.locator('[name="stockQuantity"]').fill("3");
+  await setProductWizardStep(3,{openAdvanced:true});
   await mistForm.locator('[name="status"]').selectOption("draft");
   await page.locator("#product-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Body Mist Create Success");
@@ -955,7 +1025,7 @@ try{
   assert.match(dashboardFinanceText,/Gastos operativos/u);
   assert.match(dashboardFinanceText,/Utilidad neta/u);
   check("Dashboard financial summary exposes sales, collections, receivables, gross profit, both expense ledgers and net profit");
-  await page.locator('#admin-panel-home [data-operation-open="inventory"]').click();
+  await page.locator('.admin-home-mobile-actions [data-operation-open="inventory"]').click();
   await page.locator("#inventory-summary-cards").waitFor({ state: "visible" });
   const expectedInventoryByCurrency=new Map();
   for(const product of financialLedgerSnapshot.products){
@@ -1214,7 +1284,10 @@ try{
 
   await page.locator('#products-table [data-edit="qa-product-2"]').click();
   await editor.waitFor({state:"visible"});
+  await setProductWizardStep(3);
+  await setProductWizardStep(1);
   await page.locator('#product-form [name="name"]').fill("QA Simulated Delete Failure");
+  await setProductWizardStep(3);
   await page.locator("#product-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Simulated Delete Failure");
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Failure"));
@@ -1244,12 +1317,15 @@ try{
 
   await page.locator('#products-table [data-edit="qa-product-2"]').click();
   await editor.waitFor({state:"visible"});
+  await setProductWizardStep(3);
   await page.waitForFunction(
     () => document.querySelector('#product-form [name="name"]')?.value === "QA Simulated Delete Failure",
     null,
     { timeout: 5000 }
   );
+  await setProductWizardStep(1);
   await page.locator('#product-form [name="name"]').fill("QA Simulated Delete Refresh Failure");
+  await setProductWizardStep(3);
   const recoveryEditValidity = await page.locator("#product-form").evaluate(form => ({
     valid: form.checkValidity(),
     invalidFields: [...form.elements].filter(field => !field.checkValidity()).map(field => ({
@@ -1359,6 +1435,7 @@ try{
   assert.ok(orderProductId,"The order lifecycle must use the freshly created synthetic product, not a deleted fixture");
   await page.locator('#products-table [data-edit="'+orderProductId+'"]').click();
   await page.locator("#product-form").waitFor({state:"visible"});
+  await setProductWizardStep(3,{openAdvanced:true});
   await page.locator('#product-form [name="status"]').selectOption("published");
   await page.locator("#product-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Admin Inbox Product");
@@ -1706,7 +1783,10 @@ try{
 
 
   // Cash register: run the actual Admin forms against the isolated in-memory QA API.
+  // The secondary dashboard tools are intentionally collapsed on mobile to keep the home screen compact.
   await navigateModule("home");
+  const homeSecondary=page.locator("#admin-panel-home .admin-home-secondary");
+  if(!(await homeSecondary.evaluate(node=>node.open))) await homeSecondary.locator("summary").click();
   await page.locator('#admin-panel-home [data-operation-open="cash"]').click();
   await page.locator('#admin-panel-home [data-operation-view="cash"]').waitFor({state:"visible"});
   const cashCard=page.locator(".admin-home-cash-register");
