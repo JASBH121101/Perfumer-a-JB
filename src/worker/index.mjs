@@ -1187,6 +1187,8 @@ async function handleAdmin(request, url, application, database, now, env) {
       throw error;
     }
   }
+  // Private JBAE lookup uses the same-account Service Binding. It returns research
+  // candidates only; the Admin preview decides which approved fields are applied.
   if (pathname === "/api/admin/advisor/fragrance-search" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     if (!env?.JBAE_FRAGRANCE || typeof env.JBAE_FRAGRANCE.fetch !== "function") {
