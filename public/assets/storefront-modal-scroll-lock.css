@@ -7,7 +7,7 @@ body.storefront-modal-open{
   overscroll-behavior:none;
 }
 
-:is(.customer-account-dialog,.order-dialog,.advisor-dialog,.product-image-lightbox){
+:is(.customer-account-dialog,.order-dialog,.advisor-dialog){
   overscroll-behavior:contain;
   overscroll-behavior-y:contain;
 }
@@ -51,11 +51,6 @@ body.storefront-modal-open{
 }
 .advisor-dialog-inner,
 .advisor-results{
-  overscroll-behavior-y:contain;
-}
-
-.product-image-lightbox{
-  overscroll-behavior:contain;
   overscroll-behavior-y:contain;
 }
 
