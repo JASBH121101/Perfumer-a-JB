@@ -893,7 +893,6 @@ try {
     { status: adminResponse.status() },
   );
 
-    adminMarkup.includes('id="preview-pdf"') && adminMarkup.includes('id="export-pdf"');
 
   const analyticsCaptureRequests = reports.apiRequests.filter((item) => item.method === "POST" && item.pathname === "/api/analytics/events");
   const publicOrderRequests = reports.apiRequests.filter((item) => item.method === "POST" && item.pathname === "/api/public/orders");
