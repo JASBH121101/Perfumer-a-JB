@@ -658,15 +658,51 @@ try {
   await page.locator('#product-grid [data-product="amber-night"]').click();
   await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   verify((await page.locator("#add-product-to-order").innerText()).includes("Añadir al pedido"), "Available product detail exposes the order action");
+  auditPhase = "product-detail-order-view";
   await page.locator("#add-product-to-order").click();
   await page.locator("#order-dialog:not([hidden])").waitFor({ state: "visible" });
   verify((await page.locator("#open-order-dialog").innerText()).includes("(1)"), "Adding the first product opens the cart with one item");
+  const productDetailOrderLayer = await page.evaluate(() => {
+    const productPage = document.querySelector("#product-page");
+    const orderView = document.querySelector("#order-dialog");
+    return {
+      productPageInert: productPage?.inert === true,
+      productPageAriaHidden: productPage?.getAttribute("aria-hidden"),
+      orderViewClass: orderView?.classList.contains("is-product-detail-order-view") === true,
+      orderPosition: getComputedStyle(orderView).position,
+      orderZIndex: Number.parseInt(getComputedStyle(orderView).zIndex, 10),
+      productPageZIndex: Number.parseInt(getComputedStyle(productPage).zIndex, 10),
+    };
+  });
+  verify(
+    productDetailOrderLayer.productPageInert === true &&
+      productDetailOrderLayer.productPageAriaHidden === "true" &&
+      productDetailOrderLayer.orderViewClass &&
+      productDetailOrderLayer.orderPosition === "fixed" &&
+      productDetailOrderLayer.orderZIndex > productDetailOrderLayer.productPageZIndex,
+    "Order opened from product detail becomes the top accessible page view",
+    productDetailOrderLayer,
+  );
 
   await page.locator("#close-order-dialog").click();
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
   verify(
     (await page.locator("#product-page-title").innerText()).trim() === "Amber Night",
     "Closing the order dialog returns the customer to the same product detail",
+  );
+  const productDetailReturnState = await page.evaluate(() => ({
+    inert: document.querySelector("#product-page")?.inert === true,
+    ariaHidden: document.querySelector("#product-page")?.getAttribute("aria-hidden"),
+    orderLayer: document.querySelector("#order-dialog")?.classList.contains("is-product-detail-order-view") === true,
+    activeElement: document.activeElement?.id || document.activeElement?.tagName || null,
+  }));
+  verify(
+    productDetailReturnState.inert === false &&
+      productDetailReturnState.ariaHidden === null &&
+      productDetailReturnState.orderLayer === false &&
+      productDetailReturnState.activeElement === "add-product-to-order",
+    "Closing the product-detail order view restores the product route and focus",
+    productDetailReturnState,
   );
   await page.locator("#back-to-catalog").click();
   await page.locator("#product-page").waitFor({ state: "hidden" });
@@ -691,6 +727,7 @@ try {
       availabilityLabel: onOrderAvailabilityLabel,
     },
   );
+  auditPhase = "product-detail-on-order-order-view";
   await page.locator("#add-product-to-order").click();
   await page.locator("#order-dialog:not([hidden])").waitFor({ state: "visible" });
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
