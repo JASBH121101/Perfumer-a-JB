@@ -1,5 +1,3 @@
-import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1";
-
 let dependencies = null;
 let initialized = false;
 
@@ -12,9 +10,6 @@ export function initializeAdvisor(options) {
 
   $("#advisor-form")?.addEventListener("submit", submitFragranceAdvisor);
   $("#close-advisor-dialog")?.addEventListener("click", closeAdvisorDialog);
-  $("#advisor-dialog")?.addEventListener("click", event => {
-    if (event.target === $("#advisor-dialog")) closeAdvisorDialog();
-  });
 }
 
 function renderAdvisorResult(advice) {
@@ -61,8 +56,7 @@ function renderAdvisorResult(advice) {
     '<p class="advisor-disclaimer">' + escapeHtml(advice.explanation?.disclaimer || "La compatibilidad depende de la información registrada; no es una garantía de rendimiento.") + '</p>';
   container.querySelectorAll("[data-advisor-product]").forEach(button => {
     if (button.dataset.advisorProduct) button.addEventListener("click", () => {
-      const dialog = $("#advisor-dialog");
-      if (dialog?.open) dialog.close();
+      closeAdvisorDialog({ restoreFocus: false });
       onShowProduct(button.dataset.advisorProduct);
     });
     else button.disabled = true;
@@ -94,15 +88,25 @@ async function submitFragranceAdvisor(event) {
 }
 
 export function openAdvisorDialog() {
-  const dialog = $("#advisor-dialog");
-  if (!dialog) return;
-  if (!dialog.open) showStorefrontModal(dialog);
+  const view = $("#advisor-dialog");
+  if (!view) return;
+  view.hidden = false;
+  view.setAttribute("aria-hidden", "false");
+  $("#advisor-fab")?.setAttribute("aria-expanded", "true");
+  view.scrollIntoView?.({
+    block: "start",
+    behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth",
+  });
   $("#advisor-message")?.focus({ preventScroll: true });
 }
 
-function closeAdvisorDialog() {
-  const dialog = $("#advisor-dialog");
-  if (dialog?.open) dialog.close();
+function closeAdvisorDialog({ restoreFocus = true } = {}) {
+  const view = $("#advisor-dialog");
+  if (!view || view.hidden) return;
+  view.hidden = true;
+  view.setAttribute("aria-hidden", "true");
+  $("#advisor-fab")?.setAttribute("aria-expanded", "false");
+  if (restoreFocus) $("#advisor-fab")?.focus({ preventScroll: true });
 }
 
 export function prefillAdvisorFromSharedLink(productName) {
