@@ -4,7 +4,7 @@
 **PR:** [#359 — MAISON JB: compactar Admin, mejorar carrusel e iniciar motor olfativo](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
 **Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
-**HEAD documentado:** `30afd8ae2696c4318b9a0193d2ae3803065af7c3`  
+**HEAD auditado en la lectura comparativa:** `561cb3361b6a5dfd9ef5fbe927b366723b25e3e4` (el ajuste de esta actualización queda en el historial posterior).  
 **Estado:** PR abierto, Draft, sin fusionar y sin desplegar. Implementación parcial. La certificación integral del HEAD exacto sigue pendiente.
 
 > Este documento es el checkpoint operativo del PR: distingue código ya incorporado, tareas pendientes, criterios de aceptación y condiciones de release. No interpretar una casilla implementada como certificación de producción.
@@ -55,79 +55,83 @@ Consolidar en un solo PR la experiencia compacta del Admin, mejoras del catálog
 
 **Importante:** la interfaz y la ruta protegida están incorporadas, pero eso no significa que la búsqueda ya funcione en producción. Falta desplegar/configurar y verificar el servicio real.
 
-## 3. Pendiente por implementar
+## 3. Auditoría comparativa: implementado, parcial y pendiente
+
+Esta sección refleja la lectura del código real en el HEAD auditado, no solo el checklist que había antes. Se actualizará conforme avance el PR.
 
 ### Bloque A — Catálogo público y presentación móvil
-- [ ] Verificar tarjetas del carrusel en dispositivos reales: imagen, nombre, etiquetas, precio y CTA sin cortes ni solapamientos.
-- [ ] Reducir etiquetas repetidas y priorizar nombre/precio sin perder información comercial.
-- [ ] Ajustar el botón flotante «Asesor MAISON JB» para que nunca tape «Tu estilo, tu esencia» ni controles/contenido durante scroll.
-- [ ] Comprobar espacios laterales/superiores y legibilidad en móvil.
-- [ ] Mantener Dark Luxury, accesibilidad y fotografías aprobadas; no alterar frascos, etiquetas ni tapas.
+- [x] Tarjetas móviles con fotografía, texto y CTA en jerarquía compacta; CSS específico en `public/assets/maison-jb-phase4-mobile-storefront.css`.
+- [x] Hero/carrusel con dimensiones móviles compactas, imagen contenida, título y controles.
+- [x] Protección del botón flotante «Asesor MAISON JB» frente al eslogan, controles del hero, filtros, tarjetas y footer mediante `updateAdvisorFabObstruction()` en `public/assets/store.js`.
+- [x] Auditoría automatizada de variantes de catálogo en este HEAD: cero desbordamientos horizontales, títulos recortados, solapamientos del asesor, fallos de contraste, errores de runtime o solicitudes externas bloqueadas.
+- [ ] Verificación visual final en dispositivos físicos y validación del acabado después de los cambios del Bloque B.
+
+**Conclusión A:** la funcionalidad y el CSS descritos ya están en el código. No volver a implementar el botón flotante ni rehacer las tarjetas desde cero; solo corregir regresiones verificadas.
 
 ### Bloque B — Navegación sin ventanas operativas
-**Política acordada:** retirar ventanas emergentes de operaciones. La única ventana modal que debe conservarse en el catálogo público es «Mi cuenta».
+**Parcialmente implementado.** Ya existe infraestructura de vistas y navegación de submódulos: Inicio (analítica, finanzas, caja, bancos e inventario), Ventas, Gastos, Créditos/Clientes, PDF y Ajustes. `admin-operations-navigation.js` gestiona apertura, retorno, foco y cambio de vistas. Esto se debe reutilizar; no crear un segundo sistema de navegación.
 
-- [ ] Convertir las 8 ventanas operativas del Admin en vistas o secciones integradas:
-  1. `#operating-expense-payment-dialog`
-  2. `#credit-payment-dialog`
-  3. `#admin-record-review-dialog`
-  4. `#customer-profile-dialog`
-  5. `#pdf-design-dialog`
-  6. `#supplier-profile-dialog`
-  7. `#purchase-receive-dialog`
-  8. `#purchase-payment-dialog`
-- [ ] Convertir el diálogo público de asesor y el diálogo de pedido en vistas/secciones dentro del flujo.
-- [ ] Convertir el visor de imagen en expansión integrada en página, no modal.
-- [ ] Conservar únicamente «Mi cuenta» como modal público.
-- [ ] Mantener formularios, validaciones, envío, estados, retorno al punto de origen, foco, navegación Atrás y aislamiento de scroll/táctil.
-- [ ] El editor de producto seguirá siendo una vista de página; no convertirlo en modal.
-- [ ] Las opciones de Cuenta del Admin siguen como navegación normal.
+**Diálogos Admin que todavía existen en `public/admin/index.html` y requieren conversión:**
+1. `#operating-expense-payment-dialog`
+2. `#credit-payment-dialog`
+3. `#admin-record-review-dialog`
+4. `#customer-profile-dialog`
+5. `#pdf-design-dialog`
+6. `#supplier-profile-dialog`
+7. `#purchase-receive-dialog`
+8. `#purchase-payment-dialog`
 
-**Pruebas necesarias:** teclado Android, visual viewport, scroll táctil, foco/teclado, Escape cuando corresponda, navegación Atrás, restauración de posición y ausencia de bloqueo de scroll residual.
+El JS de `admin-v2.js` todavía abre estos flujos con `showModal()` o cierra con `dialog.close()`. Convertirlos en vistas o paneles integrados, conservando formularios, validaciones, envío, historiales, estados, retorno y foco.
 
-### Bloque C — Motor inteligente del carrusel, segunda etapa
-- [ ] Ampliar la clasificación explicable para considerar ocasiones de uso, perfiles olfativos y, solo cuando existan datos confiables, disponibilidad, demanda y temporada.
-- [ ] Separar hechos registrados, reglas inferidas y decisiones confirmadas por el administrador.
-- [ ] Mantener selección, fijación y exclusión de productos bajo control del propietario.
-- [ ] Registrar/mostrar por qué se recomienda cada producto.
-- [ ] Si no hay cobertura suficiente, conservar el orden manual y explicar el motivo.
-- [ ] No presentar reglas deterministas como IA generativa.
-- [ ] No cambiar inventario, precios, publicación ni pedidos por la recomendación.
+**Diálogos/capas públicas que siguen pendientes:**
+- `#advisor-dialog`: convertir la asesoría a una vista integrada.
+- `#order-dialog`: convertir el pedido a una vista integrada sin perder cantidades, validación, estados ni envío por WhatsApp.
+- Visor de imagen: `product-image-lightbox.mjs` crea un `<dialog>` dinámico con zoom/pan e historial; sustituirlo por expansión integrada accesible, preservando gestos y navegación Atrás.
+- «Mi cuenta»: `customer-account-ui.mjs` crea dinámicamente `#customer-account-dialog`; **este es el único modal público que debe conservarse**.
+
+**Pruebas pendientes:** teclado Android, visual viewport, scroll táctil, foco/teclado, Escape donde corresponda, navegación Atrás, restauración de posición, ausencia de bloqueo residual y formularios completos. No eliminar acciones existentes ni sustituirlas por enlaces sin funcionalidad.
+
+### Bloque C — Motor inteligente del carrusel
+**Primera etapa implementada; segunda etapa pendiente.**
+- [x] Manual, automático e inteligente configurables; intervalo de 5–60 segundos.
+- [x] Rotación con pausa por pestaña oculta, hover/foco y respeto a movimiento reducido.
+- [x] Ranking determinista de productos seleccionados por el propietario, basado en cobertura de familia, perfiles aromáticos, notas de salida/corazón/fondo y acordes registrados.
+- [x] Explicación del orden y fallback al orden manual cuando la cobertura es insuficiente.
+- [x] Pruebas unitarias para estabilidad de empates, suficiencia de datos y ausencia de invención.
+- [ ] Segunda etapa: considerar ocasiones de uso y, solo con datos verificables, disponibilidad, demanda e información de temporada.
+- [ ] Separar explícitamente datos registrados, reglas derivadas y decisiones del administrador; mostrar motivo de cada recomendación.
+
+No duplicar el motor existente ni llamar «IA generativa» al ranking determinista. La recomendación nunca puede alterar stock, precio, publicación, pedido o selección del propietario.
 
 ### Bloque D — JBAE: servicio real e integración completa
-- [ ] Resolver licencia y autorización de distribución del paquete `@jb/advisor-engine` v0.1.1, actualmente identificado como `UNLICENSED`. No publicarlo ni copiarlo sin autorización.
-- [ ] Verificar compatibilidad real del paquete y sus dependencias con Cloudflare Workers.
-- [ ] Implementar/desplegar el servicio aislado `JBAE_FRAGRANCE` y configurar el Service Binding en el entorno correspondiente.
-- [ ] Verificar que el servicio consume las interfaces reales del motor JBAE; no duplicar su lógica dentro de MAISON JB/Nexora.
-- [ ] Implementar búsqueda local primero y proveedores externos solo si son reales, permitidos y configurados. No asumir que el paquete por sí solo es una API HTTP pública.
-- [ ] Validar contrato de respuesta: `{ engine: "JBAE", matches: [...] }`.
-- [ ] Cada coincidencia debe incluir identidad y fuente/estado de evidencia; versión, edición y concentración solo cuando existan.
-- [ ] Los registros externos permanecen `unconfirmed` hasta contar con validación independiente.
-- [ ] Mapear etiquetas olfativas múltiples al vocabulario estructurado existente, sin duplicar categorías ni sobrescribir valores manuales.
-- [ ] Completar pruebas de búsqueda, selección, coincidencia ambigua, distintas ediciones, datos parciales, sin resultados, fallo de proveedor y preservación de campos comerciales.
-
-**Flujo funcional final esperado:**
-1. El administrador escribe el perfume original y, opcionalmente, la marca.
-2. JBAE presenta coincidencias distinguibles por marca, versión/edición y concentración cuando existan.
-3. El administrador selecciona la coincidencia exacta.
-4. Se presenta una ficha editable: marca y perfume de referencia, familia, notas de salida/corazón/fondo, perfiles/etiquetas y descripción cuando haya evidencia.
-5. Estela, intensidad, duración y ocasiones solo se proponen con respaldo suficiente; de lo contrario quedan vacías.
-6. El administrador aplica explícitamente los campos permitidos y guarda el producto manualmente.
-
-**Separación obligatoria:** el nombre comercial de MAISON JB, fotografía, costo, precio y stock son datos propios del producto vendido y permanecen bajo control manual. Para una inspiración, marca original y perfume de referencia se guardan separados del nombre comercial propio.
+**Interfaz, normalización, aplicación segura y endpoint protegidos ya están incorporados; el servicio real no está conectado.**
+- [x] Interfaz de búsqueda, marca opcional, selección explícita de coincidencia y vista previa editable.
+- [x] Normalización de identidad, concentración cuando venga disponible, familia, pirámide olfativa y metadatos de evidencia.
+- [x] Aplicación limitada a campos de referencia y notas; completa solo campos vacíos y no reemplaza datos manuales/comerciales.
+- [x] Endpoint `POST /api/admin/advisor/fragrance-search`, con validación de origen/sesión/permisos y respuesta cerrada.
+- [ ] Configurar el binding `JBAE_FRAGRANCE`: no está presente en `wrangler.api.toml` ni en `wrangler.toml`; sin él, el endpoint responde 503 de forma segura.
+- [ ] Resolver autorización/licencia: `@jb/advisor-engine` v0.1.1 declara `UNLICENSED`; no copiar, empaquetar, publicar ni desplegar ese código hasta autorización expresa.
+- [ ] Verificar interfaces, adaptadores y dependencias reales para Workers; el paquete documenta que rankea candidatos suministrados y que la búsqueda en vivo requiere proveedores configurados separadamente.
+- [ ] Implementar y desplegar el servicio aislado solo después de resolver licencia y compatibilidad; configurar binding en cada entorno necesario.
+- [ ] Completar búsqueda local/proveedores permitidos, identidad por marca/edición/concentración, evidencia y estados de confirmación.
+- [ ] Incluir perfiles/etiquetas y descripción solo cuando el origen los proporcione; estela, intensidad, duración y ocasiones permanecen vacíos si no hay respaldo.
+- [ ] Pruebas end-to-end de búsqueda, coincidencia ambigua, ediciones, campos parciales, sin resultados, fallo de proveedor y preservación de todos los datos comerciales.
 
 ### Bloque E — Certificación y regresión
-- [ ] Ejecutar suite completa de pruebas sobre el HEAD definitivo.
-- [ ] Ejecutar JB Expert QA completo y comprobar todos los jobs.
-- [ ] Ejecutar Product Image Cutout, Framing and Catalog Tests.
-- [ ] Ejecutar Production API smoke test.
-- [ ] Auditar permisos/RBAC y seguridad de la ruta JBAE.
-- [ ] Probar formularios operativos, compras, pagos, créditos, gastos, clientes, proveedores, PDF, pedidos y «Mi cuenta».
-- [ ] Matriz responsive de 320 a 1440 px y pruebas en móvil real.
-- [ ] Verificar navegación por teclado, accesibilidad, foco, contraste y movimiento reducido.
-- [ ] Confirmar que solo «Mi cuenta» continúa usando modal.
-- [ ] Revisar errores de consola, rendimiento, carga y caché de recursos.
-- [ ] Registrar en este README el SHA exacto certificado y enlaces/resultados de cada workflow.
+- [x] Auditoría de dependencias del HEAD auditado: SUCCESS.
+- [x] Pruebas seleccionadas de contrato/migración y validación de configuración/bundle Worker: SUCCESS.
+- [x] JB Expert QA ejecutó su auditoría del proyecto y las auditorías visuales/responsive previas al punto de fallo: SUCCESS.
+- [x] Product Image Cutout, Framing and Catalog Tests: SUCCESS en el HEAD auditado.
+- [x] Production API smoke test: SUCCESS en el HEAD auditado.
+- [ ] Repetir la certificación completa después de este ajuste y de todas las implementaciones restantes.
+- [ ] Resolver el fallo de la auditoría funcional Admin catálogo/configuración/contactos y ejecutar los jobs que quedaron omitidos.
+- [ ] Ejecutar regresión de formularios operativos, compras, pagos, créditos, gastos, clientes, proveedores, PDF, pedidos y «Mi cuenta».
+- [ ] Completar responsive 320–1440 px, pruebas físicas, accesibilidad, RBAC, consola, rendimiento y caché.
+- [ ] Confirmar que «Mi cuenta» es la única capa modal pública y registrar SHA exacto certificado con enlaces de workflows.
+
+**Fallo concreto que debe corregirse/verificarse:** el workflow `49442818251` falló en el paso 29 (`Auditoría funcional del catálogo, configuraciones y contactos`). La API y la acción de cambio de estado de categoría sí se ejecutaron, pero la prueba esperaba ver el texto «Inactiva» dentro de la fila y el componente solo exponía el estado mediante `aria-checked` y el switch visual. Se agrega la etiqueta textual visible «Activa/Inactiva» en este checkpoint; debe confirmarse con una nueva ejecución. Los pasos posteriores quedaron omitidos por esa falla.
+
+**Reglas de release:** no fusionar mientras falte implementación o certificación; no desplegar a producción antes de que todos los checks requeridos sean SUCCESS sobre el HEAD exacto; no ejecutar migraciones ni escrituras de prueba en Neon/R2 de producción; no incorporar servicios pagados; esperar aprobación expresa antes de merge/deploy; después del merge, correr QA post-merge y verificar el despliegue real.
 
 ## 4. Arquitectura y límites de JBAE conocidos
 
@@ -156,6 +160,8 @@ Consolidar en un solo PR la experiencia compacta del Admin, mejoras del catálog
 
 ## 6. Estado de CI y release
 
+La ejecución auditada del HEAD `561cb3361b6a5dfd9ef5fbe927b366723b25e3e4` es `49442818251` (JB Expert QA), con fallo localizado en el job de auditoría estática/visual, paso 29. La auditoría de dependencias, la validación/bundle, auditorías responsive anteriores y las dos ejecuciones independientes de imágenes/API finalizaron SUCCESS. La certificación integral no está aprobada.
+
 - Product Image Cutout, Framing and Catalog Tests: último resultado consultado SUCCESS en el HEAD de implementación anterior.
 - Production API smoke test: último resultado consultado SUCCESS en el HEAD de implementación anterior.
 - JB Expert QA: la ejecución consultada seguía en progreso; el job de auditoría de dependencias había terminado SUCCESS. No se ha confirmado SUCCESS integral del HEAD actual.
@@ -170,6 +176,8 @@ Consolidar en un solo PR la experiencia compacta del Admin, mejoras del catálog
 6. Después del merge, ejecutar QA post-merge y verificar el deployment real antes de declarar terminado.
 
 ## 7. Orden de trabajo acordado
+
+La lectura comparativa evita repetir el Bloque A, la navegación por submódulos ya existente, la primera etapa del carrusel y la UI/API segura JBAE. El trabajo restante comienza con la corrección/validación de la señal de estado de categorías y la conversión progresiva de los diálogos existentes en vistas reutilizando la navegación instalada.
 
 1. Completar y probar navegación sin ventanas, comenzando por las vistas públicas de asesor/pedido y el visor de imagen; después convertir los ocho diálogos operativos del Admin.
 2. Completar pruebas de teclado, móvil, scroll, foco y navegación.

@@ -2185,7 +2185,7 @@ function renderCategories() {
     const options=departmentOptions.map(option=>'<option value="'+option.id+'"'+(option.id===String(category.departmentId||"")?" selected":"")+'>'+option.label+'</option>').join("");
     const productCount=data.products.filter(product=>String(product.catalogCategoryId||product.catalog_category_id||"")===String(category.id)).length;
     return '<li class="category-list-row">'+
-      '<span class="category-list-row__identity"><strong>'+escapeHtml(category.name)+'</strong><small class="muted">'+department+' · '+productCount+' producto'+(productCount===1?"":"s")+'</small></span>'+
+      '<span class="category-list-row__identity"><strong>'+escapeHtml(category.name)+'</strong><small class="muted">'+department+' · '+productCount+' producto'+(productCount===1?"":"s")+'</small><small class="category-status-label '+(category.isActive?"is-active":"is-inactive")+'">'+(category.isActive?"Activa":"Inactiva")+'</small></span>'+
       '<span class="category-list-row__controls"><select data-category-department="'+escapeHtml(category.id)+'" aria-label="Departamento de '+escapeHtml(category.name)+'">'+options+'</select>'+
       '<button type="button" role="switch" aria-checked="'+(category.isActive?"true":"false")+'" aria-label="'+(category.isActive?"Desactivar ":"Activar ")+escapeHtml(category.name)+'" class="category-status-switch" data-toggle-category="'+escapeHtml(category.id)+'" data-active="'+(category.isActive?"false":"true")+'"><span aria-hidden="true"></span></button></span>'+
       '</li>';
