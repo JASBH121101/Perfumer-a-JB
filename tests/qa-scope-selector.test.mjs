@@ -9,6 +9,9 @@ const availableTests = [
   "tests/customer-account-ui.test.mjs",
   "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
+  "tests/admin-mobile-functional-audit.test.mjs",
+  "tests/admin-pwa.test.mjs",
+  "tests/maison-jb-hero-centering.test.mjs",
   "tests/compare-browser-performance.test.mjs",
   "tests/product-image-background-removal.test.mjs",
   "tests/admin-existing-image-background-review.test.mjs",
@@ -247,9 +250,13 @@ test("Los estilos de cuenta y vistas inline se certifican por separado", () => {
   assert.equal(account.runPreview, false);
 
   const inlineViews = classifyChangedFiles(["public/assets/storefront-inline-views.css"], { availableTests });
-  assert.equal(inlineViews.audits.publicCommercialFlow, true);
-  assert.ok(inlineViews.tests.includes("tests/public-storefront-experience.test.mjs"));
-  assert.ok(inlineViews.tests.includes("tests/fragrance-advisor.test.mjs"));
+  assert.deepEqual(inlineViews.tests, [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ]);
+  assert.equal(inlineViews.audits.publicCommercialFlow, false);
+  assert.equal(inlineViews.runPreview, false);
+  assert.equal(inlineViews.runEngine, false);
   assert.equal(inlineViews.audits.adminPwa, false);
 });
 
@@ -310,6 +317,44 @@ test("Cambiar la vista pública del asesor no activa pedidos, pagos ni ventas", 
   assert.equal(result.sales, false);
   assert.equal(result.inventory, false);
   assert.equal(result.finance, false);
+});
+
+test("La navegación interna del catálogo Admin ejecuta contratos de navegación, no CRUD/configuración completa", () => {
+  const result = classifyChangedFiles(["public/assets/admin-catalog-navigation.js"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/admin-catalog-menu.test.mjs",
+    "tests/admin-inline-operations.test.mjs",
+    "tests/admin-operations-navigation.test.mjs",
+  ]);
+  assert.equal(result.audits.adminCatalogSettings, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+  assert.equal(result.sales, false);
+});
+
+test("Editar scripts de auditoría Admin/PWA/hero valida contratos sin ejecutar E2E completo", () => {
+  const cases = [
+    ["scripts/audit-admin-mobile-functional.mjs", ["tests/admin-mobile-functional-audit.test.mjs"]],
+    ["scripts/audit-admin-catalog-settings.mjs", ["tests/admin-mobile-functional-audit.test.mjs"]],
+    ["scripts/audit-admin-pwa.mjs", ["tests/admin-pwa.test.mjs"]],
+    ["scripts/audit-maison-jb-hero-centering.mjs", ["tests/maison-jb-hero-centering.test.mjs"]],
+  ];
+  for (const [path, expectedTests] of cases) {
+    const result = classifyChangedFiles([path], { availableTests });
+    assert.equal(result.full, false, path);
+    assert.deepEqual(result.tests, expectedTests, path);
+    assert.equal(result.runPreview, false, path);
+    assert.equal(result.runEngine, false, path);
+    assert.equal(result.runBrowser, false, path);
+    assert.equal(result.audits.adminPwa, false, path);
+    assert.equal(result.audits.adminMobileFunctional, false, path);
+    assert.equal(result.audits.adminCatalogSettings, false, path);
+    assert.equal(result.audits.storefrontLayout, false, path);
+    assert.equal(result.runScopeGuard, false, path);
+  }
 });
 
 test("Cambios del Worker ejecutan su contrato y bundle, no auditoría integral", () => {

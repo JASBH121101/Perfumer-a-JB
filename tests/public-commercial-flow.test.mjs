@@ -46,3 +46,12 @@ test("Commercial browser audit isolates catalog reads, persists public order req
   assert.match(script, /Browser Back restores the previous search input and result route/u);
   assert.match(script, /Browser Forward restores the confirmed search/u);
 });
+
+
+test("Product image viewer audit follows the accessible full-screen region contract", () => {
+  assert.ok(script.includes('.product-image-lightbox[role="region"]'));
+  assert.ok(script.includes('ariaHidden === "false"'));
+  assert.ok(script.includes("verifyProductImageViewerScrollRestored"));
+  assert.equal(script.includes("dialog.product-image-lightbox"), false);
+  assert.equal(script.includes("productGridImageDialog"), false);
+});

@@ -492,6 +492,51 @@ try {
     );
   };
 
+  const verifyProductImageViewerScrollRestored = async (viewerSelector, name, viewerIndex = null) => {
+    try {
+      await page.waitForFunction(({ selector, index, expectedY }) => {
+        const viewers = document.querySelectorAll(selector);
+        const viewer = Number.isInteger(index) ? viewers[index] : document.querySelector(selector);
+        return Boolean(
+          viewer &&
+          viewer.hidden &&
+          viewer.getAttribute("aria-hidden") === "true" &&
+          document.body.style.position !== "fixed" &&
+          Math.abs(window.scrollY - expectedY) < 8
+        );
+      }, {
+        selector: viewerSelector,
+        index: viewerIndex,
+        expectedY: preservedCatalogScrollY,
+      }, { timeout: 5000 });
+    } catch (error) {
+      const state = await page.evaluate(({ selector, index, expectedY }) => {
+        const viewers = document.querySelectorAll(selector);
+        const viewer = Number.isInteger(index) ? viewers[index] : document.querySelector(selector);
+        return {
+          viewerExists: Boolean(viewer),
+          viewerHidden: Boolean(viewer?.hidden),
+          ariaHidden: viewer?.getAttribute("aria-hidden") ?? null,
+          bodyPosition: document.body.style.position,
+          windowScrollY: Math.round(window.scrollY),
+          expectedScrollY: expectedY,
+        };
+      }, {
+        selector: viewerSelector,
+        index: viewerIndex,
+        expectedY: preservedCatalogScrollY,
+      });
+      throw new Error(name + " did not restore the catalog scroll: " +
+        (error instanceof Error ? error.message : String(error)) + "; state=" + JSON.stringify(state));
+    }
+    const restoredScrollY = await page.evaluate(() => Math.round(window.scrollY));
+    verify(
+      Math.abs(restoredScrollY - preservedCatalogScrollY) < 8,
+      name + " restores the catalog scroll position after closing",
+      { expectedScrollY: preservedCatalogScrollY, restoredScrollY },
+    );
+  };
+
   const accountOpen = page.locator(".customer-account-open");
   await accountOpen.evaluate(button => button.click());
   await page.locator("#customer-account-dialog[open]").waitFor({ state: "visible", timeout: 5000 });
@@ -673,18 +718,47 @@ try {
     document.querySelector("#product-grid")?.append(trigger);
     trigger.click();
   });
-  // The catalog viewer is initialized before the product-detail viewer, so it is
-  // the first matching lightbox. :first-of-type is not valid here because other
-  // native dialogs already precede both lightboxes in the document.
-  const productGridImageDialog = page.locator("dialog.product-image-lightbox").nth(0);
-  await productGridImageDialog.waitFor({ state: "visible", timeout: 5000 });
-  verify(await productGridImageDialog.evaluate(dialog => dialog.open), "Catalog image viewer opens from its delegated trigger");
-  await verifyModalBackgroundLock("dialog.product-image-lightbox", "Product image viewer", 0);
+  // The catalog viewer is an accessible full-screen region, not a native <dialog>.
+  // It is initialized before the product-detail viewer, so it is the first instance.
+  const productGridImageViewer = page.locator('.product-image-lightbox[role="region"]').nth(0);
+  await productGridImageViewer.waitFor({ state: "visible", timeout: 5000 });
+  const productImageViewerState = await productGridImageViewer.evaluate(viewer => {
+    const bounds = viewer.getBoundingClientRect();
+    return {
+      hidden: viewer.hidden,
+      role: viewer.getAttribute("role"),
+      ariaHidden: viewer.getAttribute("aria-hidden"),
+      position: getComputedStyle(viewer).position,
+      bounds: {
+        left: Math.round(bounds.left),
+        top: Math.round(bounds.top),
+        width: Math.round(bounds.width),
+        height: Math.round(bounds.height),
+      },
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+    };
+  });
+  verify(
+    !productImageViewerState.hidden &&
+      productImageViewerState.role === "region" &&
+      productImageViewerState.ariaHidden === "false" &&
+      productImageViewerState.position === "fixed" &&
+      productImageViewerState.bounds.left <= 2 &&
+      productImageViewerState.bounds.top <= 2 &&
+      productImageViewerState.bounds.width >= productImageViewerState.viewport.width - 2 &&
+      productImageViewerState.bounds.height >= productImageViewerState.viewport.height - 2,
+    "Catalog image viewer opens as an accessible full-screen region",
+    productImageViewerState,
+  );
   await page.keyboard.press("Escape");
-  await productGridImageDialog.waitFor({ state: "hidden", timeout: 5000 });
-  await verifyModalScrollRestored("dialog.product-image-lightbox", "Product image viewer Escape close", 0);
+  await productGridImageViewer.waitFor({ state: "hidden", timeout: 5000 });
+  await verifyProductImageViewerScrollRestored(
+    '.product-image-lightbox[role="region"]',
+    "Product image viewer Escape close",
+    0,
+  );
   await page.locator('[data-modal-qa-trigger="true"]').evaluate(button => button.remove());
-  reports.measurements.modalBackgroundScrollRestored = true;
+  reports.measurements.productImageViewerScrollRestored = true;
 
   await page.evaluate(() => document.querySelector('#product-grid [data-product="amber-night"]')?.click());
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });

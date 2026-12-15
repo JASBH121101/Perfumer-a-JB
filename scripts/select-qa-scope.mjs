@@ -307,9 +307,8 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
       if (path === "scripts/audit-admin-pwa.mjs") {
-        areas.add("admin-pwa-audit");
-        addTests("tests/admin-pwa.test.mjs", "tests/integrated-web-pwa.test.mjs");
-        addAudit("adminPwa");
+        areas.add("admin-pwa-audit-contract");
+        addTests("tests/admin-pwa.test.mjs");
         continue;
       }
       if (path === "scripts/test-admin-storefront-settings.mjs") {
@@ -318,18 +317,12 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         addAudit("adminStorefrontSettings");
         continue;
       }
-      if (path === "scripts/audit-admin-mobile-functional.mjs") {
-        areas.add("admin-mobile-functional-audit");
-        addTests("tests/admin-mobile-functional-audit.test.mjs", "tests/admin-mobile-focus.test.mjs", "tests/admin-inline-operations.test.mjs");
-        addAudit("adminMobileFunctional");
+      if (path === "scripts/audit-admin-mobile-functional.mjs" || path === "scripts/audit-admin-catalog-settings.mjs") {
+        areas.add("admin-functional-audit-contract");
+        addTests("tests/admin-mobile-functional-audit.test.mjs");
         continue;
       }
-      if (path === "scripts/audit-admin-catalog-settings.mjs") {
-        areas.add("admin-catalog-settings-audit");
-        addTests(TEST_GROUPS.adminCatalog);
-        addAudit("adminCatalogSettings");
-        continue;
-      }
+
       if (path === "scripts/audit-catalog-pdf-layout.mjs") {
         areas.add("pdf-layout-audit");
         addTests(TEST_GROUPS.pdf);
@@ -342,10 +335,14 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         addAudit("catalogNavigation");
         continue;
       }
-      if (path === "scripts/audit-maison-jb-hero-centering.mjs" || path === "scripts/audit-maison-jb-studio-compositions.mjs") {
-        areas.add("storefront-hero-audit");
+      if (path === "scripts/audit-maison-jb-hero-centering.mjs") {
+        areas.add("storefront-hero-audit-contract");
+        addTests("tests/maison-jb-hero-centering.test.mjs");
+        continue;
+      }
+      if (path === "scripts/audit-maison-jb-studio-compositions.mjs") {
+        areas.add("storefront-studio-audit-contract");
         addTests(TEST_GROUPS.storefront);
-        addAudit("storefrontLayout");
         continue;
       }
       if (path === "scripts/audit-public-commercial-flow.mjs") {
@@ -419,8 +416,11 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
 
       if (path === "public/assets/admin-catalog-navigation.js") {
         areas.add("admin-catalog-navigation");
-        addTests(TEST_GROUPS.adminCatalog);
-        addAudit("adminCatalogSettings");
+        addTests(
+          "tests/admin-catalog-menu.test.mjs",
+          "tests/admin-inline-operations.test.mjs",
+          "tests/admin-operations-navigation.test.mjs",
+        );
         continue;
       }
 
@@ -478,8 +478,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
 
       if (path === "public/assets/storefront-inline-views.css") {
         areas.add("public-inline-view-style");
-        addTests(TEST_GROUPS.publicOrderView, TEST_GROUPS.advisorUi);
-        addAudit("publicCommercialFlow");
+        addTests("tests/public-storefront-experience.test.mjs", "tests/fragrance-advisor.test.mjs");
         continue;
       }
 
