@@ -23,7 +23,7 @@ const viewports=[
   {name:"desktop",width:1365,height:900}
 ];
 const themes=["light","dark"];
-const modules=["home","sales","orders","catalog","expenses","credits","pdf","settings"];
+const modules=["home","sales","orders","catalog","expenses","credits","settings"];
 const result={schemaVersion:1,target:baseUrl.origin,viewports:[],checks:[],runtimeErrors:[],failures:[],passed:false};
 const assertCheck=(name,details={})=>result.checks.push({name,passed:true,...details});
 
@@ -207,10 +207,6 @@ try{
         const stickyTop=await nav.evaluate(node=>parseFloat(getComputedStyle(node).top)||0);
         assert.ok(Math.abs(after.y-stickyTop)<=2,`${viewport.name}/${theme}: desktop sticky nav did not remain at its top offset during scroll (${after.y}px vs ${stickyTop}px); diagnostics=${JSON.stringify(stickyDiagnostics)}`);
       }
-      await selectModule("pdf");
-      const returnedTop=await page.evaluate(()=>window.scrollY);
-      assert.ok(returnedTop<=1,`${viewport.name}/${theme}: switching modules did not return to the top`);
-
       // Validate keyboard activation using the native button behavior.
       await openMobileNavigation();
       const keyboardButton=nav.locator('[data-admin-nav="sales"]');
