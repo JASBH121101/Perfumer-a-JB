@@ -364,12 +364,27 @@ function openAdminInlineOperation(section,{module=null,view=null,opener=document
     dashboard.dispatchEvent(new CustomEvent("jb:admin-supplier-inline-open",{detail:{section,view:targetView,opener}}));
     return true;
   }
+  const ownerPanel=dashboard.querySelector('[data-admin-panel="'+CSS.escape(targetModule)+'"]');
+  if(ownerPanel&&!section.dataset.adminInlineReturnView){
+    section.dataset.adminInlineReturnView=ownerPanel.dataset.activeOperation||"menu";
+  }
   if(dashboard.dataset.activeModule!==targetModule){
     dashboard.querySelector('.admin-nav [data-admin-nav="'+CSS.escape(targetModule)+'"]')?.click();
   }
   dashboard.dispatchEvent(new CustomEvent("jb:admin-inline-operation-open",{
     detail:{section,module:targetModule,view:targetView,opener}
   }));
+  // Keep inline reviews and payment panels usable if the navigation controller
+  // has not attached its event listener yet (or failed to initialize).
+  if(section.hidden&&ownerPanel){
+    if(!ownerPanel.contains(section))ownerPanel.append(section);
+    const views=[...ownerPanel.querySelectorAll("[data-operation-view]")];
+    if(views.includes(section)){
+      views.forEach(view=>{view.hidden=view!==section;});
+      ownerPanel.dataset.activeOperation=targetView;
+      ownerPanel.hidden=false;
+    }
+  }
   return true;
 }
 function closeAdminInlineOperation(section) {
@@ -382,7 +397,22 @@ function closeAdminInlineOperation(section) {
     dashboard.dispatchEvent(new CustomEvent("jb:admin-supplier-inline-close",{detail:{section,view}}));
   }else{
     dashboard.dispatchEvent(new CustomEvent("jb:admin-inline-operation-close",{detail:{section,module,view}}));
+    // If navigation did not handle the close event, restore the previous view
+    // directly instead of leaving the close button inert.
+    if(!section.hidden){
+      const ownerPanel=section.closest("[data-admin-panel]")||dashboard.querySelector('[data-admin-panel="'+CSS.escape(module)+'"]');
+      const requestedReturn=section.dataset.adminInlineReturnView||"menu";
+      const views=ownerPanel?[...ownerPanel.querySelectorAll("[data-operation-view]")]:[];
+      const target=views.find(item=>item.dataset.operationView===requestedReturn)||views.find(item=>item.dataset.operationView==="menu");
+      if(target){
+        views.forEach(item=>{item.hidden=item!==target;});
+        ownerPanel.dataset.activeOperation=target.dataset.operationView;
+      }else{
+        section.hidden=true;
+      }
+    }
   }
+  delete section.dataset.adminInlineReturnView;
   return true;
 }
 
