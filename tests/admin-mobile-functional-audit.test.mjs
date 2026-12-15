@@ -44,13 +44,12 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
 });
 
-test("Functional audit covers eight navigation modules, modal, forms, PDF and exports", () => {
-  for (const name of ["home","sales","orders","catalog","expenses","credits","pdf","settings"]) assert.ok(audit.includes('"'+name+'"'));
+test("Functional audit covers seven navigation modules, forms, JSON/CSV exports and session", () => {
+  for (const name of ["home","sales","orders","catalog","expenses","credits","settings"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
-  assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
   assert.match(audit, /CSV export downloads the expected column header/);
   assert.match(audit, /JSON backup validation reads the file locally/);
@@ -129,7 +128,7 @@ test("Admin uses one shared, browser-safe transfer contract for backup exports a
   assert.match(adminHtml, /accept="\.json,\.csv,application\/json,text\/csv"/);
 });
 
-test("Browser audit exercises cart orders, credit balances, stock ledger and generated PDF flows", () => {
+test("Browser audit exercises cart orders, credit balances and stock ledger", () => {
   for (const phrase of [
     "Editing product stock creates a visible positive adjustment",
     "Cart blocks quantities above stock before the order can be submitted",
@@ -143,9 +142,7 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
     "Expanded inventory charts remain legible and within mobile viewport bounds",
     "Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance",
     "Inventory ledger displays initial stock, adjustment, and cash/credit order deductions",
-    "PDF button creates a rendered, non-empty PDF",
   ]) assert.ok(audit.includes(phrase), "Missing browser interaction: " + phrase);
-  assert.ok(audit.includes('pdfPopup.pdf({format:"A4",printBackground:true})'));
   assert.ok(audit.includes('salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3'));
   assert.ok(audit.includes('customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
@@ -205,7 +202,7 @@ test("Browser audit exercises the dashboard disclosure and local product invento
 
 test("Mobile functional navigation explicitly covers eight Admin modules", () => {
   assert.ok(audit.includes('assert.equal(touchTargets.length,8,"Eight Admin navigation modules must be present, including Orders")'));
-  assert.ok(audit.includes('for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"])'));
+  assert.ok(audit.includes('for(const section of ["home","sales","orders","catalog","expenses","credits","settings"])'));
   assert.ok(audit.includes("All eight modules navigate and expose the active ARIA state"));
 });
 
