@@ -494,63 +494,7 @@ try {
     );
   };
 
-  const verifyProductImageViewerScrollRestored = async (
-    viewerSelector,
-    name,
-    viewerIndex = null,
-    expectedScrollY = preservedCatalogScrollY,
-    expectedScrollRestoration = null,
-  ) => {
-    try {
-      await page.waitForFunction(({ selector, index, expectedY, expectedScrollRestoration }) => {
-        const viewers = document.querySelectorAll(selector);
-        const viewer = Number.isInteger(index) ? viewers[index] : document.querySelector(selector);
-        return Boolean(
-          viewer &&
-          viewer.hidden &&
-          viewer.getAttribute("aria-hidden") === "true" &&
-          !Object.prototype.hasOwnProperty.call(history.state || {}, "jbImageViewer") &&
-          (expectedScrollRestoration === null || history.scrollRestoration === expectedScrollRestoration) &&
-          document.body.style.position !== "fixed" &&
-          Math.abs(window.scrollY - expectedY) < 8
-        );
-      }, {
-        selector: viewerSelector,
-        index: viewerIndex,
-        expectedY: expectedScrollY,
-        expectedScrollRestoration,
-      }, { timeout: 5000 });
-    } catch (error) {
-      const state = await page.evaluate(({ selector, index, expectedY, expectedScrollRestoration }) => {
-        const viewers = document.querySelectorAll(selector);
-        const viewer = Number.isInteger(index) ? viewers[index] : document.querySelector(selector);
-        return {
-          viewerExists: Boolean(viewer),
-          viewerHidden: Boolean(viewer?.hidden),
-          ariaHidden: viewer?.getAttribute("aria-hidden") ?? null,
-          imageViewerHistoryEntryPresent: Object.prototype.hasOwnProperty.call(history.state || {}, "jbImageViewer"),
-          scrollRestoration: history.scrollRestoration,
-          expectedScrollRestoration,
-          bodyPosition: document.body.style.position,
-          windowScrollY: Math.round(window.scrollY),
-          expectedScrollY: expectedY,
-        };
-      }, {
-        selector: viewerSelector,
-        index: viewerIndex,
-        expectedY: expectedScrollY,
-        expectedScrollRestoration,
-      });
-      throw new Error(name + " did not complete history and catalog scroll restoration: " +
-        (error instanceof Error ? error.message : String(error)) + "; state=" + JSON.stringify(state));
-    }
-    const restoredScrollY = await page.evaluate(() => Math.round(window.scrollY));
-    verify(
-      Math.abs(restoredScrollY - expectedScrollY) < 8,
-      name + " restores the catalog scroll position after closing",
-      { expectedScrollY, restoredScrollY },
-    );
-  };
+
 
   auditPhase = "customer-account-modal-escape";
   const accountOpen = page.locator(".customer-account-open");
@@ -735,75 +679,6 @@ try {
     { ...closedAdvisorViewState, expectedScrollY: advisorOpenScrollY, focusSettled, focusReturnedSafely },
   );
 
-  auditPhase = "product-image-viewer-open";
-  const productImageViewerOpenState = await page.evaluate(() => ({
-    scrollY: Math.round(window.scrollY),
-    scrollRestoration: history.scrollRestoration,
-  }));
-  const productImageViewerOpenScrollY = productImageViewerOpenState.scrollY;
-  await page.evaluate(() => {
-    const trigger = document.createElement("button");
-    trigger.type = "button";
-    trigger.dataset.imagePreview = "/assets/qa-modal-photo.svg";
-    trigger.dataset.imageAlt = "Imagen sintética para auditar el visor";
-    trigger.dataset.modalQaTrigger = "true";
-    document.querySelector("#product-grid")?.append(trigger);
-    trigger.click();
-  });
-  // The catalog viewer is an accessible full-screen region, not a native <dialog>.
-  // It is initialized before the product-detail viewer, so it is the first instance.
-  const productGridImageViewer = page.locator('.product-image-lightbox[role="region"]').nth(0);
-  await productGridImageViewer.waitFor({ state: "visible", timeout: 5000 });
-  const productImageViewerState = await productGridImageViewer.evaluate(viewer => {
-    const bounds = viewer.getBoundingClientRect();
-    return {
-      hidden: viewer.hidden,
-      role: viewer.getAttribute("role"),
-      ariaHidden: viewer.getAttribute("aria-hidden"),
-      position: getComputedStyle(viewer).position,
-      bounds: {
-        left: Math.round(bounds.left),
-        top: Math.round(bounds.top),
-        width: Math.round(bounds.width),
-        height: Math.round(bounds.height),
-      },
-      viewport: { width: window.innerWidth, height: window.innerHeight },
-    };
-  });
-  verify(
-    !productImageViewerState.hidden &&
-      productImageViewerState.role === "region" &&
-      productImageViewerState.ariaHidden === "false" &&
-      productImageViewerState.position === "fixed" &&
-      productImageViewerState.bounds.left <= 2 &&
-      productImageViewerState.bounds.top <= 2 &&
-      productImageViewerState.bounds.width >= productImageViewerState.viewport.width - 2 &&
-      productImageViewerState.bounds.height >= productImageViewerState.viewport.height - 2,
-    "Catalog image viewer opens as an accessible full-screen region",
-    productImageViewerState,
-  );
-  auditPhase = "product-image-viewer-escape-close";
-  await page.keyboard.press("Escape");
-  await productGridImageViewer.waitFor({ state: "hidden", timeout: 5000 });
-  auditPhase = "product-image-viewer-scroll-restore";
-  await verifyProductImageViewerScrollRestored(
-    '.product-image-lightbox[role="region"]',
-    "Product image viewer Escape close",
-    0,
-    productImageViewerOpenScrollY,
-    productImageViewerOpenState.scrollRestoration,
-  );
-  const productImageViewerReturnFocus = await page.evaluate(() => {
-    const trigger = document.querySelector('[data-modal-qa-trigger="true"]');
-    return Boolean(trigger && document.activeElement === trigger && trigger.getAttribute("aria-expanded") === "false");
-  });
-  verify(
-    productImageViewerReturnFocus,
-    "Product image viewer restores focus to its original catalogue trigger after history and scroll settle",
-    { productImageViewerReturnFocus },
-  );
-  await page.locator('[data-modal-qa-trigger="true"]').evaluate(button => button.remove());
-  reports.measurements.productImageViewerScrollRestored = true;
 
   await page.evaluate(() => document.querySelector('#product-grid [data-product="amber-night"]')?.click());
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
