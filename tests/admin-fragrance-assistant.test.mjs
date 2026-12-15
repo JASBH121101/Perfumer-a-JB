@@ -22,7 +22,7 @@ test("JBAE candidate preview normalizes identity, note pyramid and evidence meta
     evidence: {
       status: "unconfirmed",
       confidence: 0.82,
-      source: { name: "10ML Fragrance Index", url: "https://mcp.10ml.com/api/v1/perfumes/invictus", attribution: "Data: 10ML Fragrance Index" },
+      source: { name: "Scento Perfume Database", url: "https://www.scento.com/perfume-database", attribution: "Scento — https://www.scento.com/perfume-database", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/", notice: "Scento no respalda ni avala a JBAE o JB Parfums." },
     },
   });
   assert.equal(match.name, "Invictus");
@@ -32,7 +32,10 @@ test("JBAE candidate preview normalizes identity, note pyramid and evidence meta
   assert.deepEqual(match.topNotes, ["Pomelo", "Notas marinas"]);
   assert.deepEqual(match.heartNotes, ["Laurel"]);
   assert.deepEqual(match.baseNotes, ["Ámbar gris", "Madera de guayaco"]);
-  assert.equal(match.source.attribution, "Data: 10ML Fragrance Index");
+  assert.equal(match.source.attribution, "Scento — https://www.scento.com/perfume-database");
+  assert.equal(match.source.license, "CC BY 4.0");
+  assert.equal(match.source.licenseUrl, "https://creativecommons.org/licenses/by/4.0/");
+  assert.match(match.source.notice, /Scento no respalda ni avala/u);
 });
 
 test("JBAE field patch contains only reference identity and olfactory notes", () => {
