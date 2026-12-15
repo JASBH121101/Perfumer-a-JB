@@ -61,3 +61,13 @@ test("Credit payment inline view captures its opener before entering the payment
   assert.ok(admin.includes('document.addEventListener("click",event=>{'));
   assert.ok(admin.includes('closest("#credit-orders-table [data-credit-order-payment]")'));
 });
+
+
+test("credit abonos require a visible review before POST and the history close action exits the inline view",()=>{
+  const start=admin.indexOf('$("#credit-payment-form")?.addEventListener("submit",async event=>{');
+  const end=admin.indexOf(String.fromCharCode(10)+"const customerProfileMethods",start);
+  const submitFlow=start>=0&&end>start?admin.slice(start,end):"";
+  assert.ok(submitFlow.includes('confirmAdminRecordReview("Verificar abono de crédito",reviewRows)'));
+  assert.ok(submitFlow.indexOf("confirmAdminRecordReview(")<submitFlow.indexOf('api("/api/admin/sales/orders/'));
+  assert.ok(admin.includes('$("#credit-payment-close")?.addEventListener("click",()=>closeAdminInlineOperation($("#credit-payment-dialog")))'));
+});

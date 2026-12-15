@@ -4121,3 +4121,17 @@
 .admin-body #product-editor .aromatic-profile-option span[data-profile]{background:color-mix(in srgb,var(--aroma-bg,#30242A) 72%,#111114);border-color:var(--aroma-border,#66545B);color:var(--aroma-fg,#F3EEE9);}
 .admin-body #product-editor .aromatic-profile-option input:checked+span[data-profile]{background:var(--aroma-bg,#5A0D1C);border-color:var(--aroma-fg,#D4AF37);color:var(--aroma-fg,#F3EEE9);box-shadow:inset 0 0 0 1px rgba(212,175,55,.2),0 3px 12px rgba(0,0,0,.16);}
 .admin-body #product-editor .aromatic-profile-option input:focus-visible+span[data-profile]{outline-color:var(--aroma-fg,#D4AF37);}
+
+
+/* MAISON JB — visual selector for the three approved studio scene templates. */
+.admin-body #product-editor .product-image-studio__template-heading{display:block;margin:16px 0 10px;color:#D4AF37;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.admin-body #product-editor .product-image-studio__template-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;min-width:0;margin:0 0 10px}
+.admin-body #product-editor .product-image-studio__template{display:flex;min-width:0;flex-direction:column;gap:7px;padding:7px;border:1px solid rgba(212,175,55,.35);border-radius:10px;background:#171518;color:#F3EEE9;text-align:left;cursor:pointer}
+.admin-body #product-editor .product-image-studio__template.is-selected{border:2px solid #D4AF37;padding:6px;background:#30242A;box-shadow:0 0 0 1px rgba(212,175,55,.18)}
+.admin-body #product-editor .product-image-studio__template:focus-visible,.admin-body #product-editor .product-image-studio__original-template:focus-visible,.admin-body #product-editor .product-image-studio__auto-template:focus-visible{outline:2px solid #D4AF37;outline-offset:3px}
+.admin-body #product-editor .product-image-studio__template img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;background:#111114}
+.admin-body #product-editor .product-image-studio__template strong{font-size:12px;line-height:1.3;color:#D4AF37;overflow-wrap:anywhere}
+.admin-body #product-editor .product-image-studio__template span{font-size:10px;line-height:1.35;color:#C9C0C2;overflow-wrap:anywhere}
+.admin-body #product-editor .product-image-studio__original-template,.admin-body #product-editor .product-image-studio__auto-template{width:100%;margin:5px 0;padding:11px;border:1px solid rgba(212,175,55,.4);border-radius:8px;background:#1E1E1E;color:#D4AF37;font-weight:700;text-align:left}
+.admin-body #product-editor .product-image-studio__original-template[aria-pressed="true"],.admin-body #product-editor .product-image-studio__auto-template[aria-pressed="true"]{border:2px solid #D4AF37;background:#30242A}
+@media(max-width:650px){.admin-body #product-editor .product-image-studio__template-grid{gap:7px}.admin-body #product-editor .product-image-studio__template{padding:5px}.admin-body #product-editor .product-image-studio__template.is-selected{padding:4px}.admin-body #product-editor .product-image-studio__template strong{font-size:11px}.admin-body #product-editor .product-image-studio__template span{font-size:9px}}

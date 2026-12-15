@@ -105,7 +105,7 @@ export const PRODUCT_IMAGE_STUDIO_LAYOUT = Object.freeze({
   platformBottleWidthRatio: 1.62,
   // Original defaults are reserved for Carbón Premium. The new flat
   // studio scenes provide their own framing limits on a per-preset basis.
-  maxBottleHeightRatio: 0.82,
+  maxBottleHeightRatio: 0.96,
   maxBottleWidthRatio: 0.62,
   minScalePercent: 70,
   maxScalePercent: 120,

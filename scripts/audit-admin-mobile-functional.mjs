@@ -931,6 +931,22 @@ try{
   assert.equal(creditPaymentFormState.valid,true,"Split credit installment form must be valid before review: "+JSON.stringify(creditPaymentFormState));
   assert.equal(creditPaymentFormState.submitDisabled,false,"Split credit installment must be within the outstanding balance: "+JSON.stringify(creditPaymentFormState));
   await page.locator("#credit-payment-form button[type=submit]").click();
+  const creditReviewDialog=page.locator("#admin-record-review-dialog");
+  await creditReviewDialog.waitFor({state:"visible",timeout:8000});
+  const creditReviewText=await page.locator("#admin-record-review-content").innerText();
+  assert.match(creditReviewText,/QA Credit Customer/u,"Abono review must identify the customer");
+  assert.match(creditReviewText,/Saldo pendiente antes del abono/u,"Abono review must show the prior receivable");
+  assert.match(creditReviewText,/Saldo después del abono/u,"Abono review must show the resulting receivable");
+  const creditPaymentPath="/api/admin/sales/orders/"+creditOrderId+"/payments";
+  const paymentPostsBeforeCancel=result.apiMutations.filter(entry=>entry.method==="POST"&&entry.path===creditPaymentPath).length;
+  await page.locator("#admin-record-review-close").click();
+  await creditReviewDialog.waitFor({state:"hidden",timeout:5000});
+  await page.waitForFunction(()=>document.querySelector("#credit-payment-form")?.dataset.submitting!=="true",null,{timeout:5000});
+  assert.match(await page.locator("#credit-payment-message").innerText(),/Abono cancelado/u);
+  const paymentPostsAfterCancel=result.apiMutations.filter(entry=>entry.method==="POST"&&entry.path===creditPaymentPath).length;
+  assert.equal(paymentPostsAfterCancel,paymentPostsBeforeCancel,"Canceling the review must not write a credit payment");
+  check("Credit abono review is visible, cancelable, shows before/after balance, and cancellation sends no payment POST");
+  await page.locator("#credit-payment-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
   await page.waitForFunction(()=>{
