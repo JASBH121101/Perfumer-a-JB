@@ -164,7 +164,7 @@ test("El asistente de fragancias no dispara inventario, finanzas ni ventas", () 
     "tests/advisor-bridge.test.mjs",
     "tests/fragrance-advisor.test.mjs",
     "tests/olfactory-notes.test.mjs",
-  ]);
+  ].sort());
   assert.equal(result.runBrowser, false);
   assert.equal(result.runWorker, false);
   assert.equal(result.inventory, false);
@@ -326,7 +326,7 @@ test("Documentación no ejecuta suites funcionales", () => {
 test("La certificación integral solo se activa por solicitud explícita", () => {
   const result = classifyChangedFiles([], { forceFull: true, availableTests });
   assert.equal(result.full, true);
-  assert.equal(result.tests.length, availableTests.length);
+  assert.equal(result.tests.length, new Set(availableTests).size);
   assert.ok(Object.values(result.audits).every(Boolean));
   assert.equal(result.runWorker, true);
   assert.equal(result.runDependencies, true);
@@ -343,4 +343,6 @@ test("El workflow tiene auditorías condicionadas por impacto y conserva la entr
   assert.match(workflow, /run_full_qa/u);
   assert.match(workflow, /run_scope_guard/u);
   assert.match(workflow, /run_preview/u);
+  assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_admin == 'true'/u);
+  assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_storefront == 'true'/u);
 });
