@@ -34,6 +34,9 @@ const availableTests = [
   "tests/fragrance-advisor.test.mjs",
   "tests/advisor-bridge.test.mjs",
   "tests/olfactory-notes.test.mjs",
+  "tests/public-storefront-experience.test.mjs",
+  "tests/storefront-settings.test.mjs",
+  "tests/hero-carousel-intelligence.test.mjs",
   "tests/hero-carousel-intelligence.test.mjs",
   "tests/catalog-commercial-grouping.test.mjs",
   "tests/catalog-sensory-experience.test.mjs",
@@ -162,6 +165,31 @@ test("El asistente de fragancias no dispara inventario, finanzas ni ventas", () 
   assert.equal(result.inventory, false);
   assert.equal(result.finance, false);
   assert.equal(result.sales, false);
+});
+
+test("La vista pública del asesor ejecuta únicamente sus contratos de asesor y storefront", () => {
+  const result = classifyChangedFiles(["public/assets/advisor-ui.js"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ]);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+  assert.equal(result.sales, false);
+});
+
+test("El dominio de configuración storefront cierra sus dependencias de ajustes y carrusel", () => {
+  const result = classifyChangedFiles(["src/domain/storefront-settings.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/hero-carousel-intelligence.test.mjs",
+    "tests/storefront-settings.test.mjs",
+  ]);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.runWorker, false);
+  assert.equal(result.inventory, false);
 });
 
 test("El runtime público selecciona regresión de catálogo/pedido, no Admin", () => {
