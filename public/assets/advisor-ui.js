@@ -97,8 +97,20 @@ function restoreAdvisorTriggerFocus(returnScrollY) {
     const root = document.documentElement;
     const previousScrollBehavior = root.style.scrollBehavior;
     root.style.scrollBehavior = "auto";
-    window.scrollTo(0, returnScrollY);
-    root.style.scrollBehavior = previousScrollBehavior;
+    try {
+      // An opening scrollIntoView may still be animating when the visitor closes
+      // the view. An instant scroll cancels that pending animation before focus
+      // restoration, preventing it from overriding the saved catalog position.
+      window.scrollTo({
+        left: window.scrollX,
+        top: returnScrollY,
+        behavior: "instant",
+      });
+    } catch {
+      window.scrollTo(0, returnScrollY);
+    } finally {
+      root.style.scrollBehavior = previousScrollBehavior;
+    }
   }
 
   const focusTrigger = (attempt = 0) => {
@@ -142,7 +154,7 @@ export function openAdvisorDialog() {
   $("#advisor-fab")?.setAttribute("aria-expanded", "true");
   view.scrollIntoView?.({
     block: "start",
-    behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth",
+    behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "instant" : "smooth",
   });
   $("#advisor-message")?.focus({ preventScroll: true });
 }
