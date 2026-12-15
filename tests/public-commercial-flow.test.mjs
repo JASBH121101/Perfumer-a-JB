@@ -48,22 +48,11 @@ test("Commercial browser audit isolates catalog reads, persists public order req
 });
 
 
-test("Product image viewer audit follows the accessible full-screen region contract", () => {
-  assert.ok(script.includes('.product-image-lightbox[role="region"]'));
-  assert.ok(script.includes('ariaHidden === "false"'));
-  assert.ok(script.includes("verifyProductImageViewerScrollRestored"));
-  assert.equal(script.includes("dialog.product-image-lightbox"), false);
-  assert.equal(script.includes("productGridImageDialog"), false);
+test("Product image history and focus are certified by the dedicated viewer audit, not the commercial flow", async () => {
+  const viewerAudit = await readFile(new URL("../scripts/audit-product-image-lightbox.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(script, /product-image-lightbox|jbImageViewer|verifyProductImageViewerScrollRestored/u);
+  assert.match(viewerAudit, /Browser Forward does not reopen a viewer/u);
+  assert.match(viewerAudit, /Escape closes the viewer/u);
+  assert.match(viewerAudit, /Browser\/Android Back closes the viewer/u);
+  assert.match(viewerAudit, /imageSourceCleared/u);
 });
-
-
-test("Product image viewer scroll audit restores the captured position and browser history policy", () => {
-  assert.ok(script.includes("productImageViewerOpenState = await page.evaluate(() => ({"));
-  assert.ok(script.includes("scrollY: Math.round(window.scrollY)"));
-  assert.ok(script.includes("scrollRestoration: history.scrollRestoration"));
-  assert.ok(script.includes("productImageViewerOpenScrollY = productImageViewerOpenState.scrollY"));
-  assert.ok(script.includes("expectedScrollY = preservedCatalogScrollY"));
-  assert.ok(script.includes('!Object.prototype.hasOwnProperty.call(history.state || {}, "jbImageViewer")'));
-  assert.ok(script.includes("history.scrollRestoration === expectedScrollRestoration"));
-  assert.ok(script.includes('"Product image viewer Escape close",\n    0,\n    productImageViewerOpenScrollY,\n    productImageViewerOpenState.scrollRestoration,'));
-});;
