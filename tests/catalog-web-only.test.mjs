@@ -14,7 +14,8 @@ test("Admin contains no catalog PDF navigation, panel, controls or generator", (
   assert.doesNotMatch(adminHtml, /admin-nav-pdf|admin-panel-pdf|preview-pdf|export-pdf|pdf-design-dialog|pdf-template|pdf-campaign/u);
   assert.doesNotMatch(adminJs, /catalog-pdf|generateCatalogPdf|loadCatalogPdfModule|preview-pdf|export-pdf/u);
   assert.doesNotMatch(adminSw, /catalog-pdf\.js|campaign-templates\.js/u);
-  assert.match(adminSw, /storefront-campaigns\.js/u);
+  assert.doesNotMatch(adminSw, /storefront-campaigns\.js/u);
+  assert.match(read("../public/assets/store.js"), /storefront-campaigns\.js/u);
 });
 
 test("JSON and CSV catalog backups remain available after PDF retirement", () => {
