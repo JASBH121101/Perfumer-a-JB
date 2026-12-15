@@ -9,6 +9,8 @@ const availableTests = [
   "tests/customer-account-ui.test.mjs",
   "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
+  "tests/catalog-web-only.test.mjs",
+  "tests/storefront-campaigns.test.mjs",
   "tests/admin-mobile-functional-audit.test.mjs",
   "tests/admin-pwa.test.mjs",
   "tests/maison-jb-hero-centering.test.mjs",
@@ -67,8 +69,6 @@ const availableTests = [
   "tests/product-image-lightbox.test.mjs",
   "tests/shopify-catalog-navigation.test.mjs",
   "tests/storefront-keyboard-account.test.mjs",
-  "tests/catalog-pdf.test.mjs",
-  "tests/pdf-a4-qa-runtime-reuse.test.mjs",
   "tests/product-photo-presentation.test.mjs",
   "tests/worker-api.test.mjs",
   "tests/worker-api-hardening.test.mjs",
@@ -306,11 +306,11 @@ test("Editar la comparación de rendimiento ejecuta el contrato del auditor, no 
   assert.equal(result.runPreview, false);
 });
 
-test("El helper del selector PDF ejecuta el mismo contrato unitario", () => {
-  const result = classifyChangedFiles(["scripts/lib/pdf-design-chooser-state.mjs"], { availableTests });
+test("La auditoría retirada de layout PDF se trata como limpieza de legado web", () => {
+  const result = classifyChangedFiles(["scripts/audit-catalog-pdf-layout.mjs"], { availableTests });
   assert.equal(result.full, false);
-  assert.deepEqual(result.tests, ["tests/compare-browser-performance.test.mjs"]);
-  assert.equal(result.audits.performance, false);
+  assert.deepEqual(result.tests, ["tests/catalog-web-only.test.mjs", "tests/storefront-campaigns.test.mjs"]);
+  assert.equal(result.audits.pdfLayout, undefined);
   assert.equal(result.runEngine, false);
   assert.equal(result.runPreview, false);
 });
@@ -322,12 +322,11 @@ test("El benchmark solo corre cuando cambian sus componentes de runtime o se sol
   assert.equal(result.runEngine, true);
 });
 
-test("Un cambio de PDF activa únicamente contratos PDF y auditoría de layout PDF", () => {
+test("Los cambios de activos PDF retirados ejecutan validaciones web-only sin generar A4", () => {
   const result = classifyChangedFiles(["public/assets/catalog-pdf-renderer.mjs"], { availableTests });
   assert.equal(result.full, false);
-  assert.ok(result.tests.includes("tests/catalog-pdf.test.mjs"));
-  assert.ok(result.tests.includes("tests/pdf-a4-qa-runtime-reuse.test.mjs"));
-  assert.equal(result.audits.pdfLayout, true);
+  assert.deepEqual(result.tests, ["tests/catalog-web-only.test.mjs", "tests/storefront-campaigns.test.mjs"]);
+  assert.equal(result.audits.pdfLayout, undefined);
   assert.equal(result.audits.adminBrowser, false);
   assert.equal(result.audits.publicCommercialFlow, false);
 });
