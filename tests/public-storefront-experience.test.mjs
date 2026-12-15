@@ -116,7 +116,7 @@ test("advisor waits for obstruction layout before restoring focus and falls back
   assert.match(block, /document\.activeElement === trigger && triggerIsAvailable\(trigger\)/u);
   assert.match(block, /focusCatalogFallback\(\)/u);
   assert.match(block, /fallback\.setAttribute\("tabindex", "-1"\)/u);
-});;
+});
 
 test("advisor cancels pending scroll motion and restores the saved catalog position instantly", () => {
   assert.match(advisor, /behavior:\s*"instant"/u);
