@@ -1783,7 +1783,10 @@ try{
 
 
   // Cash register: run the actual Admin forms against the isolated in-memory QA API.
+  // The secondary dashboard tools are intentionally collapsed on mobile to keep the home screen compact.
   await navigateModule("home");
+  const homeSecondary=page.locator("#admin-panel-home .admin-home-secondary");
+  if(!(await homeSecondary.evaluate(node=>node.open))) await homeSecondary.locator("summary").click();
   await page.locator('#admin-panel-home [data-operation-open="cash"]').click();
   await page.locator('#admin-panel-home [data-operation-view="cash"]').waitFor({state:"visible"});
   const cashCard=page.locator(".admin-home-cash-register");
