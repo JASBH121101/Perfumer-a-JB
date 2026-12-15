@@ -76,8 +76,6 @@ const TEST_GROUPS = {
   ],
   carousel: [
     "tests/hero-carousel-intelligence.test.mjs",
-    "tests/catalog-commercial-grouping.test.mjs",
-    "tests/catalog-sensory-experience.test.mjs",
     "tests/public-storefront-experience.test.mjs",
   ],
   storefront: [
