@@ -183,6 +183,8 @@ const detailResponse = (slug) => {
 };
 
 let browser;
+let page;
+let auditPhase = "startup";
 try {
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({
@@ -204,7 +206,7 @@ try {
     contentType: "image/svg+xml; charset=utf-8",
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="#30242A"/><circle cx="32" cy="32" r="18" fill="#D4AF37"/></svg>',
   }));
-  const page = await context.newPage();
+  page = await context.newPage();
   page.on("pageerror", (error) => reports.pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") reports.consoleErrors.push(message.text());
@@ -542,7 +544,9 @@ try {
     );
   };
 
+  auditPhase = "customer-account-modal-escape";
   const accountOpen = page.locator(".customer-account-open");
+  auditPhase = "customer-account-modal-backdrop";
   await accountOpen.evaluate(button => button.click());
   await page.locator("#customer-account-dialog[open]").waitFor({ state: "visible", timeout: 5000 });
   await verifyModalBackgroundLock("#customer-account-dialog", "Customer account modal");
@@ -564,6 +568,7 @@ try {
   await page.locator("#customer-account-dialog").waitFor({ state: "hidden", timeout: 5000 });
   await verifyModalScrollRestored("#customer-account-dialog", "Customer account backdrop close");
 
+  auditPhase = "order-inline-view-open-close";
   await page.locator("#open-order-dialog").evaluate(button => button.click());
   const inlineOrderView = page.locator("#order-dialog");
   await inlineOrderView.waitFor({ state: "visible", timeout: 5000 });
@@ -603,6 +608,7 @@ try {
   // The advisor is an integrated <section>, not a native <dialog>.
   // Verify the fixed trigger is genuinely visible, then activate its real click
   // handler without Playwright auto-scrolling an off-screen pointer target.
+  auditPhase = "advisor-open";
   const advisorFab = page.locator("#advisor-fab");
   const advisorFabState = await advisorFab.evaluate(button => {
     const rect = button.getBoundingClientRect();
@@ -669,6 +675,7 @@ try {
     "Fragrance advisor opens as an accessible integrated inline view and moves focus to its message field",
     openedAdvisorViewState,
   );
+  auditPhase = "advisor-close-scroll-restore";
   await page.locator("#close-advisor-dialog").click();
   await inlineAdvisorView.waitFor({ state: "hidden", timeout: 5000 });
   await page.waitForFunction(expectedScrollY =>
@@ -676,6 +683,7 @@ try {
   advisorOpenScrollY, { timeout: 5000 });
   // The advisor trigger can be deliberately hidden when it would cover another
   // control. Wait for either the trigger or the accessible catalog-heading fallback.
+  auditPhase = "advisor-focus-restore";
   const focusSettled = await page.waitForFunction(() => {
     const trigger = document.querySelector("#advisor-fab");
     const fallback = document.querySelector("[data-brand-catalog-title]");
@@ -719,6 +727,7 @@ try {
     { ...closedAdvisorViewState, expectedScrollY: advisorOpenScrollY, focusSettled, focusReturnedSafely },
   );
 
+  auditPhase = "product-image-viewer-open";
   const productImageViewerOpenScrollY = await page.evaluate(() => Math.round(window.scrollY));
   await page.evaluate(() => {
     const trigger = document.createElement("button");
@@ -761,8 +770,10 @@ try {
     "Catalog image viewer opens as an accessible full-screen region",
     productImageViewerState,
   );
+  auditPhase = "product-image-viewer-escape-close";
   await page.keyboard.press("Escape");
   await productGridImageViewer.waitFor({ state: "hidden", timeout: 5000 });
+  auditPhase = "product-image-viewer-scroll-restore";
   await verifyProductImageViewerScrollRestored(
     '.product-image-lightbox[role="region"]',
     "Product image viewer Escape close",
@@ -1086,7 +1097,35 @@ try {
   await context.close();
 } catch (error) {
   if (!reports.failures.length) {
-    reports.failures.push({ name: "Unexpected commercial audit runtime failure", message: error instanceof Error ? error.message : String(error) });
+    let diagnostics = null;
+    try {
+      diagnostics = await page?.evaluate(() => ({
+        scrollY: Math.round(window.scrollY),
+        activeElement: document.activeElement?.id || document.activeElement?.tagName || null,
+        advisor: (() => {
+          const view = document.querySelector("#advisor-dialog");
+          const trigger = document.querySelector("#advisor-fab");
+          return {
+            hidden: view?.hidden ?? null,
+            ariaHidden: view?.getAttribute("aria-hidden") ?? null,
+            expanded: trigger?.getAttribute("aria-expanded") ?? null,
+          };
+        })(),
+        productViewers: [...document.querySelectorAll(".product-image-lightbox[role='region']")].map(view => ({
+          id: view.id,
+          hidden: view.hidden,
+          ariaHidden: view.getAttribute("aria-hidden"),
+        })),
+        historyScrollRestoration: history.scrollRestoration,
+        bodyPosition: document.body.style.position,
+      }));
+    } catch {}
+    reports.failures.push({
+      name: "Unexpected commercial audit runtime failure",
+      phase: auditPhase,
+      message: error instanceof Error ? error.message : String(error),
+      diagnostics,
+    });
   }
 } finally {
   await browser?.close().catch(() => {});
