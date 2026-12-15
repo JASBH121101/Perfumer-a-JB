@@ -49,6 +49,14 @@ const TEST_GROUPS = {
     "tests/advisor-bridge.test.mjs",
     "tests/olfactory-notes.test.mjs",
   ],
+  advisorUi: [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ],
+  storefrontSettings: [
+    "tests/storefront-settings.test.mjs",
+    "tests/hero-carousel-intelligence.test.mjs",
+  ],
   carousel: [
     "tests/hero-carousel-intelligence.test.mjs",
     "tests/catalog-commercial-grouping.test.mjs",
@@ -256,6 +264,12 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "src/domain/storefront-settings.mjs") {
+        areas.add("storefront-settings-domain");
+        addTests(TEST_GROUPS.storefrontSettings);
+        continue;
+      }
+
       if (path.startsWith("migrations/") || path.startsWith("schemas/") || path.startsWith("src/domain/database/")) {
         areas.add("database-schema");
         addTests(TEST_GROUPS.database);
@@ -359,6 +373,12 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (path === "public/assets/admin-fragrance-assistant.mjs" || path.startsWith("public/assets/admin-fragrance-assistant/")) {
         areas.add("fragrance-advisor");
         addTests(TEST_GROUPS.fragranceAdvisor);
+        continue;
+      }
+
+      if (path === "public/assets/advisor-ui.js") {
+        areas.add("public-advisor-view");
+        addTests(TEST_GROUPS.advisorUi);
         continue;
       }
 
