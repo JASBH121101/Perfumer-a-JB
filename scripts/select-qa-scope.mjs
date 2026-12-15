@@ -512,7 +512,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
-      if (/^public\\/assets\\/(catalog-pdf|pdf-)[^/]*\\./u.test(path)) {
+      if (/^public\/assets\/(catalog-pdf|pdf-)[^/]*\./u.test(path)) {
         areas.add("catalog-pdf-retirement");
         addTests("tests/catalog-web-only.test.mjs", "tests/storefront-campaigns.test.mjs");
         continue;
