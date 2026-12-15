@@ -236,6 +236,29 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
     for (const path of files) {
       if (isDocs(path)) continue;
 
+      if (path === ".github/workflows/pdf-a4-focused.yml" ||
+          path === "tests/campaign-templates.test.mjs" ||
+          path === "tests/catalog-pdf.test.mjs" ||
+          path === "tests/pdf-a4-qa-runtime-reuse.test.mjs") {
+        areas.add("catalog-pdf-retirement");
+        addTests("tests/catalog-web-only.test.mjs", "tests/storefront-campaigns.test.mjs");
+        continue;
+      }
+
+      if (path === ".github/workflows/cleanup-pdf-a4-artifacts.yml") {
+        areas.add("artifact-cleanup-policy");
+        addPolicy();
+        addTests("tests/catalog-web-only.test.mjs");
+        continue;
+      }
+
+      if (path === ".github/workflows/product-image-framing-tests.yml") {
+        areas.add("product-image-workflow-policy");
+        addPolicy();
+        addTests("tests/product-image-framing-ui.test.mjs", "tests/catalog-web-only.test.mjs");
+        continue;
+      }
+
       if (
         path === ".github/workflows/jb-expert-qa.yml" ||
         path === "scripts/select-qa-scope.mjs" ||
@@ -271,6 +294,19 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         areas.add("worker-api");
         addTests(TEST_GROUPS.worker);
         addAudit("workerBundle");
+        continue;
+      }
+
+      if (path === "public/assets/admin-navigation.js") {
+        areas.add("admin-navigation");
+        addTests(TEST_GROUPS.adminNavigation, "tests/admin-navigation.test.mjs", "tests/admin-fixed-navigation.test.mjs", "tests/admin-operations-navigation.test.mjs");
+        addAudit("adminNavigation");
+        continue;
+      }
+
+      if (path === "public/assets/admin-staff-management.js") {
+        areas.add("admin-permissions");
+        addTests(TEST_GROUPS.auth, "tests/admin-rbac.test.mjs");
         continue;
       }
 
