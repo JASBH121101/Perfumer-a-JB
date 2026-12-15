@@ -49,7 +49,11 @@ test("Admin inline navigation restores the origin view and focus", () => {
 });
  
 test("Credit payment inline view captures its opener before entering the payment panel", () => {
-  const creditPaymentOpen = admin.match(/async function openCreditPaymentDialog\\(orderId\\) \\{([\\s\\S]*?)\\n\\}/u)?.[1] || "";
-  assert.match(creditPaymentOpen, /const returnFocus=document\\.activeElement;/u);
-  assert.match(creditPaymentOpen, /openAdminInlineOperation\\(dialog,\\{opener:returnFocus\\}\\)/u);
+  const functionStart = admin.indexOf("async function openCreditPaymentDialog(orderId) {");
+  const functionEnd = admin.indexOf("\n}", functionStart);
+  const creditPaymentOpen = functionStart >= 0 && functionEnd > functionStart
+    ? admin.slice(functionStart, functionEnd)
+    : "";
+  assert.ok(creditPaymentOpen.includes("const returnFocus=document.activeElement;"));
+  assert.ok(creditPaymentOpen.includes("openAdminInlineOperation(dialog,{opener:returnFocus})"));
 });
