@@ -95,8 +95,7 @@ on:
       - "migrations/**"
       - "wrangler*.toml"
       - "cloudflare*"
-      # Changes to browser audit scripts must always rerun the full QA workflow.
-      # Includes CRUD create/edit/delete, isolated fixtures, export, and logout regression checks.
+      # Script and workflow edits are classified by scripts/select-qa-scope.mjs.
       - "scripts/**"
       - "jb-expert-qa.config.json"
       - ".github/workflows/**"
@@ -144,8 +143,18 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
+          TARGET_URL: ${{ inputs.target_url || '' }}
           FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' }}
         run: node scripts/select-qa-scope.mjs
+
+      - name: Bloquear cambios sin mapa de impacto QA
+        if: steps.qa_scope.outputs.run_scope_guard == 'true'
+        env:
+          QA_UNMAPPED_FILES: ${{ steps.qa_scope.outputs.unmapped_files }}
+        run: |
+          echo "No existe una regla de impacto QA para: $QA_UNMAPPED_FILES"
+          echo "Agrega el archivo al mapa explícito de scripts/select-qa-scope.mjs y sus pruebas antes de continuar."
+          exit 1
 
       - name: Detectar código fuente
         id: source
@@ -187,7 +196,7 @@ jobs:
         run: npm --prefix "$RUNNER_TEMP/jb-expert-qa" install --ignore-scripts --no-audit --no-fund
 
       - name: Instalar dependencias de Perfumería JB
-        if: steps.source.outputs.found == 'true'
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_install == 'true'
         run: npm install --no-audit --no-fund
 
       - name: Ejecutar pruebas de contrato y migración — suite seleccionada
@@ -373,7 +382,7 @@ jobs:
           test -s .jb-expert-qa/reports/browser-audit.json
 
       - name: Auditoría responsive + accesibilidad — Admin simulado (PR)
-        if: steps.qa_scope.outputs.run_admin == 'true'
+        if: steps.qa_scope.outputs.run_admin_browser == 'true'
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
@@ -388,7 +397,7 @@ jobs:
           test -s .jb-expert-qa/reports/admin-browser-audit.json
 
       - name: Matriz responsive de los ocho módulos Admin (PR)
-        if: steps.qa_scope.outputs.run_admin == 'true'
+        if: steps.qa_scope.outputs.run_admin_responsive == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -401,7 +410,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-module-responsive-evidence
 
       - name: Auditoría funcional de navegación fija — Admin (PR)
-        if: steps.qa_scope.outputs.run_admin == 'true'
+        if: steps.qa_scope.outputs.run_admin_navigation == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -414,7 +423,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-fixed-navigation-evidence
 
       - name: Auditoría PWA instalable y fallback offline — Admin (PR)
-        if: steps.qa_scope.outputs.run_admin == 'true'
+        if: steps.qa_scope.outputs.run_admin_pwa == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -425,7 +434,7 @@ jobs:
             --output=.jb-expert-qa/reports/admin-pwa.json
 
       - name: Prueba funcional Admin — configuración de tienda sintética (PR)
-        if: steps.qa_scope.outputs.run_admin == 'true'
+        if: steps.qa_scope.outputs.run_admin_storefront_settings == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -438,7 +447,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-functional-evidence
 
       - name: Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)
-        if: steps.qa_scope.outputs.run_admin == 'true'
+        if: steps.qa_scope.outputs.run_admin_mobile_functional == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -451,7 +460,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-mobile-functional-evidence
 
       - name: Matriz visual de plantillas y campañas del catálogo (PR)
-        if: steps.qa_scope.outputs.run_storefront == 'true'
+        if: steps.qa_scope.outputs.run_storefront_variants == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -464,7 +473,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/storefront-variant-evidence
 
       - name: Auditoría funcional del catálogo, configuraciones y contactos (PR)
-        if: steps.qa_scope.outputs.run_admin == 'true'
+        if: steps.qa_scope.outputs.run_admin_catalog_settings == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -477,7 +486,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-catalog-settings-evidence
 
       - name: Auditoría de navegación e historial del catálogo público (PR)
-        if: steps.qa_scope.outputs.run_storefront == 'true'
+        if: steps.qa_scope.outputs.run_catalog_navigation == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -488,7 +497,7 @@ jobs:
             --output=.jb-expert-qa/reports/catalog-product-navigation.json
 
       - name: Auditoría comercial del catálogo público — pedido WhatsApp y PDF
-        if: steps.qa_scope.outputs.run_storefront == 'true'
+        if: steps.qa_scope.outputs.run_public_commercial_flow == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -545,7 +554,7 @@ jobs:
       # The production Admin is protected by Cloudflare Access; audit it on the isolated synthetic PR preview instead.
 
       - name: Auditoría visual A4 del catálogo PDF — datos sintéticos
-        if: steps.qa_scope.outputs.run_pdf == 'true'
+        if: steps.qa_scope.outputs.run_pdf_layout == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
@@ -558,7 +567,7 @@ jobs:
           test -s .jb-expert-qa/reports/pdf-catalog-layout.json
 
       - name: Publicar evidencias visuales PDF A4
-        if: always() && steps.qa_scope.outputs.run_pdf == 'true'
+        if: always() && steps.qa_scope.outputs.run_pdf_layout == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: product-image-pdf-a4-evidence
@@ -622,6 +631,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
+          TARGET_URL: ${{ inputs.target_url || '' }}
           FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' }}
         run: node scripts/select-qa-scope.mjs
 
