@@ -106,6 +106,18 @@ test("floating advisor action opens an integrated advisor view without occupying
   assert.doesNotMatch(advisor, /showStorefrontModal|dialog\.close\(\)/u);
 });
 
+test("advisor waits for obstruction layout before restoring focus and falls back if the trigger is blurred", () => {
+  const start = advisor.indexOf("function restoreAdvisorTriggerFocus(returnScrollY)");
+  const end = advisor.indexOf("\\n\\nexport function openAdvisorDialog()", start);
+  const block = advisor.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(block, /window\\.requestAnimationFrame\\(\\(\\) => \\{\\s*window\\.requestAnimationFrame\\(/u);
+  assert.match(block, /triggerIsAvailable/gu);
+  assert.match(block, /document\\.activeElement === trigger && triggerIsAvailable\\(trigger\\)/u);
+  assert.match(block, /focusCatalogFallback\\(\\)/u);
+  assert.match(block, /fallback\\.setAttribute\\("tabindex", "-1"\\)/u);
+});
+
 test("advisor cancels pending scroll motion and restores the saved catalog position instantly", () => {
   assert.match(advisor, /behavior:\s*"instant"/u);
   assert.match(advisor, /window\.scrollTo\(\{[\s\S]*?top:\s*returnScrollY,[\s\S]*?behavior:\s*"instant"/u);
