@@ -506,14 +506,17 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
     "performance",
     "remote",
   ];
-  const runBrowser = browserAuditNames.some((name) => audits[name]);
+  // The engine is needed for scoped Playwright audits; the generic full matrix is reserved for integral certification.
+  const runBrowser = full;
+  const previewAuditNames = browserAuditNames.filter((name) => !["performance", "remote"].includes(name));
+  const runPreview = previewAuditNames.some((name) => audits[name]);
   const runProjectAudit = full;
   const runRemote = audits.remote;
   const runWorker = worker;
   const runDependencies = dependencies;
   const onlyPolicyTest = tests.length > 0 && tests.every((path) => path === "tests/qa-scope-selector.test.mjs");
-  const runInstall = (runTests && !onlyPolicyTest) || runBrowser || runWorker || runProjectAudit;
-  const runEngine = runBrowser || runProjectAudit;
+  const runInstall = (runTests && !onlyPolicyTest) || runPreview || audits.performance || runWorker || runProjectAudit || runRemote;
+  const runEngine = runPreview || audits.performance || runProjectAudit || runRemote;
 
   return {
     files,
@@ -533,6 +536,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
     pdf: areas.has("catalog-pdf") || areas.has("pdf-layout-audit"),
     runTests,
     runBrowser,
+    runPreview,
     runEngine,
     runInstall,
     runDependencies,
@@ -561,6 +565,7 @@ function writeOutputs(result) {
     run_full: result.full,
     run_tests: result.runTests,
     run_browser: result.runBrowser,
+    run_preview: result.runPreview,
     run_engine: result.runEngine,
     run_install: result.runInstall,
     run_dependencies: result.runDependencies,
