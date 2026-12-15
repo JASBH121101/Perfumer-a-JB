@@ -593,7 +593,6 @@ try {
   const advisorOpenScrollY = await page.evaluate(() => Math.round(window.scrollY));
   await advisorFab.evaluate(button => button.click());
   const inlineAdvisorView = page.locator("#advisor-dialog");
-  const inlineAdvisorView = page.locator("#advisor-dialog");
   await inlineAdvisorView.waitFor({ state: "visible", timeout: 5000 });
   const openedAdvisorViewState = await inlineAdvisorView.evaluate(view => ({
     tagName: view.tagName.toLowerCase(),
