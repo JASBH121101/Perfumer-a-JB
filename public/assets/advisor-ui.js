@@ -1,5 +1,6 @@
 let dependencies = null;
 let initialized = false;
+let advisorReturnScrollY = null;
 
 const $ = selector => document.querySelector(selector);
 
@@ -87,9 +88,55 @@ async function submitFragranceAdvisor(event) {
   }
 }
 
+function restoreAdvisorTriggerFocus(returnScrollY) {
+  // Opening the inline advisor scrolls it into view. Closing returns the visitor
+  // to the original catalog position before trying to focus the floating trigger.
+  // The obstruction observer may hide that trigger while the advisor is in view,
+  // so focus is restored after its next layout checks have settled.
+  if (Number.isFinite(returnScrollY)) {
+    const root = document.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, returnScrollY);
+    root.style.scrollBehavior = previousScrollBehavior;
+  }
+
+  const focusTrigger = (attempt = 0) => {
+    window.requestAnimationFrame(() => {
+      const trigger = $("#advisor-fab");
+      const triggerAvailable = Boolean(trigger &&
+        !trigger.disabled &&
+        trigger.getAttribute("aria-hidden") !== "true" &&
+        trigger.dataset.obstructed !== "true" &&
+        getComputedStyle(trigger).display !== "none" &&
+        getComputedStyle(trigger).visibility === "visible");
+
+      if (triggerAvailable) {
+        trigger.focus({ preventScroll: true });
+        if (document.activeElement === trigger) return;
+      }
+
+      if (attempt < 3) {
+        focusTrigger(attempt + 1);
+        return;
+      }
+
+      // If the floating trigger remains intentionally obstructed, return focus
+      // to the catalog heading rather than an aria-hidden control.
+      const fallback = document.querySelector("[data-brand-catalog-title]");
+      if (fallback) {
+        if (!fallback.hasAttribute("tabindex")) fallback.setAttribute("tabindex", "-1");
+        fallback.focus({ preventScroll: true });
+      }
+    });
+  };
+  focusTrigger();
+}
+
 export function openAdvisorDialog() {
   const view = $("#advisor-dialog");
   if (!view) return;
+  if (view.hidden) advisorReturnScrollY = window.scrollY;
   view.hidden = false;
   view.setAttribute("aria-hidden", "false");
   $("#advisor-fab")?.setAttribute("aria-expanded", "true");
@@ -106,7 +153,9 @@ function closeAdvisorDialog({ restoreFocus = true } = {}) {
   view.hidden = true;
   view.setAttribute("aria-hidden", "true");
   $("#advisor-fab")?.setAttribute("aria-expanded", "false");
-  if (restoreFocus) $("#advisor-fab")?.focus({ preventScroll: true });
+  const returnScrollY = advisorReturnScrollY;
+  advisorReturnScrollY = null;
+  if (restoreFocus) restoreAdvisorTriggerFocus(returnScrollY);
 }
 
 export function prefillAdvisorFromSharedLink(productName) {

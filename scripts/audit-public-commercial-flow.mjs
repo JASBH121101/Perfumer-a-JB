@@ -562,6 +562,9 @@ try {
       display: style.display,
       visibility: style.visibility,
       opacity: Number(style.opacity),
+      ariaHidden: button.getAttribute("aria-hidden"),
+      tabIndex: button.tabIndex,
+      obstructed: button.dataset.obstructed === "true",
       disabled: button.disabled,
       width: Math.round(rect.width),
       height: Math.round(rect.height),
@@ -575,6 +578,9 @@ try {
     advisorFabState.display !== "none" &&
     advisorFabState.visibility === "visible" &&
     advisorFabState.opacity > 0 &&
+    advisorFabState.ariaHidden !== "true" &&
+    advisorFabState.tabIndex === 0 &&
+    advisorFabState.obstructed === false &&
     advisorFabState.disabled === false &&
     advisorFabState.width >= 44 &&
     advisorFabState.height >= 44 &&
@@ -607,18 +613,29 @@ try {
   );
   await page.locator("#close-advisor-dialog").click();
   await inlineAdvisorView.waitFor({ state: "hidden", timeout: 5000 });
+  await page.waitForFunction(expectedScrollY => {
+    const trigger = document.querySelector("#advisor-fab");
+    return Boolean(trigger &&
+      document.activeElement === trigger &&
+      trigger.getAttribute("aria-hidden") !== "true" &&
+      trigger.dataset.obstructed !== "true" &&
+      getComputedStyle(trigger).visibility === "visible" &&
+      Math.abs(window.scrollY - expectedScrollY) < 8);
+  }, preservedCatalogScrollY, { timeout: 5000 });
   const closedAdvisorViewState = await inlineAdvisorView.evaluate(view => ({
     ariaHidden: view.getAttribute("aria-hidden"),
     hidden: view.hidden,
     openerExpanded: document.querySelector("#advisor-fab")?.getAttribute("aria-expanded"),
     focusRestored: document.activeElement?.id === "advisor-fab",
+    restoredScrollY: Math.round(window.scrollY),
   }));
   verify(
     closedAdvisorViewState.ariaHidden === "true" &&
     closedAdvisorViewState.hidden === true &&
     closedAdvisorViewState.openerExpanded === "false" &&
-    closedAdvisorViewState.focusRestored,
-    "Closing the integrated fragrance advisor restores hidden state, aria-expanded and trigger focus",
+    closedAdvisorViewState.focusRestored &&
+    Math.abs(closedAdvisorViewState.restoredScrollY - preservedCatalogScrollY) < 8,
+    "Closing the integrated fragrance advisor restores catalog scroll, hidden state, aria-expanded and trigger focus",
     closedAdvisorViewState,
   );
 
