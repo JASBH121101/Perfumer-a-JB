@@ -502,7 +502,7 @@ try {
     expectedScrollRestoration = null,
   ) => {
     try {
-      await page.waitForFunction(({ selector, index, expectedY }) => {
+      await page.waitForFunction(({ selector, index, expectedY, expectedScrollRestoration }) => {
         const viewers = document.querySelectorAll(selector);
         const viewer = Number.isInteger(index) ? viewers[index] : document.querySelector(selector);
         return Boolean(
@@ -521,7 +521,7 @@ try {
         expectedScrollRestoration,
       }, { timeout: 5000 });
     } catch (error) {
-      const state = await page.evaluate(({ selector, index, expectedY }) => {
+      const state = await page.evaluate(({ selector, index, expectedY, expectedScrollRestoration }) => {
         const viewers = document.querySelectorAll(selector);
         const viewer = Number.isInteger(index) ? viewers[index] : document.querySelector(selector);
         return {
