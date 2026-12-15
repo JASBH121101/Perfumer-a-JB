@@ -47,3 +47,9 @@ test("Admin inline navigation restores the origin view and focus", () => {
   assert.match(admin, /active\.__adminInlineEscape\(\)/u);
   assert.match(admin, /const onEscape=\(\)=>settle\(false\)/u);
 });
+ 
+test("Credit payment inline view captures its opener before entering the payment panel", () => {
+  const creditPaymentOpen = admin.match(/async function openCreditPaymentDialog\\(orderId\\) \\{([\\s\\S]*?)\\n\\}/u)?.[1] || "";
+  assert.match(creditPaymentOpen, /const returnFocus=document\\.activeElement;/u);
+  assert.match(creditPaymentOpen, /openAdminInlineOperation\\(dialog,\\{opener:returnFocus\\}\\)/u);
+});
