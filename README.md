@@ -6,7 +6,7 @@
 **Integración JBAE:** PR [#318](https://github.com/JASBH121101/JB-Expert-QA/pull/318) fusionado; Worker privado `jbae-fragrance` desplegado.  
 **PR de retiro PDF:** [#369 — retirar catálogo PDF y mantener MAISON JB web-only](https://github.com/JASBH121101/Perfumer-a-JB/pull/369) · Draft · abierto  
 **Rama de esta tarea:** `chore/remove-pdf-catalog-20261215`  
-**HEAD funcional de código:** `6fa6f9d3a33b1ff440671dcb7c95c1a36ecbc565` (el commit posterior `c281765` solo actualizó este checkpoint).  
+**HEAD funcional de código:** `6fa6f9d3a33b1ff440671dcb7c95c1a36ecbc565` (los commits posteriores solo han actualizado este checkpoint, sin modificar el código funcional).  
 **Estado de esta tarea:** cambios propuestos en PR Draft; validación CI pendiente de resultados consultables. No fusionado ni desplegado a producción.
 
 ## Decisión vigente: catálogo exclusivamente web
