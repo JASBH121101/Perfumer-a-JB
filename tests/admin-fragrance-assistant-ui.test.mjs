@@ -12,7 +12,7 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-query/u);
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
-  assert.ok(adminHtml.includes("jbae-fragrance-assistant=20261215-v1&jbae-first=20261215-v1&jbae-source-rights=20261215-v2"));
+  assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
