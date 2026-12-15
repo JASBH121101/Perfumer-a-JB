@@ -217,7 +217,8 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
 
   const addTests = (...groups) => {
     for (const group of groups) {
-      for (const path of group) if (available.has(path)) selectedTests.add(path);
+      const paths = Array.isArray(group) ? group : [group];
+      for (const path of paths) if (available.has(path)) selectedTests.add(path);
     }
   };
   const addAudit = (...names) => {
