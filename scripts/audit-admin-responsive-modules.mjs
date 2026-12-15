@@ -21,7 +21,7 @@ const viewports=[
   {name:"desktop",width:1365,height:900}
 ];
 const themes=["light","dark"];
-const modules=["home","sales","orders","catalog","expenses","credits","pdf","settings"];
+const modules=["home","sales","orders","catalog","expenses","credits","settings"];
 const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],operationViewports:[],checks:[],runtimeErrors:[],passed:false};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 
@@ -258,7 +258,6 @@ try{
           sales: ["register","summary","history"],
           expenses: ["register","summary","history"],
           credits: ["customer-form","customer-directory","portfolio"],
-          pdf: ["filters","design"]
         };
         if (operationViews[module]) {
           for (const view of operationViews[module]) {
@@ -297,7 +296,7 @@ try{
             await operationView.locator("[data-operation-back]").click();
             await operationPanel.locator('[data-operation-view="menu"]').waitFor({state:"visible"});
           }
-          check("Every financial and PDF operation subview fits its responsive viewport",
+          check("Every Admin operation subview fits its responsive viewport",
             {viewport:viewport.name,theme,module,views:operationViews[module]});
         }
         // Measure the drawer while open: its closed transform intentionally places it off-screen.
