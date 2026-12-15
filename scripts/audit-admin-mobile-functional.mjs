@@ -987,6 +987,8 @@ try{
   assert.match(paymentHistoryText,/Prima inicial/u);
   assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,3,"History must retain both split rows from the first installment and the final installment");
   await page.locator("#credit-payment-close").click();
+  await paymentDialog.waitFor({state:"hidden",timeout:5000});
+  assert.equal(await page.locator('[data-admin-panel="credits"] [data-operation-view="portfolio"]').isVisible(),true,"Closing the credit payment panel must return to the credit portfolio");
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
 
   // Customer account profile — exercise the new Blocks 1–2 UI against isolated synthetic data.
