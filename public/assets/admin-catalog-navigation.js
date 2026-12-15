@@ -96,7 +96,8 @@ function initializeAdminCatalogNavigation() {
     const { section, view, opener } = event.detail || {};
     if (!section || typeof view !== "string" || !supplierHost) return;
     const previous = supplierViews.find(item => !item.hidden && item !== section)?.dataset.supplierView || "menu";
-    supplierInlineReturn.set(section, { view: previous, opener: opener || null });
+    const previousCatalogView = catalogViews.find(item => !item.hidden)?.dataset.catalogView || "menu";
+    supplierInlineReturn.set(section, { view: previous, catalogView: previousCatalogView, opener: opener || null });
     if (!supplierHost.contains(section)) supplierHost.append(section);
     section.dataset.supplierView = view;
     if (!supplierViews.includes(section)) supplierViews.push(section);
@@ -110,10 +111,15 @@ function initializeAdminCatalogNavigation() {
     const { section } = event.detail || {};
     const restore = section && supplierInlineReturn.get(section);
     if (!restore) return;
-    setCatalogView("suppliers");
-    setSupplierView(restore.view);
     supplierInlineReturn.delete(section);
-    focus(restore.opener?.isConnected ? restore.opener : catalog.querySelector("[data-supplier-open]"));
+    if (restore.catalogView === "suppliers") {
+      setCatalogView("suppliers");
+      setSupplierView(restore.view);
+    } else {
+      // Restore the exact catalog subview that launched the inline operation.
+      setCatalogView(restore.catalogView || "menu");
+    }
+    focus(restore.opener?.isConnected ? restore.opener : catalog.querySelector("[data-catalog-open]"));
   });
 
   // Re-entering Catalog starts from the operations menu rather than a stale subview.
