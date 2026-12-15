@@ -3989,7 +3989,8 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
     const updated=creditOrders.find(item=>String(item.id)===activeCreditOrderId);
     if(updated){
       $("#credit-payment-order-summary").textContent="Venta "+updated.soldAt+" · Total "+formatMoney(updated.total,updated.currency)+" · Cobrado "+formatMoney(updated.paid,updated.currency)+" · Saldo "+formatMoney(updated.balance,updated.currency);
-      $("#credit-payment-submit").disabled=Number(updated.balance)<=0;
+      // Keep submission locked until the finally block clears form.dataset.submitting.
+      // updateCreditPaymentTotal() restores the correct enabled state after the async refreshes finish.
     }
     resetCreditPaymentLines();
     await loadCreditPaymentHistory(activeCreditOrderId);
