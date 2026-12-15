@@ -618,19 +618,24 @@ try {
         rect.right <= innerWidth && rect.bottom <= innerHeight,
     };
   });
+  const advisorFabSafeState = advisorFabState.obstructed
+    ? advisorFabState.visibility === "hidden" &&
+      advisorFabState.opacity === 0 &&
+      advisorFabState.ariaHidden === "true" &&
+      advisorFabState.tabIndex === -1
+    : advisorFabState.visibility === "visible" &&
+      advisorFabState.opacity > 0 &&
+      advisorFabState.ariaHidden !== "true" &&
+      advisorFabState.tabIndex === 0;
   verify(
     advisorFabState.position === "fixed" &&
     advisorFabState.display !== "none" &&
-    advisorFabState.visibility === "visible" &&
-    advisorFabState.opacity > 0 &&
-    advisorFabState.ariaHidden !== "true" &&
-    advisorFabState.tabIndex === 0 &&
-    advisorFabState.obstructed === false &&
+    advisorFabSafeState &&
     advisorFabState.disabled === false &&
     advisorFabState.width >= 44 &&
     advisorFabState.height >= 44 &&
     advisorFabState.insideViewport,
-    "Fragrance advisor trigger remains visible, fixed and touch-accessible at the catalog scroll position",
+    "Fragrance advisor trigger stays fixed and touch-sized, and is hidden accessibly only when it would obstruct a catalogue control",
     advisorFabState,
   );
   // Other inline views earlier in this audit can legitimately change the scroll.
