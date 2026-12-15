@@ -12,7 +12,7 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-query/u);
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
-  assert.match(adminHtml, /jbae-fragrance-assistant=20261215-v1&jbae-source-rights=20261215-v2/u);
+  assert.ok(adminHtml.includes("jbae-fragrance-assistant=20261215-v1&jbae-first=20261215-v1&jbae-source-rights=20261215-v2"));
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
@@ -52,11 +52,11 @@ test("JBAE preview has responsive Dark Luxury styling and accessible status anno
 
 
 test("JBAE is the first assistant section in step 2, before manual profile and olfactory fields", () => {
-  const jbaeStart = adminJs.indexOf("const jbaeMarkup=categoryId===\"perfumes\"");
-  const markupStart = adminJs.indexOf("const markup=", jbaeStart);
-  const markupEnd = adminJs.indexOf("\\n    (fields.some", markupStart);
-  const block = adminJs.slice(markupStart, markupEnd > markupStart ? markupEnd : markupStart + 1200);
-  assert.ok(jbaeStart >= 0 && markupStart > jbaeStart);
-  assert.ok(block.indexOf("jbaeMarkup+") < block.indexOf("regularMarkup+"));
-  assert.ok(block.indexOf("jbaeMarkup+") < block.indexOf("profileMarkup+"));
+  const markupStart = adminJs.indexOf("const markup=");
+  const jbaeIndex = adminJs.indexOf("    jbaeMarkup+", markupStart);
+  const regularIndex = adminJs.indexOf("    regularMarkup+", markupStart);
+  const profileIndex = adminJs.indexOf("    profileMarkup+", markupStart);
+  assert.ok(markupStart >= 0 && jbaeIndex > markupStart);
+  assert.ok(regularIndex > jbaeIndex);
+  assert.ok(profileIndex > jbaeIndex);
 });
