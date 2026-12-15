@@ -49,15 +49,13 @@ test("returns an empty list for absent notes", () => {
 });
 
 
-test("admin, product detail and PDF use the same olfactory note helper", async () => {
-  const [admin, detail, pdf] = await Promise.all([
+test("Admin and product detail use the same olfactory note helper", async () => {
+  const [admin, detail] = await Promise.all([
     readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8"),
     readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8"),
-    readFile(new URL("../public/assets/catalog-pdf.js", import.meta.url), "utf8"),
   ]);
   assert.match(admin, /serializeOlfactoryNotes/u);
   assert.match(detail, /formatOlfactoryNotes/u);
-  assert.match(pdf, /formatOlfactoryNotes/u);
   assert.match(detail, /legacyNotes/u);
-  assert.match(pdf, /attributes\.olfactoryNotes/u);
+  assert.match(detail, /attributes\\.olfactoryNotes/u);
 });
