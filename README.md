@@ -2660,7 +2660,18 @@ Después de implementar, ejecutar la certificación integral **JB Expert QA sobr
 
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
 **Alcance:** un único PR; cambios por bloques/commits dentro de la misma rama.  
-**Estado:** alcance aprobado; implementación y certificación pendientes. No fusionar ni desplegar hasta aprobar QA sobre el HEAD exacto.
+**Estado:** implementación parcial; certificación integral pendiente. No fusionar ni desplegar hasta aprobar QA sobre el HEAD exacto.
+
+### Estado verificado del código (15-dic-2026)
+- [x] Admin: acciones secundarias de producto agrupadas; categorías en filas con conteo y switch accesible.
+- [x] Carrusel: modos manual/automático/inteligente configurables; intervalo 5–60 s; pausa por pestaña oculta, hover o foco; respeta `prefers-reduced-motion`.
+- [x] Ranking inteligente inicial: usa únicamente campos olfativos ya registrados y explica los campos que influyeron; si no hay cobertura suficiente conserva el orden manual.
+- [x] Corrección de QA: el auditor geométrico esperaba una versión antigua del CSS móvil. Se actualizó la expectativa para coincidir con `20261215-mobile-carousel-explain-v5` en el commit `7d849020fc472586e12fd1bad6a52b4deb92e319`. Repetir la auditoría sobre el nuevo HEAD.
+- [ ] JBAE: la ruta Worker está preparada para un binding `JBAE_FRAGRANCE`, pero no existe evidencia de un servicio desplegado/configurado con ese binding. El formulario Admin no contiene todavía controles ni llamada a `/api/admin/advisor/fragrance-search`. Por tanto, la búsqueda, selección de coincidencia, vista previa y autofill NO están implementados ni operativos.
+- [ ] JBAE: resolver antes la licencia `UNLICENSED` de `@jb/advisor-engine` y la compatibilidad de ejecución Cloudflare Workers. No publicar ni copiar el paquete.
+- [ ] Ventanas: la auditoría del código Admin aún encuentra 8 llamadas a `showModal()`; el catálogo conserva diálogos de asesor/pedido y el visor de imagen sigue usando su implementación actual. La política de «solo Mi cuenta» todavía no está cumplida.
+- [ ] Certificación: el run JB Expert QA del HEAD anterior falló únicamente en la comprobación de versión del CSS móvil del hero; imagen/framing y API smoke pasaron. El arreglo se empujó y los workflows del nuevo HEAD deben terminar antes de declarar QA SUCCESS.
+- [ ] Revisar el carrusel en navegador real y añadir pruebas de intervalo, interacción, fallback, visibilidad y control del propietario; los tests unitarios actuales no certifican toda la experiencia visual ni el flujo Admin completo.
 
 ### Bloque A — Experiencia Admin y catálogo
 - Admin Productos: filas compactas y escaneables con miniatura/nombre, precio/estado y stock visible; Editar como acción primaria; «Añadir al hero/carrusel» y Eliminar dentro de menú de acciones secundarias con confirmación segura.
