@@ -455,6 +455,16 @@ test("Una ruta de código desconocida bloquea el CI y pide mapear el impacto, si
   assert.equal(result.runBrowser, false);
 });
 
+test("La persistencia PostgreSQL de ventas activa regresión de ventas y cartera de crédito", () => {
+  const result = classifyChangedFiles(["src/platform/postgres-sales-operations.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/sales-orders.test.mjs"));
+  assert.ok(result.tests.includes("tests/credit-customers.test.mjs"));
+  assert.equal(result.sales, true);
+  assert.equal(result.runBrowser, false);
+});
+
 test("Una prueba unitaria modificada corre por sí sola", () => {
   const result = classifyChangedFiles(["tests/admin-currency-settings.test.mjs"], {
     availableTests: [...availableTests, "tests/admin-currency-settings.test.mjs"],
