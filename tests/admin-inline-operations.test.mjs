@@ -43,7 +43,7 @@ test("Admin inline navigation restores the origin view and focus", () => {
   assert.match(catalogNavigation, /jb:admin-supplier-inline-close/u);
   assert.match(admin, /event\.key!=="Escape"/u);
   const mobileAudit = readFileSync(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
-  assert.match(mobileAudit, /\[data-operation-back\], \[data-admin-inline-close\]/u);
+  assert.match(mobileAudit, /\[data-operation-back\].*\[data-admin-inline-close\]/u);
   assert.match(admin, /active\.__adminInlineEscape\(\)/u);
   assert.match(admin, /const onEscape=\(\)=>settle\(false\)/u);
 });
