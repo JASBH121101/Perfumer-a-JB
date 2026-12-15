@@ -3,7 +3,7 @@ function initializeAdminOperationNavigation() {
   if (!dashboard) return false;
   if (dashboard.dataset.operationNavigationInitialized === "true") return true;
 
-  const modules = ["home", "sales", "expenses", "credits", "pdf", "settings"];
+  const modules = ["home", "sales", "expenses", "credits", "settings"];
   const panels = new Map(modules.map(key => [
     key,
     dashboard.querySelector('[data-admin-panel="' + key + '"]')
@@ -70,9 +70,6 @@ function initializeAdminOperationNavigation() {
       button.addEventListener("click", () => setView(module, "menu"));
     });
 
-    panel.querySelectorAll('[data-operation-action="open-pdf-design"]').forEach(button => {
-      button.addEventListener("click", () => panel.querySelector("#preview-pdf")?.click());
-    });
 
     // Entering a module always starts at its operation menu, not a stale subview.
     dashboard.addEventListener("jb:admin-module-change", event => {
