@@ -49,26 +49,40 @@ export function initializeProductImageLightbox({
   let historyEntryOpen = false;
   let suppressNextPopState = false;
   let savedCatalogScroll = null;
+  let savedHistoryScrollRestoration = null;
   let returnFocusTarget = null;
 
   const restoreCatalogScroll = () => {
     if (!savedCatalogScroll) return;
     const { x, y } = savedCatalogScroll;
+    const previousScrollRestoration = savedHistoryScrollRestoration;
+    savedCatalogScroll = null;
+    savedHistoryScrollRestoration = null;
+
     const restore = () => {
       const scrollingElement = documentRef.scrollingElement || documentRef.documentElement;
-      const currentX = Number(windowRef?.scrollX ?? windowRef?.pageXOffset ?? scrollingElement?.scrollLeft ?? 0) || 0;
-      const currentY = Number(windowRef?.scrollY ?? windowRef?.pageYOffset ?? scrollingElement?.scrollTop ?? 0) || 0;
-      if (Math.abs(currentX - x) < 1 && Math.abs(currentY - y) < 1) return;
-      try { windowRef?.scrollTo?.(x, y); } catch {}
+      try {
+        // Use an instant scroll so a site-wide smooth-scroll rule cannot leave
+        // the catalogue between its opening position and the browser's target.
+        windowRef?.scrollTo?.({ left: x, top: y, behavior: "instant" });
+      } catch {
+        try { windowRef?.scrollTo?.(x, y); } catch {}
+      }
       try {
         if (scrollingElement) {
           scrollingElement.scrollLeft = x;
           scrollingElement.scrollTop = y;
         }
       } catch {}
+      // Restore the user's original browser policy only after our explicit
+      // position has been reapplied beyond the history traversal's paint cycle.
+      if (previousScrollRestoration !== null) {
+        try { historyRef.scrollRestoration = previousScrollRestoration; } catch {}
+      }
     };
+
     const frame = windowRef?.requestAnimationFrame?.bind(windowRef);
-    if (frame) frame(() => frame(restore));
+    if (frame) frame(() => frame(() => frame(restore)));
     else if (typeof windowRef?.setTimeout === "function") windowRef.setTimeout(restore, 0);
     else restore();
   };
@@ -188,6 +202,12 @@ export function initializeProductImageLightbox({
         x: Number(windowRef?.scrollX ?? windowRef?.pageXOffset ?? 0) || 0,
         y: Number(windowRef?.scrollY ?? windowRef?.pageYOffset ?? 0) || 0,
       };
+      savedHistoryScrollRestoration = typeof historyRef?.scrollRestoration === "string"
+        ? historyRef.scrollRestoration
+        : null;
+      if (savedHistoryScrollRestoration !== null) {
+        try { historyRef.scrollRestoration = "manual"; } catch {}
+      }
       returnFocusTarget?.setAttribute?.("aria-controls", view.id);
       returnFocusTarget?.setAttribute?.("aria-expanded", "true");
       if (typeof historyRef?.pushState === "function") {
