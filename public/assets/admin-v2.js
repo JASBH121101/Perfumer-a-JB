@@ -1,4 +1,5 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261215-safe-preview-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -2403,11 +2404,26 @@ function renderTemplateFields(categoryId, values={}){
       </section>`
     : "";
   const isPerfumeryTemplate=["perfumes","body-mist","sets","decants"].includes(categoryId);
+  const jbaeMarkup=categoryId==="perfumes"
+    ? '<section class="field-wide jbae-assistant" aria-labelledby="jbae-assistant-title">'+
+      '<div class="jbae-assistant__heading"><p class="eyebrow">JB ADVISOR ENGINE</p><h3 id="jbae-assistant-title">Investigar perfume original</h3>'+
+      '<p class="muted">Buscá la fragancia de referencia, compará coincidencias y revisá los datos antes de aplicarlos. La información externa se considera no confirmada.</p></div>'+
+      '<div class="jbae-assistant__search">'+
+      '<label>Perfume original<input type="search" maxlength="120" autocomplete="off" data-jbae-query value="'+String(values.inspiredBy||"").replace(/&/gu,"&amp;").replace(/"/gu,"&quot;").replace(/</gu,"&lt;")+'" placeholder="Ej. Invictus"></label>'+
+      '<label>Marca original (opcional)<input type="text" maxlength="80" autocomplete="off" data-jbae-brand value="'+String(values.inspiredBrand||"").replace(/&/gu,"&amp;").replace(/"/gu,"&quot;").replace(/</gu,"&lt;")+'" placeholder="Ej. Rabanne"></label>'+
+      '<button type="button" class="button button-outline" data-jbae-search>Buscar coincidencias</button></div>'+
+      '<p class="jbae-assistant__status muted" data-jbae-status role="status" aria-live="polite">La búsqueda requiere que el servicio JBAE esté configurado. No modifica ni guarda el producto.</p>'+
+      '<div class="jbae-assistant__results" data-jbae-results aria-label="Coincidencias del motor olfativo"></div>'+
+      '<section class="jbae-assistant__preview" data-jbae-preview hidden aria-label="Vista previa editable de datos olfativos">'+
+      '<h4>Vista previa editable</h4><p class="muted" data-jbae-evidence></p><div class="jbae-assistant__preview-fields" data-jbae-preview-fields></div>'+
+      '<button type="button" class="button button-dark" data-jbae-apply>Aplicar solo a campos vacíos</button></section></section>'
+    : "";
   const markup=
     '<p class="eyebrow field-wide">'+(isPerfumeryTemplate?"DETALLES DE LA FRAGANCIA":"DETALLES DEL PRODUCTO")+'</p>'+
     presentation+
     regularMarkup+
     profileMarkup+
+    jbaeMarkup+
     (fields.some(([key])=>key==="inspiredBy")&&isInspirationClassification(values.classification)
       ?'<p class="field-wide muted inspiration-help">Indicá el perfume y la marca originales para mostrar “Inspirado en…” en el catálogo público.</p>':"")+
     (fields.some(([key])=>key==="concentration")
@@ -2415,6 +2431,140 @@ function renderTemplateFields(categoryId, values={}){
   $("#attribute-fields").innerHTML=markup;
   syncAromaticProfilePicker($("#attribute-fields .aromatic-profile-picker"));
   return markup;
+}
+
+let jbaeSearchSequence=0;
+let jbaeSelectedMatch=null;
+let jbaeMatches=[];
+function setJbaeStatus(text,error=false){
+  const node=$("#attribute-fields [data-jbae-status]");
+  if(!node)return;
+  node.textContent=String(text||"");
+  node.dataset.state=error?"error":"info";
+}
+function renderJbaeMatches(matches){
+  const host=$("#attribute-fields [data-jbae-results]");
+  const preview=$("#attribute-fields [data-jbae-preview]");
+  if(!host)return;
+  host.replaceChildren();
+  if(preview)preview.hidden=true;
+  jbaeSelectedMatch=null;
+  jbaeMatches=matches;
+  if(!matches.length){
+    setJbaeStatus("JBAE no devolvió coincidencias utilizables. Revisá el nombre o la marca; no se modificó ningún campo.");
+    return;
+  }
+  const fragment=document.createDocumentFragment();
+  matches.forEach((match,index)=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="jbae-match";
+    button.dataset.jbaeMatchIndex=String(index);
+    const title=document.createElement("strong");
+    title.textContent=match.name;
+    const detail=document.createElement("span");
+    detail.textContent=[match.brand,match.concentration].filter(Boolean).join(" · ");
+    const status=document.createElement("small");
+    status.textContent="Evidencia: "+match.evidenceStatus.replace(/_/gu," ");
+    button.append(title,detail,status);
+    fragment.append(button);
+  });
+  host.append(fragment);
+  setJbaeStatus(matches.length+" coincidencia(s). Seleccioná la versión correcta para revisar su evidencia y datos.");
+}
+function renderJbaePreview(match){
+  const preview=$("#attribute-fields [data-jbae-preview]");
+  const host=$("#attribute-fields [data-jbae-preview-fields]");
+  const evidence=$("#attribute-fields [data-jbae-evidence]");
+  if(!preview||!host||!evidence)return;
+  jbaeSelectedMatch=match;
+  const patch=buildJbaeFragranceFieldPatch(match);
+  const labels={
+    inspiredBy:"Perfume de referencia",
+    inspiredBrand:"Marca original",
+    olfactoryFamily:"Familia olfativa",
+    topNotes:"Notas de salida",
+    heartNotes:"Notas de corazón",
+    baseNotes:"Notas de fondo",
+  };
+  host.replaceChildren();
+  for(const [key,label] of Object.entries(labels)){
+    if(!patch[key])continue;
+    const wrapper=document.createElement("label");
+    wrapper.className="jbae-preview-field";
+    const caption=document.createElement("span");
+    caption.textContent=label;
+    const control=document.createElement(["topNotes","heartNotes","baseNotes"].includes(key)?"textarea":"input");
+    if(control instanceof HTMLInputElement)control.type="text";
+    control.value=patch[key];
+    control.dataset.jbaeField=key;
+    if(control instanceof HTMLTextAreaElement)control.rows=Math.max(2,Math.min(5,patch[key].split("\n").length));
+    wrapper.append(caption,control);
+    host.append(wrapper);
+  }
+  const sourceParts=[match.evidenceStatus.replace(/_/gu," "),match.source.name,match.source.attribution].filter(Boolean);
+  evidence.textContent="Estado: "+sourceParts.join(" · ")+". Este resultado es una propuesta, no una verificación independiente.";
+  if(match.source.url){
+    try{
+      const sourceUrl=new URL(match.source.url);
+      if(sourceUrl.protocol==="https:"){
+        const link=document.createElement("a");
+        link.href=sourceUrl.href;link.target="_blank";link.rel="noopener noreferrer";
+        link.textContent="Consultar fuente";
+        evidence.append(" ",link);
+      }
+    }catch{}
+  }
+  preview.hidden=false;
+}
+async function searchJbaeFragrances(){
+  const query=$("#attribute-fields [data-jbae-query]");
+  const brand=$("#attribute-fields [data-jbae-brand]");
+  const button=$("#attribute-fields [data-jbae-search]");
+  const searchText=String(query?.value||"").trim();
+  if(searchText.length<2){setJbaeStatus("Escribí al menos dos caracteres del perfume original.",true);query?.focus();return;}
+  const sequence=++jbaeSearchSequence;
+  if(button){button.disabled=true;button.textContent="Buscando…";}
+  setJbaeStatus("Consultando JBAE. Los datos no se aplican automáticamente.");
+  try{
+    const result=await api("/api/admin/advisor/fragrance-search",{method:"POST",body:JSON.stringify({
+      query:searchText,
+      ...(String(brand?.value||"").trim()?{brand:String(brand.value).trim()}:{}),
+    })});
+    if(sequence!==jbaeSearchSequence)return;
+    if(result?.engine!=="JBAE"||!Array.isArray(result.matches))throw new Error("Respuesta JBAE no reconocida. No se aplicó ningún dato.");
+    const matches=result.matches.map((item,index)=>normalizeJbaeFragranceMatch(item,index)).filter(Boolean).slice(0,6);
+    renderJbaeMatches(matches);
+    if(result.attribution&&matches.length)setJbaeStatus(matches.length+" coincidencia(s). "+String(result.attribution)+". Seleccioná una para revisar.");
+  }catch(error){
+    if(sequence!==jbaeSearchSequence)return;
+    renderJbaeMatches([]);
+    setJbaeStatus(error?.status===503
+      ?"Servicio JBAE no conectado o no disponible. No se modificó el producto; la búsqueda queda pendiente de configuración."
+      :(error instanceof Error?error.message:"No se pudo completar la búsqueda JBAE."),true);
+  }finally{
+    if(sequence===jbaeSearchSequence&&button){button.disabled=false;button.textContent="Buscar coincidencias";}
+  }
+}
+function applyJbaePreview(){
+  const preview=$("#attribute-fields [data-jbae-preview-fields]");
+  if(!preview||!jbaeSelectedMatch)return;
+  const form=$("#product-form");
+  let applied=0,skipped=0;
+  preview.querySelectorAll("[data-jbae-field]").forEach(previewField=>{
+    const key=previewField.dataset.jbaeField;
+    const target=form?.elements["attribute:"+key];
+    const proposed=String(previewField.value||"").trim();
+    if(!target||!proposed){skipped++;return;}
+    if(String(target.value||"").trim()){skipped++;return;}
+    target.value=proposed;
+    target.dispatchEvent(new Event("input",{bubbles:true}));
+    target.dispatchEvent(new Event("change",{bubbles:true}));
+    applied++;
+  });
+  setJbaeStatus(applied
+    ?"Se aplicaron "+applied+" campo(s) que estaban vacíos. "+skipped+" campo(s) se conservaron sin cambios. Revisá todo antes de guardar."
+    :"No se aplicó ningún campo: no había campos vacíos disponibles. Los datos manuales se conservaron.");
 }
 function readTemplateControlValue(field){
   if(!field)return undefined;
@@ -4695,6 +4845,17 @@ $("#product-image-gallery").addEventListener("click",event=>{
     renderImagePreview();
   }else if(event.target.closest("[data-move-image]"))moveImageItem(card.dataset.imageItemId,Number(event.target.closest("[data-move-image]").dataset.moveImage));
   else if(event.target.closest("[data-remove-image]"))removeImageItem(card.dataset.imageItemId);
+});
+$("#attribute-fields")?.addEventListener("click",event=>{
+  const searchButton=event.target.closest("[data-jbae-search]");
+  if(searchButton){void searchJbaeFragrances();return;}
+  const matchButton=event.target.closest("[data-jbae-match-index]");
+  if(matchButton){
+    const selected=jbaeMatches[Number(matchButton.dataset.jbaeMatchIndex)];
+    if(selected)renderJbaePreview(selected);
+    return;
+  }
+  if(event.target.closest("[data-jbae-apply]"))applyJbaePreview();
 });
 $("#product-form").addEventListener("invalid",event=>{
   if(event.target instanceof HTMLElement)event.target.setAttribute("aria-invalid","true");
