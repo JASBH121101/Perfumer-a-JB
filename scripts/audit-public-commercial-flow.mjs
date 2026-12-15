@@ -881,7 +881,7 @@ try {
   const commercialModuleSource = commercialModuleResponse.ok() ? await commercialModuleResponse.text() : "";
   verify(
     commercialModuleResponse.ok() && !/openPublicCatalogPdf|catalog-pdf\\.js/u.test(commercialModuleSource),
-    "Public commercial module does not contain or load the PDF generator",
+    "Public commercial module has no legacy PDF generator references",
     { status: commercialModuleResponse.status() },
   );
 
