@@ -16,7 +16,6 @@ const operationModules={
   sales:["register","summary","history"],
   expenses:["register","summary","history"],
   credits:["customer-form","customer-directory","portfolio"],
-  pdf:["filters","design"],
   settings:["currency","storefront","data","contacts","account"]
 };
 
@@ -51,7 +50,7 @@ test("Expenses module separates registration, monthly results and expense moveme
 
 test("Credits module separates customer form, customer directory and credit portfolio",()=>{
   const start=html.indexOf('id="admin-panel-credits"');
-  const end=html.indexOf('id="admin-panel-pdf"',start);
+  const end=html.indexOf('id="admin-panel-sales"',start);
   const panel=html.slice(start,end);
   for(const view of operationModules.credits){
     assert.match(panel,new RegExp('data-operation-view="'+view+'"'));
@@ -68,26 +67,6 @@ test("Credits module separates customer form, customer directory and credit port
   assert.match(panel,/id="credit-payment-dialog"/u);
 });
 
-test("PDF module separates product filters from design and campaign options",()=>{
-  const start=html.indexOf('id="admin-panel-pdf"');
-  const end=html.indexOf('id="pdf-design-dialog"',start);
-  const panel=html.slice(start,end);
-  for(const view of operationModules.pdf){
-    assert.match(panel,new RegExp('data-operation-view="'+view+'"'));
-  }
-  for(const id of ["pdf-availability","pdf-classification","pdf-product-type","pdf-category","preview-pdf","export-pdf"]){
-    assert.match(panel,new RegExp('id="'+id+'"'));
-  }
-  assert.match(panel,/data-operation-action="open-pdf-design"/u);
-  assert.match(html,/id="pdf-template"/u);
-  assert.match(html,/id="pdf-campaign"/u);
-  const dialogStart=html.indexOf('<dialog id="pdf-design-dialog"');
-  const dialogEnd=html.indexOf("</dialog>",dialogStart);
-  const pdfDesignDialog=html.slice(dialogStart,dialogEnd);
-  assert.doesNotMatch(pdfDesignDialog,/pdf-watermark|Marca de agua|Opacidad/iu);
-  assert.doesNotMatch(adminJs,/pdf-watermark|watermarkMode|watermarkOpacity|watermarkSize|watermarkPosition/u);
-});
-
 test("Operation navigation supports back focus, resets on module changes and accepts quick-operation routes",()=>{
   assert.match(controller,/function initializeAdminOperationNavigation\(\)/u);
   assert.match(controller,/data-operation-open/u);
@@ -96,7 +75,6 @@ test("Operation navigation supports back focus, resets on module changes and acc
   assert.match(controller,/jb:admin-module-change/u);
   assert.match(controller,/jb:admin-operation-open/u);
   assert.ok(controller.includes('if (focusTarget) panel.scrollIntoView({ block: "start", behavior: "instant" });'));
-  assert.match(controller,/data-operation-action="open-pdf-design"/u);
   assert.match(navigation,/jb:admin-operation-open/u);
   assert.match(catalogNavigation,/jb:admin-operation-open/u);
   assert.match(adminJs,/jb:admin-operation-open/u);
@@ -108,15 +86,13 @@ test("Existing business-operation IDs and event handlers remain unique",()=>{
     "operating-expense-form","expenses-month","operating-expense-summary","operating-expenses-list",
     "customer-form","customer-full-name","customers-list","credit-new-order","credit-orders-table",
     "credit-payment-dialog","credit-payment-form","credit-payment-history",
-    "pdf-availability","pdf-classification","pdf-product-type","pdf-category",
-    "preview-pdf","export-pdf","pdf-design-dialog","pdf-design-generate"
   ]){
     assert.equal((html.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Expected one existing hook for "+id);
   }
   assert.match(adminJs,/function initializeSalesForm\(\)/u);
   assert.match(adminJs,/function initializeOperatingExpenses\(\)/u);
   assert.match(adminJs,/function openCreditSaleFromWallet\(\)/u);
-  assert.match(adminJs,/async function generateCatalogPdf/u);
+  assert.doesNotMatch(adminJs,/generateCatalogPdf|loadCatalogPdfModule|catalog-pdf/u);
   assert.match(adminJs,/\$\("#credit-new-order"\)\?\.addEventListener\("click", openCreditSaleFromWallet\)/u);
 });
 
@@ -124,7 +100,7 @@ test("All Admin modules remain dashboard siblings and client profile is an integ
   const dashboardStart=html.indexOf('<section id="dashboard"');
   const dashboardEnd=html.indexOf('</main>',dashboardStart);
   const dashboard=html.slice(dashboardStart,dashboardEnd);
-  for(const module of ["home","catalog","sales","orders","expenses","credits","pdf","settings"]){
+  for(const module of ["home","catalog","sales","orders","expenses","credits","settings"]){
     assert.match(dashboard,new RegExp('<section id="admin-panel-'+module+'"[^>]*data-admin-panel="'+module+'"'));
   }
   const profile=html.match(/<section id="customer-profile-dialog"[^>]*>/u)?.[0]||"";
@@ -134,9 +110,7 @@ test("All Admin modules remain dashboard siblings and client profile is an integ
   assert.match(navigation,/panel\.hidden = panel !== activePanel/u);
   assert.match(controller,/jb:admin-inline-operation-open/u);
   assert.match(controller,/jb:admin-inline-operation-close/u);
-  const pdfStart=html.indexOf('<section id="admin-panel-pdf"');
-  const dashboardClose=html.lastIndexOf("</section>\n  </main>");
-  assert.ok(dashboardClose>pdfStart,"PDF module must remain inside the dashboard root");
+  assert.doesNotMatch(dashboard,/admin-panel-pdf|pdf-design-dialog|export-pdf/u);
 });
 
 test("Operation menus and subviews remain touch-friendly and responsive",()=>{
@@ -189,7 +163,7 @@ test("Home summary is compact and separates reports into four subviews",()=>{
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
   assert.match(html,/admin-operations-navigation\.js\?v=20261209-block14-nav-init-v1/u);
-  assert.match(worker,/perfumeria-jb-admin-shell-v99/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v100/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/"\/assets\/admin-public-orders\.js"/u);
   assert.match(worker,/cache\.addAll\(STATIC_ASSETS\)/u);
