@@ -49,3 +49,35 @@
   .category-list-row__controls select{max-width:108px}
 }
 @media(prefers-reduced-motion:reduce){.category-status-switch span{transition:none}}
+
+/* JB Advisor Engine — editable fragrance research preview */
+.jbae-assistant{display:grid;gap:12px;padding:14px;border:1px solid rgba(212,175,55,.28);border-radius:12px;background:linear-gradient(145deg,#30242A,#1E1E1E 58%,#111114);min-width:0}
+.jbae-assistant__heading{display:grid;gap:5px}
+.jbae-assistant__heading h3,.jbae-assistant__preview h4{margin:0;color:#F3EEE9;font-size:14px}
+.jbae-assistant__heading p{margin:0}
+.jbae-assistant__search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:9px;align-items:end}
+.jbae-assistant__search label,.jbae-preview-field{display:grid;gap:5px;min-width:0;font-size:11px;font-weight:650;color:#E7DDE0}
+.jbae-assistant__search input,.jbae-preview-field input,.jbae-preview-field textarea{width:100%;min-width:0;min-height:42px;padding:9px 10px;border:1px solid rgba(212,175,55,.3);border-radius:8px;background:#111114;color:#F3EEE9}
+.jbae-assistant__search button{min-height:42px;white-space:nowrap}
+.jbae-assistant__status{margin:0;font-size:11px;line-height:1.45}
+.jbae-assistant__status[data-state="error"]{color:#F0A39A}
+.jbae-assistant__results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.jbae-match{display:grid;gap:4px;min-width:0;padding:10px;text-align:left;border:1px solid rgba(212,175,55,.22);border-radius:9px;background:#111114;color:#F3EEE9;cursor:pointer}
+.jbae-match:hover,.jbae-match:focus-visible{border-color:#D4AF37;outline:2px solid rgba(212,175,55,.45);outline-offset:2px}
+.jbae-match strong{font-size:12px;overflow-wrap:anywhere}
+.jbae-match span,.jbae-match small{font-size:10px;color:#CFC1C5;overflow-wrap:anywhere}
+.jbae-assistant__preview{display:grid;gap:10px;padding-top:10px;border-top:1px solid rgba(212,175,55,.2)}
+.jbae-assistant__preview[hidden]{display:none}
+.jbae-assistant__preview p{margin:0;font-size:11px;line-height:1.5}
+.jbae-assistant__preview a{color:#E6C96F;text-decoration:underline}
+.jbae-assistant__preview-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.jbae-preview-field textarea{resize:vertical;min-height:64px}
+.jbae-preview-field:has([data-jbae-field="topNotes"]),.jbae-preview-field:has([data-jbae-field="heartNotes"]),.jbae-preview-field:has([data-jbae-field="baseNotes"]){grid-column:span 1}
+.jbae-assistant [data-jbae-apply]{justify-self:start;min-height:42px}
+@media(max-width:767px){
+  .jbae-assistant{padding:11px}
+  .jbae-assistant__search{grid-template-columns:minmax(0,1fr)}
+  .jbae-assistant__search button{width:100%}
+  .jbae-assistant__results,.jbae-assistant__preview-fields{grid-template-columns:minmax(0,1fr)}
+  .jbae-assistant__preview-fields .jbae-preview-field{grid-column:1}
+}
