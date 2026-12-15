@@ -10,6 +10,8 @@ const customerAccountUi = readFileSync(new URL("../public/assets/customer-accoun
 const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
 const modalScrollLock = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.mjs", import.meta.url), "utf8");
 const modalScrollCss = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.css", import.meta.url), "utf8");
+const inlineViewsCss = readFileSync(new URL("../public/assets/storefront-inline-views.css", import.meta.url), "utf8");
+const sharingStylesForViewer = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
@@ -24,6 +26,7 @@ const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mj
 const storefrontBrand = readFileSync(new URL("../public/assets/storefront-brand.mjs", import.meta.url), "utf8");
 const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const adminJs = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
 
 test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
   assert.doesNotMatch(html, /catalog-pdf-download|Generar catálogo PDF/u);
@@ -33,6 +36,21 @@ test("public catalogue does not expose PDF generation; PDF controls remain in Ad
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
   assert.match(admin, /id="preview-pdf"[^>]*>Vista previa/u);
+});
+
+test("public order and advisor flows are integrated views; customer account remains the retained modal", () => {
+  assert.match(html, /<section id="advisor-dialog" class="advisor-dialog storefront-inline-view"[^>]*hidden/u);
+  assert.match(html, /<section id="order-dialog" class="order-dialog storefront-inline-view"[^>]*hidden/u);
+  assert.doesNotMatch(html, /<dialog id="(?:advisor-dialog|order-dialog)"/u);
+  assert.ok(html.indexOf('<main id="product-page"') < html.indexOf('<section id="advisor-dialog"'));
+  assert.ok(html.indexOf('<section id="order-dialog"') < html.indexOf('<footer id="contacto"'));
+  assert.match(commercialUi, /view\.hidden = false/u);
+  assert.match(commercialUi, /view\.hidden = true/u);
+  assert.match(commercialUi, /orderViewOpener/u);
+  assert.match(advisor, /view\.hidden = false/u);
+  assert.match(advisor, /view\.hidden = true/u);
+  assert.match(customerAccountUi, /makeElement\("dialog", "customer-account-dialog"\)/u);
+  assert.match(modalScrollLock, /export function showStorefrontModal/u);
 });
 
 test("public page proceeds from the hero directly to the catalogue", () => {
@@ -57,15 +75,53 @@ test("catalogue exposes data-driven fragrance type and category selectors", () =
   assert.match(worker, /segment: url\.searchParams\.get\("segment"\) \|\| ""/u);
 });
 
-test("floating advisor action opens the advisor modal without occupying hero space", () => {
+
+test("carousel mode retains mobile hero layout and advisor floating action yields to the brand tagline", () => {
+  assert.match(store, /hero\.dataset\.heroMode="carousel"/u);
+  assert.match(store, /document\.querySelector\("\[data-brand-tagline\]"\)/u);
+  assert.match(mobileStorefrontCss, /\.maison-hero-slide__reason/u);
+  assert.match(html, /mobile-carousel-explain-v5/u);
+});
+
+test("hero carousel exposes configurable modes and the intelligent engine only ranks registered olfactory data", () => {
+  assert.ok(html.includes("hero-carousel-engine=20261215-v2"));
+  assert.ok(adminHtml.includes('id="storefront-hero-carousel-mode"'));
+  assert.ok(adminHtml.includes('id="storefront-hero-carousel-interval"'));
+  assert.match(store, /rankOlfactoryCarouselProducts\(/u);
+  assert.match(store, /prefers-reduced-motion: reduce/u);
+  assert.match(store, /window\.setInterval\(/u);
+  assert.match(store, /intelligent\?\.canRecommend/u);
+});
+
+test("floating advisor action opens an integrated advisor view without occupying hero space", () => {
   assert.doesNotMatch(html, /data-open-advisor|hero-image-hotspot/u);
   assert.ok(html.includes('id="advisor-fab"'));
-  assert.ok(html.includes('<dialog id="advisor-dialog"'));
+  assert.ok(html.includes('<section id="advisor-dialog" class="advisor-dialog storefront-inline-view"'));
   assert.ok(html.includes('id="advisor-form"'));
-  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261211-keyboard-viewport-v1"\)/u);
+  assert.ok(html.includes('aria-expanded="false"'));
+  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261215-stable-obstruction-focus-v3"\)/u);
   assert.match(store, /\$\("#advisor-fab"\)\?\.addEventListener\("click", openAdvisorDialog\)/u);
   assert.match(advisor, /export function openAdvisorDialog\(\)/u);
-  assert.match(advisor, /showStorefrontModal\(dialog\)/u);
+  assert.match(advisor, /view\.hidden = false/u);
+  assert.doesNotMatch(advisor, /showStorefrontModal|dialog\.close\(\)/u);
+});
+
+test("advisor waits for obstruction layout before restoring focus and falls back if the trigger is blurred", () => {
+  const start = advisor.indexOf("function restoreAdvisorTriggerFocus(returnScrollY)");
+  const end = advisor.indexOf("\n\nexport function openAdvisorDialog()", start);
+  const block = advisor.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(block, /window\.requestAnimationFrame\(\(\) => \{\s*window\.requestAnimationFrame\(/u);
+  assert.match(block, /triggerIsAvailable/u);
+  assert.match(block, /document\.activeElement === trigger && triggerIsAvailable\(trigger\)/u);
+  assert.match(block, /focusCatalogFallback\(\)/u);
+  assert.match(block, /fallback\.setAttribute\("tabindex", "-1"\)/u);
+});
+
+test("advisor cancels pending scroll motion and restores the saved catalog position instantly", () => {
+  assert.match(advisor, /behavior:\s*"instant"/u);
+  assert.match(advisor, /window\.scrollTo\(\{[\s\S]*?top:\s*returnScrollY,[\s\S]*?behavior:\s*"instant"/u);
+  assert.match(advisor, /prefers-reduced-motion:\s*reduce[\s\S]*?\?\s*"instant"\s*:\s*"smooth"/u);
 });
 
 test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
@@ -80,7 +136,7 @@ test("public product inspiration references meet the 12px minimum", () => {
   assert.match(css, /\.product-inspiration\s*\{[^}]*font-size:12px!important/u);
 });
 
-test("shared advisor links still prefill and open the modal instead of scrolling to a removed section", () => {
+test("shared advisor links still prefill and open the integrated advisor view instead of scrolling to a removed section", () => {
   assert.match(store, /get\("asesoria"\)/u);
   assert.match(store, /loadAdvisorModule\(\)/u);
   assert.match(advisor, /input\.value = "Me interesa "/u);
@@ -88,8 +144,8 @@ test("shared advisor links still prefill and open the modal instead of scrolling
   assert.equal(store.includes('$("#asesor")?.scrollIntoView'), false);
 });
 
-test("advisor result navigation closes its modal before opening a product detail dialog", () => {
-  assert.match(advisor, /const dialog = \$\("#advisor-dialog"\);[\s\S]*?if \(dialog\?\.open\) dialog\.close\(\);[\s\S]*?onShowProduct\(button\.dataset\.advisorProduct\)/u);
+test("advisor result navigation closes its integrated view before opening a product detail page", () => {
+  assert.match(advisor, /closeAdvisorDialog\(\{ restoreFocus: false \}\);[\s\S]*?onShowProduct\(button\.dataset\.advisorProduct\)/u);
 });
 
 test("Advisor UI is removed from the initial store bundle and loaded on demand", () => {
@@ -129,7 +185,7 @@ test("first catalogue load uses accessible skeletons and reduced-motion styling"
 
 
 test("storefront has a semantic main heading and a named fragrance search control", () => {
-  assert.ok(html.includes('<h1 class="sr-only" data-brand-tagline>Tu estilo, tu esencia.</h1>'));
+  assert.match(store, /document\.querySelector\("\[data-brand-tagline\]"\)/u);
   assert.ok(html.includes('aria-label="Buscar fragancia, nota o inspiración"'));
 });
 
@@ -240,7 +296,7 @@ test("storefront product category label renders beside product details, never ov
 });
 
 
-test("product photo opens a separate fullscreen viewer while details remain a distinct action", () => {
+test("product photo opens an accessible expanded image view while details remain a distinct action", () => {
   const viewer = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
   const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
   assert.match(store, /const imageOpen = document\.createElement\("button"\)/u);
@@ -251,7 +307,15 @@ test("product photo opens a separate fullscreen viewer while details remain a di
   assert.match(store, /openProduct\.dataset\.product = String\(product\.slug \|\| ""\)/u);
   assert.ok(viewer.includes('IMAGE_TRIGGER = "[data-image-preview]"'));
   assert.ok(viewer.includes("event.stopPropagation?.()"));
-  assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
+  assert.ok(viewer.includes('createElement("section")'));
+  assert.ok(viewer.includes('view.setAttribute("role", "region")'));
+  assert.ok(viewer.includes('view.hidden = true'));
+  assert.ok(viewer.includes('view.hidden = false'));
+  assert.ok(viewer.includes('event.key !== "Escape"'));
+  assert.ok(viewer.includes('jbImageViewer'));
+  assert.doesNotMatch(viewer, /createElement\("dialog"\)|showStorefrontModal|closeStorefrontModal|aria-modal/u);
+  assert.ok(sharingStyles.includes(".product-image-lightbox:not([hidden])"));
+  assert.ok(sharingStyles.includes(".product-image-lightbox[hidden]{display:none!important}"));
   assert.ok(sharingStyles.includes("#product-grid>.product-card{"));
   assert.ok(sharingStyles.includes("#product-grid>.product-card>.product-open{"));
 });
@@ -307,7 +371,7 @@ test("product detail keeps order, labelled WhatsApp and share actions without re
   assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
   assert.match(detailPage, /id="share-product-link"/u);
   assert.match(store, /hideProductPage\(\)/u);
-  assert.match(commercialUi, /Keep the current product detail mounted behind the order dialog/u);
+  assert.match(commercialUi, /Keep the current product detail mounted behind the integrated order view/u);
 });
 
 test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-sized", () => {
@@ -320,30 +384,27 @@ test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-si
   assert.match(shopifyCss, /max-width:520px/u);
 });
 
-test("all public storefront modals share one background scroll-lock manager", () => {
+test("the retained public account modal alone uses the background scroll-lock manager", () => {
   const sharedImport = './storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1';
-  for (const source of [customerAccountUi, commercialUi, advisor, productImageLightbox]) {
-    assert.ok(source.includes(sharedImport), "Every public modal must import the same singleton lock module");
-  }
+  assert.ok(customerAccountUi.includes(sharedImport));
   assert.match(customerAccountUi, /showStorefrontModal\(dialog\)/u);
   assert.match(customerAccountUi, /dialog\.addEventListener\("click",[\s\S]*?event\.target === dialog[\s\S]*?dialog\.close\(\)/u);
-  assert.match(commercialUi, /showStorefrontModal\(dialog\)/u);
-  assert.match(advisor, /showStorefrontModal\(dialog\)/u);
-  assert.match(productImageLightbox, /showStorefrontModal\(dialog, \{ documentRef, windowRef \}\)/u);
-  assert.match(productImageLightbox, /closeStorefrontModal\(dialog\)/u);
-  assert.doesNotMatch(commercialUi, /lockOrderDialogBackground|unlockOrderDialogBackground/u);
+  for (const source of [commercialUi, advisor, productImageLightbox]) {
+    assert.doesNotMatch(source, /showStorefrontModal|closeStorefrontModal|storefront-modal-scroll-lock/u);
+  }
   assert.ok(html.includes("storefront-modal-scroll-lock.css?v=20261211-keyboard-viewport-v1"));
   assert.match(modalScrollLock, /body\.style\.position = "fixed"/u);
   assert.match(modalScrollLock, /root\.style\.overflow = "hidden"/u);
   assert.match(modalScrollLock, /windowRef\.scrollTo\?\.\(snapshot\.scrollX, snapshot\.scrollY\)/u);
 });
 
-test("public dialog content scrolls internally while touch overscroll stays inside the modal", () => {
+test("integrated public views keep normal page flow while retained modals contain overscroll", () => {
   assert.match(modalScrollCss, /body\.storefront-modal-open\s*\{[^}]*overscroll-behavior:none/u);
   assert.match(modalScrollCss, /\.customer-account-shell\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain[\s\S]*?touch-action:pan-y/u);
-  assert.match(modalScrollCss, /\.order-dialog\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.match(modalScrollCss, /\.advisor-dialog\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.match(modalScrollCss, /\.product-image-lightbox\s*\{[^}]*overscroll-behavior:contain/u);
+  assert.match(sharingStylesForViewer, /\.product-image-lightbox:not\(\[hidden\]\)[\s\S]*?overscroll-behavior:contain/u);
+  assert.match(inlineViewsCss, /\.storefront-inline-view:not\(\[hidden\]\)\s*\{[^}]*position:relative;inset:auto;display:block/u);
+  assert.match(inlineViewsCss, /\.storefront-inline-view\[hidden\]\{display:none!important\}/u);
+  assert.match(inlineViewsCss, /scroll-margin-block:24px/u);
 });
 test("product detail isolates scroll chaining and persists catalog/product history positions", () => {
   assert.match(shopifyCss, /body\.is-product-page\{overflow:hidden/u);
@@ -548,9 +609,9 @@ test("MAISON JB search field preserves WCAG AA placeholder contrast in both them
 });
 
 
-test("adding a product keeps its detail page behind the order dialog and close returns to that product", () => {
+test("adding a product keeps its detail page mounted behind the integrated order view", () => {
   assert.doesNotMatch(commercialUi, /onProductAdded\(\)/u);
-  assert.match(commercialUi, /Keep the current product detail mounted behind the order dialog/u);
+  assert.match(commercialUi, /Keep the current product detail mounted behind the integrated order view/u);
   assert.doesNotMatch(store, /onProductAdded: \(\) =>[\s\S]*?hideProductPage\(\)/u);
 });
 
@@ -564,13 +625,16 @@ test("MAISON JB order dialog uses Dark Luxury surfaces and readable contrast", (
 });
 
 
-test("Admin customer and sale records show a pre-save review before mutating the API", () => {
-  assert.match(adminHtml, /id="admin-record-review-dialog"/u);
-  assert.match(adminHtml, /id="admin-record-review-content"/u);
-  assert.match(adminHtml, /<\/section>\s*<dialog id="admin-record-review-dialog"[\s\S]*?<\/dialog>\s*<dialog id="customer-profile-dialog"/u, "Review dialog must be a dashboard-level sibling, outside hidden operation views");
-  assert.match(adminJs, /confirmAdminRecordReview\(/u);
+test("Admin customer and sale records show an integrated pre-save review before mutating the API", () => {
+  assert.ok(adminHtml.includes('id="admin-record-review-dialog"'));
+  assert.ok(adminHtml.includes('id="admin-record-review-content"'));
+  assert.match(adminHtml, /<section id="admin-record-review-dialog"[^>]*data-operation-view="record-review"/u);
+  assert.ok(!adminHtml.includes("<dialog"));
+  assert.ok(adminJs.includes("confirmAdminRecordReview("));
   assert.match(adminJs, /Verificar nuevo cliente/u);
   assert.match(adminJs, /Verificar datos de la venta/u);
+  assert.ok(adminJs.includes('openAdminInlineOperation(panel,{module:$("#dashboard")?.dataset.activeModule||"credits",view:"record-review"}'));
+  assert.ok(adminJs.includes("jb:admin-inline-operation-open"));
 });
 
 test("Admin avoids duplicate customer reload and parallelizes independent refresh work", () => {
@@ -677,4 +741,16 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
   assert.match(mobileStorefrontCss, /\.product-price\s*\{[^}]*text-align: center;/u);
   assert.match(mobileStorefrontCss, /\.product-bottom \.text-link\s*\{[^}]*align-self: center;/u);
   assert.match(mobileStorefrontCss, /rgba\(17,17,20,\.22\)/u);
+});
+
+
+test("Admin product list uses compact secondary actions and category rows expose product counts with accessible switches", () => {
+  assert.match(adminJs, /product-row-actions/);
+  assert.match(adminJs, /product-row-edit/);
+  assert.match(adminJs, /productCount=data\.products\.filter/u);
+  assert.match(adminJs, /role="switch"/u);
+  assert.match(adminJs, /aria-checked=/u);
+  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261215-compact-rows-v1/u);
+  assert.match(adminCompactCss, /\.products-compact-table/u);
+  assert.match(adminCompactCss, /\.category-status-switch/u);
 });

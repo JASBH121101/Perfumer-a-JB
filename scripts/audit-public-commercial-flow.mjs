@@ -183,6 +183,8 @@ const detailResponse = (slug) => {
 };
 
 let browser;
+let page;
+let auditPhase = "startup";
 try {
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({
@@ -204,7 +206,7 @@ try {
     contentType: "image/svg+xml; charset=utf-8",
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="#30242A"/><circle cx="32" cy="32" r="18" fill="#D4AF37"/></svg>',
   }));
-  const page = await context.newPage();
+  page = await context.newPage();
   page.on("pageerror", (error) => reports.pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") reports.consoleErrors.push(message.text());
@@ -492,7 +494,11 @@ try {
     );
   };
 
+
+
+  auditPhase = "customer-account-modal-escape";
   const accountOpen = page.locator(".customer-account-open");
+  auditPhase = "customer-account-modal-backdrop";
   await accountOpen.evaluate(button => button.click());
   await page.locator("#customer-account-dialog[open]").waitFor({ state: "visible", timeout: 5000 });
   await verifyModalBackgroundLock("#customer-account-dialog", "Customer account modal");
@@ -514,42 +520,55 @@ try {
   await page.locator("#customer-account-dialog").waitFor({ state: "hidden", timeout: 5000 });
   await verifyModalScrollRestored("#customer-account-dialog", "Customer account backdrop close");
 
+  auditPhase = "order-inline-view-open-close";
+  const orderViewOpenScrollY = await page.evaluate(() => Math.round(window.scrollY));
   await page.locator("#open-order-dialog").evaluate(button => button.click());
-  await page.locator("#order-dialog[open]").waitFor({ state: "visible", timeout: 5000 });
-  await verifyModalBackgroundLock("#order-dialog", "Order/cart modal");
-  await verifyModalInternalScroll("#order-dialog", ":dialog", "Order/cart modal");
+  const inlineOrderView = page.locator("#order-dialog");
+  await inlineOrderView.waitFor({ state: "visible", timeout: 5000 });
+  const openedOrderViewState = await inlineOrderView.evaluate(view => ({
+    tagName: view.tagName.toLowerCase(),
+    role: view.getAttribute("role"),
+    ariaHidden: view.getAttribute("aria-hidden"),
+    hidden: view.hidden,
+    openerExpanded: document.querySelector("#open-order-dialog")?.getAttribute("aria-expanded"),
+    hasNativeDialogOpenState: view instanceof HTMLDialogElement ? view.open : null,
+  }));
+  verify(
+    openedOrderViewState.tagName === "section" &&
+    openedOrderViewState.role === "region" &&
+    openedOrderViewState.ariaHidden === "false" &&
+    openedOrderViewState.hidden === false &&
+    openedOrderViewState.openerExpanded === "true" &&
+    openedOrderViewState.hasNativeDialogOpenState === null,
+    "Order/cart opens as the accessible integrated inline view, not as a blocking modal",
+    openedOrderViewState,
+  );
   await page.locator("#close-order-dialog").click();
-  await verifyModalScrollRestored("#order-dialog", "Order/cart close button");
+  await inlineOrderView.waitFor({ state: "hidden", timeout: 5000 });
+  const closedOrderViewState = await inlineOrderView.evaluate(view => ({
+    ariaHidden: view.getAttribute("aria-hidden"),
+    hidden: view.hidden,
+    openerExpanded: document.querySelector("#open-order-dialog")?.getAttribute("aria-expanded"),
+  }));
+  verify(
+    closedOrderViewState.ariaHidden === "true" &&
+    closedOrderViewState.hidden === true &&
+    closedOrderViewState.openerExpanded === "false",
+    "Closing the integrated order view restores its hidden and expanded accessibility states",
+    closedOrderViewState,
+  );
+  await page.waitForFunction(
+    expected => Math.abs(window.scrollY - expected) < 8,
+    orderViewOpenScrollY,
+    { timeout: 5000 },
+  );
+  verify(
+    Math.abs(await page.evaluate(() => window.scrollY) - orderViewOpenScrollY) < 8,
+    "Closing the integrated order view restores the catalog scroll position",
+    { expectedScrollY: orderViewOpenScrollY, restoredScrollY: await page.evaluate(() => Math.round(window.scrollY)) },
+  );
 
-  await page.locator("#advisor-fab").click();
-  await page.locator("#advisor-dialog[open]").waitFor({ state: "visible", timeout: 10000 });
-  await verifyModalBackgroundLock("#advisor-dialog", "Fragrance advisor modal");
-  await verifyModalInternalScroll("#advisor-dialog", ":dialog", "Fragrance advisor modal");
-  await page.keyboard.press("Escape");
-  await verifyModalScrollRestored("#advisor-dialog", "Fragrance advisor Escape close");
-
-  await page.evaluate(() => {
-    const trigger = document.createElement("button");
-    trigger.type = "button";
-    trigger.dataset.imagePreview = "/assets/qa-modal-photo.svg";
-    trigger.dataset.imageAlt = "Imagen sintética para auditar el visor";
-    trigger.dataset.modalQaTrigger = "true";
-    document.querySelector("#product-grid")?.append(trigger);
-    trigger.click();
-  });
-  // The catalog viewer is initialized before the product-detail viewer, so it is
-  // the first matching lightbox. :first-of-type is not valid here because other
-  // native dialogs already precede both lightboxes in the document.
-  const productGridImageDialog = page.locator("dialog.product-image-lightbox").nth(0);
-  await productGridImageDialog.waitFor({ state: "visible", timeout: 5000 });
-  verify(await productGridImageDialog.evaluate(dialog => dialog.open), "Catalog image viewer opens from its delegated trigger");
-  await verifyModalBackgroundLock("dialog.product-image-lightbox", "Product image viewer", 0);
-  await page.keyboard.press("Escape");
-  await productGridImageDialog.waitFor({ state: "hidden", timeout: 5000 });
-  await verifyModalScrollRestored("dialog.product-image-lightbox", "Product image viewer Escape close", 0);
-  await page.locator('[data-modal-qa-trigger="true"]').evaluate(button => button.remove());
-  reports.measurements.modalBackgroundScrollRestored = true;
-
+  auditPhase = "product-detail-history-restoration";
   await page.evaluate(() => document.querySelector('#product-grid [data-product="amber-night"]')?.click());
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
   const productScrollCapacity = await page.locator("#product-page").evaluate(element =>
@@ -560,7 +579,10 @@ try {
     "Synthetic product detail has enough natural content to exercise scroll restoration",
     { productScrollCapacity },
   );
-  await page.locator("#product-page").evaluate(element => { element.scrollTop = 520; });
+  await page.locator("#product-page").evaluate(element => {
+    element.scrollTop = 520;
+    element.dispatchEvent(new Event("scroll"));
+  });
   await page.waitForFunction(() => Number(window.history.state?.jbProductScrollY) >= 500, null, { timeout: 5000 });
   const catalogScrollBeforeDetail = await page.evaluate(() => window.scrollY);
   const detailBounds = await page.locator("#product-page").boundingBox();
@@ -585,7 +607,11 @@ try {
     { catalogScrollBeforeDetail, catalogScrollAtDetailBottom },
   );
 
-  await page.evaluate(() => { document.querySelector("#product-page").scrollTop = 520; });
+  await page.evaluate(() => {
+    const page = document.querySelector("#product-page");
+    page.scrollTop = 520;
+    page.dispatchEvent(new Event("scroll"));
+  });
   await page.waitForFunction(() =>
     Math.abs(Number(window.history.state?.jbProductScrollY) - 520) < 15,
     null,
@@ -632,15 +658,51 @@ try {
   await page.locator('#product-grid [data-product="amber-night"]').click();
   await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   verify((await page.locator("#add-product-to-order").innerText()).includes("Añadir al pedido"), "Available product detail exposes the order action");
+  auditPhase = "product-detail-order-view";
   await page.locator("#add-product-to-order").click();
-  await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
+  await page.locator("#order-dialog:not([hidden])").waitFor({ state: "visible" });
   verify((await page.locator("#open-order-dialog").innerText()).includes("(1)"), "Adding the first product opens the cart with one item");
+  const productDetailOrderLayer = await page.evaluate(() => {
+    const productPage = document.querySelector("#product-page");
+    const orderView = document.querySelector("#order-dialog");
+    return {
+      productPageInert: productPage?.inert === true,
+      productPageAriaHidden: productPage?.getAttribute("aria-hidden"),
+      orderViewClass: orderView?.classList.contains("is-product-detail-order-view") === true,
+      orderPosition: getComputedStyle(orderView).position,
+      orderZIndex: Number.parseInt(getComputedStyle(orderView).zIndex, 10),
+      productPageZIndex: Number.parseInt(getComputedStyle(productPage).zIndex, 10),
+    };
+  });
+  verify(
+    productDetailOrderLayer.productPageInert === true &&
+      productDetailOrderLayer.productPageAriaHidden === "true" &&
+      productDetailOrderLayer.orderViewClass &&
+      productDetailOrderLayer.orderPosition === "fixed" &&
+      productDetailOrderLayer.orderZIndex > productDetailOrderLayer.productPageZIndex,
+    "Order opened from product detail becomes the top accessible page view",
+    productDetailOrderLayer,
+  );
 
   await page.locator("#close-order-dialog").click();
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
   verify(
     (await page.locator("#product-page-title").innerText()).trim() === "Amber Night",
     "Closing the order dialog returns the customer to the same product detail",
+  );
+  const productDetailReturnState = await page.evaluate(() => ({
+    inert: document.querySelector("#product-page")?.inert === true,
+    ariaHidden: document.querySelector("#product-page")?.getAttribute("aria-hidden"),
+    orderLayer: document.querySelector("#order-dialog")?.classList.contains("is-product-detail-order-view") === true,
+    activeElement: document.activeElement?.id || document.activeElement?.tagName || null,
+  }));
+  verify(
+    productDetailReturnState.inert === false &&
+      productDetailReturnState.ariaHidden === null &&
+      productDetailReturnState.orderLayer === false &&
+      productDetailReturnState.activeElement === "add-product-to-order",
+    "Closing the product-detail order view restores the product route and focus",
+    productDetailReturnState,
   );
   await page.locator("#back-to-catalog").click();
   await page.locator("#product-page").waitFor({ state: "hidden" });
@@ -665,8 +727,9 @@ try {
       availabilityLabel: onOrderAvailabilityLabel,
     },
   );
+  auditPhase = "product-detail-on-order-order-view";
   await page.locator("#add-product-to-order").click();
-  await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
+  await page.locator("#order-dialog:not([hidden])").waitFor({ state: "visible" });
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
   verify(
     (await page.locator("#product-page-title").innerText()).trim() === "Yara Candy",
@@ -778,11 +841,11 @@ try {
     "Second catalog page is available after closing the order dialog",
     paginationStateBeforeNext,
   );
-  const orderDialogOpenBeforePagination = await page.locator("#order-dialog").evaluate(dialog => dialog.open);
+  const orderViewVisibleBeforePagination = await page.locator("#order-dialog").evaluate(view => !view.hidden);
   verify(
-    orderDialogOpenBeforePagination === false,
-    "Order dialog is fully closed before continuing the catalog flow",
-    { orderDialogOpen: orderDialogOpenBeforePagination },
+    orderViewVisibleBeforePagination === false,
+    "Integrated order view is fully closed before continuing the catalog flow",
+    { orderViewVisible: orderViewVisibleBeforePagination },
   );
   const pageTwoResponsePromise = page.waitForResponse(response => {
     const url = new URL(response.url());
@@ -864,7 +927,35 @@ try {
   await context.close();
 } catch (error) {
   if (!reports.failures.length) {
-    reports.failures.push({ name: "Unexpected commercial audit runtime failure", message: error instanceof Error ? error.message : String(error) });
+    let diagnostics = null;
+    try {
+      diagnostics = await page?.evaluate(() => ({
+        scrollY: Math.round(window.scrollY),
+        activeElement: document.activeElement?.id || document.activeElement?.tagName || null,
+        advisor: (() => {
+          const view = document.querySelector("#advisor-dialog");
+          const trigger = document.querySelector("#advisor-fab");
+          return {
+            hidden: view?.hidden ?? null,
+            ariaHidden: view?.getAttribute("aria-hidden") ?? null,
+            expanded: trigger?.getAttribute("aria-expanded") ?? null,
+          };
+        })(),
+        productViewers: [...document.querySelectorAll(".product-image-lightbox[role='region']")].map(view => ({
+          id: view.id,
+          hidden: view.hidden,
+          ariaHidden: view.getAttribute("aria-hidden"),
+        })),
+        historyScrollRestoration: history.scrollRestoration,
+        bodyPosition: document.body.style.position,
+      }));
+    } catch {}
+    reports.failures.push({
+      name: "Unexpected commercial audit runtime failure",
+      phase: auditPhase,
+      message: error instanceof Error ? error.message : String(error),
+      diagnostics,
+    });
   }
 } finally {
   await browser?.close().catch(() => {});

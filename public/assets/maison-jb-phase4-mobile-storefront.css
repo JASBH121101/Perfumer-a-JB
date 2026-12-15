@@ -64,8 +64,8 @@
   #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
     display: block;
     min-height: 0;
-    height: 190px;
-    max-height: 200px;
+    height: 204px;
+    max-height: 214px;
     overflow: hidden;
   }
   #inicio[data-hero-mode="carousel"] .maison-hero-slide {
@@ -73,7 +73,7 @@
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     grid-template-rows: 1fr;
     align-items: center;
-    height: 190px;
+    height: 204px;
     min-height: 0;
   }
   #inicio[data-hero-mode="carousel"] .maison-hero-slide[hidden] { display: none; }
@@ -110,6 +110,16 @@
   }
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__description {
     display: none;
+  }
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__reason {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 5px 0 0;
+    font-size: 9px;
+    line-height: 1.25;
+    opacity: .82;
   }
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta {
     min-height: 30px;
@@ -995,3 +1005,121 @@ body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu :is
   box-shadow: none !important;
 }
 
+
+
+/* PR #359 — mobile occasion/family discovery cards: compact horizontal carousel. */
+@media (max-width: 650px) {
+  .aromatic-discovery {
+    display: grid;
+    gap: 18px;
+    margin-block: 18px 22px;
+  }
+  .aromatic-discovery__block {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .aromatic-discovery__heading {
+    margin-bottom: 9px;
+  }
+  .aromatic-discovery__group {
+    min-width: 0;
+    margin-top: 12px;
+  }
+  .aromatic-discovery__track {
+    display: grid !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(min(84vw, 330px), 1fr);
+    grid-template-columns: none !important;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 14px 12px 2px;
+    margin-inline-end: -12px;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .aromatic-discovery__track > .product-card {
+    display: grid !important;
+    grid-template-columns: minmax(86px, 34%) minmax(0, 1fr);
+    align-items: stretch;
+    min-width: 0;
+    height: 126px;
+    overflow: hidden;
+    scroll-snap-align: start;
+  }
+  .aromatic-discovery__track > .product-card > .product-visual {
+    width: 100%;
+    min-width: 0;
+    height: 126px;
+    min-height: 0;
+  }
+  .aromatic-discovery__track > .product-card > .product-visual .product-image-frame,
+  .aromatic-discovery__track > .product-card > .product-visual .product-image-open {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .aromatic-discovery__track > .product-card > .product-open {
+    min-width: 0;
+    height: 126px;
+    overflow: hidden;
+  }
+  .aromatic-discovery__track > .product-card > .product-open > .product-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    height: 100%;
+    padding: 8px 9px;
+    overflow: hidden;
+  }
+  .aromatic-discovery__track > .product-card .product-kind,
+  .aromatic-discovery__track > .product-card .product-category,
+  .aromatic-discovery__track > .product-card .product-aromatic-profiles,
+  .aromatic-discovery__track > .product-card .product-key-notes,
+  .aromatic-discovery__track > .product-card .product-card-specs,
+  .aromatic-discovery__track > .product-card .product-card-stock,
+  .aromatic-discovery__track > .product-card .product-availability {
+    display: none !important;
+  }
+  .aromatic-discovery__track > .product-card .product-info h3 {
+    display: -webkit-box;
+    min-width: 0;
+    max-height: 2.5em;
+    margin: 0;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.22;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .aromatic-discovery__track > .product-card .product-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    margin-top: 0;
+    padding: 0;
+    border: 0;
+  }
+  .aromatic-discovery__track > .product-card .product-price {
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .aromatic-discovery__track > .product-card .product-bottom .text-link {
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aromatic-discovery__track { scroll-behavior: auto; }
+}

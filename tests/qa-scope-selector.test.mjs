@@ -1,97 +1,469 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { classifyChangedFiles } from "../scripts/select-qa-scope.mjs";
 
 const availableTests = [
+  "tests/accessibility-color-contrast.test.mjs",
+  "tests/catalog-sharing.test.mjs",
+  "tests/customer-account-ui.test.mjs",
+  "tests/storefront-modal-scroll-lock.test.mjs",
+  "tests/qa-scope-selector.test.mjs",
+  "tests/admin-mobile-functional-audit.test.mjs",
+  "tests/admin-pwa.test.mjs",
+  "tests/maison-jb-hero-centering.test.mjs",
+  "tests/compare-browser-performance.test.mjs",
   "tests/product-image-background-removal.test.mjs",
   "tests/admin-existing-image-background-review.test.mjs",
   "tests/product-image-framing.test.mjs",
   "tests/product-image-framing-ui.test.mjs",
   "tests/product-image-studio-admin.test.mjs",
+  "tests/admin-engine.test.mjs",
   "tests/admin-form.test.mjs",
+  "tests/admin-form-containment.test.mjs",
+  "tests/admin-compact-ergonomics.test.mjs",
+  "tests/admin-compact-organization.test.mjs",
+  "tests/admin-content-height-compact.test.mjs",
+  "tests/admin-dark-luxury-compact.test.mjs",
+  "tests/admin-mobile-responsive.test.mjs",
+  "tests/admin-responsive-consistency-block4.test.mjs",
+  "tests/admin-product-form-ergonomics.test.mjs",
+  "tests/admin-mobile-focus.test.mjs",
+  "tests/admin-inline-operations.test.mjs",
   "tests/admin-operations-navigation.test.mjs",
-  "tests/catalog-pdf.test.mjs",
-  "tests/catalog-publication-engine.test.mjs",
+  "tests/admin-back-navigation.test.mjs",
+  "tests/admin-fixed-navigation.test.mjs",
+  "tests/admin-navigation.test.mjs",
+  "tests/admin-catalog-menu.test.mjs",
+  "tests/catalog-settings.test.mjs",
+  "tests/catalog-settings-application.test.mjs",
+  "tests/admin-fragrance-assistant.test.mjs",
+  "tests/admin-fragrance-assistant-ui.test.mjs",
+  "tests/fragrance-advisor.test.mjs",
+  "tests/advisor-bridge.test.mjs",
+  "tests/olfactory-notes.test.mjs",
   "tests/public-storefront-experience.test.mjs",
-  "tests/inventory-stock.test.mjs",
+  "tests/storefront-settings.test.mjs",
+  "tests/hero-carousel-intelligence.test.mjs",
+  "tests/catalog-commercial-grouping.test.mjs",
+  "tests/catalog-sensory-experience.test.mjs",
+  "tests/public-storefront-experience.test.mjs",
+  "tests/storefront-application.test.mjs",
+  "tests/storefront-integration.test.mjs",
+  "tests/catalog-application.test.mjs",
+  "tests/catalog-commercial.test.mjs",
+  "tests/catalog-accessibility.test.mjs",
+  "tests/catalog-publication-engine.test.mjs",
+  "tests/public-catalog-query.test.mjs",
+  "tests/public-commercial-flow.test.mjs",
+  "tests/public-advisor-focus-audit.test.mjs",
+  "tests/public-orders.test.mjs",
+  "tests/public-order-payments.test.mjs",
+  "tests/public-order-inbox.test.mjs",
+  "tests/public-order-repository.test.mjs",
+  "tests/sales-orders.test.mjs",
+  "tests/product-detail-page-race.test.mjs",
+  "tests/product-image-lightbox-audit.test.mjs",
+  "tests/product-image-lightbox.test.mjs",
+  "tests/shopify-catalog-navigation.test.mjs",
+  "tests/storefront-keyboard-account.test.mjs",
+  "tests/catalog-pdf.test.mjs",
+  "tests/pdf-a4-qa-runtime-reuse.test.mjs",
+  "tests/product-photo-presentation.test.mjs",
+  "tests/worker-api.test.mjs",
+  "tests/worker-api-hardening.test.mjs",
+  "tests/worker-photo-upload.test.mjs",
+  "tests/neon-database.test.mjs",
+  "tests/database-backup.test.mjs",
+  "tests/currency-foreign-key-indexes.test.mjs",
+  "tests/foreign-key-supporting-indexes-migration.test.mjs",
+  "tests/postgres-analytics-repository.test.mjs",
+  "tests/postgres-bank-account-repository.test.mjs",
+  "tests/postgres-catalog-mappers.test.mjs",
+  "tests/postgres-catalog-repository.test.mjs",
+  "tests/postgres-commerce-operations.test.mjs",
+  "tests/postgres-procurement-operations.test.mjs",
+  "tests/currency-settings-application.test.mjs",
+  "tests/inventory-locations.test.mjs",
+  "tests/inventory-metrics.test.mjs",
+  "tests/inventory-replenishment.test.mjs",
+  "tests/inventory-reservations.test.mjs",
+  "tests/inventory-rotation.test.mjs",
+  "tests/inventory-stock-movements.test.mjs",
+  "tests/suppliers-procurement.test.mjs",
+  "tests/procurement-application.test.mjs",
+  "tests/admin-dashboard-inventory-blocks34.test.mjs",
+  "tests/sales-register.test.mjs",
+  "tests/order-deliveries.test.mjs",
+  "tests/commerce-operations.test.mjs",
+  "tests/credit-customers.test.mjs",
+  "tests/credits-mobile-responsive.test.mjs",
+  "tests/hybrid-payment-ui.test.mjs",
+  "tests/operating-expenses.test.mjs",
+  "tests/finance-date-presentation.test.mjs",
+  "tests/cash-register.test.mjs",
+  "tests/admin-bank-account-form.test.mjs",
+  "tests/admin-access-control.test.mjs",
+  "tests/admin-auth.test.mjs",
+  "tests/admin-rbac.test.mjs",
+  "tests/admin-session.test.mjs",
+  "tests/admin-passkeys.test.mjs",
+  "tests/content-security-policy.test.mjs",
+  "tests/security-headers.test.mjs",
 ];
 
-test("Product-image changes stay within image tests and catalog visual regression", () => {
+test("El cambio del selector/workflow ejecuta solo la certificación de política QA", () => {
   const result = classifyChangedFiles(
-    [
-      "public/assets/product-image-background-removal.js",
-      "public/assets/admin-v2.js",
-      "tests/product-image-background-removal.test.mjs",
-      "tests/admin-existing-image-background-review.test.mjs",
-    ],
+    [".github/workflows/jb-expert-qa.yml", "scripts/select-qa-scope.mjs"],
     { availableTests },
   );
   assert.equal(result.full, false);
-  assert.equal(result.images, true);
-  assert.equal(result.admin, false);
-  assert.equal(result.storefront, false);
-  assert.equal(result.runStorefrontVisual, true);
-  assert.equal(result.runAdmin, false);
-  assert.equal(result.runPerformance, true);
-  assert.ok(result.tests.includes("tests/product-image-background-removal.test.mjs"));
-  assert.ok(result.tests.includes("tests/admin-existing-image-background-review.test.mjs"));
-  assert.ok(!result.tests.includes("tests/admin-form.test.mjs"));
+  assert.deepEqual(result.tests, ["tests/qa-scope-selector.test.mjs"]);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.runWorker, false);
+  assert.equal(result.runDependencies, false);
+  assert.equal(result.runScopeGuard, false);
 });
 
-test("Admin form changes run Admin checks but not storefront or image suites", () => {
-  const result = classifyChangedFiles(["public/assets/admin-v2.js", "tests/admin-form.test.mjs"], { availableTests });
+test("El CSS compacto Admin certifica únicamente ergonomía y responsive Admin", () => {
+  const result = classifyChangedFiles(["public/assets/maison-jb-admin-compact.css"], { availableTests });
   assert.equal(result.full, false);
-  assert.equal(result.admin, true);
-  assert.equal(result.images, false);
-  assert.equal(result.storefront, false);
-  assert.equal(result.runAdmin, true);
-  assert.equal(result.runStorefrontVisual, false);
-  assert.ok(result.tests.includes("tests/admin-form.test.mjs"));
-  assert.ok(!result.tests.includes("tests/product-image-background-removal.test.mjs"));
+  assert.deepEqual(result.tests, [
+    "tests/accessibility-color-contrast.test.mjs",
+    "tests/admin-compact-ergonomics.test.mjs",
+    "tests/admin-compact-organization.test.mjs",
+    "tests/admin-content-height-compact.test.mjs",
+    "tests/admin-dark-luxury-compact.test.mjs",
+    "tests/admin-mobile-responsive.test.mjs",
+    "tests/admin-responsive-consistency-block4.test.mjs",
+  ]);
+  assert.equal(result.audits.adminResponsive, true);
+  assert.equal(result.audits.adminPwa, false);
+  assert.equal(result.audits.adminMobileFunctional, false);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runEngine, true);
+  assert.equal(result.runBrowser, false);
 });
 
-test("Storefront styling runs catalog visual checks without Admin functional tests", () => {
-  const result = classifyChangedFiles(["public/assets/styles.css"], { availableTests });
+test("La navegación operativa Admin ejecuta solo navegación, foco e historial relacionados", () => {
+  const result = classifyChangedFiles(["public/assets/admin-operations-navigation.js"], { availableTests });
   assert.equal(result.full, false);
-  assert.equal(result.storefront, true);
-  assert.equal(result.admin, false);
-  assert.equal(result.runStorefrontVisual, true);
-  assert.equal(result.runAdmin, false);
+  assert.deepEqual(result.tests, [
+    "tests/admin-back-navigation.test.mjs",
+    "tests/admin-fixed-navigation.test.mjs",
+    "tests/admin-inline-operations.test.mjs",
+    "tests/admin-mobile-focus.test.mjs",
+    "tests/admin-navigation.test.mjs",
+    "tests/admin-operations-navigation.test.mjs",
+  ]);
+  assert.equal(result.audits.adminNavigation, true);
+  assert.equal(result.audits.adminPwa, false);
+  assert.equal(result.audits.adminStorefrontSettings, false);
+});
+
+test("El asistente de fragancias no dispara inventario, finanzas ni ventas", () => {
+  const result = classifyChangedFiles(["public/assets/admin-fragrance-assistant.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/admin-fragrance-assistant.test.mjs",
+    "tests/admin-fragrance-assistant-ui.test.mjs",
+    "tests/advisor-bridge.test.mjs",
+    "tests/fragrance-advisor.test.mjs",
+    "tests/olfactory-notes.test.mjs",
+  ].sort());
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.runWorker, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+  assert.equal(result.sales, false);
+});
+
+test("La vista pública del asesor ejecuta únicamente sus contratos de asesor y storefront", () => {
+  const result = classifyChangedFiles(["public/assets/advisor-ui.js"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/public-advisor-focus-audit.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ]);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+  assert.equal(result.sales, false);
+});
+
+test("El dominio de configuración storefront cierra sus dependencias de ajustes y carrusel", () => {
+  const result = classifyChangedFiles(["src/domain/storefront-settings.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/hero-carousel-intelligence.test.mjs",
+    "tests/storefront-settings.test.mjs",
+  ]);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.runWorker, false);
+  assert.equal(result.inventory, false);
+});
+
+test("El runtime público selecciona regresión de catálogo/pedido, no Admin", () => {
+  const result = classifyChangedFiles(["public/assets/store.js"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/hero-carousel-intelligence.test.mjs",
+    "tests/public-advisor-focus-audit.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ]);
+  assert.ok(!result.tests.some((path) => path.startsWith("tests/admin-")));
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.audits.catalogNavigation, false);
+  assert.equal(result.audits.storefrontVisual, true);
+  assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.audits.performance, false);
+  assert.equal(result.audits.remote, false);
+});
+
+test("El módulo de pedido público certifica la vista integrada y el flujo comercial", () => {
+  const result = classifyChangedFiles(["public/assets/catalog-commercial-ui.mjs"], { availableTests });
+  assert.equal(result.full, false);
   assert.ok(result.tests.includes("tests/public-storefront-experience.test.mjs"));
-  assert.ok(!result.tests.includes("tests/admin-form.test.mjs"));
+  assert.ok(result.tests.includes("tests/public-commercial-flow.test.mjs"));
+  assert.ok(result.tests.includes("tests/public-orders.test.mjs"));
+  assert.equal(result.audits.publicCommercialFlow, true);
+  assert.equal(result.audits.adminPwa, false);
+  assert.equal(result.inventory, false);
 });
 
-test("Shared architecture, workflow, and dependency changes fail safe to full QA", () => {
-  for (const path of [".github/workflows/jb-expert-qa.yml", "scripts/audit-admin-pwa.mjs", "package-lock.json", "src/api/catalog.js", "migrations/0040.sql"]) {
+test("El visor de producto ejecuta su contrato y E2E dedicado, sin pedidos, finanzas o framing de imágenes", () => {
+  const result = classifyChangedFiles(["public/assets/product-image-lightbox.mjs", "public/assets/catalog-sharing.css"], { availableTests });
+  assert.equal(result.full, false);
+  assert.ok(result.tests.includes("tests/product-image-lightbox.test.mjs"));
+  assert.ok(result.tests.includes("tests/product-image-lightbox-audit.test.mjs"));
+  assert.ok(result.tests.includes("tests/catalog-sharing.test.mjs"));
+  assert.ok(!result.tests.includes("tests/product-image-background-removal.test.mjs"));
+  assert.equal(result.audits.productImageViewer, true);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.audits.adminResponsive, false);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.sales, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+});
+
+test("Editar el auditor de foco del asesor valida su contrato sin ejecutar otra vez el navegador", () => {
+  const result = classifyChangedFiles(["scripts/audit-public-advisor-focus.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/public-advisor-focus-audit.test.mjs"]);
+  assert.equal(result.audits.publicAdvisorFocus, false);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.runScopeGuard, false);
+});
+
+test("Editar el auditor específico del visor valida su contrato sin volver a ejecutar Chromium", () => {
+  const result = classifyChangedFiles(["scripts/audit-product-image-lightbox.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/product-image-lightbox-audit.test.mjs"]);
+  assert.equal(result.audits.productImageViewer, false);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.runScopeGuard, false);
+});
+
+test("Los estilos de cuenta y vistas inline se certifican por separado", () => {
+  const account = classifyChangedFiles(["public/assets/storefront-modal-scroll-lock.css"], { availableTests });
+  assert.deepEqual(account.tests, [
+    "tests/customer-account-ui.test.mjs",
+    "tests/storefront-keyboard-account.test.mjs",
+    "tests/storefront-modal-scroll-lock.test.mjs",
+  ]);
+  assert.equal(account.runPreview, false);
+
+  const inlineViews = classifyChangedFiles(["public/assets/storefront-inline-views.css"], { availableTests });
+  assert.deepEqual(inlineViews.tests, [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ]);
+  assert.equal(inlineViews.audits.publicCommercialFlow, false);
+  assert.equal(inlineViews.runPreview, false);
+  assert.equal(inlineViews.runEngine, false);
+  assert.equal(inlineViews.audits.adminPwa, false);
+});
+
+test("Editar la comparación de rendimiento ejecuta el contrato del auditor, no el benchmark", () => {
+  const result = classifyChangedFiles(["scripts/compare-browser-performance.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/compare-browser-performance.test.mjs"]);
+  assert.equal(result.audits.performance, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.runPreview, false);
+});
+
+test("El helper del selector PDF ejecuta el mismo contrato unitario", () => {
+  const result = classifyChangedFiles(["scripts/lib/pdf-design-chooser-state.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/compare-browser-performance.test.mjs"]);
+  assert.equal(result.audits.performance, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.runPreview, false);
+});
+
+test("El benchmark solo corre cuando cambian sus componentes de runtime o se solicita QA integral", () => {
+  const result = classifyChangedFiles(["scripts/performance-preview-server.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.equal(result.audits.performance, true);
+  assert.equal(result.runEngine, true);
+});
+
+test("Un cambio de PDF activa únicamente contratos PDF y auditoría de layout PDF", () => {
+  const result = classifyChangedFiles(["public/assets/catalog-pdf-renderer.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.ok(result.tests.includes("tests/catalog-pdf.test.mjs"));
+  assert.ok(result.tests.includes("tests/pdf-a4-qa-runtime-reuse.test.mjs"));
+  assert.equal(result.audits.pdfLayout, true);
+  assert.equal(result.audits.adminBrowser, false);
+  assert.equal(result.audits.publicCommercialFlow, false);
+});
+
+test("Editar el auditor comercial ejecuta su contrato, no el recorrido funcional completo", () => {
+  const result = classifyChangedFiles(["scripts/audit-public-commercial-flow.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/public-commercial-flow.test.mjs"]);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.audits.adminPwa, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.runScopeGuard, false);
+});
+
+test("Cambiar la vista pública del asesor no activa pedidos, pagos ni ventas", () => {
+  const result = classifyChangedFiles(["public/assets/advisor-ui.js"], { availableTests });
+  assert.deepEqual(result.tests, [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/public-advisor-focus-audit.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ]);
+  assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.audits.catalogNavigation, false);
+  assert.equal(result.sales, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+});
+
+test("La navegación interna del catálogo Admin ejecuta contratos de navegación, no CRUD/configuración completa", () => {
+  const result = classifyChangedFiles(["public/assets/admin-catalog-navigation.js"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/admin-catalog-menu.test.mjs",
+    "tests/admin-inline-operations.test.mjs",
+    "tests/admin-operations-navigation.test.mjs",
+  ]);
+  assert.equal(result.audits.adminCatalogSettings, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runEngine, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+  assert.equal(result.sales, false);
+});
+
+test("Editar scripts de auditoría Admin/PWA/hero valida contratos sin ejecutar E2E completo", () => {
+  const cases = [
+    ["scripts/audit-admin-mobile-functional.mjs", ["tests/admin-mobile-functional-audit.test.mjs"]],
+    ["scripts/audit-admin-catalog-settings.mjs", ["tests/admin-mobile-functional-audit.test.mjs"]],
+    ["scripts/audit-admin-pwa.mjs", ["tests/admin-pwa.test.mjs"]],
+    ["scripts/audit-maison-jb-hero-centering.mjs", ["tests/maison-jb-hero-centering.test.mjs"]],
+  ];
+  for (const [path, expectedTests] of cases) {
     const result = classifyChangedFiles([path], { availableTests });
-    assert.equal(result.full, true, path);
-    assert.equal(result.runAdmin, true, path);
-    assert.equal(result.runWorker, true, path);
+    assert.equal(result.full, false, path);
+    assert.deepEqual(result.tests, expectedTests, path);
+    assert.equal(result.runPreview, false, path);
+    assert.equal(result.runEngine, false, path);
+    assert.equal(result.runBrowser, false, path);
+    assert.equal(result.audits.adminPwa, false, path);
+    assert.equal(result.audits.adminMobileFunctional, false, path);
+    assert.equal(result.audits.adminCatalogSettings, false, path);
+    assert.equal(result.audits.storefrontLayout, false, path);
+    assert.equal(result.runScopeGuard, false, path);
   }
 });
 
-test("A directly changed isolated unit test does not trigger browser audits", () => {
-  const result = classifyChangedFiles(["tests/isolated-helper.test.mjs"], {
-    availableTests: [...availableTests, "tests/isolated-helper.test.mjs"],
+test("Cambios del Worker ejecutan su contrato y bundle, no auditoría integral", () => {
+  const result = classifyChangedFiles(["src/worker/index.mjs", "wrangler.api.toml"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/worker-api-hardening.test.mjs",
+    "tests/worker-api.test.mjs",
+    "tests/worker-photo-upload.test.mjs",
+  ]);
+  assert.equal(result.runWorker, true);
+  assert.equal(result.audits.workerBundle, true);
+  assert.equal(result.runBrowser, false);
+});
+
+test("Manifiestos ejecutan auditoría de dependencias, sin todas las pruebas funcionales", () => {
+  const result = classifyChangedFiles(["package-lock.json"], { availableTests });
+  assert.equal(result.full, false);
+  assert.equal(result.runDependencies, true);
+  assert.equal(result.runTests, false);
+  assert.equal(result.runBrowser, false);
+});
+
+test("Una ruta de código desconocida bloquea el CI y pide mapear el impacto, sin QA integral automático", () => {
+  const result = classifyChangedFiles(["public/assets/new-unmapped-feature.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.equal(result.runScopeGuard, true);
+  assert.deepEqual(result.unmapped, ["public/assets/new-unmapped-feature.mjs"]);
+  assert.equal(result.runBrowser, false);
+});
+
+test("Una prueba unitaria modificada corre por sí sola", () => {
+  const result = classifyChangedFiles(["tests/admin-currency-settings.test.mjs"], {
+    availableTests: [...availableTests, "tests/admin-currency-settings.test.mjs"],
   });
   assert.equal(result.full, false);
+  assert.deepEqual(result.tests, ["tests/admin-currency-settings.test.mjs"]);
   assert.equal(result.runBrowser, false);
-  assert.deepEqual(result.tests, ["tests/isolated-helper.test.mjs"]);
 });
 
-test("PDF tests trigger the PDF suite without Admin or storefront browser audits", () => {
-  const result = classifyChangedFiles(["tests/catalog-pdf.test.mjs"], { availableTests });
+test("Documentación no ejecuta suites funcionales", () => {
+  const result = classifyChangedFiles(["README.md", "docs/qa-policy.md"], { availableTests });
   assert.equal(result.full, false);
-  assert.equal(result.pdf, true);
-  assert.equal(result.runPdf, true);
-  assert.equal(result.runBrowser, false);
-  assert.ok(result.tests.includes("tests/catalog-pdf.test.mjs"));
-  assert.ok(!result.tests.includes("tests/admin-form.test.mjs"));
-});
-
-test("Documentation-only changes do not trigger functional QA", () => {
-  const result = classifyChangedFiles(["docs/qa-policy.md", "README.md"], { availableTests });
-  assert.equal(result.full, false);
-  assert.equal(result.runBrowser, false);
   assert.equal(result.runTests, false);
+  assert.equal(result.runBrowser, false);
+});
+
+test("La certificación integral solo se activa por solicitud explícita", () => {
+  const result = classifyChangedFiles([], { forceFull: true, availableTests });
+  assert.equal(result.full, true);
+  assert.equal(result.tests.length, new Set(availableTests).size);
+  assert.ok(Object.values(result.audits).every(Boolean));
+  assert.equal(result.runWorker, true);
+  assert.equal(result.runDependencies, true);
+  assert.equal(result.runBrowser, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runEngine, true);
+});
+
+test("El workflow tiene auditorías condicionadas por impacto y conserva la entrada de certificación integral", () => {
+  const workflow = readFileSync(".github/workflows/jb-expert-qa.yml", "utf8");
+  assert.match(workflow, /run_admin_responsive/u);
+  assert.match(workflow, /run_admin_navigation/u);
+  assert.match(workflow, /run_product_image_viewer/u);
+  assert.match(workflow, /run_public_commercial_flow/u);
+  assert.match(workflow, /run_full_qa/u);
+  assert.match(workflow, /run_scope_guard/u);
+  assert.match(workflow, /run_preview/u);
+  assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_admin == 'true'/u);
+  assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_storefront == 'true'/u);
 });

@@ -2,13 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { initializeProductImageLightbox } from "../public/assets/product-image-lightbox.mjs";
 
-class FakeClassList {
-  constructor() { this.values = new Set(); }
-  add(value) { this.values.add(value); }
-  remove(value) { this.values.delete(value); }
-  contains(value) { return this.values.has(value); }
-}
-
 class FakeElement {
   constructor(tagName) {
     this.tagName = tagName;
@@ -16,7 +9,8 @@ class FakeElement {
     this.attributes = new Map();
     this.children = [];
     this.dataset = {};
-    this.open = false;
+    this.hidden = false;
+    this.isConnected = true;
     this.src = "";
     this.alt = "";
     this.style = {};
@@ -41,36 +35,42 @@ class FakeElement {
     return dispatched;
   }
   append(...items) { this.children.push(...items); }
-  remove() { this.removed = true; }
+  remove() { this.removed = true; this.isConnected = false; }
+  focus(options) { this.focused = true; this.focusOptions = options; }
+  setPointerCapture() {}
   closest(selector) { return selector === "[data-image-preview]" && this.dataset.imagePreview ? this : null; }
-  showModal() { this.open = true; }
-  close() { this.open = false; this.dispatch("close"); }
 }
 function setup() {
   const root = new FakeElement("div");
+  root.id = "catalogo";
   root.contains = () => true;
   const created = [];
-  const restored = [];
   const body = {
-    style: { position: "", top: "", left: "", right: "", width: "", overflow: "", paddingRight: "" },
-    classList: new FakeClassList(),
-    append(element) { this.child = element; },
+    children: [],
+    append(element) { this.children.push(element); element.isConnected = true; },
   };
-  const documentElement = {
-    style: { overflow: "" },
-    classList: new FakeClassList(),
-    clientWidth: 980,
-  };
+  const documentElement = { scrollLeft: 0, scrollTop: 420 };
+  const scrollingElement = { scrollLeft: 0, scrollTop: 420 };
   const windowListeners = new Map();
+  const animationFrames = [];
   const windowRef = {
     scrollX: 0,
     scrollY: 420,
     innerWidth: 980,
-    getComputedStyle: () => ({ paddingRight: "0px" }),
-    scrollTo: (x, y) => restored.push([x, y]),
+    requestAnimationFrame(callback) { animationFrames.push(callback); return animationFrames.length; },
+    scrollTo(positionOrX, nextY) {
+      const isOptions = positionOrX && typeof positionOrX === "object";
+      const x = Number(isOptions ? positionOrX.left : positionOrX) || 0;
+      const y = Number(isOptions ? positionOrX.top : nextY) || 0;
+      this.scrollX = x;
+      this.scrollY = y;
+      documentElement.scrollLeft = x;
+      documentElement.scrollTop = y;
+      scrollingElement.scrollLeft = x;
+      scrollingElement.scrollTop = y;
+    },
     addEventListener(name, callback) { const list = windowListeners.get(name) || []; list.push(callback); windowListeners.set(name, list); },
     removeEventListener(name, callback) { windowListeners.set(name, (windowListeners.get(name) || []).filter(item => item !== callback)); },
-    lastDispatched: null,
     dispatch(name, event = {}) {
       const dispatched = { stopped: false, stopImmediatePropagation() { this.stopped = true; }, ...event };
       for (const callback of windowListeners.get(name) || []) callback(dispatched);
@@ -80,15 +80,35 @@ function setup() {
   };
   const historyRef = {
     state: { jbCatalogState: true, jbCatalogScrollY: 1870 },
+    scrollRestoration: "auto",
     entries: [],
-    pushState(state) { this.entries.push(this.state); this.state = state; },
-    back() { this.state = this.entries.pop() || null; windowRef.dispatch("popstate"); },
+    forwardEntries: [],
+    pushState(state) {
+      this.entries.push(this.state);
+      this.forwardEntries = [];
+      this.state = state;
+    },
+    replaceState(state) { this.state = state; },
+    back() {
+      this.forwardEntries.push(this.state);
+      this.state = this.entries.pop() || null;
+      windowRef.dispatch("popstate");
+    },
+    forward() {
+      const next = this.forwardEntries.pop();
+      if (!next) return;
+      this.entries.push(this.state);
+      this.state = next;
+      windowRef.dispatch("popstate");
+    },
   };
   windowRef.history = historyRef;
   const documentRef = {
     baseURI: "https://perfumeria-jb.pages.dev/",
     body,
     documentElement,
+    scrollingElement,
+    activeElement: null,
     createElement(tag) {
       const item = new FakeElement(tag);
       created.push(item);
@@ -96,7 +116,15 @@ function setup() {
     },
   };
   const viewer = initializeProductImageLightbox({ root, documentRef, windowRef, historyRef });
-  return { root, documentRef, body, documentElement, windowRef, historyRef, restored, viewer, created };
+  const flushAnimationFrames = () => {
+    let frameCount = 0;
+    while (animationFrames.length && frameCount < 10) {
+      const callbacks = animationFrames.splice(0);
+      for (const callback of callbacks) callback();
+      frameCount += 1;
+    }
+  };
+  return { root, documentRef, body, documentElement, scrollingElement, windowRef, historyRef, viewer, created, flushAnimationFrames };
 }
 function clickEvent(target) {
   return {
@@ -107,52 +135,96 @@ function clickEvent(target) {
     stopPropagation() { this.propagationStopped = true; },
   };
 }
-
-test("opens the selected product photo in a modal viewer without triggering product navigation", () => {
-  const { root, body, documentElement, restored, viewer } = setup();
+function imageTrigger(src = "https://assets.example.test/santal.webp", alt = "Santal 33") {
   const trigger = new FakeElement("button");
-  trigger.dataset.imagePreview = "https://assets.example.test/santal.webp";
-  trigger.dataset.imageAlt = "Santal 33";
-  const event = clickEvent(trigger);
-  const dispatched = root.dispatch("click", event);
+  trigger.dataset.imagePreview = src;
+  trigger.dataset.imageAlt = alt;
+  return trigger;
+}
 
-  assert.equal(viewer.dialog.open, true);
-  assert.equal(body.style.position, "fixed");
-  assert.equal(documentElement.style.overflow, "hidden");
-  assert.deepEqual(restored, []);
+test("opens selected product photo in an accessible expanded view without product navigation", () => {
+  const { root, body, viewer } = setup();
+  const trigger = imageTrigger();
+  const dispatched = root.dispatch("click", clickEvent(trigger));
+
+  assert.equal(viewer.view.hidden, false);
+  assert.equal(viewer.view.getAttribute("role"), "region");
+  assert.equal(viewer.view.getAttribute("aria-hidden"), "false");
+  assert.equal(body.children.includes(viewer.view), true);
+  assert.equal(trigger.getAttribute("aria-controls"), viewer.view.id);
+  assert.equal(trigger.getAttribute("aria-expanded"), "true");
   assert.equal(viewer.image.src, "https://assets.example.test/santal.webp");
   assert.equal(viewer.image.alt, "Santal 33");
   assert.equal(dispatched.defaultPrevented, true);
   assert.equal(dispatched.propagationStopped, true);
-  viewer.close();
-  assert.equal(body.style.position, "");
-  assert.deepEqual(restored, [[0, 420]]);
 });
 
-test("closes the viewer and releases the image reference", () => {
-  const { root, body, documentElement, restored, viewer } = setup();
-  const trigger = new FakeElement("button");
-  trigger.dataset.imagePreview = "https://assets.example.test/divine.webp";
+test("closing the expanded view clears the image and restores focus only after history and scroll settle", () => {
+  const { root, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/divine.webp", "Divine");
   root.dispatch("click", clickEvent(trigger));
-  viewer.close();
-  assert.equal(viewer.dialog.open, false);
+  assert.equal(viewer.close(), true);
+  assert.equal(viewer.view.hidden, false, "the image view stays mounted while its history entry is being removed");
+  flushAnimationFrames();
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(viewer.view.getAttribute("aria-hidden"), "true");
   assert.equal(viewer.image.src, "");
   assert.equal(viewer.image.alt, "");
-  assert.equal(body.style.position, "");
-  assert.equal(documentElement.style.overflow, "");
-  assert.deepEqual(restored, [[0, 420]]);
+  assert.equal(trigger.getAttribute("aria-expanded"), "false");
+  assert.equal(trigger.focused, true);
+  assert.deepEqual(trigger.focusOptions, { preventScroll: true });
+});
+
+test("Escape waits for asynchronous history traversal before restoring the exact catalog scroll", () => {
+  const { root, historyRef, windowRef, scrollingElement, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/divine.webp", "Divine");
+  const pendingPopStates = [];
+  historyRef.back = () => {
+    const previousState = historyRef.entries.pop() || null;
+    pendingPopStates.push(() => {
+      historyRef.state = previousState;
+      windowRef.dispatch("popstate");
+    });
+  };
+  windowRef.scrollTo(0, 620);
+
+  root.dispatch("click", clickEvent(trigger));
+  assert.equal(historyRef.scrollRestoration, "manual");
+
+  viewer.view.dispatch("keydown", {
+    key: "Escape",
+    preventDefault() {},
+    stopPropagation() {},
+  });
+  assert.equal(viewer.view.hidden, false, "do not expose the catalogue before the asynchronous popstate");
+  assert.equal(viewer.view.getAttribute("aria-hidden"), "false");
+  assert.equal(historyRef.scrollRestoration, "manual");
+  assert.equal(historyRef.state.jbImageViewer, viewer.view.id);
+  assert.equal(viewer.open("https://assets.example.test/another.webp"), false, "a second image cannot open during history restoration");
+  assert.equal(viewer.close(), false, "a repeated close cannot queue another history traversal");
+
+  // Browser traversal resolves after close() has requested history.back().
+  windowRef.scrollTo(0, 1964);
+  pendingPopStates.shift()();
+  assert.equal(viewer.view.hidden, false, "the catalogue remains covered while exact scroll is being reapplied");
+  flushAnimationFrames();
+
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+  assert.equal(windowRef.scrollY, 620);
+  assert.equal(scrollingElement.scrollTop, 620);
+  assert.equal(historyRef.scrollRestoration, "auto");
 });
 
 test("rejects unsafe or malformed image URLs", () => {
   const { viewer } = setup();
   assert.equal(viewer.open("javascript:alert(1)", "bad"), false);
   assert.equal(viewer.open("https://[", "bad"), false);
-  assert.equal(viewer.dialog.open, false);
+  assert.equal(viewer.view.hidden, true);
 });
 
-
 test("supports pointer zoom, pan and gesture reset for touchscreens", () => {
-  const { viewer } = setup();
+  const { viewer, flushAnimationFrames } = setup();
   assert.equal(viewer.open("https://assets.example.test/divine.webp", "Divine"), true);
   const image = viewer.image;
   image.dispatch("pointerdown", { pointerId: 1, clientX: 120, clientY: 180 });
@@ -162,72 +234,122 @@ test("supports pointer zoom, pan and gesture reset for touchscreens", () => {
   image.dispatch("pointerup", { pointerId: 2, clientX: 300, clientY: 180 });
   image.dispatch("pointerup", { pointerId: 1, clientX: 120, clientY: 180 });
   viewer.close();
+  flushAnimationFrames();
+  assert.equal(viewer.view.hidden, true);
   assert.equal(image.style.transform, "translate3d(0px,0px,0) scale(1)");
 });
 
-test("destroy closes an open viewer, releases the background and removes listeners", () => {
-  const { viewer, root, body, documentElement, restored } = setup();
-  const trigger = new FakeElement("button");
-  trigger.dataset.imagePreview = "https://assets.example.test/divine.webp";
+test("destroy closes an open viewer, clears the image and removes listeners", () => {
+  const { viewer, root, body, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/divine.webp", "Divine");
   root.dispatch("click", clickEvent(trigger));
-  const handlerCount = (root.listeners.get("click") || []).length;
-  assert.equal(handlerCount, 1);
-  assert.equal(body.style.position, "fixed");
+  assert.equal((root.listeners.get("click") || []).length, 1);
+  assert.equal(viewer.view.hidden, false);
   viewer.destroy();
+  flushAnimationFrames();
   assert.equal((root.listeners.get("click") || []).length, 0);
-  assert.equal(viewer.dialog.removed, true);
-  assert.equal(viewer.dialog.open, false);
+  assert.equal(viewer.view.removed, true);
+  assert.equal(viewer.view.hidden, true);
   assert.equal(viewer.image.src, "");
-  assert.equal(body.style.position, "");
-  assert.equal(documentElement.style.overflow, "");
-  assert.deepEqual(restored, [[0, 420]]);
+  assert.equal(body.children.length, 1);
 });
 
-
-test("Android Back closes the image viewer without consuming catalog history or scroll", () => {
-  const { root, historyRef, windowRef, restored, viewer } = setup();
-  const trigger = new FakeElement("button");
-  trigger.dataset.imagePreview = "https://assets.example.test/tommy-girl.webp";
+test("Android Back closes the image view and restores the captured catalog scroll", () => {
+  const { root, historyRef, windowRef, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
   windowRef.scrollY = 1870;
   root.dispatch("click", clickEvent(trigger));
-  assert.equal(historyRef.state.jbImageLightbox, true);
-  assert.equal(viewer.dialog.open, true);
+  assert.equal(historyRef.state.jbImageViewer, viewer.view.id);
+  assert.equal(viewer.view.hidden, false);
 
+  windowRef.scrollTo(0, 1964);
   historyRef.back();
   const backEvent = windowRef.lastDispatched;
+  flushAnimationFrames();
+
   assert.equal(backEvent.stopped, true);
-  assert.equal(viewer.dialog.open, false);
+  assert.equal(viewer.view.hidden, true);
   assert.equal(viewer.image.src, "");
   assert.equal(historyRef.state.jbCatalogScrollY, 1870);
   assert.equal(historyRef.state.jbCatalogState, true);
-  assert.deepEqual(restored, [[0, 1870]]);
+  assert.equal(windowRef.scrollY, 1870);
+  assert.equal(historyRef.scrollRestoration, "auto");
+  assert.equal(trigger.focused, true);
 });
 
-test("closing with the viewer control removes only its temporary history entry", () => {
-  const { root, historyRef, restored, viewer } = setup();
-  const trigger = new FakeElement("button");
-  trigger.dataset.imagePreview = "https://assets.example.test/tommy-girl.webp";
+test("closing with the viewer control removes only its temporary history entry after scroll restoration", () => {
+  const { root, historyRef, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
   root.dispatch("click", clickEvent(trigger));
-  viewer.close();
-  assert.equal(viewer.dialog.open, false);
+  viewer.view.children[0].dispatch("click");
+  assert.equal(viewer.view.hidden, false);
+  flushAnimationFrames();
+  assert.equal(viewer.view.hidden, true);
   assert.equal(historyRef.state.jbCatalogScrollY, 1870);
   assert.equal(historyRef.state.jbCatalogState, true);
-  assert.equal(historyRef.state.jbImageLightbox, undefined);
-  assert.deepEqual(restored, [[0, 420]]);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+  assert.equal(trigger.focused, true);
 });
 
-
-test("native dialog dismissal removes its history marker without leaving the catalog", () => {
-  const { root, historyRef, restored, viewer } = setup();
-  const trigger = new FakeElement("button");
-  trigger.dataset.imagePreview = "https://assets.example.test/tommy-girl.webp";
+test("Escape closes the expanded view after removing its temporary history marker and restoring scroll", () => {
+  const { root, historyRef, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
   root.dispatch("click", clickEvent(trigger));
-  assert.equal(historyRef.state.jbImageLightbox, true);
-  viewer.dialog.close();
-  assert.equal(viewer.dialog.open, false);
-  assert.equal(historyRef.state.jbCatalogScrollY, 1870);
-  assert.equal(historyRef.state.jbImageLightbox, undefined);
-  assert.deepEqual(restored, [[0, 420]]);
+  let prevented = false;
+  let stopped = false;
+  viewer.view.dispatch("keydown", {
+    key: "Escape",
+    preventDefault() { prevented = true; },
+    stopPropagation() { stopped = true; },
+  });
+  assert.equal(prevented, true);
+  assert.equal(stopped, true);
+  assert.equal(viewer.view.hidden, false);
+  flushAnimationFrames();
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+  assert.equal(trigger.focused, true);
+});
+
+test("browser Forward consumes a stale closed-viewer marker without reopening the image", () => {
+  const { root, historyRef, windowRef, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
+
+  root.dispatch("click", clickEvent(trigger));
+  const viewerId = viewer.view.id;
+  assert.equal(historyRef.state.jbImageViewer, viewerId);
+
+  historyRef.back();
+  flushAnimationFrames();
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+
+  historyRef.forward();
+  assert.equal(viewer.view.hidden, true, "Forward must not reopen a viewer that no longer has an image session");
+  assert.equal(historyRef.state.jbImageViewer, undefined, "the stale temporary marker must be removed from the active history entry");
+  assert.equal(historyRef.state.jbCatalogState, true);
+  assert.equal(windowRef.lastDispatched.stopped, true);
+});
+
+test("browser Forward during deferred scroll restoration clears its marker without reopening the viewer", () => {
+  const { root, historyRef, windowRef, viewer, flushAnimationFrames } = setup();
+  const trigger = imageTrigger("https://assets.example.test/tommy-girl.webp", "Tommy Girl");
+  windowRef.scrollTo(0, 620);
+
+  root.dispatch("click", clickEvent(trigger));
+  historyRef.back();
+  assert.equal(viewer.view.hidden, false, "the view remains mounted until the Back traversal's scroll restoration completes");
+
+  historyRef.forward();
+  assert.equal(viewer.view.hidden, false, "Forward during restoration must not expose the catalogue early");
+  assert.equal(historyRef.state.jbImageViewer, undefined, "the re-entered temporary marker is consumed while the viewer is still visible");
+
+  flushAnimationFrames();
+  assert.equal(viewer.view.hidden, true);
+  assert.equal(historyRef.state.jbImageViewer, undefined);
+  assert.equal(windowRef.scrollY, 620);
+  assert.equal(historyRef.scrollRestoration, "auto");
+  assert.equal(trigger.focused, true);
 });
 
 test("mouse-wheel zoom keeps the image point beneath the cursor anchored across repeated zooms", () => {
@@ -255,7 +377,7 @@ test("mouse-wheel zoom keeps the image point beneath the cursor anchored across 
       height
     };
   };
-  const imagePointAt = (point) => {
+  const imagePointAt = point => {
     const transform = readTransform();
     return {
       x: (point.x - base.centerX - transform.x) / transform.scale,

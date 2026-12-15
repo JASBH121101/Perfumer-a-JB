@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — MAISON JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3&passkeys=20261212-passkeys-ui-v1&inventory-profit=20261212-v1&family-pricing=20261214-v1">
+  <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261215-compact-rows-v1&row-refine=20261215-v3&inline-operations=20261215-v2">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261214-v4">
   <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1">
@@ -53,10 +54,10 @@
         <button id="admin-nav-pdf" type="button" data-admin-nav="pdf" aria-controls="admin-panel-pdf"><span aria-hidden="true">▧</span><strong>PDF</strong></button>
         <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Ajustes</strong></button>
       </nav>
-      <dialog id="operating-expense-payment-dialog" class="credit-payment-dialog" aria-labelledby="operating-expense-payment-title">
+      <section id="operating-expense-payment-dialog" class="admin-inline-operation credit-payment-dialog" data-admin-inline-module="expenses" data-operation-view="expense-payment" role="region" tabindex="-1" aria-labelledby="operating-expense-payment-title" hidden>
         <div class="credit-payment-dialog__header">
           <div><p class="eyebrow">CONTROL DE GASTOS</p><h2 id="operating-expense-payment-title">Registrar abono</h2></div>
-          <button id="operating-expense-payment-close" class="button button-outline" type="button">Cerrar</button>
+          <button id="operating-expense-payment-close" class="button button-outline" type="button" data-admin-inline-close>Cerrar</button>
         </div>
         <p id="operating-expense-payment-summary" class="credit-payment-order-summary"></p>
         <form id="operating-expense-payment-form" class="stack-form">
@@ -73,7 +74,7 @@
           <div class="card-heading"><h3 id="operating-expense-payment-history-title">Historial de abonos</h3></div>
           <ul id="operating-expense-payment-history" class="credit-payment-history__list"><li class="muted">Sin abonos registrados.</li></ul>
         </section>
-      </dialog>
+      </section>
 
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading"><div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2></div></header>
@@ -125,10 +126,10 @@
           <div class="customer-review-moderation-list" data-review-list></div>
         </section>
       
-      <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
+      <section id="credit-payment-dialog" class="admin-inline-operation credit-payment-dialog" data-admin-inline-module="credits" data-operation-view="credit-payment" role="region" tabindex="-1" aria-labelledby="credit-payment-title" hidden>
           <div class="credit-payment-dialog__header">
             <div><p class="eyebrow">EXPEDIENTE DE COBROS</p><h2 id="credit-payment-title">Abonos de la cuenta</h2></div>
-            <button id="credit-payment-close" class="button button-outline" type="button" aria-label="Cerrar historial de abonos">Cerrar</button>
+            <button id="credit-payment-close" class="button button-outline" type="button" aria-label="Cerrar historial de abonos" data-admin-inline-close>Cerrar</button>
           </div>
           <p id="credit-payment-order-summary" class="credit-payment-order-summary"></p>
           <form id="credit-payment-form" class="stack-form">
@@ -150,22 +151,22 @@
             <div class="card-heading"><h3 id="credit-payment-history-title">Historial de pagos</h3></div>
             <ul id="credit-payment-history" class="credit-payment-history__list"><li class="muted">Cargando pagos…</li></ul>
           </section>
-        </dialog>
+        </section>
       </section>
-        <dialog id="admin-record-review-dialog" class="credit-payment-dialog" aria-labelledby="admin-record-review-title">
+        <section id="admin-record-review-dialog" class="admin-inline-operation credit-payment-dialog" data-operation-view="record-review" role="region" tabindex="-1" aria-labelledby="admin-record-review-title" hidden>
         <div class="credit-payment-dialog__header">
           <div><p class="eyebrow">VERIFICACIÓN DE DATOS</p><h2 id="admin-record-review-title">Revisá antes de guardar</h2></div>
-          <button id="admin-record-review-close" class="button button-outline" type="button">Cancelar</button>
+          <button id="admin-record-review-close" class="button button-outline" type="button" data-admin-inline-close>Cancelar</button>
         </div>
         <div id="admin-record-review-content" class="admin-record-review-content"></div>
         <div class="credit-payment-dialog__actions">
           <button id="admin-record-review-confirm" class="button button-dark" type="button">Confirmar y guardar</button>
         </div>
-      </dialog>
-      <dialog id="customer-profile-dialog" class="customer-profile-dialog" aria-labelledby="customer-profile-title">
+      </section>
+      <section id="customer-profile-dialog" class="admin-inline-operation customer-profile-dialog" data-admin-inline-module="credits" data-operation-view="customer-profile" role="region" tabindex="-1" aria-labelledby="customer-profile-title" hidden>
         <header class="customer-profile-dialog__header">
           <div><p class="eyebrow">EXPEDIENTE DEL CLIENTE</p><h2 id="customer-profile-title">Cliente</h2><p id="customer-profile-contact" class="muted"></p></div>
-          <button id="customer-profile-close" class="button button-outline" type="button">Cerrar</button>
+          <button id="customer-profile-close" class="button button-outline" type="button" data-admin-inline-close>Cerrar</button>
         </header>
         <section aria-labelledby="customer-profile-finance-title">
           <div class="card-heading"><h3 id="customer-profile-finance-title">Resumen de cuenta</h3></div>
@@ -175,7 +176,7 @@
           <div class="card-heading"><h3 id="customer-profile-history-title">Historial de compras</h3><span id="customer-profile-order-count" class="muted">—</span></div>
           <div id="customer-profile-orders" class="customer-profile-orders"><p class="muted">Cargando compras…</p></div>
         </section>
-      </dialog>
+      </section>
       <section id="admin-panel-pdf" class="admin-module" data-admin-panel="pdf" role="region" aria-labelledby="admin-nav-pdf" hidden>
         <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="pdf-menu-title"><div class="admin-operation-menu-intro"><h2 id="pdf-menu-title">Catálogo PDF</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="filters"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Productos y filtros</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="design"><span class="catalog-module-icon" aria-hidden="true">✧</span><span><strong>Diseño y campañas</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
         <section class="admin-operation-view" data-operation-view="filters" hidden role="region" aria-labelledby="PDF-filters-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de PDF">← Volver</button><div><p class="eyebrow">PDF</p><h2 id="PDF-filters-title">Productos y filtros</h2></div></header>      <section class="pdf-export-panel" aria-labelledby="pdf-export-title">
@@ -190,10 +191,10 @@
       </section></section>
         <section class="admin-operation-view" data-operation-view="design" hidden role="region" aria-labelledby="PDF-design-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de PDF">← Volver</button><div><p class="eyebrow">PDF</p><h2 id="PDF-design-title">Diseño y campañas</h2></div></header><section class="admin-card pdf-operation-design-card"><p>Personalizá la plantilla y la campaña antes de generar el catálogo.</p><button class="button button-dark" type="button" data-operation-action="open-pdf-design">Abrir opciones de diseño</button></section></section>
       </section>
-      <dialog id="pdf-design-dialog" class="pdf-design-dialog" aria-labelledby="pdf-design-title">
+      <section id="pdf-design-dialog" class="admin-inline-operation pdf-design-dialog" data-admin-inline-module="pdf" data-operation-view="design-options" role="region" tabindex="-1" aria-labelledby="pdf-design-title" hidden>
         <div class="pdf-design-dialog__header">
           <div><p class="eyebrow">PERSONALIZACIÓN DEL DOCUMENTO</p><h2 id="pdf-design-title">Diseño del catálogo PDF</h2><p>Elegí una plantilla y una campaña. Cada combinación cambia la composición, la paleta y los detalles visuales del PDF. La identidad MAISON JB se conserva en el encabezado del catálogo.</p></div>
-          <button id="pdf-design-cancel-top" class="button button-outline" type="button" aria-label="Cerrar opciones">×</button>
+          <button id="pdf-design-cancel-top" class="button button-outline" type="button" aria-label="Cerrar opciones" data-admin-inline-close>×</button>
         </div>
         <div class="pdf-design-dialog__grid">
           <label>Plantilla
@@ -225,11 +226,11 @@
         </div>
         <p class="pdf-design-dialog__hint">El logotipo oficial de MAISON JB se conserva en el encabezado del catálogo. Las plantillas y campañas solo modifican la presentación del documento.</p>
         <div class="pdf-design-dialog__actions">
-          <button id="pdf-design-cancel" class="button button-outline" type="button">Cancelar</button>
+          <button id="pdf-design-cancel" class="button button-outline" type="button" data-admin-inline-close>Cancelar</button>
           <button id="pdf-design-preview" class="button button-outline" type="button">Vista previa</button>
           <button id="pdf-design-generate" class="button button-dark" type="button">Generar PDF</button>
         </div>
-      </dialog>
+      </section>
       <section id="admin-panel-sales" class="admin-module" data-admin-panel="sales" role="region" aria-labelledby="admin-nav-sales" hidden>
         <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="sales-menu-title"><div class="admin-operation-menu-intro"><h2 id="sales-menu-title">Ventas</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="register"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar una venta</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="summary"><span class="catalog-module-icon" aria-hidden="true">▥</span><span><strong>Resumen y ganancias</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="history"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Historial de ventas</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
         <section class="admin-operation-view" data-operation-view="register" hidden role="region" aria-labelledby="Ventas-register-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ventas">← Volver</button><div><p class="eyebrow">VENTAS</p><h2 id="Ventas-register-title">Registrar una venta</h2></div></header><section class="admin-card sales-register">
@@ -914,7 +915,7 @@
             </div>
             <p id="product-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando productos…</p>
             <div class="table-wrap admin-table-wrap products-table-wrap">
-              <table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th><th>Ganancia / unidad</th><th>Margen bruto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table>
+              <table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th><th>Ganancia / unidad</th><th>Margen bruto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table" class="products-compact-table"></tbody></table>
             </div>
           </section>
           <section class="admin-card">
@@ -1054,21 +1055,21 @@
         </section>
             </section>
           </section>
-        <dialog id="supplier-profile-dialog" class="supplier-profile-dialog" aria-labelledby="supplier-profile-title">
+        <section id="supplier-profile-dialog" class="admin-inline-operation supplier-profile-dialog" data-admin-inline-catalog-supplier="true" data-supplier-view="supplier-profile" role="region" tabindex="-1" aria-labelledby="supplier-profile-title" hidden>
           <header class="supplier-dialog-header">
             <div><p class="eyebrow">EXPEDIENTE DE PROVEEDOR</p><h2 id="supplier-profile-title">Proveedor</h2><p id="supplier-profile-contact" class="muted"></p></div>
-            <button id="supplier-profile-close" class="button button-outline" type="button">Cerrar</button>
+            <button id="supplier-profile-close" class="button button-outline" type="button" data-admin-inline-close>Cerrar</button>
           </header>
           <div id="supplier-profile-summary" class="supplier-profile-summary"><p class="muted">Cargando resumen…</p></div>
           <section class="supplier-profile-history">
             <div class="card-heading"><h3>Historial de compras</h3></div>
             <div id="supplier-profile-purchases" class="supplier-profile-purchases"></div>
           </section>
-        </dialog>
-        <dialog id="purchase-receive-dialog" class="purchase-payment-dialog" aria-labelledby="purchase-receive-title">
+        </section>
+        <section id="purchase-receive-dialog" class="admin-inline-operation purchase-payment-dialog" data-admin-inline-catalog-supplier="true" data-supplier-view="purchase-receive" role="region" tabindex="-1" aria-labelledby="purchase-receive-title" hidden>
           <header class="supplier-dialog-header">
             <div><p class="eyebrow">ENTRADA A INVENTARIO</p><h2 id="purchase-receive-title">Registrar recepción</h2></div>
-            <button id="purchase-receive-close" class="button button-outline" type="button">Cerrar</button>
+            <button id="purchase-receive-close" class="button button-outline" type="button" data-admin-inline-close>Cerrar</button>
           </header>
           <p id="purchase-receive-summary" class="muted"></p>
           <form id="purchase-receive-form" class="form-grid">
@@ -1076,11 +1077,11 @@
             <p class="muted field-wide">Al confirmar, los productos se sumarán al inventario una sola vez y se registrará un movimiento de compra por producto.</p>
             <div class="field-wide"><button id="purchase-receive-submit" class="button button-dark" type="submit">Confirmar recepción e ingresar stock</button><p id="purchase-receive-message" class="form-message" role="status" aria-live="polite"></p></div>
           </form>
-        </dialog>
-        <dialog id="purchase-payment-dialog" class="purchase-payment-dialog" aria-labelledby="purchase-payment-title">
+        </section>
+        <section id="purchase-payment-dialog" class="admin-inline-operation purchase-payment-dialog" data-admin-inline-catalog-supplier="true" data-supplier-view="purchase-payment" role="region" tabindex="-1" aria-labelledby="purchase-payment-title" hidden>
           <header class="supplier-dialog-header">
             <div><p class="eyebrow">CUENTA POR PAGAR</p><h2 id="purchase-payment-title">Abonos al proveedor</h2></div>
-            <button id="purchase-payment-close" class="button button-outline" type="button">Cerrar</button>
+            <button id="purchase-payment-close" class="button button-outline" type="button" data-admin-inline-close>Cerrar</button>
           </header>
           <p id="purchase-payment-summary" class="muted"></p>
           <form id="purchase-payment-form" class="form-grid">
@@ -1092,7 +1093,7 @@
             <div class="field-wide"><button class="button button-dark" type="submit">Registrar abono</button><p id="purchase-payment-message" class="form-message" role="status" aria-live="polite"></p></div>
           </form>
           <ul id="purchase-payment-history" class="purchase-payment-history"></ul>
-        </dialog>
+        </section>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
 <details id="admin-locations-panel" class="admin-card admin-locations-module">
@@ -1300,6 +1301,19 @@
                   <input id="storefront-hero-carousel-enabled" name="heroCarouselEnabled" type="checkbox">
                   Activar carrusel principal en el hero
                 </label>
+                <div class="hero-carousel-options">
+                  <label>Comportamiento del carrusel
+                    <select id="storefront-hero-carousel-mode" name="heroCarouselMode">
+                      <option value="manual">Manual · respeta mi orden</option>
+                      <option value="automatic">Automático · rota las fragancias</option>
+                      <option value="intelligent">Inteligente · prioriza perfiles olfativos completos</option>
+                    </select>
+                  </label>
+                  <label>Intervalo automático (segundos)
+                    <input id="storefront-hero-carousel-interval" name="heroCarouselIntervalSeconds" type="number" min="5" max="60" step="1" value="8">
+                  </label>
+                </div>
+                <p class="muted">El modo inteligente solo ordena los perfumes que seleccionaste y explica qué datos registrados influyeron. Si faltan datos, mantiene el orden manual; nunca inventa notas.</p>
                 <p id="hero-carousel-selection-summary" class="muted" role="status" aria-live="polite">No hay perfumes seleccionados para el carrusel.</p>
                 <small class="muted">Elegí los productos desde Catálogo → Productos con la acción «Añadir al carrusel». Podés conservar la selección mientras el carrusel está desactivado. Máximo 8 productos publicados con fotografía.</small>
               </div>
@@ -1563,7 +1577,7 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261215-v1&jbae-source-rights=20261215-v2"></script>
   <script type="module" src="../assets/admin-product-wizard.js?v=20261214-mobile-focus-wizard-v1"></script>
   <script type="module" src="../assets/admin-passkeys.js?v=20261212-passkeys-v1"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261213-expense-installments-v1"></script>

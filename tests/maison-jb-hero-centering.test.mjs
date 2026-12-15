@@ -7,6 +7,7 @@ const html = read("../public/index.html");
 const css = read("../public/assets/styles.css");
 const mobileCss = read("../public/assets/maison-jb-phase4-mobile-storefront.css");
 const adminHtml = read("../public/admin/index.html");
+const heroAudit = read("../scripts/audit-maison-jb-hero-centering.mjs");
 
 test("MAISON JB desktop hero spans one grid column and centers the complete master logo", () => {
   const rule = css.match(/\.hero\.hero-image\.hero-brand\{([^}]*)\}/u)?.[1] ?? "";
@@ -53,11 +54,18 @@ test("MAISON JB mobile masthead keeps the full SVG logo visible at its natural a
   assert.match(imageRule, /height\s*:\s*auto/u);
   assert.match(imageRule, /max-height\s*:\s*none/u);
   assert.match(imageRule, /object-fit\s*:\s*contain/u);
-  assert.ok(html.includes("maison-jb-phase4-mobile-storefront.css?v=20261214-mobile-brand-actions-cards-reflection-v4"));
+  assert.ok(html.includes("maison-jb-phase4-mobile-storefront.css?v=20261215-mobile-carousel-explain-v5"));
 });
 
 
 test("MAISON JB mobile hero leaves additional breathing room above the crown", () => {
   const heroRule = mobileCss.match(/\.hero\.hero-image\.hero-brand\s*\{([^}]*)\}/u)?.[1] ?? "";
   assert.match(heroRule, /padding\s*:\s*18px 14px 12px/u);
+});
+
+
+test("Hero centering audit follows the current mobile storefront stylesheet version", () => {
+  const version = "maison-jb-phase4-mobile-storefront.css?v=20261215-mobile-carousel-explain-v5";
+  assert.ok(heroAudit.includes(version));
+  assert.ok(html.includes(version));
 });

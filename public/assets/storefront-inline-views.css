@@ -1,0 +1,50 @@
+/* MAISON JB — Public flows as integrated page views (Block B).
+   These sections replace the advisor/order dialogs without changing their business workflows. */
+.storefront-inline-view[hidden]{display:none!important}
+.storefront-inline-view:not([hidden]){
+  position:relative;inset:auto;display:block;
+  width:min(760px,calc(100% - 28px));max-width:760px;
+  max-height:none;height:auto;margin:clamp(22px,4vw,42px) auto;
+  padding:0;overflow:visible;border:1px solid #A8893A;border-radius:12px;
+  background:#1E1E1E;color:#F3EEE9;box-shadow:0 18px 52px #0004;
+  scroll-margin-block:24px;
+}
+#order-dialog.storefront-inline-view:not([hidden]){max-width:680px}
+#advisor-dialog.storefront-inline-view:not([hidden]){max-width:760px}
+.storefront-inline-view :is(h2,h3,strong){color:#F3EEE9}
+.storefront-inline-view :is(.order-dialog-note,.order-customer-heading p,.order-cart-copy>span,.order-cart-quantity,.order-customer-form label,.advisor-dialog-head .eyebrow){color:#D8CDD0}
+.storefront-inline-view .dialog-close{right:0;top:0;color:#D4AF37}
+.storefront-inline-view :is(input,textarea,select){max-width:100%}
+.storefront-inline-view :focus-visible{outline:2px solid #D4AF37;outline-offset:3px}
+@media(max-width:650px){
+  .storefront-inline-view:not([hidden]){width:calc(100% - 18px);margin:18px auto;border-radius:10px}
+  .storefront-inline-view .order-dialog-inner,.storefront-inline-view .advisor-dialog-inner{padding:18px 14px}
+  .storefront-inline-view .dialog-close{right:0;top:0}
+}
+@media(prefers-reduced-motion:reduce){.storefront-inline-view{scroll-behavior:auto}}
+
+/* The order flow opened from product detail is a full-screen page view, not a dialog.
+   It stays above the fixed product route and scrolls internally on small screens. */
+#order-dialog.storefront-inline-view.is-product-detail-order-view:not([hidden]){
+  position:fixed;
+  inset:0;
+  z-index:1001;
+  display:block;
+  width:100%;
+  max-width:none;
+  height:100dvh;
+  max-height:100dvh;
+  margin:0;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  border:0;
+  border-radius:0;
+  overscroll-behavior:contain;
+}
+#order-dialog.storefront-inline-view.is-product-detail-order-view > .order-dialog-inner{
+  width:min(680px,100%);
+  min-height:100%;
+  margin-inline:auto;
+  padding:clamp(18px,4vw,28px) 14px;
+}

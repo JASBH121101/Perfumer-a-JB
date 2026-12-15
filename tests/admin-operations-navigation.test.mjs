@@ -120,18 +120,21 @@ test("Existing business-operation IDs and event handlers remain unique",()=>{
   assert.match(adminJs,/\$\("#credit-new-order"\)\?\.addEventListener\("click", openCreditSaleFromWallet\)/u);
 });
 
-test("All Admin modules remain dashboard siblings and client profile dialog closes before PDF",()=>{
+test("All Admin modules remain dashboard siblings and client profile is an integrated Credits view",()=>{
   const dashboardStart=html.indexOf('<section id="dashboard"');
   const dashboardEnd=html.indexOf('</main>',dashboardStart);
   const dashboard=html.slice(dashboardStart,dashboardEnd);
-  for(const module of ["home","catalog","sales","expenses","credits","pdf","settings"]){
+  for(const module of ["home","catalog","sales","orders","expenses","credits","pdf","settings"]){
     assert.match(dashboard,new RegExp('<section id="admin-panel-'+module+'"[^>]*data-admin-panel="'+module+'"'));
   }
-  const profileEnd=html.indexOf('</dialog>',html.indexOf('<dialog id="customer-profile-dialog"'));
+  const profile=html.match(/<section id="customer-profile-dialog"[^>]*>/u)?.[0]||"";
+  assert.match(profile,/data-admin-inline-module="credits"/u);
+  assert.match(profile,/data-operation-view="customer-profile"/u);
+  assert.match(controller,/panel\.querySelectorAll\("\[data-operation-view\]"\)/u);
+  assert.match(navigation,/panel\.hidden = panel !== activePanel/u);
+  assert.match(controller,/jb:admin-inline-operation-open/u);
+  assert.match(controller,/jb:admin-inline-operation-close/u);
   const pdfStart=html.indexOf('<section id="admin-panel-pdf"');
-  assert.ok(profileEnd>0 && profileEnd<pdfStart,"Customer profile dialog must close before PDF module starts");
-  const afterProfileDialog=html.slice(profileEnd+"</dialog>".length,pdfStart);
-  assert.match(afterProfileDialog,/^\s*$/u,"No stray section closing tag may appear between the profile dialog and PDF module");
   const dashboardClose=html.lastIndexOf("</section>\n  </main>");
   assert.ok(dashboardClose>pdfStart,"PDF module must remain inside the dashboard root");
 });

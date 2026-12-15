@@ -257,3 +257,11 @@ test("Admin mobile inbox transition audit inspects the status API response befor
   assert.match(audit, /Order status API response did not persist/u);
   assert.match(audit, /Admin detail did not refresh/u);
 });
+
+
+test("Category activation audit reads the accessible switch state after each change", async () => {
+  const catalogAudit = await readFile(new URL("../scripts/audit-admin-catalog-settings.mjs", import.meta.url), "utf8");
+  assert.match(catalogAudit, /getAttribute\("aria-checked"\) === "false"/u);
+  assert.match(catalogAudit, /getAttribute\("aria-checked"\) === "true"/u);
+  assert.match(catalogAudit, /data-toggle-category/u);
+});

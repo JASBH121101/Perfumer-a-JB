@@ -100,6 +100,7 @@ const ROUTE_AREAS = Object.freeze([
 export function permissionForAdminRoute(pathname, method = "GET") {
   const path = String(pathname ?? "");
   const verb = String(method).toUpperCase();
+  if (path === "/api/admin/advisor/fragrance-search") return verb === "GET" ? "catalog.read" : "catalog.write";
   if (path === "/api/admin/bootstrap-data" && verb === "GET") return "admin.access";
   if (/^\/api\/admin\/reviews(?:\/|$)/u.test(path)) return verb === "GET" ? "orders.read" : "orders.write";
   // Security endpoints have a second, narrower audit/backups permission guard in the Worker.

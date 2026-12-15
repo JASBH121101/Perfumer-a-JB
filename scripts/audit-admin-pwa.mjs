@@ -226,6 +226,7 @@ try{
     await standalonePage.locator("#product-form button[type=submit]").click();
     const recordReview=standalonePage.locator("#admin-record-review-dialog");
     await recordReview.waitFor({state:"visible",timeout:5000});
+    assert.equal(await editor.isVisible(),false,"Product editor must be suspended while its inline review is active");
     assert.match(await recordReview.locator("#admin-record-review-title").innerText(),/Verificar nuevo producto/u);
     assert.ok((await recordReview.locator("#admin-record-review-content").innerText()).includes("QA PWA Product Create Success"));
     await recordReview.locator("#admin-record-review-confirm").click();

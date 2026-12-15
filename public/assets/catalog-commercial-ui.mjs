@@ -1,5 +1,4 @@
 import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261211-public-payment-preference-v1";
-import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1";
 
 const CART_STORAGE_KEY = "jb-storefront-cart-v1";
 
@@ -36,6 +35,12 @@ export function initializeCatalogCommercialUI({
   let submitting = false;
   let pendingIdempotencyKey = null;
   let deliveryGpsCoordinates = null;
+  let orderViewOpener = null;
+  let orderViewReturnScrollY = null;
+  let orderViewProductPage = null;
+  let orderViewProductPageAriaHidden = null;
+  let orderViewProductPageWasInert = false;
+  let orderViewProductPageScrollTop = null;
 
   function persistCart() {
     try {
@@ -230,8 +235,88 @@ export function initializeCatalogCommercialUI({
 
   function openOrderDialog() {
     renderOrderCart();
-    const dialog = $("#order-dialog");
-    if (dialog && !dialog.open) showStorefrontModal(dialog);
+    const view = $("#order-dialog");
+    if (!view || !view.hidden) return;
+    orderViewOpener = globalThis.document?.activeElement || $("#open-order-dialog");
+    orderViewReturnScrollY = Number.isFinite(globalThis.window?.scrollY)
+      ? globalThis.window.scrollY
+      : null;
+    const productPage = $("#product-page");
+    if (productPage && !productPage.hidden) {
+      orderViewProductPage = productPage;
+      orderViewProductPageAriaHidden = productPage.getAttribute("aria-hidden");
+      orderViewProductPageWasInert = productPage.inert === true;
+      orderViewProductPageScrollTop = productPage.scrollTop;
+      productPage.inert = true;
+      productPage.setAttribute("aria-hidden", "true");
+      view.classList.add("is-product-detail-order-view");
+    }
+    view.hidden = false;
+    view.setAttribute("aria-hidden", "false");
+    $("#open-order-dialog")?.setAttribute("aria-expanded", "true");
+    if (orderViewProductPage) {
+      view.scrollTop = 0;
+    } else {
+      view.scrollIntoView?.({
+        block: "start",
+        behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth",
+      });
+    }
+    $("#order-dialog-title")?.focus({ preventScroll: true });
+  }
+
+  function closeOrderDialog() {
+    const view = $("#order-dialog");
+    if (!view || view.hidden) return;
+    view.hidden = true;
+    view.setAttribute("aria-hidden", "true");
+    $("#open-order-dialog")?.setAttribute("aria-expanded", "false");
+    const returnTarget = orderViewOpener?.isConnected ? orderViewOpener : $("#open-order-dialog");
+    const returnScrollY = orderViewReturnScrollY;
+    orderViewOpener = null;
+    orderViewReturnScrollY = null;
+
+    // When opened from the fixed product-detail route, the order panel becomes
+    // a full-screen sibling layer. Restore the underlying page's accessibility
+    // and scroll state before returning focus to its original action.
+    if (orderViewProductPage) {
+      const productPage = orderViewProductPage;
+      productPage.inert = orderViewProductPageWasInert;
+      if (orderViewProductPageAriaHidden === null) {
+        productPage.removeAttribute("aria-hidden");
+      } else {
+        productPage.setAttribute("aria-hidden", orderViewProductPageAriaHidden);
+      }
+      if (Number.isFinite(orderViewProductPageScrollTop)) {
+        productPage.scrollTop = orderViewProductPageScrollTop;
+      }
+      view.classList.remove("is-product-detail-order-view");
+      orderViewProductPage = null;
+      orderViewProductPageAriaHidden = null;
+      orderViewProductPageWasInert = false;
+      orderViewProductPageScrollTop = null;
+    }
+
+    // The inline order view scrolls itself into view when opened. Restore the
+    // exact page position after hiding it, before returning keyboard focus.
+    if (Number.isFinite(returnScrollY) && globalThis.window?.scrollTo) {
+      const root = globalThis.document?.documentElement;
+      const previousScrollBehavior = root?.style.scrollBehavior || "";
+      if (root) root.style.scrollBehavior = "auto";
+      try {
+        globalThis.window.scrollTo({
+          left: globalThis.window.scrollX,
+          top: returnScrollY,
+          behavior: "instant",
+        });
+      } catch {
+        globalThis.window.scrollTo(0, returnScrollY);
+      } finally {
+        if (root) root.style.scrollBehavior = previousScrollBehavior;
+      }
+    }
+
+    returnTarget?.focus?.({ preventScroll: true });
   }
 
   async function submitOrder(event) {
@@ -401,8 +486,8 @@ export function initializeCatalogCommercialUI({
     window.dispatchEvent(new CustomEvent("jb:analytics-track", {
       detail: { type: "cart_add", productId: product.id || null },
     }));
-    // Keep the current product detail mounted behind the order dialog.
-    // Closing the dialog returns the customer to the same product context.
+    // Keep the current product detail mounted behind the integrated order view.
+    // Closing the view returns the customer to the same product context.
     openOrderDialog();
     setStatus(name + " se agregó a tu pedido.");
     return true;
@@ -410,10 +495,7 @@ export function initializeCatalogCommercialUI({
 
   function initialize() {
     $("#open-order-dialog")?.addEventListener("click", openOrderDialog);
-    $("#close-order-dialog")?.addEventListener("click", () => $("#order-dialog")?.close());
-    $("#order-dialog")?.addEventListener("click", event => {
-      if (event.target === $("#order-dialog")) $("#order-dialog").close();
-    });
+    $("#close-order-dialog")?.addEventListener("click", closeOrderDialog);
     $("#order-customer-form")?.addEventListener("submit", submitOrder);
     $("#use-order-gps")?.addEventListener("click", captureDeliveryGps);
     $("#clear-order-gps")?.addEventListener("click", clearDeliveryGps);

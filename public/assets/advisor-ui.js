@@ -1,7 +1,6 @@
-import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1";
-
 let dependencies = null;
 let initialized = false;
+let advisorReturnScrollY = null;
 
 const $ = selector => document.querySelector(selector);
 
@@ -12,9 +11,6 @@ export function initializeAdvisor(options) {
 
   $("#advisor-form")?.addEventListener("submit", submitFragranceAdvisor);
   $("#close-advisor-dialog")?.addEventListener("click", closeAdvisorDialog);
-  $("#advisor-dialog")?.addEventListener("click", event => {
-    if (event.target === $("#advisor-dialog")) closeAdvisorDialog();
-  });
 }
 
 function renderAdvisorResult(advice) {
@@ -61,8 +57,7 @@ function renderAdvisorResult(advice) {
     '<p class="advisor-disclaimer">' + escapeHtml(advice.explanation?.disclaimer || "La compatibilidad depende de la información registrada; no es una garantía de rendimiento.") + '</p>';
   container.querySelectorAll("[data-advisor-product]").forEach(button => {
     if (button.dataset.advisorProduct) button.addEventListener("click", () => {
-      const dialog = $("#advisor-dialog");
-      if (dialog?.open) dialog.close();
+      closeAdvisorDialog({ restoreFocus: false });
       onShowProduct(button.dataset.advisorProduct);
     });
     else button.disabled = true;
@@ -93,16 +88,89 @@ async function submitFragranceAdvisor(event) {
   }
 }
 
+function restoreAdvisorTriggerFocus(returnScrollY) {
+  // Opening the inline advisor scrolls it into view. Closing returns the visitor
+  // to the original catalog position before the obstruction observer is allowed
+  // to decide whether the floating trigger is safe to focus.
+  if (Number.isFinite(returnScrollY)) {
+    const root = document.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    try {
+      window.scrollTo({
+        left: window.scrollX,
+        top: returnScrollY,
+        behavior: "instant",
+      });
+    } catch {
+      window.scrollTo(0, returnScrollY);
+    } finally {
+      root.style.scrollBehavior = previousScrollBehavior;
+    }
+  }
+
+  const triggerIsAvailable = trigger => {
+    if (!trigger || trigger.disabled || trigger.tabIndex < 0 ||
+        trigger.getAttribute("aria-hidden") === "true" ||
+        trigger.dataset.obstructed === "true") return false;
+    const style = getComputedStyle(trigger);
+    return style.display !== "none" && style.visibility === "visible";
+  };
+  const focusCatalogFallback = () => {
+    const fallback = document.querySelector("[data-brand-catalog-title]");
+    if (!fallback) return;
+    if (!fallback.hasAttribute("tabindex")) fallback.setAttribute("tabindex", "-1");
+    fallback.focus({ preventScroll: true });
+  };
+
+  // The scroll event and catalog MutationObserver schedule the obstruction
+  // check on their own animation frame. Wait two frames before focusing so a
+  // stale "available" state cannot steal focus and then blur it on the next
+  // obstruction pass.
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      const trigger = $("#advisor-fab");
+      if (!triggerIsAvailable(trigger)) {
+        focusCatalogFallback();
+        return;
+      }
+
+      trigger.focus({ preventScroll: true });
+      // Re-check after the observer has had another frame to hide/blur a newly
+      // obstructed trigger. If it did, finish on the accessible catalog heading.
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (document.activeElement === trigger && triggerIsAvailable(trigger)) return;
+          focusCatalogFallback();
+        });
+      });
+    });
+  });
+}
+
 export function openAdvisorDialog() {
-  const dialog = $("#advisor-dialog");
-  if (!dialog) return;
-  if (!dialog.open) showStorefrontModal(dialog);
+  const view = $("#advisor-dialog");
+  if (!view) return;
+  if (view.hidden) advisorReturnScrollY = window.scrollY;
+  view.hidden = false;
+  view.setAttribute("aria-hidden", "false");
+  $("#advisor-fab")?.setAttribute("aria-expanded", "true");
+  view.scrollIntoView?.({
+    block: "start",
+    behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "instant" : "smooth",
+  });
   $("#advisor-message")?.focus({ preventScroll: true });
 }
 
-function closeAdvisorDialog() {
-  const dialog = $("#advisor-dialog");
-  if (dialog?.open) dialog.close();
+function closeAdvisorDialog({ restoreFocus = true } = {}) {
+  const view = $("#advisor-dialog");
+  if (!view || view.hidden) return;
+  view.hidden = true;
+  view.setAttribute("aria-hidden", "true");
+  $("#advisor-fab")?.setAttribute("aria-expanded", "false");
+  const returnScrollY = advisorReturnScrollY;
+  advisorReturnScrollY = null;
+  if (restoreFocus) restoreAdvisorTriggerFocus(returnScrollY);
 }
 
 export function prefillAdvisorFromSharedLink(productName) {

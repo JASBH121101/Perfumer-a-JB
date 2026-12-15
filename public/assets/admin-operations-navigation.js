@@ -9,6 +9,14 @@ function initializeAdminOperationNavigation() {
     dashboard.querySelector('[data-admin-panel="' + key + '"]')
   ]));
   const returnFocus = new Map();
+  const inlineReturn = new Map();
+  const inlineOpeners = new Map();
+
+  // Move the operating-expense payment panel into its owning module before view discovery.
+  dashboard.querySelectorAll("[data-admin-inline-module]").forEach(section => {
+    const owner = panels.get(section.dataset.adminInlineModule);
+    if (owner && !owner.contains(section)) owner.append(section);
+  });
 
   const focus = element => element?.focus({ preventScroll: true });
 
@@ -34,7 +42,7 @@ function initializeAdminOperationNavigation() {
         focus(previous?.isConnected ? previous : target.querySelector("[data-operation-open], #credit-new-order"));
         returnFocus.delete(module);
       } else {
-        focus(target.querySelector("[data-operation-back]"));
+        focus(target.querySelector("[data-operation-back], [data-admin-inline-close]") || target);
       }
     }
 
@@ -73,6 +81,40 @@ function initializeAdminOperationNavigation() {
       setView(module, "menu", { focusTarget: false });
     });
   }
+
+  dashboard.addEventListener("jb:admin-inline-operation-open", event => {
+    const { module, view, section, opener } = event.detail || {};
+    const panel = panels.get(module);
+    if (!panel || !section || typeof view !== "string") return;
+    if (!section.dataset.operationView) section.dataset.operationView = view;
+    if (!panel.contains(section)) panel.append(section);
+    inlineReturn.set(section, { module, view: panel.dataset.activeOperation || "menu" });
+    inlineOpeners.set(section, opener || null);
+    setView(module, view, { focusTarget: false });
+    focus(section.querySelector("[data-admin-inline-close]") || section);
+    panel.scrollIntoView({ block: "start", behavior: "instant" });
+  });
+
+  dashboard.addEventListener("jb:admin-inline-operation-close", event => {
+    const { module, section } = event.detail || {};
+    const restore = section && inlineReturn.get(section);
+    if (!restore || restore.module !== module) return;
+    setView(module, restore.view, { focusTarget: false });
+    inlineReturn.delete(section);
+    const opener = inlineOpeners.get(section);
+    inlineOpeners.delete(section);
+    focus(opener?.isConnected ? opener : panels.get(module)?.querySelector("[data-operation-open]"));
+  });
+
+  dashboard.addEventListener("jb:admin-module-change", event => {
+    const nextModule = event.detail?.module;
+    dashboard.querySelectorAll(".admin-inline-operation").forEach(section => {
+      const ownerModule = section.dataset.adminInlineModule;
+      if (ownerModule && ownerModule !== nextModule && typeof section.__adminInlineEscape === "function") {
+        section.__adminInlineEscape();
+      }
+    });
+  });
 
   dashboard.addEventListener("jb:admin-operation-open", event => {
     const module = event.detail?.module;

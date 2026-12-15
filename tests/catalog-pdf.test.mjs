@@ -349,13 +349,13 @@ test("public catalog keeps its order action and advisor access without hero CTAs
   assert.ok(storefront.includes('width="4572" height="3308"'));
   assert.ok(storefront.includes('id="open-order-dialog"'));
   assert.ok(storefront.includes('id="advisor-fab"'));
-  assert.ok(storefront.includes('<dialog id="advisor-dialog"'));
+  assert.ok(storefront.includes('<section id="advisor-dialog" class="advisor-dialog storefront-inline-view"'));
   assert.doesNotMatch(storefront, /catalog-pdf-download|Generar catálogo PDF|hero-image-hotspot/u);
   assert.doesNotMatch(commercial, /openPublicCatalogPdf|catalog-pdf-download|catalog-pdf\.js/u);
   assert.doesNotMatch(store, /catalog-pdf-download/u);
   assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
   assert.match(store, /function openAdvisorDialog\(\)/u);
-  assert.match(advisor, /showStorefrontModal\(dialog\)/u);
+  assert.match(advisor, /view\.hidden = false/u);
 });
 test("PDF cover remains a valid optimized AVIF asset", () => {
   const bytes = readFileSync(new URL("../public/assets/pdf-cover-jb.avif", import.meta.url));

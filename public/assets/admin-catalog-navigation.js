@@ -4,8 +4,13 @@ function initializeAdminCatalogNavigation() {
 
   const dashboard = document.querySelector("#dashboard");
   const menu = catalog.querySelector("#catalog-menu");
+  const supplierHost = catalog.querySelector("#catalog-suppliers-view");
+  dashboard?.querySelectorAll("[data-admin-inline-catalog-supplier]").forEach(section => {
+    supplierHost?.append(section);
+  });
   const catalogViews = [...catalog.querySelectorAll("[data-catalog-view]")];
   const supplierViews = [...catalog.querySelectorAll("[data-supplier-view]")];
+  const supplierInlineReturn = new Map();
   let catalogReturnFocus = null;
   let supplierReturnFocus = null;
 
@@ -20,7 +25,7 @@ function initializeAdminCatalogNavigation() {
       focus(supplierReturnFocus || target?.querySelector("[data-supplier-open]"));
       supplierReturnFocus = null;
     } else {
-      focus(target?.querySelector("[data-supplier-back]"));
+      focus(target?.querySelector("[data-supplier-back], [data-admin-inline-close]") || target);
     }
     catalog.scrollIntoView({ block: "start", behavior: "auto" });
   };
@@ -85,6 +90,36 @@ function initializeAdminCatalogNavigation() {
   });
   catalog.querySelectorAll("[data-supplier-back]").forEach(button => {
     button.addEventListener("click", () => setSupplierView("menu"));
+  });
+
+  dashboard?.addEventListener("jb:admin-supplier-inline-open", event => {
+    const { section, view, opener } = event.detail || {};
+    if (!section || typeof view !== "string" || !supplierHost) return;
+    const previous = supplierViews.find(item => !item.hidden && item !== section)?.dataset.supplierView || "menu";
+    const previousCatalogView = catalogViews.find(item => !item.hidden)?.dataset.catalogView || "menu";
+    supplierInlineReturn.set(section, { view: previous, catalogView: previousCatalogView, opener: opener || null });
+    if (!supplierHost.contains(section)) supplierHost.append(section);
+    section.dataset.supplierView = view;
+    if (!supplierViews.includes(section)) supplierViews.push(section);
+    setCatalogView("suppliers");
+    supplierReturnFocus = opener || null;
+    setSupplierView(view);
+    focus(section.querySelector("[data-admin-inline-close]") || section);
+  });
+
+  dashboard?.addEventListener("jb:admin-supplier-inline-close", event => {
+    const { section } = event.detail || {};
+    const restore = section && supplierInlineReturn.get(section);
+    if (!restore) return;
+    supplierInlineReturn.delete(section);
+    if (restore.catalogView === "suppliers") {
+      setCatalogView("suppliers");
+      setSupplierView(restore.view);
+    } else {
+      // Restore the exact catalog subview that launched the inline operation.
+      setCatalogView(restore.catalogView || "menu");
+    }
+    focus(restore.opener?.isConnected ? restore.opener : catalog.querySelector("[data-catalog-open]"));
   });
 
   // Re-entering Catalog starts from the operations menu rather than a stale subview.

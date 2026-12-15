@@ -8,7 +8,7 @@ const storefront = readFileSync(new URL("../public/index.html", import.meta.url)
 test("mobile storefront fills portrait product photo frames without changing fullscreen fit", () => {
   assert.match(stylesheet, /@media\(max-width:650px\)\s*\{\s*#product-grid>\.product-card \.product-image-frame>img\s*\{\s*object-fit:cover;\s*object-position:center center;/u);
   assert.match(stylesheet, /\.product-image-lightbox__image\s*\{[\s\S]*?object-fit:contain;/u);
-  assert.match(stylesheet, /\.product-image-lightbox\s*\{[\s\S]*?height:100dvh;/u);
+  assert.match(stylesheet, /\.product-image-lightbox:not\(\[hidden\]\)\s*\{[\s\S]*?height:100dvh;/u);
 });
 
 test("storefront requests the refreshed image-layout stylesheet asset", () => {

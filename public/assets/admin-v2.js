@@ -1,4 +1,5 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261215-source-rights-v2";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -349,21 +350,93 @@ async function api(path, options = {}) {
   return result;
 }
 function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
+function openAdminInlineOperation(section,{module=null,view=null,opener=document.activeElement}={}) {
+  const dashboard=$("#dashboard");
+  if(!dashboard||!section)return false;
+  const targetModule=module||section.dataset.adminInlineModule||
+    (section.dataset.adminInlineCatalogSupplier==="true"?"catalog":dashboard.dataset.activeModule||"home");
+  const targetView=view||section.dataset.operationView||section.dataset.supplierView||("inline-"+String(section.id||"operation"));
+  section.dataset.adminInlineModule=targetModule;
+  section.dataset.adminInlineView=targetView;
+  if(targetModule==="catalog"){
+    section.dataset.adminInlineCatalogSupplier="true";
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-supplier-inline-open",{detail:{section,view:targetView,opener}}));
+    return true;
+  }
+  if(dashboard.dataset.activeModule!==targetModule){
+    dashboard.querySelector('.admin-nav [data-admin-nav="'+CSS.escape(targetModule)+'"]')?.click();
+  }
+  dashboard.dispatchEvent(new CustomEvent("jb:admin-inline-operation-open",{
+    detail:{section,module:targetModule,view:targetView,opener}
+  }));
+  return true;
+}
+function closeAdminInlineOperation(section) {
+  const dashboard=$("#dashboard");
+  if(!dashboard||!section)return false;
+  const module=section.dataset.adminInlineModule||
+    (section.dataset.adminInlineCatalogSupplier==="true"?"catalog":dashboard.dataset.activeModule||"home");
+  const view=section.dataset.adminInlineView||section.dataset.operationView||section.dataset.supplierView||"inline-"+String(section.id||"operation");
+  if(module==="catalog"){
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-supplier-inline-close",{detail:{section,view}}));
+  }else{
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-inline-operation-close",{detail:{section,module,view}}));
+  }
+  return true;
+}
+
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape")return;
+  const active=[...document.querySelectorAll(".admin-inline-operation:not([hidden])")].find(section=>!section.closest("[hidden]"));
+  if(!active)return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(typeof active.__adminInlineEscape==="function")active.__adminInlineEscape();
+  else closeAdminInlineOperation(active);
+},true);
 function confirmAdminRecordReview(title, rows, extraContent = "") {
-  const dialog=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
-  if(!dialog||!host)return Promise.resolve(window.confirm(title+"\n\n"+rows.map(row=>row[0]+": "+row[1]).join("\n")));
+  const panel=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
+  if(!panel||!host)return Promise.resolve(window.confirm(title+"\\n\\n"+rows.map(row=>row[0]+": "+row[1]).join("\\n")));
   $("#admin-record-review-title").textContent=title;
   host.innerHTML='<dl>'+rows.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value==null||value===""?"—":value)+'</dd></div>').join("")+'</dl>'+String(extraContent||"");
+  // The review is an inline operation. Suspend the product editor while it is
+  // active so its modal layer cannot cover the review controls or intercept taps.
+  // Keep the form and its pending image state in the DOM; do not call the normal
+  // editor-close routine because that intentionally discards the draft.
+  const productEditor=$("#product-editor");
+  const restoreProductEditor=Boolean(productEditor&&!productEditor.hidden);
+  const reviewReturnFocus=restoreProductEditor&&document.activeElement instanceof HTMLElement
+    ?document.activeElement
+    :null;
+  if(restoreProductEditor)productEditor.hidden=true;
   return new Promise(resolve=>{
-    const finish=value=>{dialog.removeEventListener("close",onClose);dialog.close(value?"confirm":"cancel");resolve(value);};
-    const onClose=()=>{cleanup();resolve(dialog.returnValue==="confirm");};
-    const cleanup=()=>{dialog.removeEventListener("close",onClose);$("#admin-record-review-confirm")?.removeEventListener("click",onConfirm);$("#admin-record-review-close")?.removeEventListener("click",onCancel);};
-    const onConfirm=()=>{cleanup();dialog.close("confirm");resolve(true);};
-    const onCancel=()=>{cleanup();dialog.close("cancel");resolve(false);};
-    dialog.addEventListener("close",onClose,{once:true});
+    let settled=false;
+    const cleanup=()=>{
+      $("#admin-record-review-confirm")?.removeEventListener("click",onConfirm);
+      $("#admin-record-review-close")?.removeEventListener("click",onCancel);
+      if(panel.__adminInlineEscape===onEscape)delete panel.__adminInlineEscape;
+    };
+    const settle=value=>{
+      if(settled)return;
+      settled=true;
+      cleanup();
+      closeAdminInlineOperation(panel);
+      if(restoreProductEditor){
+        productEditor.hidden=false;
+        const target=reviewReturnFocus instanceof HTMLElement&&reviewReturnFocus.isConnected&&productEditor.contains(reviewReturnFocus)
+          ?reviewReturnFocus
+          :$("#product-form button[type=submit]");
+        if(target instanceof HTMLElement)target.focus({preventScroll:true});
+      }
+      resolve(value);
+    };
+    const onConfirm=()=>settle(true);
+    const onCancel=()=>settle(false);
+    const onEscape=()=>settle(false);
+    panel.__adminInlineEscape=onEscape;
     $("#admin-record-review-confirm")?.addEventListener("click",onConfirm,{once:true});
     $("#admin-record-review-close")?.addEventListener("click",onCancel,{once:true});
-    dialog.showModal();
+    openAdminInlineOperation(panel,{module:$("#dashboard")?.dataset.activeModule||"credits",view:"record-review"});
   });
 }
 
@@ -1075,6 +1148,8 @@ function buildStorefrontSettingsPayload(overrides = {}) {
     curatedCollections:Array.isArray(current.curatedCollections)?current.curatedCollections:[],
     heroCarouselEnabled:typeof overrides.heroCarouselEnabled==="boolean"?overrides.heroCarouselEnabled:Boolean($("#storefront-hero-carousel-enabled")?.checked),
     heroProductIds,
+    heroCarouselMode:$("#storefront-hero-carousel-mode")?.value||current.heroCarouselMode||"manual",
+    heroCarouselIntervalSeconds:Number($("#storefront-hero-carousel-interval")?.value||current.heroCarouselIntervalSeconds||8),
   };
 }
 async function saveHeroProductSelection(productId, action) {
@@ -1210,7 +1285,7 @@ function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
     template: "luxury", campaignId: "none", customCampaignName: "",
     campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
-    heroCarouselEnabled:false, heroProductIds:[],
+    heroCarouselEnabled:false, heroProductIds:[], heroCarouselMode:"manual", heroCarouselIntervalSeconds:8,
   };
   $("#storefront-template").value = settings.template || "luxury";
   $("#storefront-campaign").value = settings.campaignId || "none";
@@ -1220,6 +1295,13 @@ function renderStorefrontSettings() {
   $("#storefront-campaign-end").value = toDateTimeLocal(settings.endsAt);
   const heroToggle=$("#storefront-hero-carousel-enabled");
   if(heroToggle)heroToggle.checked=settings.heroCarouselEnabled===true;
+  const heroMode=$("#storefront-hero-carousel-mode");
+  if(heroMode)heroMode.value=["manual","automatic","intelligent"].includes(settings.heroCarouselMode)?settings.heroCarouselMode:"manual";
+  const heroInterval=$("#storefront-hero-carousel-interval");
+  if(heroInterval){
+    heroInterval.value=String(Number.isInteger(settings.heroCarouselIntervalSeconds)?settings.heroCarouselIntervalSeconds:8);
+    heroInterval.disabled=heroMode?.value!=="automatic";
+  }
   renderCuratedCollections();
   renderHeroCarouselSelection();
   syncStorefrontCampaignFields();
@@ -1523,6 +1605,7 @@ async function refreshInventoryRotation() {
   details.hidden = !inventoryIntelligence.length && !report.items?.length && !report.historyAvailable;
 }
 async function openSupplierProfile(id) {
+  const returnFocus=document.activeElement;
   activeSupplierId=String(id);
   const dialog=$("#supplier-profile-dialog");
   $("#supplier-profile-summary").innerHTML='<p class="muted">Cargando resumen…</p>';
@@ -1544,10 +1627,11 @@ async function openSupplierProfile(id) {
       }).join("");
       return '<article class="supplier-profile-purchase"><div><strong>'+escapeHtml(order.invoiceNumber||"Compra sin factura")+'</strong><small>'+escapeHtml(order.purchasedAt)+' · '+order.items.length+' productos</small></div><strong>'+formatMoney(order.total,order.currency)+'</strong><small>Pagado '+formatMoney(order.paid,order.currency)+' · Pendiente '+formatMoney(order.balance,order.currency)+'</small><details class="supplier-profile-purchase-details"><summary>Ver productos y pagos</summary><ul>'+items+'</ul><ul class="purchase-payment-history">'+(payments||'<li class="muted">Sin abonos registrados</li>')+'</ul></details></article>';
     }).join("")||'<p class="muted">Sin historial de compras.</p>';
-    if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
+    openAdminInlineOperation(dialog,{opener:returnFocus});
   }catch(error){message("#supplier-message",error.message,true);}
 }
 async function openPurchaseReceive(id) {
+  const returnFocus=document.activeElement;
   const order=[...purchases,...pendingPurchases].find(item=>String(item.id)===String(id));
   if(!order||order.status!=="reserved")return;
   activePurchaseId=String(order.id);
@@ -1557,9 +1641,10 @@ async function openPurchaseReceive(id) {
   setDayFirstDateInputValue($("#purchase-receive-date"),currentLocalDate());
   $("#purchase-receive-message").textContent="";
   const dialog=$("#purchase-receive-dialog");
-  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
+  openAdminInlineOperation(dialog,{opener:returnFocus});
 }
 async function openPurchasePayment(id) {
+  const returnFocus=document.activeElement;
   const order=[...purchases,...pendingPurchases].find(item=>String(item.id)===String(id));if(!order)return;
   activePurchaseId=String(order.id);
   $("#purchase-payment-title").textContent="Abonos · "+order.supplierName;
@@ -1579,7 +1664,7 @@ async function openPurchasePayment(id) {
         :'<small>Sin snapshot contable histórico</small>';
       return '<li><span><strong>'+escapeHtml(paymentKindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+snapshot+'</small></span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
     }).join("")||'<li class="muted">No hay pagos registrados.</li>';
-    if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
+    openAdminInlineOperation(dialog,{opener:returnFocus});
   }catch(error){message("#purchase-payment-message",error.message,true);}
 }
 function syncPurchaseStatusControls() {
@@ -1712,7 +1797,7 @@ function initializeProcurement() {
         body:JSON.stringify({receivedAt:readDayFirstDateInputValue($("#purchase-receive-date"))})
       });
       if(!result.success||!result.purchase||result.purchase.status!=="received")throw new Error("La API no confirmó la recepción.");
-      $("#purchase-receive-dialog").close();
+      closeAdminInlineOperation($("#purchase-receive-dialog"));
       await refresh();await refreshProcurement();await refreshInventoryIntelligence();
       message("#purchase-history-message","Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.");
     }catch(error){message("#purchase-receive-message",error.message,true);}
@@ -1729,14 +1814,14 @@ function initializeProcurement() {
         bankAccountId:$("#purchase-payment-bank-account")?.value||null
       })});
       if(!result.success)throw new Error("La API no confirmó el abono.");
-      $("#purchase-payment-dialog").close();await refreshProcurement();
+      closeAdminInlineOperation($("#purchase-payment-dialog"));await refreshProcurement();
       message("#purchase-message","Abono registrado. La cuenta pendiente se actualizó.");
     }catch(error){message("#purchase-payment-message",error.message,true);}
     finally{button.disabled=false;}
   });
-  $("#supplier-profile-close").addEventListener("click",()=>$("#supplier-profile-dialog").close());
-  $("#purchase-payment-close").addEventListener("click",()=>$("#purchase-payment-dialog").close());
-  $("#purchase-receive-close").addEventListener("click",()=>$("#purchase-receive-dialog").close());
+  $("#supplier-profile-close").addEventListener("click",()=>closeAdminInlineOperation($("#supplier-profile-dialog")));
+  $("#purchase-payment-close").addEventListener("click",()=>closeAdminInlineOperation($("#purchase-payment-dialog")));
+  $("#purchase-receive-close").addEventListener("click",()=>closeAdminInlineOperation($("#purchase-receive-dialog")));
   setDayFirstDateInputValue($("#purchase-date"),currentLocalDate());
   $("#purchase-quantity").value="1";
   $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
@@ -2102,6 +2187,7 @@ function renderProducts() {
     const heroActionDisabled=!inHero&&(!productPublished||!hasPhoto||heroProductIds.length>=8);
     const heroActionLabel=inHero?"Quitar del hero":"Añadir al hero";
     const heroAction='<button type="button" data-hero-carousel="'+(inHero?"remove":"add")+'" data-product-id="'+escapeHtml(product.id)+'" '+(heroActionDisabled?"disabled":"")+'>'+heroActionLabel+'</button>';
+    const secondaryActions='<details class="product-row-actions"><summary>Más</summary><div class="product-row-actions__menu">'+heroAction+'<button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></details>';
     return '<tr>'+
       '<td data-label="Producto"><div class="product-list-identity">'+imageMarkup+'<span class="product-list-copy"><strong>'+escapeHtml(product.name)+'</strong>'+
         (product.isFeatured?'<span class="pill-status featured">Destacado</span>':"")+
@@ -2112,7 +2198,7 @@ function renderProducts() {
       '<td data-label="Ganancia / unidad">'+formatMoney(unitProfit,currency)+'</td>'+
       '<td data-label="Margen bruto">'+unitMargin+'</td>'+
       '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":product.status==="inactive"?"No publicado":"Borrador")+'</span></td>'+
-      '<td data-label="Acciones"><div class="table-actions">'+heroAction+'<button type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button><button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></td>'+
+      '<td data-label="Acciones"><div class="table-actions"><button class="product-row-edit" type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button>'+secondaryActions+'</div></td>'+
     '</tr>';
   }).join("") || (data.products.length
     ? '<tr><td colspan="8" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
@@ -2169,8 +2255,16 @@ function renderCategories() {
     if(statusFilter==="inactive"&&category.isActive)return false;
     return !query||normalizeProductSearch(category.name).includes(query);
   }).sort((a,b)=>collator.compare(a.name||"",b.name||"")*(sort==="name-desc"?-1:1));
-  $("#category-list").innerHTML=categories.map(category=>{const department=departmentLabels[category.departmentId]||"Sin departamento";const options=departmentOptions.map(option=>'<option value="'+option.id+'"'+(option.id===String(category.departmentId||"")?" selected":"")+'>'+option.label+'</option>').join("");return `<li><span>${escapeHtml(category.name)} <small class="muted">· ${department}</small></span><span><select data-category-department="${escapeHtml(category.id)}" aria-label="Departamento de ${escapeHtml(category.name)}">${options}</select> ${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`;}).join("")
-    || '<li class="muted">'+(data.categories.length?"No hay categorías que coincidan.":"Todavía no hay categorías registradas.")+'</li>';
+  $("#category-list").innerHTML=categories.map(category=>{
+    const department=departmentLabels[category.departmentId]||"Sin departamento";
+    const options=departmentOptions.map(option=>'<option value="'+option.id+'"'+(option.id===String(category.departmentId||"")?" selected":"")+'>'+option.label+'</option>').join("");
+    const productCount=data.products.filter(product=>String(product.catalogCategoryId||product.catalog_category_id||"")===String(category.id)).length;
+    return '<li class="category-list-row">'+
+      '<span class="category-list-row__identity"><strong>'+escapeHtml(category.name)+'</strong><small class="muted">'+department+' · '+productCount+' producto'+(productCount===1?"":"s")+'</small><small class="category-status-label '+(category.isActive?"is-active":"is-inactive")+'">'+(category.isActive?"Activa":"Inactiva")+'</small></span>'+
+      '<span class="category-list-row__controls"><select data-category-department="'+escapeHtml(category.id)+'" aria-label="Departamento de '+escapeHtml(category.name)+'">'+options+'</select>'+
+      '<button type="button" role="switch" aria-checked="'+(category.isActive?"true":"false")+'" aria-label="'+(category.isActive?"Desactivar ":"Activar ")+escapeHtml(category.name)+'" class="category-status-switch" data-toggle-category="'+escapeHtml(category.id)+'" data-active="'+(category.isActive?"false":"true")+'"><span aria-hidden="true"></span></button></span>'+
+      '</li>';
+  }).join("") || '<li class="muted">No hay categorías que coincidan.</li>';
   $("#category-list").querySelectorAll("[data-category-department]").forEach(select=>select.addEventListener("change",()=>updateCategoryDepartment(select.dataset.categoryDepartment,select.value||null)));
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
@@ -2385,11 +2479,26 @@ function renderTemplateFields(categoryId, values={}){
       </section>`
     : "";
   const isPerfumeryTemplate=["perfumes","body-mist","sets","decants"].includes(categoryId);
+  const jbaeMarkup=categoryId==="perfumes"
+    ? '<section class="field-wide jbae-assistant" aria-labelledby="jbae-assistant-title">'+
+      '<div class="jbae-assistant__heading"><p class="eyebrow">JB ADVISOR ENGINE</p><h3 id="jbae-assistant-title">Investigar perfume original</h3>'+
+      '<p class="muted">Buscá la fragancia de referencia, compará coincidencias y revisá los datos antes de aplicarlos. La información externa se considera no confirmada.</p></div>'+
+      '<div class="jbae-assistant__search">'+
+      '<label>Perfume original<input type="search" maxlength="120" autocomplete="off" data-jbae-query value="'+String(values.inspiredBy||"").replace(/&/gu,"&amp;").replace(/"/gu,"&quot;").replace(/</gu,"&lt;")+'" placeholder="Ej. Invictus"></label>'+
+      '<label>Marca original (opcional)<input type="text" maxlength="80" autocomplete="off" data-jbae-brand value="'+String(values.inspiredBrand||"").replace(/&/gu,"&amp;").replace(/"/gu,"&quot;").replace(/</gu,"&lt;")+'" placeholder="Ej. Rabanne"></label>'+
+      '<button type="button" class="button button-outline" data-jbae-search>Buscar coincidencias</button></div>'+
+      '<p class="jbae-assistant__status muted" data-jbae-status role="status" aria-live="polite">La búsqueda requiere que el servicio JBAE esté configurado. No modifica ni guarda el producto.</p>'+
+      '<div class="jbae-assistant__results" data-jbae-results aria-label="Coincidencias del motor olfativo"></div>'+
+      '<section class="jbae-assistant__preview" data-jbae-preview hidden aria-label="Vista previa editable de datos olfativos">'+
+      '<h4>Vista previa editable</h4><p class="muted" data-jbae-evidence></p><div class="jbae-assistant__preview-fields" data-jbae-preview-fields></div>'+
+      '<button type="button" class="button button-dark" data-jbae-apply>Aplicar solo a campos vacíos</button></section></section>'
+    : "";
   const markup=
     '<p class="eyebrow field-wide">'+(isPerfumeryTemplate?"DETALLES DE LA FRAGANCIA":"DETALLES DEL PRODUCTO")+'</p>'+
     presentation+
     regularMarkup+
     profileMarkup+
+    jbaeMarkup+
     (fields.some(([key])=>key==="inspiredBy")&&isInspirationClassification(values.classification)
       ?'<p class="field-wide muted inspiration-help">Indicá el perfume y la marca originales para mostrar “Inspirado en…” en el catálogo público.</p>':"")+
     (fields.some(([key])=>key==="concentration")
@@ -2397,6 +2506,142 @@ function renderTemplateFields(categoryId, values={}){
   $("#attribute-fields").innerHTML=markup;
   syncAromaticProfilePicker($("#attribute-fields .aromatic-profile-picker"));
   return markup;
+}
+
+let jbaeSearchSequence=0;
+let jbaeSelectedMatch=null;
+let jbaeMatches=[];
+function setJbaeStatus(text,error=false){
+  const node=$("#attribute-fields [data-jbae-status]");
+  if(!node)return;
+  node.textContent=String(text||"");
+  node.dataset.state=error?"error":"info";
+}
+function renderJbaeMatches(matches){
+  const host=$("#attribute-fields [data-jbae-results]");
+  const preview=$("#attribute-fields [data-jbae-preview]");
+  if(!host)return;
+  host.replaceChildren();
+  if(preview)preview.hidden=true;
+  jbaeSelectedMatch=null;
+  jbaeMatches=matches;
+  if(!matches.length){
+    setJbaeStatus("JBAE no devolvió coincidencias utilizables. Revisá el nombre o la marca; no se modificó ningún campo.");
+    return;
+  }
+  const fragment=document.createDocumentFragment();
+  matches.forEach((match,index)=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="jbae-match";
+    button.dataset.jbaeMatchIndex=String(index);
+    const title=document.createElement("strong");
+    title.textContent=match.name;
+    const detail=document.createElement("span");
+    detail.textContent=[match.brand,match.concentration].filter(Boolean).join(" · ");
+    const status=document.createElement("small");
+    status.textContent="Evidencia: "+match.evidenceStatus.replace(/_/gu," ");
+    button.append(title,detail,status);
+    fragment.append(button);
+  });
+  host.append(fragment);
+  setJbaeStatus(matches.length+" coincidencia(s). Seleccioná la versión correcta para revisar su evidencia y datos.");
+}
+function renderJbaePreview(match){
+  const preview=$("#attribute-fields [data-jbae-preview]");
+  const host=$("#attribute-fields [data-jbae-preview-fields]");
+  const evidence=$("#attribute-fields [data-jbae-evidence]");
+  if(!preview||!host||!evidence)return;
+  jbaeSelectedMatch=match;
+  const patch=buildJbaeFragranceFieldPatch(match);
+  const labels={
+    inspiredBy:"Perfume de referencia",
+    inspiredBrand:"Marca original",
+    olfactoryFamily:"Familia olfativa",
+    topNotes:"Notas de salida",
+    heartNotes:"Notas de corazón",
+    baseNotes:"Notas de fondo",
+  };
+  host.replaceChildren();
+  for(const [key,label] of Object.entries(labels)){
+    if(!patch[key])continue;
+    const wrapper=document.createElement("label");
+    wrapper.className="jbae-preview-field";
+    const caption=document.createElement("span");
+    caption.textContent=label;
+    const control=document.createElement(["topNotes","heartNotes","baseNotes"].includes(key)?"textarea":"input");
+    if(control instanceof HTMLInputElement)control.type="text";
+    control.value=patch[key];
+    control.dataset.jbaeField=key;
+    if(control instanceof HTMLTextAreaElement)control.rows=Math.max(2,Math.min(5,patch[key].split("\n").length));
+    wrapper.append(caption,control);
+    host.append(wrapper);
+  }
+  const sourceParts=[match.evidenceStatus.replace(/_/gu," "),match.source.name,match.source.attribution,match.source.license?"Licencia: "+match.source.license:""].filter(Boolean);
+  evidence.textContent="Estado: "+sourceParts.join(" · ")+". Este resultado es una propuesta, no una verificación independiente."+(match.source.notice?" "+match.source.notice:"");
+  const appendEvidenceLink=(rawUrl,label)=>{
+    if(!rawUrl)return;
+    try{
+      const target=new URL(rawUrl);
+      if(target.protocol!=="https:")return;
+      const link=document.createElement("a");
+      link.href=target.href;link.target="_blank";link.rel="noopener noreferrer";
+      link.textContent=label;
+      evidence.append(" ",link);
+    }catch{}
+  };
+  appendEvidenceLink(match.source.url,"Consultar fuente");
+  appendEvidenceLink(match.source.licenseUrl,"Consultar licencia");
+  preview.hidden=false;
+}
+async function searchJbaeFragrances(){
+  const query=$("#attribute-fields [data-jbae-query]");
+  const brand=$("#attribute-fields [data-jbae-brand]");
+  const button=$("#attribute-fields [data-jbae-search]");
+  const searchText=String(query?.value||"").trim();
+  if(searchText.length<2){setJbaeStatus("Escribí al menos dos caracteres del perfume original.",true);query?.focus();return;}
+  const sequence=++jbaeSearchSequence;
+  if(button){button.disabled=true;button.textContent="Buscando…";}
+  setJbaeStatus("Consultando JBAE. Los datos no se aplican automáticamente.");
+  try{
+    const result=await api("/api/admin/advisor/fragrance-search",{method:"POST",body:JSON.stringify({
+      query:searchText,
+      ...(String(brand?.value||"").trim()?{brand:String(brand.value).trim()}:{}),
+    })});
+    if(sequence!==jbaeSearchSequence)return;
+    if(result?.engine!=="JBAE"||!Array.isArray(result.matches))throw new Error("Respuesta JBAE no reconocida. No se aplicó ningún dato.");
+    const matches=result.matches.map((item,index)=>normalizeJbaeFragranceMatch(item,index)).filter(Boolean).slice(0,6);
+    renderJbaeMatches(matches);
+    if(result.attribution&&matches.length)setJbaeStatus(matches.length+" coincidencia(s). "+String(result.attribution)+". Seleccioná una para revisar.");
+  }catch(error){
+    if(sequence!==jbaeSearchSequence)return;
+    renderJbaeMatches([]);
+    setJbaeStatus(error?.status===503
+      ?"Servicio JBAE no conectado o no disponible. No se modificó el producto; la búsqueda queda pendiente de configuración."
+      :(error instanceof Error?error.message:"No se pudo completar la búsqueda JBAE."),true);
+  }finally{
+    if(sequence===jbaeSearchSequence&&button){button.disabled=false;button.textContent="Buscar coincidencias";}
+  }
+}
+function applyJbaePreview(){
+  const preview=$("#attribute-fields [data-jbae-preview-fields]");
+  if(!preview||!jbaeSelectedMatch)return;
+  const form=$("#product-form");
+  let applied=0,skipped=0;
+  preview.querySelectorAll("[data-jbae-field]").forEach(previewField=>{
+    const key=previewField.dataset.jbaeField;
+    const target=form?.elements["attribute:"+key];
+    const proposed=String(previewField.value||"").trim();
+    if(!target||!proposed){skipped++;return;}
+    if(String(target.value||"").trim()){skipped++;return;}
+    target.value=proposed;
+    target.dispatchEvent(new Event("input",{bubbles:true}));
+    target.dispatchEvent(new Event("change",{bubbles:true}));
+    applied++;
+  });
+  setJbaeStatus(applied
+    ?"Se aplicaron "+applied+" campo(s) que estaban vacíos. "+skipped+" campo(s) se conservaron sin cambios. Revisá todo antes de guardar."
+    :"No se aplicó ningún campo: no había campos vacíos disponibles. Los datos manuales se conservaron.");
 }
 function readTemplateControlValue(field){
   if(!field)return undefined;
@@ -3019,13 +3264,12 @@ function openPdfDesignDialog() {
     return;
   }
   $("#pdf-custom-campaign-field").hidden = $("#pdf-campaign").value !== "custom";
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else message("#admin-message", "Este navegador no admite el selector de diseño PDF.", true);
+  openAdminInlineOperation(dialog);
 }
 function runPdfWithSelectedDesign(printImmediately) {
   const dialog = $("#pdf-design-dialog");
   const design = readPdfDesignOptions();
-  if (dialog?.open) dialog.close();
+  if (dialog && !dialog.hidden) closeAdminInlineOperation(dialog);
   void generateCatalogPdf({ printImmediately, design });
 }
 async function exportCatalogJSON() {
@@ -3092,8 +3336,8 @@ async function verifyCatalogBackupFile(file) {
 }
 $("#preview-pdf").addEventListener("click", openPdfDesignDialog);
 $("#export-pdf").addEventListener("click", openPdfDesignDialog);
-$("#pdf-design-cancel").addEventListener("click", () => $("#pdf-design-dialog").close());
-$("#pdf-design-cancel-top").addEventListener("click", () => $("#pdf-design-dialog").close());
+$("#pdf-design-cancel").addEventListener("click", () => closeAdminInlineOperation($("#pdf-design-dialog")));
+$("#pdf-design-cancel-top").addEventListener("click", () => closeAdminInlineOperation($("#pdf-design-dialog")));
 $("#pdf-design-preview").addEventListener("click", () => runPdfWithSelectedDesign(false));
 $("#pdf-design-generate").addEventListener("click", () => runPdfWithSelectedDesign(true));
 $("#pdf-campaign").addEventListener("change", () => {
@@ -3429,6 +3673,7 @@ function renderOperatingExpenses(rows) {
   });
 }
 async function openOperatingExpensePaymentDialog(expenseId) {
+  const returnFocus=document.activeElement;
   const expense=operatingExpenses.find(item=>item.id===String(expenseId));
   const dialog=$("#operating-expense-payment-dialog"),form=$("#operating-expense-payment-form");
   if(!expense||!dialog||!form)return;
@@ -3462,13 +3707,13 @@ async function openOperatingExpensePaymentDialog(expenseId) {
   $("#operating-expense-payment-bank-field").hidden=true;
   bankSelect.required=false;
   message("#operating-expense-payment-message","");
-  dialog.showModal();
+  openAdminInlineOperation(dialog,{opener:returnFocus});
 }
 function initializeOperatingExpensePaymentDialog() {
   const dialog=$("#operating-expense-payment-dialog"),form=$("#operating-expense-payment-form");
   if(!dialog||!form||form.dataset.initialized==="true")return;
   form.dataset.initialized="true";
-  $("#operating-expense-payment-close")?.addEventListener("click",()=>dialog.close());
+  $("#operating-expense-payment-close")?.addEventListener("click",()=>closeAdminInlineOperation(dialog));
   $("#operating-expense-payment-method")?.addEventListener("change",event=>{
     const visible=event.target.value==="transfer";
     $("#operating-expense-payment-bank-field").hidden=!visible;
@@ -3488,7 +3733,7 @@ function initializeOperatingExpensePaymentDialog() {
         method:"POST",body:JSON.stringify(payload)
       });
       if(!result?.success||!result.payment)throw new Error("La API no confirmó el abono.");
-      dialog.close();
+      closeAdminInlineOperation(dialog);
       operatingExpensesLoaded=false;
       await refreshOperatingExpenses();
       await refreshDashboardFinanceSummary().catch(()=>{});
@@ -3668,6 +3913,7 @@ async function loadCreditPaymentHistory(orderId) {
 async function openCreditPaymentDialog(orderId) {
   const order=creditOrders.find(item=>String(item.id)===String(orderId));
   if(!order)return;
+  const returnFocus=document.activeElement;
   activeCreditOrderId=String(order.id);
   $("#credit-payment-title").textContent="Pagos · "+(order.customerName||"Cliente");
   $("#credit-payment-order-summary").textContent="Venta "+order.soldAt+" · Total "+formatMoney(order.total,order.currency)+" · Cobrado "+formatMoney(order.paid,order.currency)+" · Saldo "+formatMoney(order.balance,order.currency)+(order.baseCurrency&&order.baseTotal!=null?" · Contable "+formatMoney(order.baseTotal,order.baseCurrency):"");
@@ -3677,7 +3923,7 @@ async function openCreditPaymentDialog(orderId) {
   updateCreditPaymentTotal();
   message("#credit-payment-message",Number(order.balance)>0?"Podés dividir este abono entre varias formas de pago. La suma no puede superar el saldo pendiente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
   const dialog=$("#credit-payment-dialog");
-  if(!dialog.open)dialog.showModal();
+  if(dialog.hidden)openAdminInlineOperation(dialog,{opener:returnFocus});
   try{await loadCreditPaymentHistory(activeCreditOrderId);}
   catch(error){
     const history=$("#credit-payment-history");
@@ -3685,7 +3931,7 @@ async function openCreditPaymentDialog(orderId) {
     message("#credit-payment-message","No se pudo cargar el historial: "+error.message,true);
   }
 }
-$("#credit-payment-close")?.addEventListener("click",()=>$("#credit-payment-dialog")?.close());
+$("#credit-payment-close")?.addEventListener("click",()=>closeAdminInlineOperation($("#credit-payment-dialog")));
 $("#credit-payment-form")?.addEventListener("submit",async event=>{
   event.preventDefault();
   const form=event.currentTarget,submit=$("#credit-payment-submit");
@@ -3743,7 +3989,8 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
     const updated=creditOrders.find(item=>String(item.id)===activeCreditOrderId);
     if(updated){
       $("#credit-payment-order-summary").textContent="Venta "+updated.soldAt+" · Total "+formatMoney(updated.total,updated.currency)+" · Cobrado "+formatMoney(updated.paid,updated.currency)+" · Saldo "+formatMoney(updated.balance,updated.currency);
-      $("#credit-payment-submit").disabled=Number(updated.balance)<=0;
+      // Keep submission locked until the finally block clears form.dataset.submitting.
+      // updateCreditPaymentTotal() restores the correct enabled state after the async refreshes finish.
     }
     resetCreditPaymentLines();
     await loadCreditPaymentHistory(activeCreditOrderId);
@@ -3815,6 +4062,7 @@ function renderCustomerProfile(orders) {
   });
 }
 async function openCustomerProfile(customerId) {
+  const returnFocus=document.activeElement;
   const customer=customers.find(item=>String(item.id)===String(customerId));
   if(!customer)return;
   activeCustomerProfileId=String(customer.id);
@@ -3823,7 +4071,7 @@ async function openCustomerProfile(customerId) {
   $("#customer-profile-summary").innerHTML='<p class="muted">Cargando resumen del cliente…</p>';
   $("#customer-profile-orders").innerHTML='<p class="muted">Cargando compras…</p>';
   const dialog=$("#customer-profile-dialog");
-  if(!dialog.open)dialog.showModal();
+  if(dialog.hidden)openAdminInlineOperation(dialog,{opener:returnFocus});
   try{
     const result=await api("/api/admin/sales/orders?customerId="+encodeURIComponent(customer.id)+"&limit=500");
     const orders=Array.isArray(result.orders)?result.orders:[];
@@ -3835,7 +4083,7 @@ async function openCustomerProfile(customerId) {
     $("#customer-profile-orders").innerHTML="";
   }
 }
-$("#customer-profile-close")?.addEventListener("click",()=>$("#customer-profile-dialog")?.close());
+$("#customer-profile-close")?.addEventListener("click",()=>closeAdminInlineOperation($("#customer-profile-dialog")));
 function renderCustomers() {
   const list = $("#customers-list");
   if (!list) return;
@@ -4678,6 +4926,17 @@ $("#product-image-gallery").addEventListener("click",event=>{
   }else if(event.target.closest("[data-move-image]"))moveImageItem(card.dataset.imageItemId,Number(event.target.closest("[data-move-image]").dataset.moveImage));
   else if(event.target.closest("[data-remove-image]"))removeImageItem(card.dataset.imageItemId);
 });
+$("#attribute-fields")?.addEventListener("click",event=>{
+  const searchButton=event.target.closest("[data-jbae-search]");
+  if(searchButton){void searchJbaeFragrances();return;}
+  const matchButton=event.target.closest("[data-jbae-match-index]");
+  if(matchButton){
+    const selected=jbaeMatches[Number(matchButton.dataset.jbaeMatchIndex)];
+    if(selected)renderJbaePreview(selected);
+    return;
+  }
+  if(event.target.closest("[data-jbae-apply]"))applyJbaePreview();
+});
 $("#product-form").addEventListener("invalid",event=>{
   if(event.target instanceof HTMLElement)event.target.setAttribute("aria-invalid","true");
   message("#editor-message","Completa los campos obligatorios antes de guardar.",true);
@@ -4877,6 +5136,10 @@ $("#currency-settings-form").addEventListener("submit",async event=>{
   finally{button.disabled=false;}
 });
 $("#storefront-campaign").addEventListener("change", syncStorefrontCampaignFields);
+$("#storefront-hero-carousel-mode")?.addEventListener("change",event=>{
+  const interval=$("#storefront-hero-carousel-interval");
+  if(interval)interval.disabled=event.currentTarget.value!=="automatic";
+});
 $("#storefront-form").addEventListener("submit", async event => {
   event.preventDefault();
   const campaignId = $("#storefront-campaign").value;

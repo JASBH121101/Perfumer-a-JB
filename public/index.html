@@ -36,13 +36,14 @@
   <link rel="stylesheet" href="./assets/maison-jb-luxury-hybrid-phase1.css?v=20261212-luxury-hybrid-phase1-v2">
   <link rel="stylesheet" href="./assets/maison-jb-luxury-hybrid-phase2.css?v=20261212-hero-carousel-photo-stage-v1">
   <link rel="stylesheet" href="./assets/maison-jb-commercial-lines.css?v=20261214-phase3-commercial-lines-v1&aromatic-profiles=20261214-v3">
-  <link rel="stylesheet" href="./assets/maison-jb-phase4-mobile-storefront.css?v=20261214-mobile-brand-actions-cards-reflection-v4">
+  <link rel="stylesheet" href="./assets/maison-jb-phase4-mobile-storefront.css?v=20261215-mobile-carousel-explain-v5&discovery=20261215-v1">
   <link rel="stylesheet" href="./assets/maison-jb-desktop-storefront.css?v=20261214-responsive-desktop-v5">
   <link rel="stylesheet" href="./assets/catalog-editorial-controls.css?v=20261214-editorial-filters-v1">
   <link rel="stylesheet" href="./assets/maison-jb-navigation-refinement.css?v=20261214-navigation-v1">
   <link rel="stylesheet" href="./assets/catalog-experience.css?v=20261214-sensory-discovery-v1">
+  <link rel="stylesheet" href="./assets/storefront-inline-views.css?v=20261215-product-detail-order-layer-v1">
   <script src="./assets/runtime-config.js"></script>
-  <script type="module" src="./assets/store.js?v=20261214-unified-product-media-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v3&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1&mobile-catalog-actions=20261214-v3&pagination=20261214-v1&wheel-zoom-anchor=20261214-v1&editorial-collection-filters=20261214-v1&maison-menu=20261214-v1&sensory-catalog=20261214-v1"></script>
+  <script type="module" src="./assets/store.js?v=20261214-unified-product-media-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v3&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1&mobile-catalog-actions=20261214-v3&pagination=20261214-v1&wheel-zoom-anchor=20261214-v1&editorial-collection-filters=20261214-v1&maison-menu=20261214-v1&sensory-catalog=20261214-v1&hero-carousel-engine=20261215-v2&product-detail-order-layer=20261215-v1"></script>
   <script type="module" src="./assets/jb-analytics.js?v=20261206-jb-analytics-g1-g2-v1"></script>
 </head>
 <body data-storefront-template="classic" data-storefront-campaign="none">
@@ -59,7 +60,7 @@
     <div class="maison-header-actions">
       <a class="maison-header-icon" href="#search" aria-label="Ir al buscador" title="Buscar"><span aria-hidden="true">⌕</span></a>
       <div class="site-header-account-slot" aria-label="Acceso a mi cuenta"></div>
-      <button id="open-order-dialog" class="button maison-header-order" type="button">Mi pedido (0)</button>
+      <button id="open-order-dialog" class="button maison-header-order" type="button" aria-controls="order-dialog" aria-expanded="false">Mi pedido (0)</button>
       <details class="maison-mobile-menu">
         <summary aria-label="Abrir menú de navegación" aria-expanded="false"><span aria-hidden="true">☰</span></summary>
         <nav aria-label="Navegación MAISON JB">
@@ -149,14 +150,10 @@
       <div id="product-detail" class="product-detail-page"></div>
     </div>
   </main>
-  <footer id="contacto" class="site-footer"><a class="brand brand-footer" href="./" aria-label="MAISON JB, inicio"><img class="brand-logo" data-brand-logo src="./assets/logo-jb-mark.svg" alt="Isotipo JB de MAISON JB" width="86" height="86"></a><div class="footer-contact"><p>Consultas y pedidos directamente por WhatsApp.</p><div id="contact-links" class="contact-links" hidden></div></div><a class="after-sales-footer-link" href="./politicas-posventa.html">Cambios, devoluciones y garantía</a><span class="footer-note">© <span data-brand-year id="year"></span> <span data-brand-short>MAISON JB</span></span></footer>
-  <button id="advisor-fab" class="advisor-fab" type="button" aria-haspopup="dialog" aria-controls="advisor-dialog">
-    <span class="advisor-fab-icon" aria-hidden="true">✦</span><span>Asesor MAISON JB</span>
-  </button>
-  <dialog id="advisor-dialog" class="advisor-dialog" aria-labelledby="advisor-title">
+    <section id="advisor-dialog" class="advisor-dialog storefront-inline-view" role="region" aria-labelledby="advisor-title" aria-hidden="true" hidden tabindex="-1">
     <div class="advisor-dialog-inner">
       <div class="advisor-dialog-head">
-        <div><p class="eyebrow">ASESOR MAISON JB</p><h2 id="advisor-title">Encontrá tu fragancia</h2></div>
+        <div><p class="eyebrow">ASESOR MAISON JB</p><h2 id="advisor-title" tabindex="-1">Encontrá tu fragancia</h2></div>
         <button id="close-advisor-dialog" class="dialog-close" type="button" aria-label="Cerrar asesoría">×</button>
       </div>
       <form id="advisor-form" class="advisor-form">
@@ -170,11 +167,11 @@
       </form>
       <div id="advisor-results" class="advisor-results" aria-live="polite"></div>
     </div>
-  </dialog>
-  <dialog id="order-dialog" class="order-dialog" aria-labelledby="order-dialog-title">
+  </section>
+    <section id="order-dialog" class="order-dialog storefront-inline-view" role="region" aria-labelledby="order-dialog-title" aria-hidden="true" hidden tabindex="-1">
     <section class="order-dialog-inner">
       <header class="order-dialog-heading">
-        <div><p class="eyebrow" data-brand-short>MAISON JB</p><h2 id="order-dialog-title">Prepará tu pedido</h2></div>
+        <div><p class="eyebrow" data-brand-short>MAISON JB</p><h2 id="order-dialog-title" tabindex="-1">Prepará tu pedido</h2></div>
         <button id="close-order-dialog" class="dialog-close" type="button" aria-label="Cerrar pedido">×</button>
       </header>
       <p class="order-dialog-note">Revisá los productos y cantidades. Tu solicitud se enviará por WhatsApp para confirmar precio, existencias y entrega; todavía no es una compra confirmada ni un pago.</p>
@@ -204,6 +201,12 @@
         <p class="order-dialog-disclaimer">La solicitud no reserva inventario ni registra una venta en el sistema.</p>
       </footer>
     </section>
-  </dialog>
+  </section>
+  <footer id="contacto" class="site-footer"><a class="brand brand-footer" href="./" aria-label="MAISON JB, inicio"><img class="brand-logo" data-brand-logo src="./assets/logo-jb-mark.svg" alt="Isotipo JB de MAISON JB" width="86" height="86"></a><div class="footer-contact"><p>Consultas y pedidos directamente por WhatsApp.</p><div id="contact-links" class="contact-links" hidden></div></div><a class="after-sales-footer-link" href="./politicas-posventa.html">Cambios, devoluciones y garantía</a><span class="footer-note">© <span data-brand-year id="year"></span> <span data-brand-short>MAISON JB</span></span></footer>
+  <button id="advisor-fab" class="advisor-fab" type="button" aria-controls="advisor-dialog" aria-expanded="false">
+    <span class="advisor-fab-icon" aria-hidden="true">✦</span><span>Asesor MAISON JB</span>
+  </button>
+  
+  
 </body>
 </html>
