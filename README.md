@@ -75,17 +75,19 @@ Esta sección refleja la lectura del código real en el HEAD auditado, no solo e
 ### Bloque B — Navegación sin ventanas operativas
 **Parcialmente implementado.** Ya existe infraestructura de vistas y navegación de submódulos: Inicio (analítica, finanzas, caja, bancos e inventario), Ventas, Gastos, Créditos/Clientes, PDF y Ajustes. `admin-operations-navigation.js` gestiona apertura, retorno, foco y cambio de vistas. Esto se debe reutilizar; no crear un segundo sistema de navegación.
 
-**Diálogos Admin convertidos en paneles/vistas integradas en el código actual (pendientes de certificación funcional y responsive):**
-- [x] `#operating-expense-payment-dialog`
-2. `#credit-payment-dialog`
-3. `#admin-record-review-dialog`
-4. `#customer-profile-dialog`
-5. `#pdf-design-dialog`
-6. `#supplier-profile-dialog`
-7. `#purchase-receive-dialog`
-8. `#purchase-payment-dialog`
+**Paneles operativos Admin convertidos en vistas integradas:**
+- [x] `#operating-expense-payment-dialog` — abonos de gastos, dentro de Gastos.
+- [x] `#credit-payment-dialog` — pagos e historial de créditos, dentro de Créditos.
+- [x] `#admin-record-review-dialog` — confirmación reutilizable para ventas, clientes y compras; se abre en el módulo de origen.
+- [x] `#customer-profile-dialog` — expediente e historial del cliente, dentro de Créditos.
+- [x] `#pdf-design-dialog` — diseño/campaña del PDF, dentro de PDF.
+- [x] `#supplier-profile-dialog` — expediente e historial del proveedor, dentro de Abastecimiento.
+- [x] `#purchase-receive-dialog` — recepción de compra e ingreso de inventario, dentro de Abastecimiento.
+- [x] `#purchase-payment-dialog` — pagos e historial del proveedor, dentro de Abastecimiento.
 
-`admin-operations-navigation.js` y `admin-catalog-navigation.js` gestionan el cambio de vista y el retorno al submódulo de origen. Los paneles ya no usan `showModal()` ni `dialog.close()`; conservan formularios, validaciones, envío, historiales y estados. Falta ejecutar y corregir la batería E2E que verifica los ocho flujos completos, foco/scroll y el retorno desde operaciones en cada módulo.
+Los ocho elementos son ahora secciones inline, sin etiqueta `<dialog>`, `showModal()` ni `dialog.close()`. `admin-operations-navigation.js` y `admin-catalog-navigation.js` resuelven el cambio de vista, el retorno al submódulo de origen y el foco. Se preservan los formularios y sus operaciones existentes.
+
+**Pendiente de certificación:** ejecutar pruebas funcionales E2E de los ocho flujos, retorno al punto de origen, foco, scroll y teclado; corregir cualquier regresión detectada.
 
 **Capas públicas:**
 - [x] `#advisor-dialog` convertido en sección integrada: apertura/cierre mediante `hidden`, scroll al área, foco en el campo y anuncio de estado. No bloquea ni oscurece el resto del catálogo.
@@ -133,7 +135,7 @@ No duplicar el motor existente ni llamar «IA generativa» al ranking determinis
 - [x] Production API smoke test: SUCCESS en el HEAD auditado.
 - [ ] Repetir la certificación completa después de este ajuste y de todas las implementaciones restantes.
 - [x] La auditoría funcional del catálogo, configuraciones y contactos pasó en la ejecución `49444295843` (paso 29: SUCCESS). La ejecución integral quedó cancelada en el paso 32 de JB Expert QA; no equivale a certificación completa.
-- [ ] Repetir todos los jobs sobre el HEAD posterior `129bcf8929ae1272e522d6d6e5df353d4f026c83`, incluidos los pasos cancelados/omitidos.
+- [ ] Repetir todos los jobs sobre el HEAD actual, incluidos los pasos cancelados/omitidos y la nueva navegación inline.
 - [ ] Ejecutar regresión de formularios operativos, compras, pagos, créditos, gastos, clientes, proveedores, PDF, pedidos y «Mi cuenta».
 - [ ] Completar responsive 320–1440 px, pruebas físicas, accesibilidad, RBAC, consola, rendimiento y caché.
 - [ ] Confirmar que «Mi cuenta» es la única capa modal pública y registrar SHA exacto certificado con enlaces de workflows.

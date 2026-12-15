@@ -406,7 +406,7 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
     const onCancel=()=>settle(false);
     $("#admin-record-review-confirm")?.addEventListener("click",onConfirm,{once:true});
     $("#admin-record-review-close")?.addEventListener("click",onCancel,{once:true});
-    openAdminInlineOperation(panel,{view:"record-review"});
+    openAdminInlineOperation(panel,{module:$("#dashboard")?.dataset.activeModule||"credits",view:"record-review"});
   });
 }
 
@@ -1611,7 +1611,7 @@ async function openPurchaseReceive(id) {
   setDayFirstDateInputValue($("#purchase-receive-date"),currentLocalDate());
   $("#purchase-receive-message").textContent="";
   const dialog=$("#purchase-receive-dialog");
-  if(typeof dialog.showModal==="function")openAdminInlineOperation(dialog);else dialog.hidden=false;
+  openAdminInlineOperation(dialog,{opener:returnFocus});
 }
 async function openPurchasePayment(id) {
   const returnFocus=document.activeElement;
@@ -1790,7 +1790,7 @@ function initializeProcurement() {
     finally{button.disabled=false;}
   });
   $("#supplier-profile-close").addEventListener("click",()=>closeAdminInlineOperation($("#supplier-profile-dialog")));
-  $("#purchase-payment-close").addEventListener("click",()=>$("#purchase-payment-dialog").close());
+  $("#purchase-payment-close").addEventListener("click",()=>closeAdminInlineOperation($("#purchase-payment-dialog")));
   $("#purchase-receive-close").addEventListener("click",()=>closeAdminInlineOperation($("#purchase-receive-dialog")));
   setDayFirstDateInputValue($("#purchase-date"),currentLocalDate());
   $("#purchase-quantity").value="1";
@@ -3681,7 +3681,7 @@ function initializeOperatingExpensePaymentDialog() {
   const dialog=$("#operating-expense-payment-dialog"),form=$("#operating-expense-payment-form");
   if(!dialog||!form||form.dataset.initialized==="true")return;
   form.dataset.initialized="true";
-  $("#operating-expense-payment-close")?.addEventListener("click",()=>dialog.close());
+  $("#operating-expense-payment-close")?.addEventListener("click",()=>closeAdminInlineOperation(dialog));
   $("#operating-expense-payment-method")?.addEventListener("change",event=>{
     const visible=event.target.value==="transfer";
     $("#operating-expense-payment-bank-field").hidden=!visible;
@@ -4037,7 +4037,7 @@ async function openCustomerProfile(customerId) {
   $("#customer-profile-summary").innerHTML='<p class="muted">Cargando resumen del cliente…</p>';
   $("#customer-profile-orders").innerHTML='<p class="muted">Cargando compras…</p>';
   const dialog=$("#customer-profile-dialog");
-  if(!dialog.open)openAdminInlineOperation(dialog);
+  if(dialog.hidden)openAdminInlineOperation(dialog,{opener:returnFocus});
   try{
     const result=await api("/api/admin/sales/orders?customerId="+encodeURIComponent(customer.id)+"&limit=500");
     const orders=Array.isArray(result.orders)?result.orders:[];
