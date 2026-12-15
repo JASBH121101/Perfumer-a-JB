@@ -37,6 +37,10 @@ export function initializeCatalogCommercialUI({
   let deliveryGpsCoordinates = null;
   let orderViewOpener = null;
   let orderViewReturnScrollY = null;
+  let orderViewProductPage = null;
+  let orderViewProductPageAriaHidden = null;
+  let orderViewProductPageWasInert = false;
+  let orderViewProductPageScrollTop = null;
 
   function persistCart() {
     try {
@@ -237,13 +241,27 @@ export function initializeCatalogCommercialUI({
     orderViewReturnScrollY = Number.isFinite(globalThis.window?.scrollY)
       ? globalThis.window.scrollY
       : null;
+    const productPage = $("#product-page");
+    if (productPage && !productPage.hidden) {
+      orderViewProductPage = productPage;
+      orderViewProductPageAriaHidden = productPage.getAttribute("aria-hidden");
+      orderViewProductPageWasInert = productPage.inert === true;
+      orderViewProductPageScrollTop = productPage.scrollTop;
+      productPage.inert = true;
+      productPage.setAttribute("aria-hidden", "true");
+      view.classList.add("is-product-detail-order-view");
+    }
     view.hidden = false;
     view.setAttribute("aria-hidden", "false");
     $("#open-order-dialog")?.setAttribute("aria-expanded", "true");
-    view.scrollIntoView?.({
-      block: "start",
-      behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth",
-    });
+    if (orderViewProductPage) {
+      view.scrollTop = 0;
+    } else {
+      view.scrollIntoView?.({
+        block: "start",
+        behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth",
+      });
+    }
     $("#order-dialog-title")?.focus({ preventScroll: true });
   }
 
@@ -257,6 +275,27 @@ export function initializeCatalogCommercialUI({
     const returnScrollY = orderViewReturnScrollY;
     orderViewOpener = null;
     orderViewReturnScrollY = null;
+
+    // When opened from the fixed product-detail route, the order panel becomes
+    // a full-screen sibling layer. Restore the underlying page's accessibility
+    // and scroll state before returning focus to its original action.
+    if (orderViewProductPage) {
+      const productPage = orderViewProductPage;
+      productPage.inert = orderViewProductPageWasInert;
+      if (orderViewProductPageAriaHidden === null) {
+        productPage.removeAttribute("aria-hidden");
+      } else {
+        productPage.setAttribute("aria-hidden", orderViewProductPageAriaHidden);
+      }
+      if (Number.isFinite(orderViewProductPageScrollTop)) {
+        productPage.scrollTop = orderViewProductPageScrollTop;
+      }
+      view.classList.remove("is-product-detail-order-view");
+      orderViewProductPage = null;
+      orderViewProductPageAriaHidden = null;
+      orderViewProductPageWasInert = false;
+      orderViewProductPageScrollTop = null;
+    }
 
     // The inline order view scrolls itself into view when opened. Restore the
     // exact page position after hiding it, before returning keyboard focus.
