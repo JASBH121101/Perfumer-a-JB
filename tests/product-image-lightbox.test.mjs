@@ -201,6 +201,7 @@ test("Escape waits for asynchronous history traversal before restoring the exact
   assert.equal(historyRef.scrollRestoration, "manual");
   assert.equal(historyRef.state.jbImageViewer, viewer.view.id);
   assert.equal(viewer.open("https://assets.example.test/another.webp"), false, "a second image cannot open during history restoration");
+  assert.equal(viewer.close(), false, "a repeated close cannot queue another history traversal");
 
   // Browser traversal resolves after close() has requested history.back().
   windowRef.scrollTo(0, 1964);
