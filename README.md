@@ -4,7 +4,7 @@
 **PR:** [#359 — MAISON JB: compactar Admin, mejorar carrusel e iniciar motor olfativo](https://github.com/JASBH121101/Perfumer-a-JB/pull/359)  
 **Rama:** `feat/remove-admin-storefront-modals-20261215`  
 **Base:** `main` · `d55764ced3c845025ef296a75983b4480b05a087`  
-**Último ajuste de código:** `129bcf8929ae1272e522d6d6e5df353d4f026c83` (cierra una etiqueta `link` incompleta en `public/index.html`). La certificación debe repetirse sobre este HEAD.  
+**Último ajuste previo:** `129bcf8929ae1272e522d6d6e5df353d4f026c83`. Se incorporan después los refinamientos visuales móviles de descubrimiento por ocasión/familia y filas compactas del Admin; la certificación debe repetirse sobre el HEAD resultante.  
 **Estado:** PR abierto, Draft, sin fusionar y sin desplegar. Implementación parcial. La certificación integral del HEAD exacto sigue pendiente.
 
 > Este documento es el checkpoint operativo del PR: distingue código ya incorporado, tareas pendientes, criterios de aceptación y condiciones de release. No interpretar una casilla implementada como certificación de producción.
@@ -18,6 +18,8 @@ Consolidar en un solo PR la experiencia compacta del Admin, mejoras del catálog
 ### 2.1 Admin: productos y categorías
 - [x] Lista de productos compacta, con acciones secundarias agrupadas y edición como acción principal.
 - [x] Categorías presentadas en filas con conteo de productos.
+- [x] Refinamiento móvil adicional: producto a la izquierda, precio/estado a la derecha, stock visible y acciones al pie; oculta datos secundarios redundantes sin perder la acción de edición.
+- [x] Refinamiento móvil de categorías: fila más compacta con nombre, conteo y control de departamento/estado; se oculta la etiqueta redundante Activa/Inactiva en móvil, manteniendo el estado accesible en el switch.
 - [x] Switch accesible para estado de categoría (`role="switch"`, `aria-checked`).
 - [x] Estilos dedicados en `public/assets/maison-jb-admin-compact.css`.
 - [x] No se eliminan categorías ni se reasignan productos automáticamente.
@@ -64,6 +66,8 @@ Esta sección refleja la lectura del código real en el HEAD auditado, no solo e
 - [x] Hero/carrusel con dimensiones móviles compactas, imagen contenida, título y controles.
 - [x] Protección del botón flotante «Asesor MAISON JB» frente al eslogan, controles del hero, filtros, tarjetas y footer mediante `updateAdvisorFabObstruction()` en `public/assets/store.js`.
 - [x] Auditoría automatizada de variantes de catálogo en este HEAD: cero desbordamientos horizontales, títulos recortados, solapamientos del asesor, fallos de contraste, errores de runtime o solicitudes externas bloqueadas.
+- [x] Orden de contenido existente: Hero → buscador/filtros → descubrimiento por familia/ocasión → catálogo completo → La Casa/Footer.
+- [x] Refinamiento móvil de las tarjetas del carrusel de descubrimiento: foto a la izquierda y contenido compacto a la derecha, con scroll horizontal y snap; se eliminan etiquetas secundarias repetitivas dentro de estas tarjetas.
 - [ ] Verificación visual final en dispositivos físicos y validación del acabado después de los cambios del Bloque B.
 
 **Conclusión A:** la funcionalidad y el CSS descritos ya están en el código. No volver a implementar el botón flotante ni rehacer las tarjetas desde cero; solo corregir regresiones verificadas.
@@ -94,6 +98,8 @@ Las tres superficies públicas (asesor, pedido y visor de imagen) ya son vistas 
 **Pruebas pendientes:** teclado Android, visual viewport, scroll táctil, foco/teclado, Escape donde corresponda, navegación Atrás, restauración de posición, ausencia de bloqueo residual y formularios completos. No eliminar acciones existentes ni sustituirlas por enlaces sin funcionalidad.
 
 ### Bloque C — Motor inteligente del carrusel
+- [x] Sección de descubrimiento por familias olfativas y ocasiones ubicada después del buscador/filtros y antes del catálogo completo; solo agrupa productos publicados/devueltos por el catálogo con datos registrados y al menos dos productos por etiqueta.
+- [x] Tarjetas horizontales compactas para esas filas en móvil; la segunda tarjeta entra mediante desplazamiento horizontal, no queda cortada por el viewport.
 **Primera etapa implementada; segunda etapa pendiente.**
 - [x] Manual, automático e inteligente configurables; intervalo de 5–60 segundos.
 - [x] Rotación con pausa por pestaña oculta, hover/foco y respeto a movimiento reducido.

@@ -84,3 +84,64 @@
   .jbae-assistant__results,.jbae-assistant__preview-fields{grid-template-columns:minmax(0,1fr)}
   .jbae-assistant__preview-fields .jbae-preview-field{grid-column:1}
 }
+
+
+/* PR #359 — compact mobile product rows: identity left, price/status right. */
+@media (max-width: 767px) {
+  .products-compact-table tr {
+    grid-template-columns: minmax(0, 1fr) minmax(94px, auto);
+    align-items: center;
+    gap: 5px 9px;
+    padding: 8px 9px;
+  }
+  .products-compact-table td[data-label="Producto"] {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    min-width: 0;
+  }
+  .products-compact-table td[data-label="Producto"] .product-list-identity {
+    min-width: 0;
+    gap: 7px;
+  }
+  .products-compact-table td[data-label="Producto"] .product-list-thumbnail {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  .products-compact-table td[data-label="Precio"] {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+    font-size: 12px;
+    font-weight: 750;
+  }
+  .products-compact-table td[data-label="Estado"] {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: flex-end;
+    font-size: 10px;
+  }
+  .products-compact-table td[data-label="Stock"] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: flex-start;
+    gap: 8px;
+    border-top: 1px solid rgba(212,175,55,.12);
+    padding-top: 5px;
+  }
+  .products-compact-table td[data-label="Acciones"] {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    padding-top: 5px;
+    margin-top: 0;
+  }
+  .products-compact-table td[data-label="Tipo"] { display: none; }
+  .category-list li.category-list-row {
+    gap: 8px;
+    padding: 8px 2px;
+  }
+  .category-status-label { display: none; }
+  .category-list-row__controls { gap: 7px; }
+  .category-list-row__controls select { max-width: 100px; }
+}
