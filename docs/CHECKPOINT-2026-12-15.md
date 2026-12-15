@@ -6,7 +6,7 @@
 **Rama:** `maintenance/qa-checkpoint-disable-pdf-a4-artifacts-v2-20261215`  
 **Base de la PR:** `main` · `1e6267d2480474af809240711934a336e657ba17`  
 **HEAD de código y workflow validado:** `47355dc882417c68d9e596a1a1515f452348b842`  
-**Estado:** Draft · abierta · mergeable · sin merge · sin despliegue. 16 commits y 9 archivos cambiados; ver el HEAD vivo en GitHub.
+**Estado:** Draft · abierta · mergeable · sin merge · sin despliegue. 9 archivos cambiados; consultar el HEAD y conteo de commits vivo en GitHub.
 
 > Este documento es el checkpoint vigente. Las secciones antiguas de este README y los estados históricos de PR/run no deben interpretarse como estado actual.
 
