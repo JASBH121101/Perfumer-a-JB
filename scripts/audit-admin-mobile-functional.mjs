@@ -78,6 +78,17 @@ try{
     await panel.locator('[data-operation-view="menu"] [data-operation-open="'+view+'"]').click();
     await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
   };
+  const openProductDeleteAction=async productId=>{
+    const row=page.locator('#products-table tr:has([data-delete="'+productId+'"])');
+    const action=row.locator('[data-delete="'+productId+'"]');
+    if(!(await action.isVisible())){
+      const summary=row.locator("details.product-row-actions > summary");
+      await summary.waitFor({state:"visible",timeout:5000});
+      await summary.click();
+    }
+    await action.waitFor({state:"visible",timeout:5000});
+    return action;
+  };
   page.on("request",request=>{
     const url=new URL(request.url());
     if(!["127.0.0.1","localhost"].includes(url.hostname))result.externalRequests.push(url.origin);
@@ -1267,17 +1278,17 @@ try{
   await page.setViewportSize({width:1280,height:900});
   await navigateModule("catalog");
   await openProductsView();
-  await page.locator('#products-table [data-delete="qa-product-2"]').waitFor({state:"visible"});
+  await openProductDeleteAction("qa-product-2");
   const deleteCountBeforeCancel=result.apiMutations.filter(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-2"&&Boolean(item.authorization)).length;
   page.once("dialog",dialog=>dialog.dismiss());
-  await page.locator('#products-table [data-delete="qa-product-2"]').click();
+  await (await openProductDeleteAction("qa-product-2")).click();
   await page.waitForTimeout(75);
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Body Mist Create Success"),"Canceling confirmation must keep the product");
   assert.equal(result.apiMutations.filter(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-2"&&Boolean(item.authorization)).length,deleteCountBeforeCancel,"Canceling confirmation must not call DELETE");
   check("Canceling product deletion preserves the record and sends no DELETE request");
 
   page.once("dialog",dialog=>dialog.accept());
-  await page.locator('#products-table [data-delete="qa-product-1"]').click();
+  await (await openProductDeleteAction("qa-product-1")).click();
   await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-1"]'));
   assert.ok(result.apiMutations.some(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-1"&&Boolean(item.authorization)),"Successful product removal must use the authenticated synthetic API");
   check("Product deletion succeeds and removes the selected record from the refreshed list");
@@ -1304,7 +1315,7 @@ try{
     const url=new URL(response.url());
     return url.pathname==="/api/admin/products/qa-product-2"&&response.request().method()==="DELETE"&&response.status()===503;
   });
-  await page.locator('#products-table [data-delete="qa-product-2"]').click();
+  await (await openProductDeleteAction("qa-product-2")).click();
   const failedDelete=await simulatedDeleteResponse;
   assert.equal(failedDelete.status(),503,"The synthetic DELETE failure must be observable as HTTP 503");
   await page.waitForFunction(
@@ -1384,7 +1395,7 @@ try{
       response.request().method() === "GET" && response.status() === 503;
   });
   page.once("dialog",dialog=>dialog.accept());
-  await page.locator('#products-table [data-delete="qa-product-2"]').click();
+  await (await openProductDeleteAction("qa-product-2")).click();
   await deleteRefreshFailure;
   await page.waitForFunction(() =>
     (window.__qaAdminMessageHistory || []).some(text =>
