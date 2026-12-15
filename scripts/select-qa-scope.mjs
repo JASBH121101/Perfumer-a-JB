@@ -162,6 +162,7 @@ const TEST_GROUPS = {
     "tests/content-security-policy.test.mjs",
     "tests/security-headers.test.mjs",
   ],
+  performanceAuditContract: ["tests/compare-browser-performance.test.mjs"],
   qaPolicy: ["tests/qa-scope-selector.test.mjs"],
 };
 
@@ -358,12 +359,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         addAudit("storefrontVariants");
         continue;
       }
-      if (
-        path === "scripts/compare-browser-performance.mjs" ||
-        path === "scripts/performance-preview-server.mjs" ||
-        path === "scripts/measure-live-storefront.mjs"
-      ) {
-        areas.add("performance-audit");
+      if (path === "scripts/compare-browser-performance.mjs") {
+        areas.add("performance-audit-contract");
+        addTests(TEST_GROUPS.performanceAuditContract);
+        continue;
+      }
+      if (path === "scripts/performance-preview-server.mjs" || path === "scripts/measure-live-storefront.mjs") {
+        areas.add("performance-audit-runtime");
         addAudit("performance");
         continue;
       }
