@@ -186,6 +186,9 @@ test("La vista pública del asesor ejecuta únicamente sus contratos de asesor y
     "tests/public-storefront-experience.test.mjs",
   ]);
   assert.equal(result.runBrowser, false);
+  assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.runPreview, true);
   assert.equal(result.inventory, false);
   assert.equal(result.finance, false);
   assert.equal(result.sales, false);
@@ -244,6 +247,10 @@ test("El visor de producto ejecuta su contrato y E2E dedicado, sin pedidos, fina
   assert.equal(result.audits.productImageViewer, true);
   assert.equal(result.audits.publicCommercialFlow, false);
   assert.equal(result.audits.adminResponsive, false);
+  assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runBrowser, false);
   assert.equal(result.sales, false);
   assert.equal(result.inventory, false);
   assert.equal(result.finance, false);
