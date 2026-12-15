@@ -30,7 +30,8 @@ test("carousel audit checks initial visibility, geometry, loaded imagery and ove
 test("carousel audit exercises next, previous, indicators and the product detail CTA", () => {
   for (const token of [
     "[data-hero-next]", "[data-hero-previous]", "[data-hero-dot]",
-    "productCtaOpenedDetail", "#product-detail", "#product-page-title", "expectedDetailProduct.name"
+    "productCtaOpenedDetail", "#product-detail", "#product-page-title",
+    "expectedDetailProduct.name", "await page.waitForFunction(expectedName"
   ]) assert.ok(audit.includes(token));
 });
 
