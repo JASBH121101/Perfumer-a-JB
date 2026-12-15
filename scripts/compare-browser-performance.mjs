@@ -134,7 +134,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
         const navigation = document.querySelector(".admin-nav");
         return navigation?.dataset.initialized === "true" &&
           (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
-          ["home", "catalog", "sales", "orders", "expenses", "credits", "pdf", "settings"]
+          ["home", "catalog", "sales", "orders", "expenses", "credits", "settings"]
             .includes(dashboard?.dataset.activeModule || "");
       }, variant.name === "candidate", { timeout: 15000 });
     } catch (error) {
