@@ -481,10 +481,11 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       });
       // The PDF export opens a design chooser before loading the PDF module.
       if (await page.locator("#pdf-design-dialog").count()) {
-        await page.waitForFunction(() => document.querySelector("#pdf-design-dialog")?.open === true,
-          null,
-          { timeout: 5000 }
-        );
+        await page.waitForFunction(() => {
+          const chooser = document.querySelector("#pdf-design-dialog");
+          if (!chooser) return false;
+          return chooser.tagName === "DIALOG" ? chooser.open : !chooser.hidden;
+        }, null, { timeout: 8000 });
         await page.evaluate(() => document.querySelector("#pdf-design-preview")?.click());
       }
       await page.waitForFunction(() =>
