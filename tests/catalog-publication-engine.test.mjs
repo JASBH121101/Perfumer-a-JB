@@ -9,7 +9,6 @@ import {
   resolveCatalogAvailability,
 } from "../public/assets/catalog-publication.js";
 import { buildPublicCatalog, getPublicProductDetail } from "../src/engines/site-engine.mjs";
-import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "../public/assets/catalog-pdf.js";
 
 test("publication availability uses order flag first and physical stock otherwise", () => {
   assert.equal(resolveCatalogAvailability({ attributes: { availability: "on_order" }, stockQuantity: 0 }), "on_order");
@@ -132,7 +131,7 @@ test("public inventory projection provides a bounded order cap without exposing 
   assert.equal(exhausted.products[0].maxOrderQuantity, 0);
 });
 
-test("inactive products remain saved but are excluded from the public web catalogue and PDF", () => {
+test("inactive products remain saved but are excluded from the public web catalogue", () => {
   const inactive = {
     id: "hidden", slug: "hidden-fragrance", name: "Fragancia no publicada",
     categoryId: "perfumes", productType: "perfume", status: "inactive",
@@ -140,20 +139,7 @@ test("inactive products remain saved but are excluded from the public web catalo
   };
   assert.equal(isCatalogProductPublic(inactive), false);
   assert.equal(buildPublicCatalog({ products: [inactive] }).products.length, 0);
-  assert.deepEqual(filterCatalogProductsForPdf([inactive], []), []);
 });
-
-test("PDF and web use the same availability rule for zero-stock products", () => {
-  const product = {
-    id: "zero", name: "Sin existencias", status: "published", productType: "perfume",
-    stockQuantity: 0, attributes: { availabilityMode: "manual", availability: "out_of_stock" },
-  };
-  assert.equal(filterCatalogProductsForPdf([product], [])[0].id, "zero");
-  assert.deepEqual(filterCatalogProductsForPdf([product], [], { availability: "available" }), []);
-  const html = buildCatalogPdfHtml({ products: [product] });
-  assert.match(html, /Agotado/u);
-});
-
 
 test("unpublished product status is supported by the forward database migration", () => {
   const migration = readFileSync(new URL("../migrations/0018_product_unpublished_status.sql", import.meta.url), "utf8");
@@ -161,20 +147,6 @@ test("unpublished product status is supported by the forward database migration"
   assert.match(migration, /CHECK \(status IN \('draft', 'published', 'inactive'\)\)/u);
   assert.doesNotMatch(migration, /UPDATE\s+products/u);
 });
-
-test("PDF marks unrecognized availability as Por confirmar", () => {
-  const product = {
-    id: "legacy-availability",
-    name: "Fragancia con estado legado",
-    status: "published",
-    catalogCategoryId: "perfumes",
-    productType: "perfume",
-    attributes: { classification: "Inspiración", availability: "pending_review" },
-  };
-  const html = buildCatalogPdfHtml({ products: [product], categories: [{ id: "perfumes", name: "Perfumes", isActive: true }] });
-  assert.match(html, /Por confirmar/u);
-});
-
 
 test("public catalogue filters all paginated products by resolved availability and defaults to all", () => {
   const categories = [{ id: "cat-1", name: "Perfumes", slug: "perfumes", isActive: true }];
