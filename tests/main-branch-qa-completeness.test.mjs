@@ -47,6 +47,6 @@ test("High-risk workflow and architecture changes are explicitly mapped or fail 
   assert.ok(selector.includes('path.startsWith("migrations/") || path.startsWith("schemas/") || path.startsWith("src/domain/database/")'));
   assert.ok(selector.includes("unmapped.push(path)"));
   assert.ok(selector.includes("forceFull"));
-  assert.doesNotMatch(selector, /path\.startsWith\("\.github\/workflows\/"\)/u);
-  assert.doesNotMatch(selector, /path\.startsWith\("src\/"\)/u);
+  assert.ok(selector.includes('path.startsWith("scripts/") || path.startsWith(".github/workflows/")'));
+  assert.ok(selector.includes('if (path.startsWith("tests/"))'));
 });
