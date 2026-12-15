@@ -68,7 +68,6 @@ const availableTests = [
   "tests/shopify-catalog-navigation.test.mjs",
   "tests/storefront-keyboard-account.test.mjs",
   "tests/catalog-pdf.test.mjs",
-  "tests/pdf-a4-qa-runtime-reuse.test.mjs",
   "tests/product-photo-presentation.test.mjs",
   "tests/worker-api.test.mjs",
   "tests/worker-api-hardening.test.mjs",
@@ -322,14 +321,15 @@ test("El benchmark solo corre cuando cambian sus componentes de runtime o se sol
   assert.equal(result.runEngine, true);
 });
 
-test("Un cambio de PDF activa únicamente contratos PDF y auditoría de layout PDF", () => {
+test("Un cambio del catálogo PDF conserva sus contratos comerciales sin generar evidencia visual A4", () => {
   const result = classifyChangedFiles(["public/assets/catalog-pdf-renderer.mjs"], { availableTests });
   assert.equal(result.full, false);
   assert.ok(result.tests.includes("tests/catalog-pdf.test.mjs"));
-  assert.ok(result.tests.includes("tests/pdf-a4-qa-runtime-reuse.test.mjs"));
-  assert.equal(result.audits.pdfLayout, true);
+  assert.ok(result.tests.includes("tests/product-photo-presentation.test.mjs"));
+  assert.ok(!result.tests.includes("tests/pdf-a4-qa-runtime-reuse.test.mjs"));
   assert.equal(result.audits.adminBrowser, false);
   assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.runPreview, false);
 });
 
 test("Editar el auditor comercial ejecuta su contrato, no el recorrido funcional completo", () => {
