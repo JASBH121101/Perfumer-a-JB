@@ -57,6 +57,9 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
       name: cleanText(source.name ?? source.label, 120),
       url: cleanText(source.url, 500),
       attribution: cleanText(source.attribution, 240),
+      license: cleanText(source.license, 80),
+      licenseUrl: cleanText(source.licenseUrl, 500),
+      notice: cleanText(source.notice, 500),
     }),
   });
 }
