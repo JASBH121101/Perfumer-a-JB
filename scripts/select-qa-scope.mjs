@@ -281,6 +281,12 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "src/platform/postgres-sales-operations.mjs") {
+        areas.add("sales-orders");
+        addTests(TEST_GROUPS.sales);
+        continue;
+      }
+
       if (path === "wrangler.api.toml" || path.startsWith("src/worker/")) {
         worker = true;
         areas.add("worker-api");
