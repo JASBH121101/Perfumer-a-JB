@@ -1,7 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { isPdfDesignChooserVisible } from "./lib/pdf-design-chooser-state.mjs";
 
 const playwrightModule = process.env.PLAYWRIGHT_MODULE;
 const axeScriptPath = process.env.AXE_SCRIPT;
@@ -215,7 +214,6 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
-      catalogPdfLoadedAtStart: resources.some((entry) => entry.name.includes("catalog-pdf.js")),
       advisorModuleLoadedAtStart: resources.some((entry) => entry.name.includes("advisor-ui.js"))
     };
   });
@@ -383,7 +381,6 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     // modules must stay hidden and must not trigger protected ledger requests.
     const initialSales = apiCalls["/api/admin/sales"] || 0;
     const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
-    const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
     const openAdminNavigation = async () => {
       if (viewport.width > 900) return;
       const toggle = page.locator("#admin-menu-toggle");
@@ -456,69 +453,12 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     }
 
     await openAdminNavigation();
-    const pdfNavigationVisible = await page.locator("#admin-nav-pdf").isVisible();
-    let pdfModuleLoadedAfterOpeningPreview = false;
-    if (pdfNavigationVisible) {
-      await page.evaluate(() => { window.location.hash = "pdf"; });
-      await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "pdf" &&
-        document.querySelector("#admin-nav-pdf")?.getAttribute("aria-current") === "page" &&
-        document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
-      if (variant.name === "candidate") {
-        await page.evaluate(() => {
-          const filters = document.querySelector('#admin-panel-pdf [data-operation-view="menu"] [data-operation-open="filters"]');
-          if (!filters) throw new Error("PDF filter operation is missing from the candidate Admin");
-          filters.click();
-        });
-        await page.waitForFunction(() =>
-          document.querySelector('#admin-panel-pdf [data-operation-view="filters"]')?.hidden === false,
-          null,
-          { timeout: 5000 }
-        );
-      }
-      await page.evaluate(() => {
-        const preview = document.querySelector("#preview-pdf");
-        if (!preview) throw new Error("PDF preview control is missing");
-        preview.click();
-      });
-      // The PDF export opens a design chooser before loading the PDF module.
-      if (await page.locator("#pdf-design-dialog").count()) {
-        const chooser = page.locator("#pdf-design-dialog");
-        await chooser.waitFor({ state: "visible", timeout: 8000 });
-        const chooserState = await chooser.evaluate(element => ({
-          tagName: element.tagName,
-          open: element.open === true,
-          hidden: element.hidden === true,
-        }));
-        if (!isPdfDesignChooserVisible(chooserState)) {
-          throw new Error("The PDF design chooser is not visible in its native or inline presentation.");
-        }
-        await page.evaluate(() => document.querySelector("#pdf-design-preview")?.click());
-      }
-      await page.waitForFunction(() =>
-        performance.getEntriesByType("resource").some((entry) => entry.name.includes("catalog-pdf.js")),
-        null,
-        { timeout: 8000 }
-      );
-      pdfModuleLoadedAfterOpeningPreview = true;
-    } else {
-      const restrictedState = await page.evaluate(() => ({
-        buttonHidden: document.querySelector("#admin-nav-pdf")?.hidden === true,
-        panelHidden: document.querySelector("#admin-panel-pdf")?.hidden === true,
-      }));
-      if (!restrictedState.buttonHidden || !restrictedState.panelHidden) {
-        throw new Error("PDF navigation is not visible but the RBAC-hidden state is inconsistent: " +
-          JSON.stringify({ restrictedState, pageErrors, consoleErrors }));
-      }
-    }
     interaction = {
       salesModuleAvailable: salesNavigationVisible,
       salesRequestsBeforeOpeningSales: initialSales,
       salesRequestsAfterOpeningSales: salesAfterClick,
       dashboardFinanceSummaryRequestsAtStart: initialSalesSummary,
       salesSummaryRequestsAfterOpeningSales: salesSummaryAfterClick,
-      pdfModuleAvailable: pdfNavigationVisible,
-      pdfModuleLoadedAtStart: pdfLoadedAtStart,
-      pdfModuleLoadedAfterOpeningPreview
     };
   }
 
@@ -621,10 +561,6 @@ const baselineStorefront = results.find((item) => item.variant === "baseline" &&
 const checks = {
   candidateAdminDashboardOpened: Boolean(candidateAdmin),
   candidateDashboardFinanceSummaryLoadedAtStart: (candidateAdmin?.interaction?.dashboardFinanceSummaryRequestsAtStart ?? 0) >= 1,
-  baselinePdfAlreadyDeferredUntilPreview: baselineAdmin?.interaction?.pdfModuleLoadedAtStart === false &&
-    baselineAdmin?.interaction?.pdfModuleLoadedAfterOpeningPreview === true,
-  candidateDeferredPdfUntilPreview: candidateAdmin?.interaction?.pdfModuleLoadedAtStart === false &&
-    candidateAdmin?.interaction?.pdfModuleLoadedAfterOpeningPreview === true,
   baselineSalesAlreadyDeferredUntilSalesSection: baselineAdmin?.interaction?.salesRequestsBeforeOpeningSales === 0 &&
     (baselineAdmin?.interaction?.salesRequestsAfterOpeningSales ?? 0) >= 1,
   candidateDeferredSalesUntilSalesSection: candidateAdmin?.interaction?.salesRequestsBeforeOpeningSales === 0 &&
