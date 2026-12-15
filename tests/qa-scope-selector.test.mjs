@@ -131,7 +131,9 @@ test("El CSS compacto Admin certifica únicamente ergonomía y responsive Admin"
   assert.equal(result.audits.adminResponsive, true);
   assert.equal(result.audits.adminPwa, false);
   assert.equal(result.audits.adminMobileFunctional, false);
-  assert.equal(result.runBrowser, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runEngine, true);
+  assert.equal(result.runBrowser, false);
 });
 
 test("La navegación operativa Admin ejecuta solo navegación, foco e historial relacionados", () => {
@@ -292,4 +294,5 @@ test("El workflow tiene auditorías condicionadas por impacto y conserva la entr
   assert.match(workflow, /run_public_commercial_flow/u);
   assert.match(workflow, /run_full_qa/u);
   assert.match(workflow, /run_scope_guard/u);
+  assert.match(workflow, /run_preview/u);
 });
