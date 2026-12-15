@@ -348,9 +348,10 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
       if (path === "scripts/audit-public-commercial-flow.mjs") {
-        areas.add("public-commercial-audit");
-        addTests(TEST_GROUPS.publicCommercial);
-        addAudit("publicCommercialFlow");
+        // Editing the auditor validates its contract; the live browser audit is
+        // reserved for changes in the public order/advisor surfaces it protects.
+        areas.add("public-commercial-audit-contract");
+        addTests("tests/public-commercial-flow.test.mjs");
         continue;
       }
       if (path === "scripts/audit-storefront-variants.mjs") {
