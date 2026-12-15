@@ -106,6 +106,12 @@ test("floating advisor action opens an integrated advisor view without occupying
   assert.doesNotMatch(advisor, /showStorefrontModal|dialog\.close\(\)/u);
 });
 
+test("advisor cancels pending scroll motion and restores the saved catalog position instantly", () => {
+  assert.match(advisor, /behavior:\s*"instant"/u);
+  assert.match(advisor, /window\.scrollTo\(\{[\s\S]*?top:\s*returnScrollY,[\s\S]*?behavior:\s*"instant"/u);
+  assert.match(advisor, /prefers-reduced-motion:\s*reduce[\s\S]*?\?\s*"instant"\s*:\s*"smooth"/u);
+});
+
 test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
   assert.match(store, /document\.querySelectorAll\("\.product-open"\)/u);
   assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
