@@ -486,16 +486,21 @@ try {
 
   const bodyMistRow = page.locator("#category-list li").filter({ hasText: "Body mist" });
   const bodyMistToggle = bodyMistRow.locator("[data-toggle-category]");
+  const bodyMistCategoryId = await bodyMistToggle.getAttribute("data-toggle-category");
+  assert.ok(bodyMistCategoryId);
   await bodyMistToggle.click();
   await page.waitForFunction(id => {
     const toggle = document.querySelector(`[data-toggle-category="${CSS.escape(id)}"]`);
     return toggle?.getAttribute("aria-checked") === "false";
-  }, await bodyMistToggle.getAttribute("data-toggle-category"), { timeout: 10000 });
+  }, bodyMistCategoryId, { timeout: 10000 });
   let publicCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
   assert.ok(publicCatalog.categories.every(category => category.id !== "qa-category-body-mist"));
   assert.ok(publicCatalog.products.every(product => product.catalogCategoryId !== "qa-category-body-mist"));
-  await bodyMistRow.locator("[data-toggle-category]").click();
-  await bodyMistRow.getByText("Activa").waitFor({ timeout: 10000 });
+  await bodyMistToggle.click();
+  await page.waitForFunction(id => {
+    const toggle = document.querySelector(`[data-toggle-category="${CSS.escape(id)}"]`);
+    return toggle?.getAttribute("aria-checked") === "true";
+  }, bodyMistCategoryId, { timeout: 10000 });
   publicCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
   assert.ok(publicCatalog.categories.some(category => category.id === "qa-category-body-mist"));
   check("Category activation state controls what is exposed by the public catalog");
