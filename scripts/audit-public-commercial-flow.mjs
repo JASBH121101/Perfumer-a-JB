@@ -499,6 +499,7 @@ try {
     name,
     viewerIndex = null,
     expectedScrollY = preservedCatalogScrollY,
+    expectedScrollRestoration = null,
   ) => {
     try {
       await page.waitForFunction(({ selector, index, expectedY }) => {
@@ -508,6 +509,8 @@ try {
           viewer &&
           viewer.hidden &&
           viewer.getAttribute("aria-hidden") === "true" &&
+          !Object.prototype.hasOwnProperty.call(history.state || {}, "jbImageViewer") &&
+          (expectedScrollRestoration === null || history.scrollRestoration === expectedScrollRestoration) &&
           document.body.style.position !== "fixed" &&
           Math.abs(window.scrollY - expectedY) < 8
         );
@@ -515,6 +518,7 @@ try {
         selector: viewerSelector,
         index: viewerIndex,
         expectedY: expectedScrollY,
+        expectedScrollRestoration,
       }, { timeout: 5000 });
     } catch (error) {
       const state = await page.evaluate(({ selector, index, expectedY }) => {
@@ -524,6 +528,9 @@ try {
           viewerExists: Boolean(viewer),
           viewerHidden: Boolean(viewer?.hidden),
           ariaHidden: viewer?.getAttribute("aria-hidden") ?? null,
+          imageViewerHistoryEntryPresent: Object.prototype.hasOwnProperty.call(history.state || {}, "jbImageViewer"),
+          scrollRestoration: history.scrollRestoration,
+          expectedScrollRestoration,
           bodyPosition: document.body.style.position,
           windowScrollY: Math.round(window.scrollY),
           expectedScrollY: expectedY,
@@ -532,8 +539,9 @@ try {
         selector: viewerSelector,
         index: viewerIndex,
         expectedY: expectedScrollY,
+        expectedScrollRestoration,
       });
-      throw new Error(name + " did not restore the catalog scroll: " +
+      throw new Error(name + " did not complete history and catalog scroll restoration: " +
         (error instanceof Error ? error.message : String(error)) + "; state=" + JSON.stringify(state));
     }
     const restoredScrollY = await page.evaluate(() => Math.round(window.scrollY));
@@ -728,7 +736,11 @@ try {
   );
 
   auditPhase = "product-image-viewer-open";
-  const productImageViewerOpenScrollY = await page.evaluate(() => Math.round(window.scrollY));
+  const productImageViewerOpenState = await page.evaluate(() => ({
+    scrollY: Math.round(window.scrollY),
+    scrollRestoration: history.scrollRestoration,
+  }));
+  const productImageViewerOpenScrollY = productImageViewerOpenState.scrollY;
   await page.evaluate(() => {
     const trigger = document.createElement("button");
     trigger.type = "button";
@@ -779,6 +791,16 @@ try {
     "Product image viewer Escape close",
     0,
     productImageViewerOpenScrollY,
+    productImageViewerOpenState.scrollRestoration,
+  );
+  const productImageViewerReturnFocus = await page.evaluate(() => {
+    const trigger = document.querySelector('[data-modal-qa-trigger="true"]');
+    return Boolean(trigger && document.activeElement === trigger && trigger.getAttribute("aria-expanded") === "false");
+  });
+  verify(
+    productImageViewerReturnFocus,
+    "Product image viewer restores focus to its original catalogue trigger after history and scroll settle",
+    { productImageViewerReturnFocus },
   );
   await page.locator('[data-modal-qa-trigger="true"]').evaluate(button => button.remove());
   reports.measurements.productImageViewerScrollRestored = true;
