@@ -339,6 +339,11 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         addAudit("catalogNavigation");
         continue;
       }
+      if (path === "scripts/audit-maison-jb-carousel.mjs") {
+        areas.add("storefront-carousel-audit-contract");
+        addTests("tests/hero-carousel-browser-audit.test.mjs");
+        continue;
+      }
       if (path === "scripts/audit-maison-jb-hero-centering.mjs") {
         areas.add("storefront-hero-audit-contract");
         addTests("tests/maison-jb-hero-centering.test.mjs");
@@ -508,7 +513,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
-      if (path === "public/assets/styles.css" || /^public\/assets\/(storefront|maison-jb-phase4-mobile-storefront)[^/]*\.css$/u.test(path)) {
+      if (path === "public/assets/styles.css" || path === "public/assets/maison-jb-desktop-storefront.css" || /^public\\/assets\\/(storefront|maison-jb-phase4-mobile-storefront)[^/]*\\.css$/u.test(path)) {
         areas.add("public-storefront-layout");
         addTests("tests/public-storefront-experience.test.mjs", "tests/storefront-product-photo-layout.test.mjs", "tests/maison-jb-desktop-storefront.test.mjs", "tests/catalog-accessibility.test.mjs");
         addAudit("storefrontVisual", "storefrontLayout");
