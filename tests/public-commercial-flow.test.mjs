@@ -57,8 +57,13 @@ test("Product image viewer audit follows the accessible full-screen region contr
 });
 
 
-test("Product image viewer scroll audit compares against the position captured when the viewer opens", () => {
-  assert.match(script, /productImageViewerOpenScrollY = await page\.evaluate\(\(\) => Math\.round\(window\.scrollY\)\)/u);
-  assert.match(script, /expectedScrollY = preservedCatalogScrollY/u);
-  assert.match(script, /"Product image viewer Escape close",\s*0,\s*productImageViewerOpenScrollY/u);
-});
+test("Product image viewer scroll audit restores the captured position and browser history policy", () => {
+  assert.ok(script.includes("productImageViewerOpenState = await page.evaluate(() => ({"));
+  assert.ok(script.includes("scrollY: Math.round(window.scrollY)"));
+  assert.ok(script.includes("scrollRestoration: history.scrollRestoration"));
+  assert.ok(script.includes("productImageViewerOpenScrollY = productImageViewerOpenState.scrollY"));
+  assert.ok(script.includes("expectedScrollY = preservedCatalogScrollY"));
+  assert.ok(script.includes('!Object.prototype.hasOwnProperty.call(history.state || {}, "jbImageViewer")'));
+  assert.ok(script.includes("history.scrollRestoration === expectedScrollRestoration"));
+  assert.ok(script.includes('"Product image viewer Escape close",\n    0,\n    productImageViewerOpenScrollY,\n    productImageViewerOpenState.scrollRestoration,'));
+});;
