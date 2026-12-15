@@ -21,6 +21,10 @@ test("JBAE results require explicit selection and an editable preview before app
   assert.match(adminJs, /function renderJbaePreview\(match\)/u);
   assert.match(adminJs, /control\.dataset\.jbaeField=key/u);
   assert.match(adminJs, /data-jbae-apply/u);
+  assert.match(adminJs, /match\.source\.license/u);
+  assert.match(adminJs, /match\.source\.licenseUrl/u);
+  assert.match(adminJs, /Consultar licencia/u);
+  assert.match(adminJs, /match\.source\.notice/u);
   assert.match(adminJs, /previewField\.value/u);
 });
 
