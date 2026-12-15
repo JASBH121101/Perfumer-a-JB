@@ -342,6 +342,8 @@ test("Un cambio del catálogo PDF conserva sus contratos comerciales sin generar
   assert.ok(!result.tests.includes("tests/pdf-a4-qa-runtime-reuse.test.mjs"));
   assert.equal(result.audits.adminBrowser, false);
   assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.pdf, true, "commercial PDF remains a supported product capability");
+  assert.equal(result.audits.pdfLayout, undefined, "the retired A4 audit is not scheduled");
   assert.equal(result.runPreview, false);
 });
 
