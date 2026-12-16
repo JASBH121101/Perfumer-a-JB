@@ -85,3 +85,16 @@ test("occasion ranking prioritizes verified availability and explains each produ
   assert.match(groups[0].recommendations[2].reason, /agotado/u);
 });
 \n
+
+test("availability-only occasion ranking explains missing olfactory evidence accurately", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const products = [
+    { id: "order", availability: "on_order", attributes: { timesOfDay: ["Oficina"] } },
+    { id: "available", availability: "available", attributes: { timesOfDay: ["Oficina"] } },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products);
+  assert.deepEqual(groups[0].products.map(product => product.id), ["available", "order"]);
+  assert.match(groups[0].recommendations[0].reason, /Sin datos olfativos registrados; disponibilidad confirmada/u);
+  assert.match(groups[0].selectionReason, /disponibilidad registrada/u);
+});
+\n
