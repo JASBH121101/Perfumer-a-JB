@@ -185,6 +185,11 @@ try {
         const availabilityRect = availabilitySelect?.getBoundingClientRect();
         const occasionIntro = occasion?.querySelector(".maison-occasion-intro");
         const occasionIntroStyle = occasionIntro ? getComputedStyle(occasionIntro) : null;
+        const descriptionToggle = activeOccasionSlide?.querySelector(".maison-occasion-slide__description-toggle");
+        const advisorInput = document.querySelector("#advisor-message");
+        const advisorInputStyle = advisorInput ? getComputedStyle(advisorInput) : null;
+        const advisorFab = document.querySelector("#advisor-fab");
+        const advisorFabRect = advisorFab?.getBoundingClientRect();
         const occasionSlideRect = activeOccasionSlide?.getBoundingClientRect();
         const occasionImage = activeOccasionSlide?.querySelector(".maison-occasion-slide__image");
         const occasionImageRect = occasionImage?.getBoundingClientRect();
@@ -230,6 +235,12 @@ try {
           occasionImageHeight: occasionImageRect?.height || 0,
           occasionTitleFontSize: Number.parseFloat(occasionTitleStyle?.fontSize || "0"),
           occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
+          duplicateOccasionIntroVisible: Boolean(occasionIntro && getComputedStyle(occasionIntro).display !== "none"),
+          descriptionToggleVisible: Boolean(descriptionToggle && !descriptionToggle.hidden),
+          advisorInputBackground: advisorInputStyle?.backgroundColor || "",
+          advisorInputTextColor: advisorInputStyle?.color || "",
+          advisorFabWidth: advisorFabRect?.width || 0,
+          advisorFabHeight: advisorFabRect?.height || 0,
         };
       });
 
@@ -257,10 +268,33 @@ try {
         mobileOccasionCarouselCompact: initial.viewportWidth > 650 ||
           (initial.occasionSlideHeight <= 290 && initial.occasionImageHeight <= 230),
         mobileTypographyBalanced: initial.viewportWidth > 650 ||
-          (initial.occasionIntroFontSize <= 12 && initial.occasionTitleFontSize <= 23 &&
-            initial.occasionDescriptionFontSize <= 11),
+          (initial.occasionTitleFontSize <= 23 && initial.occasionDescriptionFontSize <= 11),
+        duplicateIntroRemoved: !initial.duplicateOccasionIntroVisible,
+        descriptionHasVerMas: initial.descriptionToggleVisible,
+        mobileAdvisorContrast: initial.viewportWidth > 650 ||
+          (initial.advisorInputBackground === "rgb(23, 20, 23)" &&
+            initial.advisorInputTextColor === "rgb(243, 238, 233)"),
+        mobileAdvisorFabCompact: initial.viewportWidth > 650 ||
+          (initial.advisorFabWidth <= 130 && initial.advisorFabHeight <= 44),
       };
       if (viewport.name === "mobile-390") {
+        const descriptionToggle = page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__description-toggle");
+        const description = page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__description");
+        await descriptionToggle.click();
+        const expandedDescription = await description.evaluate(node => ({
+          display: getComputedStyle(node).display,
+          expanded: node.nextElementSibling?.getAttribute("aria-expanded"),
+          scrollHeight: node.scrollHeight,
+          clientHeight: node.clientHeight,
+        }));
+        checks.dailyDescriptionExpandsFully = expandedDescription.display === "block" &&
+          expandedDescription.expanded === "true" &&
+          expandedDescription.scrollHeight <= expandedDescription.clientHeight + 1;
+        const titleWhileReading = initial.activeDailyProductTitle;
+        await page.waitForTimeout(7000);
+        const titleAfterReading = await page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__title").textContent();
+        checks.dailyAutoplayPausesWhileReading = titleAfterReading?.trim() === titleWhileReading;
+        await descriptionToggle.click();
         await page.waitForFunction(previousTitle => {
           const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__title");
           return Boolean(active && active.textContent.trim() !== previousTitle);
