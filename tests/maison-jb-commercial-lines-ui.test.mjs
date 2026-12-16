@@ -34,7 +34,7 @@ test("storefront uses filters for commercial line navigation instead of a second
   assert.doesNotMatch(store, /COMMERCIAL_LINE_RENDER_ORDER|renderCommercialLineSections/u);
 });
 
-test("occasion discovery is positioned between toolbar and full catalogue and uses tagged plus curated products", () => {
+test("occasion discovery is a unique linear fragrance sequence using owner tags and curated defaults", () => {
   const html = read("public/index.html");
   const store = read("public/assets/store.js");
   const intelligence = read("public/assets/hero-carousel-intelligence.mjs");
@@ -43,16 +43,18 @@ test("occasion discovery is positioned between toolbar and full catalogue and us
   const occasions = html.indexOf('id="occasion-discovery-sections"');
   const house = html.indexOf('id="la-casa"');
   assert.ok(occasions > toolbar && occasions < inventory && occasions < house);
-  assert.match(store, /buildOccasionDiscoveryGroups/u);
-  assert.match(store, /group\.products/u);
-  assert.match(store, /occasionDescriptions = new Map/u);
-  assert.match(store, /className = "maison-occasion-tabs"/u);
+  assert.match(store, /buildOccasionCarouselSequence/u);
+  assert.match(store, /entry\\.occasions/u);
+  assert.match(store, /buildOccasionProductCopy/u);
+  assert.match(store, /position\\.textContent/u);
+  assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionDescriptions/u);
   assert.match(intelligence, /CURATED_STARTER_OCCASIONS/u);
-  assert.match(intelligence, /Object\.prototype\.hasOwnProperty\.call\(attributes, "timesOfDay"\)/u);
-  assert.match(intelligence, /group\.products\.length >= minimumProducts/u);
+  assert.match(intelligence, /Object\\.prototype\\.hasOwnProperty\\.call\\(attributes, "timesOfDay"\\)/u);
+  assert.match(intelligence, /buildOccasionCarouselSequence/u);
+  assert.match(intelligence, /entry\\.occasions\\.push\\(group\\.label\\)/u);
   assert.doesNotMatch(store, /Familias olfativas/u);
 });
-
+ 
 test("product cards do not interpolate catalogue data into dynamic HTML sinks", () => {
   const store = read("public/assets/store.js");
   const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
