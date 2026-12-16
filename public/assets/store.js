@@ -763,7 +763,7 @@ function renderOccasionDiscoverySections(products) {
     descriptionToggle.className = "maison-occasion-slide__description-toggle";
     descriptionToggle.textContent = "Ver más";
     descriptionToggle.setAttribute("aria-expanded", "false");
-    descriptionToggle.hidden = description.textContent.length < 150;
+    descriptionToggle.hidden = description.textContent.length < 85;
     descriptionToggle.addEventListener("click", () => {
       const willExpand = expandedDescriptionIndex !== slideIndex;
       if (willExpand) collapseExpandedDescription();
