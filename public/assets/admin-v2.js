@@ -2493,7 +2493,8 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
       :productName==="born in roma"
         ?["Salida nocturna","Fiesta / Eventos","Cita romántica"]
         :[];
-    const selected=selectedValues.length?selectedValues:starterDefaults;
+    const hasSavedSelection=Array.isArray(value)||String(value??"").trim()!=="";
+    const selected=hasSavedSelection?selectedValues:starterDefaults;
     const optionsMarkup=(options||[]).map(option=>{
       const checked=selected.includes(String(option))?" checked":"";
       return '<label class="occasion-picker__option"><input type="checkbox" name="attribute:timesOfDay" value="'+escapeHtml(option)+'"'+checked+'><span>'+escapeHtml(option)+'</span></label>';
@@ -2780,9 +2781,9 @@ function applyJbaePreview(){
 }
 function readTemplateControlValue(field){
   if(!field)return undefined;
-  if(field.name==="attribute:aromaticProfiles"&&field.type==="checkbox"){
-    const picker=field.closest(".aromatic-profile-picker");
-    return [...(picker?.querySelectorAll('input[name="attribute:aromaticProfiles"]:checked')||[])].map(item=>item.value);
+  if(["attribute:aromaticProfiles","attribute:timesOfDay"].includes(field.name)&&field.type==="checkbox"){
+    const picker=field.closest(field.name==="attribute:timesOfDay"?".occasion-picker":".aromatic-profile-picker");
+    return [...(picker?.querySelectorAll('input[name="'+field.name+'"]:checked')||[])].map(item=>item.value);
   }
   if(field.type==="checkbox")return Boolean(field.checked);
   if(field instanceof HTMLSelectElement&&field.multiple)return [...field.selectedOptions].map(option=>option.value);
