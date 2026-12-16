@@ -92,9 +92,9 @@ function normalizeProjection(value) {
 function normalizeLongevityOption(value) {
   const key = normalizeKey(value).replace(/\b(hours|hour|hrs|hr|horas|hora)\b/gu, "").trim();
   if (/\b(10\+|10 plus|10 or more)\b/u.test(key)) return "10+ horas";
-  if (/\b8\s*(?:to|-)\s*10\b/u.test(key)) return "8–10 horas";
-  if (/\b6\s*(?:to|-)\s*8\b/u.test(key)) return "6–8 horas";
-  if (/\b4\s*(?:to|-)\s*6\b/u.test(key)) return "4–6 horas";
+  if (/\b8\s*(?:(?:to|-)\s*|\s+)10\b/u.test(key)) return "8–10 horas";
+  if (/\b6\s*(?:(?:to|-)\s*|\s+)8\b/u.test(key)) return "6–8 horas";
+  if (/\b4\s*(?:(?:to|-)\s*|\s+)6\b/u.test(key)) return "4–6 horas";
   return "";
 }
 
@@ -211,9 +211,10 @@ export function buildJbaeCommercialDescription(match) {
     parts.push("Su carácter se describe como " + character.toLocaleLowerCase("es-NI") + ".");
   }
   if (notes.length) {
-    const phrase = notes.map(([stage, values]) =>
-      "el " + stage + " reúne " + values.join(" y ")
-    );
+    const phrase = notes.map(([stage, values]) => {
+      const label = stage === "salida" ? "la salida" : "el " + stage;
+      return label + " reúne " + values.join(" y ");
+    });
     parts.push("En su recorrido, " + phrase.join("; ") + ".");
   }
   if (occasions.length) {
