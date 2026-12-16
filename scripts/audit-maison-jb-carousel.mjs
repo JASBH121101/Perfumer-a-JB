@@ -223,7 +223,7 @@ try {
           dailyCommercialExplanation: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.trim()),
           dailyDescriptionCopyText: activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.trim() || "",
           dailyDescriptionCopyHasCleanPunctuation: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.includes("abre con frutos rojos y cítricos")) &&
-            !(/\\.{2,}|[!?…]{2,}|,\\s*[.,]/u.test(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent || "")),
+            !(/\.{2,}|[!?…]{2,}|,\s*[.,]/u.test(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent || "")),
           dailySlideHasLoadedImage: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.complete &&
             activeOccasionSlide.querySelector(".maison-occasion-slide__image").naturalWidth > 0),
           dailyNoInternalCopy: !/Ocasión registrada en Admin|No se infieren demanda|cobertura olfativa registrada/u.test(occasionCopy),
