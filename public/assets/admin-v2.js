@@ -2745,13 +2745,13 @@ function buildJbaeSearchVariants(query) {
   const variants=[
     query,
     query.replace(/&/gu,"and"),
-    query.replace(/\\band\\b/giu,"&"),
-    query.replace(/[^\\p{L}\\p{N}]+/gu," "),
+    query.replace(/\band\b/giu,"&"),
+    query.replace(/[^\p{L}\p{N}]+/gu," "),
   ];
   const seen=new Set();
-  return variants.map(value=>String(value||"").replace(/\\s+/gu," ").trim()).filter(value=>{
+  return variants.map(value=>String(value||"").replace(/\s+/gu," ").trim()).filter(value=>{
     if(value.length<2)return false;
-    const key=value.normalize("NFD").replace(/[\\u0300-\\u036f]/gu,"").toLocaleLowerCase("es-NI");
+    const key=value.normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es-NI");
     if(seen.has(key))return false;
     seen.add(key);
     return true;
