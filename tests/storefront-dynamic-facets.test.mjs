@@ -24,7 +24,7 @@ test("Catalog type and commercial classification facets disappear when only one 
 });
 
 test("Availability selector keeps its label fixed and its options concise", () => {
-  assert.match(html, /class="filter-control-label">Disponibilidad:<\/span>/u);
+  assert.match(html, /class="filter-control-label">Disponibilidad<\/span>/u);
   const selector = html.match(/<select id="availability-filter"[\s\S]*?<\/select>/u)?.[0] || "";
   assert.ok(selector);
   assert.match(selector, /<option value="">Toda<\/option>/u);
