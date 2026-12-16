@@ -113,7 +113,7 @@ export function buildOccasionDiscoveryGroups(products = [], {
           index,
           score: item.score + (signal?.score ?? 0),
           availabilityKnown: Boolean(signal),
-          reason: [item.reason, signal?.reason].filter(Boolean).join("; "),
+          reason: [item.recordedFields > 0 ? item.reason : "Sin datos olfativos registrados", signal?.reason].filter(Boolean).join("; "),
         };
       });
       const hasOlfactorySignals = recommendations.some(item => item.recordedFields > 0);
