@@ -43,7 +43,7 @@ test("the same isolated Chromium audit verifies the public Diario carousel copy,
   for (const fixture of ["daily-yara-candy", "daily-fresh", "university-only"]) assert.ok(audit.includes(fixture));
   for (const check of [
     "dailyCarouselVisible", "onlyDailyOccasionSelected", "dailyCarouselHasTwoProductSlides",
-    "dailyCommercialExplanationVisible", "dailyProductImageLoaded",
+    "dailyCommercialExplanationVisible", "dailyProductImageLoaded", "dailyDescriptionCopyHasCleanPunctuation",
     "noInternalRankingCopyInPublicCarousel", "dailyCarouselAutoplayAdvances",
   ]) assert.ok(audit.includes(check));
   assert.match(audit, /synthetic-daily-\*\.svg/u);
@@ -80,6 +80,13 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
   assert.match(audit, /descriptionToggle\.click\(\)/u);
   assert.match(audit, /page\.locator\("#availability-filter"\)\.focus\(\)/u);
   assert.match(audit, /page\.mouse\.move\(5, 5\)/u);
+});
+
+test("the live Chromium fixture deliberately includes punctuation-tainted fragrance notes", () => {
+  assert.match(audit, /olfactoryFamily: "Frutal, dulce, gourmand\\.\\."/u);
+  assert.match(audit, /topNotes: \\["Frutos rojos\\.\\.", "cítricos\\.\\.\\."\\]/u);
+  assert.match(audit, /dailyDescriptionCopyHasCleanPunctuation/u);
+  assert.match(audit, /\\.\\{2,\\}/u);
 });
 
 test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {
