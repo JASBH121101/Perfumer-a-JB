@@ -860,7 +860,7 @@ function renderCategories(categories, productTypes = [], classifications = []) {
     item => "productType:" + String(item.id),
     item => String(item.label || item.name || item.id));
   addGroup("Tipo de fragancia", activeClassifications,
-    item => "classification:" + String(item.id),
+    item => String(item.id),
     item => String(item.label || item.name || item.id).replace(/^classification:/u, ""));
 
   const selected = state.category ? "category:" + state.category
@@ -1436,7 +1436,7 @@ $("#category-filter")?.addEventListener("change", event => {
   state.classification = "";
   if (value.startsWith("category:")) state.category = value.slice("category:".length);
   else if (value.startsWith("productType:")) state.productType = value.slice("productType:".length);
-  else if (value.startsWith("classification:")) state.classification = value.slice("classification:".length);
+  else if (value.startsWith("classification:")) state.classification = value;
   state.segment = "";
   state.page = 1;
   syncCatalogUrl({ push: true });
