@@ -25,4 +25,6 @@ test("browser performance audit waits for actual visibility and checks the share
   assert.match(source, /chooser\.waitFor\(\{\s*state:\s*"visible",\s*timeout:\s*8000\s*\}\)/u);
   assert.match(source, /!isPdfDesignChooserVisible\(chooserState\)/u);
   assert.doesNotMatch(source, /chooser\.tagName === "DIALOG" \? chooser\.open : !chooser\.hidden/u);
+  assert.match(source, /advisorDialogOpened = await page\\.locator\\("#advisor-dialog"\\)\\.evaluate\\(element =>[\\s\\S]*?!element\\.hidden && element\\.getAttribute\\("aria-hidden"\\) === "false"/u);
+  assert.doesNotMatch(source, /advisorDialogOpened = await page\\.locator\\("#advisor-dialog"\\)\\.evaluate\\(element => element\\.open\\)/u);
 });
