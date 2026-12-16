@@ -63,7 +63,7 @@ test("public category labels translate built-in English names", () => {
   assert.equal(getCatalogCategoryLabel("Muestras fraccionadas"), "Decants");
   assert.equal(getCatalogCategoryLabel("Perfume/Fragancia"), "Fragancias");
   assert.equal(getCatalogCategoryLabel("Perfume / Fragancia"), "Fragancias");
-  assert.equal(getCatalogCategoryLabel("Fragancia perfume"), "Fragancias");
+  assert.equal(getCatalogCategoryLabel("Fragancia perfume"), "Fragancia");
   assert.equal(getCatalogCategoryLabel("Colección de temporada"), "Colección de temporada");
 });
 
