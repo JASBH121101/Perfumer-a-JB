@@ -28,7 +28,7 @@ function cleanNotes(value) {
 
 function normalizedKey(value) {
   return cleanText(value, 100).normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es-NI")
+    .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es-NI")
     .replace(/[^a-z0-9]+/gu, " ").trim();
 }
 
