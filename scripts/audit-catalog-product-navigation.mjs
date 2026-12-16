@@ -242,6 +242,51 @@ try {
     "Department navigation returns when a second published department becomes available",
   );
 
+  // Measure the real product card before changing facets; use synthetic catalogue data only.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const compactCardGeometry = await page.evaluate(() => {
+    const card = document.querySelector("#product-grid > .product-card");
+    const media = card?.querySelector(":scope > .product-visual");
+    const kind = card?.querySelector(".product-kind");
+    const familyLabel = card?.querySelector(".product-sensory-family");
+    const availability = card?.querySelector(":scope > .product-availability");
+    const bottom = card?.querySelector(".product-bottom");
+    const cardRect = card?.getBoundingClientRect();
+    const mediaRect = media?.getBoundingClientRect();
+    const familyStyle = familyLabel ? getComputedStyle(familyLabel) : null;
+    return {
+      cardCount: document.querySelectorAll("#product-grid > .product-card").length,
+      cardHeight: cardRect?.height ?? 0,
+      imageWidth: mediaRect?.width ?? 0,
+      imageHeight: mediaRect?.height ?? 0,
+      imageRatio: mediaRect?.height ? mediaRect.width / mediaRect.height : 0,
+      kindDisplay: kind ? getComputedStyle(kind).display : "missing",
+      familyDisplay: familyStyle?.display ?? "missing",
+      familyBorderWidth: familyStyle?.borderTopWidth ?? "missing",
+      availabilityPosition: availability ? getComputedStyle(availability).position : "missing",
+      availabilityTop: availability && cardRect ? availability.getBoundingClientRect().top - cardRect.top : -1,
+      bottomDirection: bottom ? getComputedStyle(bottom).flexDirection : "missing",
+      bottomLinkBorder: bottom?.querySelector(".text-link")
+        ? getComputedStyle(bottom.querySelector(".text-link")).borderTopWidth : "missing",
+    };
+  });
+  check(
+    compactCardGeometry.cardCount > 0 &&
+    Math.abs(compactCardGeometry.imageRatio - 1) <= 0.03 &&
+    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 145 &&
+    compactCardGeometry.kindDisplay === "none" &&
+    compactCardGeometry.familyDisplay !== "none" &&
+    compactCardGeometry.familyBorderWidth === "0px" &&
+    compactCardGeometry.availabilityPosition === "absolute" &&
+    compactCardGeometry.availabilityTop >= 0 &&
+    compactCardGeometry.availabilityTop <= 10 &&
+    compactCardGeometry.bottomDirection === "row" &&
+    compactCardGeometry.bottomLinkBorder === "0px",
+    "Mobile product cards use a compact square-photo layout with a photo-corner availability badge",
+    compactCardGeometry,
+  );
+  report.measurements.compactMobileProductCard = compactCardGeometry;
+
   // Select a real family facet before measuring its active-state appearance.
   await page.locator('#family-navigation button[data-family="' + family.id + '"]').click();
   await page.waitForFunction(() => new URL(location.href).searchParams.get("familia") === "family:arabe", null, { timeout: 5000 });
