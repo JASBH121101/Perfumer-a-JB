@@ -168,8 +168,8 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
   display: block;
   width: 100%;
   min-width: 0;
-  height: 29px;
-  min-height: 29px;
+  height: 36px;
+  min-height: 36px;
   margin: 0;
   padding: 0 18px 0 2px;
   border: 0 !important;
@@ -208,8 +208,8 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
     font-size: 9px;
   }
   body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select {
-    height: 28px;
-    min-height: 28px;
+    height: 36px;
+    min-height: 36px;
     font-size: 10px;
     padding-right: 15px;
   }
