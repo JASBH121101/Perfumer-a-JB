@@ -4,7 +4,20 @@
  */
 import { PRODUCT_SELECT, PUBLIC_SEGMENT_SQL, normalizeCatalogText, escapeLikePattern, publicProductTypeFromRows, publicSegmentFromRows, groupProductRows } from "./postgres-catalog-mappers.mjs";
 
-export async function getProductRows(filter, values = []) {
+function slugifyCatalogFacet(value) {
+  return normalizeCatalogText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
+}
+function publicClassificationFromRows(row) {
+  const normalized = normalizeCatalogText(row.classification ?? "");
+  if (normalized === "inspiracion") return { id: "classification:inspiracion", label: "Inspiraciones" };
+  if (normalized === "original") return { id: "classification:original", label: "Originales" };
+  return null;
+}
+const CLASSIFICATION_SQL = "CASE WHEN translate(lower(trim(COALESCE(p.attributes_json::jsonb ->> 'classification', ''))), 'áéíóúüñ', 'aeiouun') = 'inspiracion' THEN 'classification:inspiracion' WHEN translate(lower(trim(COALESCE(p.attributes_json::jsonb ->> 'classification', ''))), 'áéíóúüñ', 'aeiouun') = 'original' THEN 'classification:original' ELSE '' END";
+const OLFACTORY_FAMILY_VALUE_SQL = "COALESCE(NULLIF(trim(p.attributes_json::jsonb ->> 'olfactoryFamily'), ''), NULLIF(trim(p.attributes_json::jsonb -> 'aromaticProfiles' ->> 0), ''), '')";
+const OLFACTORY_FAMILY_SQL = "CASE WHEN trim(" + OLFACTORY_FAMILY_VALUE_SQL + ") <> '' THEN 'family:' || trim(both '-' from regexp_replace(translate(lower(trim(" + OLFACTORY_FAMILY_VALUE_SQL + ")), 'áéíóúüñ', 'aeiouun'), '[^a-z0-9]+', '-', 'g')) ELSE '' END";
+
+export async function getProductRowsexport async function getProductRows(filter, values = []) {
   const sql = PRODUCT_SELECT.replace("/*FILTER*/", filter);
   const [rows, settings] = await Promise.all([
     this.queryAll(sql, values),
@@ -41,11 +54,15 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   const categoryFilter = String(filters.category ?? "").trim();
   const segmentFilter = String(filters.segment ?? "").trim();
   const productTypeFilter = String(filters.productType ?? filters.product_type ?? "").trim();
+  const classificationFilter = String(filters.classification ?? filters.clasificacion ?? "").trim();
+  const familyFilter = String(filters.family ?? filters.familia ?? "").trim();
   const availabilityFilter = String(filters.availability ?? "").trim();
   if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
   if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
   if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
+  if (classificationFilter.length > 100) throw new TypeError("Classification filter must contain at most 100 characters");
+  if (familyFilter.length > 100) throw new TypeError("Olfactory family filter must contain at most 100 characters");
   if (availabilityFilter && !["available", "on_order", "out_of_stock"].includes(availabilityFilter)) {
     throw new TypeError("Availability filter must be available, on_order or out_of_stock");
   }
@@ -148,8 +165,34 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
     .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
   const selectedProductType = productTypes.find(item => item.id === productTypeFilter)?.id ?? "";
 
+  const classificationRows = await this.queryAll("SELECT COALESCE(p.attributes_json::jsonb ->> 'classification', '') AS classification, COUNT(DISTINCT p.id)::integer AS count FROM products p WHERE " + categoryScope + " GROUP BY 1", categoryValues);
+  const classificationCounts = new Map();
+  for (const row of classificationRows) {
+    const classification = publicClassificationFromRows(row);
+    const count = Number(row.count ?? 0);
+    if (!classification || !Number.isSafeInteger(count) || count < 1) continue;
+    const current = classificationCounts.get(classification.id);
+    if (current) current.count += count; else classificationCounts.set(classification.id, { ...classification, count });
+  }
+  const classificationOrder = ["classification:inspiracion", "classification:original"];
+  const classifications = [...classificationCounts.values()].sort((a, b) => classificationOrder.indexOf(a.id) - classificationOrder.indexOf(b.id));
+  const selectedClassification = classifications.find(item => item.id === classificationFilter)?.id ?? "";
+  const familyRows = await this.queryAll("SELECT " + OLFACTORY_FAMILY_VALUE_SQL + " AS olfactory_family, COUNT(DISTINCT p.id)::integer AS count FROM products p WHERE " + categoryScope + " GROUP BY 1", categoryValues);
+  const familyCounts = new Map();
+  for (const row of familyRows) {
+    const label = String(row.olfactory_family ?? "").trim();
+    const id = "family:" + slugifyCatalogFacet(label);
+    const count = Number(row.count ?? 0);
+    if (!label || id === "family:" || !Number.isSafeInteger(count) || count < 1) continue;
+    const current = familyCounts.get(id);
+    if (current) current.count += count; else familyCounts.set(id, { id, label, count });
+  }
+  const families = [...familyCounts.values()].sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  const selectedFamily = families.length > 1 ? (families.find(item => item.id === familyFilter)?.id ?? "") : "";
   let where = categoryScope;
   const values = [...categoryValues];
+  if (selectedClassification) { where += " AND " + CLASSIFICATION_SQL + " = ?"; values.push(selectedClassification); }
+  if (selectedFamily) { where += " AND " + OLFACTORY_FAMILY_SQL + " = ?"; values.push(selectedFamily); }
   if (selectedSegment) {
     where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
     values.push(selectedSegment);
@@ -254,6 +297,10 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
     selectedSegment,
     productTypes,
     selectedProductType,
+    classifications,
+    selectedClassification,
+    families,
+    selectedFamily,
     search: query,
   };
 }
