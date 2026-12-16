@@ -13,6 +13,7 @@ test("static hero browser audit runs only against an isolated local preview with
   assert.ok(audit.includes("apiBaseUrl: window.location.origin + '/api/'"));
   assert.match(audit, /heroCarousel: \{ enabled: false, productIds: \[\]/u);
   assert.match(audit, /route\.fulfill\(\{/u);
+  assert.doesNotMatch(audit, /hero\?\.dataset\.heroMode === "static"/u);
   assert.match(audit, /heroProducts: \[\]/u);
   assert.match(audit, /heroCarousel: \{ enabled: false/u);
   assert.match(audit, /mode: "isolated synthetic GET-only preview with product hero disabled"/u);
