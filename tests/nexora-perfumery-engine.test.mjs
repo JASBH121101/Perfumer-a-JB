@@ -16,13 +16,13 @@ const perfume = {
 
 test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
   const result = getNexoraPerfumeryTemplate();
-  assert.equal(result.version, 11);
+  assert.equal(result.version, 12);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.type === "text" && item.searchable));
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "aromaticProfiles" && item.type === "multiselect" && item.minSelections === 2 && item.maxSelections === 4));
   const aromaticProfiles = result.categories[0].groups[0].fields.find(item => item.key === "aromaticProfiles");
   assert.equal(aromaticProfiles.type, "multiselect");
-  assert.deepEqual(aromaticProfiles.options, ["Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado", "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado"]);
+  assert.deepEqual(aromaticProfiles.options, ["Cítrico", "Dulce", "Gourmand", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado", "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado"]);
   assert.equal(aromaticProfiles.minSelections, 2);
   assert.equal(aromaticProfiles.maxSelections, 4);
   assert.equal(aromaticProfiles.showPublic, true);
