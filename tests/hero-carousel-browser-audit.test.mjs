@@ -83,10 +83,10 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
 });
 
 test("the live Chromium fixture deliberately includes punctuation-tainted fragrance notes", () => {
-  assert.match(audit, /olfactoryFamily: "Frutal, dulce, gourmand\\.\\."/u);
-  assert.match(audit, /topNotes: \\["Frutos rojos\\.\\.", "cítricos\\.\\.\\."\\]/u);
+  assert.match(audit, /olfactoryFamily: "Frutal, dulce, gourmand\.\."/u);
+  assert.match(audit, /topNotes: \["Frutos rojos\.\.", "cítricos\.\.\."\]/u);
   assert.match(audit, /dailyDescriptionCopyHasCleanPunctuation/u);
-  assert.match(audit, /\\.\\{2,\\}/u);
+  assert.match(audit, /\.\{2,\}/u);
 });
 
 test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {
