@@ -104,8 +104,8 @@ test("curated starter occasions classify Good Girl Clásico and Born in Roma wit
     { id: "manual", name: "Manual", attributes: { timesOfDay: ["Oficina / Trabajo"] } },
   ];
   const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 1, maxGroups: 12 });
-  const labelsFor = id => groups.filter(group => group.products.some(product => product.id === id)).map(group => group.label);
-  assert.deepEqual(labelsFor("good-girl"), ["Cita romántica", "Salida nocturna", "Formal / Ocasión especial"]);
-  assert.deepEqual(labelsFor("born"), ["Salida nocturna", "Fiesta / Eventos", "Cita romántica"]);
+  const labelsFor = id => groups.filter(group => group.products.some(product => product.id === id)).map(group => group.label).sort();
+  assert.deepEqual(labelsFor("good-girl"), ["Cita romántica", "Formal / Ocasión especial", "Salida nocturna"]);
+  assert.deepEqual(labelsFor("born"), ["Cita romántica", "Fiesta / Eventos", "Salida nocturna"]);
   assert.deepEqual(labelsFor("manual"), ["Oficina / Trabajo"]);
 });
