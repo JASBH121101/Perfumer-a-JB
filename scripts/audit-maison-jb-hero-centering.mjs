@@ -118,7 +118,7 @@ try {
         refreshedMobileHeroStylesheet: viewport.width > 650 || Boolean(
           metrics.mobileHeroStylesheet && metrics.mobileHeroStylesheet.includes(expectedMobileHeroStylesheet)
         ),
-        mobileLogoNotVerticallyClipped: viewport.width > 650 || metrics.verticalOverflowPx <= 1,
+        brandLogoStaysInsideHeroAtEveryViewport: metrics.verticalOverflowPx <= 1,
         mobileLogoNaturalAspectRatio: viewport.width > 650 || metrics.imageAspectRatioDelta <= 0.02,
         singleDesktopGridColumn: viewport.width <= 650 || (
           metrics.hero.display === "grid" && metrics.hero.gridTemplateColumns.length === 1

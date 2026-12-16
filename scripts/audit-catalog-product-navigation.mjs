@@ -17,17 +17,17 @@ if (target.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(target.h
 }
 
 const category = { id: "qa-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0 };
-const family = { id: "family:arabe", label: "Árabes", count: 1 };
+const family = { id: "family:arabe", label: "Árabe", count: 1 };
 const products = [
   {
     id: "qa-amber", slug: "amber-night", sku: "QA-AMBER", name: "Amber Night",
     description: "Fragancia sintética para validar navegación, historial y scroll. ".repeat(3),
     status: "published", isFeatured: true, sortOrder: 0, productType: "perfume",
     categoryName: "Perfumes", catalogCategoryId: category.id, availability: "available",
-    prices: [{ amount: 800, currency: "NIO" }], images: [],
+    prices: [{ amount: 800, currency: "NIO" }], images: [{ transparentPath: "/assets/qa-test.svg" }],
     attributes: {
       classification: "Inspiración", inspiredBy: "Amber Oud Gold Edition", inspiredBrand: "Orientica",
-      concentration: "EDP", volumeMl: 100, audience: "Unisex", olfactoryFamily: "Amaderada",
+      concentration: "EDP", volumeMl: 100, audience: "Unisex", olfactoryFamily: "Aromática, amaderada, especiada y cálida",
       topNotes: "Bergamota y cítricos", heartNotes: "Rosa y jazmín", baseNotes: "Ámbar y vainilla",
     },
     tags: ["QA", "Unisex"],
@@ -149,6 +149,11 @@ try {
       syntheticAnalyticsResponses.push({ status: response.status(), body: response.status() === 202 ? "accepted" : "unexpected" });
     }
   });
+  await page.route("**/assets/qa-test.svg", route => route.fulfill({
+    status: 200,
+    contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#30242A"/><rect x="35" y="18" width="30" height="64" rx="8" fill="#D4AF37"/><rect x="43" y="9" width="14" height="12" fill="#A8893A"/></svg>',
+  }));
   await page.route("**/api/**", async route => {
     const incoming = route.request();
     const url = new URL(incoming.url());
@@ -249,11 +254,19 @@ try {
     const media = card?.querySelector(":scope > .product-visual");
     const kind = card?.querySelector(".product-kind");
     const familyLabel = card?.querySelector(".product-sensory-family");
-    const availability = card?.querySelector(":scope > .product-availability");
+    const availability = card?.querySelector(".product-info > .product-availability");
+    const info = card?.querySelector(".product-info");
     const bottom = card?.querySelector(".product-bottom");
     const cardRect = card?.getBoundingClientRect();
     const mediaRect = media?.getBoundingClientRect();
+    const imageOpen = media?.querySelector(":scope > .product-image-open");
+    const imageOpenRect = imageOpen?.getBoundingClientRect();
+    const infoRect = info?.getBoundingClientRect();
     const familyStyle = familyLabel ? getComputedStyle(familyLabel) : null;
+    const familyRect = familyLabel?.getBoundingClientRect();
+    const familyLineHeight = familyStyle ? Number.parseFloat(familyStyle.lineHeight) : 0;
+    const familyLineCount = familyRect && familyLineHeight > 0 ? Math.round(familyRect.height / familyLineHeight) : 0;
+    const availabilityRect = availability?.getBoundingClientRect();
     return {
       cardCount: document.querySelectorAll("#product-grid > .product-card").length,
       cardHeight: cardRect?.height ?? 0,
@@ -269,8 +282,22 @@ try {
       kindDisplay: kind ? getComputedStyle(kind).display : "missing",
       familyDisplay: familyStyle?.display ?? "missing",
       familyBorderWidth: familyStyle?.borderTopWidth ?? "missing",
+      imageOpenPosition: imageOpen ? getComputedStyle(imageOpen).position : "missing",
+      imageOpenInsideVisual: Boolean(media && imageOpen && media.contains(imageOpen)),
+      imageOpenWithinVisual: Boolean(imageOpenRect && mediaRect &&
+        imageOpenRect.left >= mediaRect.left - 1 &&
+        imageOpenRect.top >= mediaRect.top - 1 &&
+        imageOpenRect.right <= mediaRect.right + 1 &&
+        imageOpenRect.bottom <= mediaRect.bottom + 1),
+      imageOpenInfoOverlap: Boolean(imageOpenRect && infoRect &&
+        Math.min(imageOpenRect.right, infoRect.right) > Math.max(imageOpenRect.left, infoRect.left) + 1 &&
+        Math.min(imageOpenRect.bottom, infoRect.bottom) > Math.max(imageOpenRect.top, infoRect.top) + 1),
       availabilityPosition: availability ? getComputedStyle(availability).position : "missing",
-      availabilityTop: availability && cardRect ? availability.getBoundingClientRect().top - cardRect.top : -1,
+      availabilityInsideInfo: Boolean(info && availability && info.contains(availability)),
+      availabilityBelowImage: Boolean(mediaRect && availabilityRect && availabilityRect.top >= mediaRect.bottom - 1),
+      familyWhiteSpace: familyStyle?.whiteSpace ?? "missing",
+      familyLineCount,
+      availabilityTop: availability && cardRect ? availabilityRect.top - cardRect.top : -1,
       bottomDirection: bottom ? getComputedStyle(bottom).flexDirection : "missing",
       bottomLinkBorder: bottom?.querySelector(".text-link")
         ? getComputedStyle(bottom.querySelector(".text-link")).borderTopWidth : "missing",
@@ -279,19 +306,115 @@ try {
   check(
     compactCardGeometry.cardCount > 0 &&
     Math.abs(compactCardGeometry.imageRatio - 1) <= 0.03 &&
-    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 145 &&
+    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 190 &&
     compactCardGeometry.kindDisplay === "none" &&
     compactCardGeometry.familyDisplay !== "none" &&
     compactCardGeometry.familyBorderWidth === "0px" &&
-    compactCardGeometry.availabilityPosition === "absolute" &&
-    compactCardGeometry.availabilityTop >= 0 &&
-    compactCardGeometry.availabilityTop <= 10 &&
+    compactCardGeometry.availabilityPosition === "static" &&
+    compactCardGeometry.availabilityInsideInfo &&
+    compactCardGeometry.availabilityBelowImage &&
+    compactCardGeometry.familyWhiteSpace === "normal" &&
+    compactCardGeometry.familyLineCount >= 2 &&
     compactCardGeometry.bottomDirection === "row" &&
     compactCardGeometry.bottomLinkBorder === "0px",
-    "Mobile product cards use a compact square-photo layout with a photo-corner availability badge",
+    "Mobile product cards keep the bottle unobstructed and display the full olfactory profile",
     compactCardGeometry,
   );
   report.measurements.compactMobileProductCard = compactCardGeometry;
+  check(
+    compactCardGeometry.imageOpenPosition === "absolute" &&
+    compactCardGeometry.imageOpenInsideVisual &&
+    compactCardGeometry.imageOpenWithinVisual &&
+    !compactCardGeometry.imageOpenInfoOverlap,
+    "Product image zoom button stays inside the photo and never overlaps product details",
+    compactCardGeometry,
+  );
+
+  // Exercise the real photo viewer with a local SVG fixture; no product data is mutated.
+  const imageViewer = page.locator("#product-image-viewer-catalogo");
+  await page.locator("#product-grid > .product-card .product-image-open").first().click();
+  await page.waitForFunction(() => {
+    const viewer = document.querySelector("#product-image-viewer-catalogo");
+    return viewer && !viewer.hidden && Boolean(viewer.querySelector(".product-image-lightbox__image")?.src);
+  }, null, { timeout: 5000 });
+  check(
+    await imageViewer.isVisible() &&
+    (await imageViewer.locator(".product-image-lightbox__image").getAttribute("src"))?.endsWith("/assets/qa-test.svg"),
+    "Product photo opens in its dedicated accessible image viewer",
+  );
+  await imageViewer.locator(".product-image-lightbox__close").click();
+  await page.waitForFunction(() => document.querySelector("#product-image-viewer-catalogo")?.hidden === true, null, { timeout: 5000 });
+  check(await imageViewer.isHidden(), "Photo viewer close button restores the catalog");
+
+  // Exercise product details, local cart add/remove and the order view without sending an order.
+  await page.locator("#product-grid > .product-card .product-open").first().click();
+  await page.waitForFunction(() =>
+    document.querySelector("#product-page")?.hidden === false &&
+    document.querySelector("#product-page-title")?.textContent?.trim() === "Amber Night",
+    null,
+    { timeout: 10000 },
+  );
+  await page.locator("#add-product-to-order").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#order-dialog")?.hidden === false &&
+    document.querySelector("#order-cart-items .order-cart-row") &&
+    document.querySelector("#open-order-dialog")?.textContent?.includes("(1)"),
+    null,
+    { timeout: 5000 },
+  );
+  check(
+    await page.locator("#order-cart-items .order-cart-row").count() === 1 &&
+    (await page.locator("#order-cart-items").innerText()).includes("Amber Night"),
+    "Adding a fragrance creates one local order-cart row and opens the order view",
+  );
+  await page.locator("#order-cart-items .order-cart-remove").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#order-cart-items .order-cart-empty") &&
+    document.querySelector("#open-order-dialog")?.textContent?.includes("(0)"),
+    null,
+    { timeout: 5000 },
+  );
+  check(true, "Order cart remove action returns to its empty state");
+  await page.locator("#close-order-dialog").click();
+  await page.waitForFunction(() => document.querySelector("#order-dialog")?.hidden === true, null, { timeout: 5000 });
+  await page.locator("#back-to-catalog").click();
+  await page.waitForFunction(() => document.querySelector("#product-page")?.hidden === true, null, { timeout: 5000 });
+
+  await page.locator("#open-order-dialog").click();
+  await page.waitForFunction(() => document.querySelector("#order-dialog")?.hidden === false, null, { timeout: 5000 });
+  check(
+    await page.locator("#open-order-dialog").getAttribute("aria-expanded") === "true" &&
+    await page.locator("#order-cart-items .order-cart-empty").isVisible(),
+    "Mi pedido button opens the empty order view with synchronized accessibility state",
+  );
+  await page.locator("#close-order-dialog").click();
+  await page.waitForFunction(() => document.querySelector("#order-dialog")?.hidden === true, null, { timeout: 5000 });
+
+  const menu = page.locator(".catalog-heading-actions .maison-mobile-menu");
+  const menuSummary = menu.locator(":scope > summary");
+  await menuSummary.click();
+  await page.waitForFunction(() => {
+    const element = document.querySelector(".catalog-heading-actions .maison-mobile-menu");
+    return Boolean(element?.open && getComputedStyle(element.querySelector(":scope > nav")).display !== "none");
+  }, null, { timeout: 5000 });
+  const menuGeometry = await menu.locator(":scope > nav").evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return { left: rect.left, right: rect.right, width: rect.width, viewport: window.innerWidth, links: node.querySelectorAll("a[href]").length };
+  });
+  check(
+    menuGeometry.links === 4 &&
+    menuGeometry.left >= -1 &&
+    menuGeometry.right <= menuGeometry.viewport + 1,
+    "Mobile navigation opens within the viewport and exposes all four destinations",
+    menuGeometry,
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.querySelector(".catalog-heading-actions .maison-mobile-menu")?.open === false, null, { timeout: 5000 });
+  check(await menuSummary.evaluate(node => document.activeElement === node), "Escape closes the mobile navigation and restores focus");
+  await menuSummary.click();
+  await menu.locator('a[href="#catalogo"]').click();
+  await page.waitForFunction(() => document.querySelector(".catalog-heading-actions .maison-mobile-menu")?.open === false, null, { timeout: 5000 });
+  check(true, "Selecting Colección closes the mobile menu");
 
   // Verify each taxonomy selector updates only its own route dimension.
   await page.locator("#inspiration-filter").selectOption("classification:inspiracion");
@@ -299,7 +422,7 @@ try {
   await page.locator("#inspiration-filter").selectOption("");
   await page.waitForFunction(() => !new URL(location.href).searchParams.has("clasificacion"), null, { timeout: 5000 });
   const categoryOptions = await page.locator("#category-filter option").evaluateAll(options => options.map(option => ({ value: option.value, label: option.textContent })));
-  check(categoryOptions.some(option => option.value === "category:perfumes") && categoryOptions.some(option => option.value === "productType:body-mist"), "Category dropdown exposes active admin categories and available product types", { categoryOptions });
+  check(categoryOptions.some(option => option.value === "category:perfumes") && !categoryOptions.some(option => option.value.startsWith("productType:")) && !categoryOptions.some(option => option.label === "Todas las categorías"), "Category dropdown contains only active Admin categories without duplicate product-type groups", { categoryOptions });
   await page.locator("#category-filter").selectOption("category:perfumes");
   await page.waitForFunction(() => {
     const url = new URL(location.href);
@@ -373,6 +496,19 @@ try {
         familyWrapperBorder: familyStyle?.borderTopColor ?? "",
         groupColumns: groupStyle?.gridTemplateColumns ?? "",
         toolsColumns: tools ? getComputedStyle(tools).gridTemplateColumns : "",
+        visibleFilterRows: (() => {
+          const selectors = ["#inspiration-filter-wrap", "#category-filter-wrap", "#family-navigation", "#availability-filter-wrap"];
+          const rects = selectors.map(selector => document.querySelector(selector))
+            .filter(node => node && !node.hidden && getComputedStyle(node).display !== "none")
+            .map(node => node.getBoundingClientRect());
+          const rows = [];
+          for (const rect of rects) {
+            let row = rows.find(item => Math.abs(item.top - rect.top) <= 3);
+            if (!row) { row = { top: rect.top, count: 0 }; rows.push(row); }
+            row.count += 1;
+          }
+          return { count: rects.length, rowCount: rows.length, sizes: rows.map(row => row.count).sort((a, b) => b - a) };
+        })(),
       };
     });
     check(
@@ -395,7 +531,7 @@ try {
     );
     if (viewport.width <= 650) {
       check(
-        geometry.toolsColumns.trim().split(" ").filter(Boolean).length === 2 && geometry.inspirationVisible && geometry.classificationVisible,
+        geometry.toolsColumns.trim().split(" ").filter(Boolean).length === 2 && geometry.inspirationVisible && geometry.classificationVisible && geometry.visibleFilterRows.count === 4 && geometry.visibleFilterRows.rowCount === 2 && geometry.visibleFilterRows.sizes[0] === 2 && geometry.visibleFilterRows.sizes[1] === 2,
         "Mobile filters use two columns and keep inspiration and commercial classification separate at " + viewport.name,
         geometry,
       );

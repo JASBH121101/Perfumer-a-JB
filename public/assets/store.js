@@ -1,6 +1,6 @@
 import { buildOccasionDiscoveryGroups } from "./hero-carousel-intelligence.mjs?v=20261216-occasion-selection-v3";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
-import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
+import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261216-public-category-labels-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261215-page-lifecycle-reset-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
@@ -480,12 +480,19 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     else info.append(kind, title);
 
     if (olfactoryFamily) {
+      const profile = document.createElement("div");
+      profile.className = "product-sensory-profile";
+      const profileLabel = document.createElement("span");
+      profileLabel.className = "product-sensory-profile__label";
+      profileLabel.textContent = "Perfil olfativo";
       const family = document.createElement("span");
       family.className = "product-sensory-family";
       family.dataset.profile = catalogTagKey(olfactoryFamily).replace(/\s+/gu, "-");
       family.textContent = olfactoryFamily;
-      family.setAttribute("aria-label", "Familia olfativa: " + olfactoryFamily);
-      info.append(family);
+      family.title = "Perfil olfativo: " + olfactoryFamily;
+      family.setAttribute("aria-label", "Perfil olfativo: " + olfactoryFamily);
+      profile.append(profileLabel, family);
+      info.append(profile);
     }
 
     if (keyNotes.length) {
@@ -508,6 +515,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     availabilityLabel.dataset.availability = availability.key;
     availabilityLabel.textContent = availability.label;
     availabilityLabel.setAttribute("aria-label", "Disponibilidad: " + availability.label);
+    info.prepend(availabilityLabel);
 
     if (Number.isSafeInteger(product.availableQuantity)) {
       const stock = document.createElement("span");
@@ -529,7 +537,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     info.append(bottom);
 
     openProduct.append(info);
-    article.append(visual, openProduct, availabilityLabel);
+    article.append(visual, openProduct);
     openProduct.addEventListener("click", () => {
       window.dispatchEvent(new CustomEvent("jb:analytics-track", {
         detail: { type: "product_click", productId: openProduct.dataset.productId || null },
@@ -825,39 +833,35 @@ function createCategoryOption(value, label) {
   return option;
 }
 
-function renderCategories(categories, productTypes = []) {
+function renderCategories(categories) {
   const select = $("#category-filter");
   const wrapper = $("#category-filter-wrap");
   if (!select) return false;
-  const activeCategories = Array.isArray(categories) ? categories.filter(item => item && (item.active !== false)) : [];
-  const activeTypes = Array.isArray(productTypes) ? productTypes.filter(item => item && item.id && Number(item.count) > 0) : [];
-  const currentCategory = activeCategories.some(item => item.slug === state.category || item.id === state.category);
-  const currentType = activeTypes.some(item => String(item.id) === state.productType);
-  const selectionCleared = (!!state.category && !currentCategory) || (!!state.productType && !currentType);
+
+  const activeCategories = Array.isArray(categories)
+    ? categories.filter(item => item && item.active !== false)
+    : [];
+  const currentCategory = activeCategories.some(item =>
+    item.slug === state.category || item.id === state.category
+  );
+  const selectionCleared = (!!state.category && !currentCategory) || Boolean(state.productType);
+
   if (!currentCategory) state.category = "";
-  if (!currentType) state.productType = "";
+  // Product type is an internal product format, not a public Admin category.
+  // Clear old productType-only routes so the visible category filter is truthful.
+  if (state.productType) state.productType = "";
 
   const fragment = document.createDocumentFragment();
-  fragment.append(createCategoryOption("", "Todas las categorías"));
-  const addGroup = (label, items, getValue, getLabel) => {
-    if (!items.length) return;
-    const group = document.createElement("optgroup");
-    group.label = label;
-    for (const item of items) group.append(createCategoryOption(getValue(item), getLabel(item)));
-    fragment.append(group);
-  };
-  addGroup("Categorías activas", activeCategories,
-    item => "category:" + String(item.slug || item.id),
-    item => getCatalogCategoryLabel(item.name || item.slug || item.id));
-  addGroup("Tipo de producto", activeTypes,
-    item => "productType:" + String(item.id),
-    item => String(item.label || item.name || item.id));
+  fragment.append(createCategoryOption("", "Todas"));
+  for (const item of activeCategories) {
+    const value = "category:" + String(item.slug || item.id);
+    const label = getCatalogCategoryLabel(item.name || item.slug || item.id);
+    fragment.append(createCategoryOption(value, label));
+  }
 
-  const selected = state.category ? "category:" + state.category
-    : state.productType ? "productType:" + state.productType : "";
   select.replaceChildren(fragment);
-  select.value = selected;
-  if (wrapper) wrapper.hidden = activeCategories.length + activeTypes.length === 0;
+  select.value = state.category ? "category:" + state.category : "";
+  if (wrapper) wrapper.hidden = activeCategories.length === 0;
   return selectionCleared;
 }
 
@@ -873,8 +877,13 @@ function renderInspirations(classifications) {
   const selectionCleared = next !== state.classification;
   state.classification = next;
   const fragment = document.createDocumentFragment();
-  fragment.append(createCategoryOption("", "Todas"));
-  for (const item of items) fragment.append(createCategoryOption(item.id, item.id === "family:arabe" ? "Árabe" : item.label));
+  fragment.append(createCategoryOption("", "Todos"));
+  for (const item of items) {
+    const label = item.id === "classification:inspiracion" ? "Inspiración"
+      : item.id === "classification:original" ? "Original"
+      : item.label;
+    fragment.append(createCategoryOption(item.id, label));
+  }
   select.replaceChildren(fragment);
   select.value = state.classification;
   if (wrapper) wrapper.hidden = items.length === 0;
@@ -1057,7 +1066,13 @@ function renderFamilyNavigation(families) {
   state.family = next;
   const fragment = document.createDocumentFragment();
   fragment.append(createCategoryOption("", "Todas"));
-  for (const item of items) fragment.append(createCategoryOption(item.id, item.label));
+  for (const item of items) {
+    const label = item.id === "family:arabe" ? "Árabe"
+      : item.id === "family:disenador" ? "Diseñador"
+      : item.id === "family:nicho" ? "Nicho"
+      : item.label;
+    fragment.append(createCategoryOption(item.id, label));
+  }
   select.replaceChildren(fragment);
   select.value = state.family;
   if (wrapper) wrapper.hidden = items.length === 0;
@@ -1169,7 +1184,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     if (requestSequence !== catalogRequestSequence) return;
     applyStorefrontSettings(data.storefront || {});
     renderDepartmentNavigation(data.departments || []);
-    const categorySelectionCleared = renderCategories(data.categories || [], data.productTypes || []);
+    const categorySelectionCleared = renderCategories(data.categories || []);
     const inspirationSelectionCleared = renderInspirations(data.classifications || []);
     const facetVisibility = ["auto", "show", "hide"].includes(data.catalogFacetVisibility)
       ? data.catalogFacetVisibility : "auto";

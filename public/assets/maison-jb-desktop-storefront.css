@@ -21,16 +21,21 @@
   /* The hero is the first visible brand element; actions live with the catalog. */
   #site-header.maison-header { display: none !important; }
 
-  .hero.hero-image.hero-brand {
-    height: clamp(300px, 31vw, 480px);
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    height: clamp(280px, 25vw, 370px);
     min-height: 0;
-    max-height: 480px;
-    padding: 26px 24px 16px;
+    max-height: 370px;
+    padding: 20px 24px 12px;
+    overflow: hidden;
   }
-  .hero.hero-image.hero-brand .hero-image-art {
-    width: min(100%, 684px);
-    max-width: 684px;
-    max-height: 100%;
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
+    width: min(100%, clamp(320px, calc(28vw - 20px), 467px));
+    height: auto;
+    max-width: 100%;
+    max-height: none;
+    object-fit: contain;
   }
 
   .catalog-section {
@@ -491,31 +496,34 @@
 }
 
 
-/* MAISON JB — Desktop fit: preserve the complete master SVG, including its tagline. */
+/* MAISON JB — Desktop fit: the static lockup stays fully inside its compact hero.
+   The product carousel has its own sizing and is intentionally not affected. */
 @media (min-width:651px){
-  .hero.hero-image.hero-brand{
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]){
     display:grid;
+    grid-template-rows:minmax(0,1fr);
     place-items:center;
-    height:auto;
+    height:clamp(280px,25vw,370px);
     min-height:0;
-    max-height:none;
+    max-height:370px;
     aspect-ratio:auto;
-    padding:clamp(18px,2.2vw,30px) 20px;
-    overflow:visible;
+    padding:20px 24px 12px;
+    overflow:hidden;
     background:#5A0D1C;
   }
-  .hero.hero-image.hero-brand .maison-hero-static{
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .maison-hero-static{
     display:grid;
     place-items:center;
     width:100%;
     height:auto;
     min-height:0;
+    min-width:0;
   }
-  .hero.hero-image.hero-brand .hero-image-art{
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art{
     position:relative;
     inset:auto;
     display:block;
-    width:clamp(320px,46vw,760px);
+    width:min(100%,clamp(320px,calc(28vw - 20px),467px));
     height:auto;
     max-width:100%;
     max-height:none;
