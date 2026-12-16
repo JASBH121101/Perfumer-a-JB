@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rankOlfactoryCarouselProducts } from "../public/assets/hero-carousel-intelligence.mjs";
+import { rankOlfactoryCarouselProducts, buildOccasionCarouselSequence } from "../public/assets/hero-carousel-intelligence.mjs";
 
 test("intelligent ranking prioritizes recorded olfactory coverage and preserves stable ties", () => {
   const sparse = { id: "a", name: "A", attributes: { olfactoryFamily: "Floral" } };
@@ -121,4 +121,34 @@ test("an explicitly empty Admin occasion list disables curated starter recommend
   const labelsFor = id => groups.filter(group => group.products.some(product => product.id === id)).map(group => group.label).sort();
   assert.deepEqual(labelsFor("good-girl-empty"), []);
   assert.deepEqual(labelsFor("born-default"), ["Cita romántica", "Fiesta / Eventos", "Salida nocturna"]);
+});
+
+
+test("linear carousel emits each fragrance once and carries all assigned occasions", () => {
+  const shared = {
+    id: "shared",
+    name: "Perfume compartido",
+    attributes: { timesOfDay: ["Diario", "Oficina"], olfactoryFamily: "Amaderada", topNotes: ["Bergamota"] },
+  };
+  const products = [
+    shared,
+    { id: "daily", name: "Diario", attributes: { timesOfDay: ["Diario"], olfactoryFamily: "Cítrica" } },
+    { id: "office", name: "Oficina", attributes: { timesOfDay: ["Oficina"], olfactoryFamily: "Aromática" } },
+  ];
+  const sequence = buildOccasionCarouselSequence(products);
+  assert.deepEqual(sequence.map(item => item.product.id), ["shared", "daily", "office"]);
+  assert.deepEqual(sequence[0].occasions, ["Diario", "Oficina"]);
+  assert.deepEqual(sequence[1].occasions, ["Diario"]);
+  assert.deepEqual(sequence[2].occasions, ["Oficina"]);
+  assert.equal(new Set(sequence.map(item => item.product.id)).size, sequence.length);
+});
+
+test("linear carousel respects explicit empty Admin occasions and uses only approved curated defaults", () => {
+  const products = [
+    { id: "empty", name: "Good Girl Clásico", attributes: { timesOfDay: [] } },
+    { id: "curated", name: "Born in Roma", attributes: {} },
+  ];
+  const sequence = buildOccasionCarouselSequence(products);
+  assert.deepEqual(sequence.map(item => item.product.id), ["curated"]);
+  assert.deepEqual(sequence[0].occasions, ["Cita romántica", "Fiesta / Eventos", "Salida nocturna"]);
 });
