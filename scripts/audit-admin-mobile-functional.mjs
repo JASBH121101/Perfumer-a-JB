@@ -347,7 +347,7 @@ try{
   assert.equal(await page.locator('#product-form [name="attribute:volumeMl"]').inputValue(),"50","Bottle size shortcuts must update the editable volume field");
   await page.locator("[data-product-wizard-prev]").click();
   await page.locator('[data-product-wizard-step="1"]').waitFor({state:"visible"});
-  await page.locator("[data-product-wizard-step=\"1\"] [data-product-wizard-next]").waitFor({state:"visible"});
+  await page.locator("[data-product-wizard-next]").waitFor({state:"visible"});
   await page.locator("#product-form .admin-description-template").click();
   const generatedDescription=await page.locator('#product-form [name="description"]').inputValue();
   for(const phrase of ["Notas de salida: Cítricos","Notas de corazón: Especias","Notas de fondo: Maderas","Ocasión: Día y oficina","Duración estimada: 6–8 horas"]) {
