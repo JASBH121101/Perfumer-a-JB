@@ -54,6 +54,22 @@ test("the same isolated Chromium audit verifies the public Diario carousel copy,
   assert.match(audit, /reducedMotion: "no-preference"/u);
 });
 
+test("Chromium audit checks the visible Todas value, compact occasion card and readable mobile typography", () => {
+  for (const check of [
+    "availabilityDefaultVisible",
+    "mobileOccasionCarouselCompact",
+    "mobileTypographyBalanced",
+    "availabilitySelectedLabel",
+    "occasionSlideHeight",
+    "occasionDescriptionFontSize",
+    "mobile-360",
+  ]) assert.ok(audit.includes(check), "Missing responsive visual assertion: " + check);
+  assert.match(audit, /selectedOptions\?\.\[0\]/u);
+  assert.match(audit, /availabilitySelectedLabel === "Todas"/u);
+  assert.match(audit, /occasionSlideHeight <= 290/u);
+  assert.match(audit, /occasionDescriptionFontSize <= 11/u);
+});
+
 test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {
   assert.doesNotMatch(audit, /\[data-hero-next\]|\[data-hero-previous\]|\[data-hero-dot\]/u);
   assert.doesNotMatch(audit, /data-hero-product|productCtaOpenedDetail/u);
