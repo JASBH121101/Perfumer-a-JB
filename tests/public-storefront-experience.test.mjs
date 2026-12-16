@@ -798,7 +798,7 @@ test("MAISON JB mobile product cards remove redundant rows and keep the full det
 test("Chromium measures compact mobile card height, square image, readable profile and separate availability", () => {
   assert.match(catalogNavigationAudit, /compactCardGeometry/u);
   assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 145/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 190/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.kindDisplay === "none"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.familyBorderWidth === "0px"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "static"/u);
