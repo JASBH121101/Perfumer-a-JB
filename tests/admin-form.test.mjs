@@ -79,7 +79,7 @@ test("inspiration reference fields appear conditionally and are required in the 
 
 test("storefront keeps short product cards sensory and the full inspiration reference in product detail", () => {
   const cardStart = storefrontSource.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
-  const cardEnd = storefrontSource.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", cardStart);
+  const cardEnd = storefrontSource.indexOf("\nfunction renderOccasionDiscoverySections", cardStart);
   const cardRenderer = storefrontSource.slice(cardStart, cardEnd);
   assert.ok(cardStart >= 0 && cardEnd > cardStart);
   assert.doesNotMatch(cardRenderer, /getInspirationLabel|product-inspiration/u);
@@ -108,10 +108,15 @@ test("admin form renders the requested olfactory profile as a separate section",
   assert.match(adminStyles, /grid-template-columns:minmax\(0,1fr\)/u);
 });
 
-test("admin displays commercial family for Original and Inspiración classifications", () => {
+test("admin exposes commercial perfume style independently from Original, Inspiración or Genérico classification", () => {
   assert.match(source, /\["commercialFamily","Familia comercial","select",\["Árabe","Diseñador","Nicho"\]\]/u);
-  assert.match(source, /key==="commercialFamily"&&!\["Original","Inspiración"\]\.includes\(values\.classification\)/u);
+  assert.match(source, /commercialFamilyField\[1\]="Categoría \/ estilo"/u);
+  assert.doesNotMatch(source, /key==="commercialFamily"&&!\["Original","Inspiración"\]\.includes\(values\.classification\)/u);
+  assert.match(source, /\["longevity","Duración estimada","select",\["4–6 horas","6–8 horas","8–10 horas","10\+ horas","Por confirmar"\]/u);
   assert.match(source, /const isCommercialFamily=key==="commercialFamily"/u);
+  assert.match(source, /commercialFamilyField\[1\]="Categoría \/ estilo"/u);
+  assert.doesNotMatch(source, /key==="commercialFamily"&&!\["Original","Inspiración"\]\.includes\(values\.classification\)/u);
+  assert.match(source, /if\(commercialFamilyField\)commercialFamilyField\[1\]="Categoría \/ estilo"/u);
   assert.match(source, /event\.target\.name==="attribute:classification"/u);
   assert.match(source, /commercialFamilyDraftValue/u);
   assert.match(storefrontSource, /async function showDetail\(slug,\s*\{/u);
@@ -121,7 +126,7 @@ test("admin displays commercial family for Original and Inspiración classificat
 });
 
 test("product editor exposes one Tipo selector and keeps catalog category as a hidden mapped value", () => {
-  assert.match(adminMarkup, /<label>Tipo<select id="template-category"/u);
+  assert.match(adminMarkup, /<label>Tipo <span class="required-mark" aria-hidden="true">\*<\/span><select id="template-category"/u);
   assert.doesNotMatch(adminMarkup, /Categoría de plantilla/u);
   assert.doesNotMatch(adminMarkup, /Categoría comercial/u);
   assert.match(adminMarkup, /<input type="hidden" name="catalogCategoryId" id="catalog-category"/u);
@@ -209,7 +214,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261210-maison-jb-brand-v1"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261216-photo-fill-campaign-art-v1"));
 });
 
 test("PDF type selector is populated only from active template categories", () => {
@@ -259,7 +264,7 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
 
 
 test("PDF prepares and frames loaded product photos before enabling print", () => {
-  assert.ok(source.includes('catalog-pdf.js?v=20261210-maison-jb-brand-v1'));
+  assert.ok(source.includes('catalog-pdf.js?v=20261216-photo-fill-campaign-art-v1'));
   assert.ok(source.includes("printButton.disabled = true"));
   assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
   assert.ok(source.includes("printButton.disabled = false"));
@@ -300,7 +305,7 @@ test("perfume aromatic profiles are visible as accessible chips and survive lega
   for (const profile of ["Cítrico","Dulce","Amaderado","Aromático","Fresco","Acuático","Especiado","Floral","Frutal","Avainillado","Ambarado","Atalcado","Cuero","Almizclado"]) {
     assert.ok(source.includes(JSON.stringify(profile)), "The Admin picker exposes " + profile);
   }
-  assert.ok(source.includes('if(categoryId==="perfumes"&&!fields.some(([key])=>key==="aromaticProfiles"))'));
+  assert.match(source, /if\(categoryId==="perfumes"\)\{[\s\S]*?if\(!fields\.some\(\(\[key\]\)=>key==="aromaticProfiles"\)\)/u);
   assert.ok(source.includes('class="aromatic-profile-picker field-wide"'));
   assert.ok(source.includes('name="attribute:aromaticProfiles" value='));
   assert.ok(source.includes("function syncAromaticProfilePicker(picker)"));
@@ -308,4 +313,49 @@ test("perfume aromatic profiles are visible as accessible chips and survive lega
   assert.ok(source.includes('data-aromatic-profile-count'));
   assert.ok(source.includes('fieldType==="multiselect" && fieldKey==="aromaticProfiles"'));
   assert.ok(source.includes('syncAromaticProfilePicker(event.target.closest(".aromatic-profile-picker"))'));
+});
+
+const wizardSource = readFileSync(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
+
+test("mobile perfume wizard exposes bottle size shortcuts and editable description template", () => {
+  assert.match(wizardSource, /data-bottle-size/u);
+  for (const size of ["30","50","100"]) assert.ok(wizardSource.includes('"'+size+'"'));
+  assert.match(wizardSource, /Otro tamaño/u);
+  assert.match(wizardSource, /Autocompletar plantilla/u);
+  for (const key of ["topNotes","heartNotes","baseNotes","timesOfDay","longevity"]) {
+    assert.ok(wizardSource.includes('getValue("'+key+'")'),"The generated description must use entered "+key);
+  }
+  assert.match(wizardSource, /textarea\.value=current\+"\\n\\n"\+generated/u);
+});
+
+test("global Admin invalid handler keeps the wizard's exact missing-field message", () => {
+  assert.match(source, /const wizardProgress=\$\("#product-wizard-progress"\)/u);
+  assert.match(source, /if\(step&&wizardProgress&&!wizardProgress\.hidden\)/u);
+  assert.match(source, /message\("#editor-message","Falta completar: "\+label/u);
+  assert.match(source, /describedBy\.add\("editor-message"\)/u);
+  assert.match(source, /field\.setAttribute\("aria-describedby",\[\.\.\.describedBy\]\.join\(" "\)\)/u);
+  assert.match(source, /field\.setAttribute\("aria-errormessage","editor-message"\)/u);
+  assert.match(source, /field\.removeAttribute\("aria-errormessage"\)/u);
+  assert.match(source, /filter\(id=>id&&id!=="editor-message"\)/u);
+  assert.match(source, /Completa los campos obligatorios antes de guardar\./u);
+});
+
+test("mobile wizard names the missing field when Continue is blocked", () => {
+  assert.match(wizardSource, /function requiredFieldLabel\(control\)/u);
+  assert.match(wizardSource, /Falta completar: "\+label\+"\."/u);
+  assert.match(wizardSource, /invalid\.focus\?\.\(\{preventScroll:true\}\)/u);
+  assert.match(wizardSource, /invalid\.setAttribute\("aria-invalid","true"\)/u);
+  assert.match(wizardSource, /function clearRequiredFieldFeedback\(control\)/u);
+  assert.match(wizardSource, /form\?\.addEventListener\("input"/u);
+  assert.match(wizardSource, /form\?\.addEventListener\("change"/u);
+  assert.match(wizardSource, /editorMessage\.textContent\.startsWith\("Falta completar:"\)/u);
+});
+
+test("product editor keeps availability visible and explains original-image size before compression", () => {
+  assert.match(adminMarkup, /product-availability-fields/u);
+  assert.match(adminMarkup, /12 MB origen · 5 MB carga/u);
+  assert.match(adminMarkup, /Foto principal/u);
+  assert.match(adminMarkup, /Fragancias/u);
+  assert.match(adminMarkup, /registration-ux=20261215-v3/u);
+  assert.match(adminMarkup, /admin-product-wizard\.js\?v=20261215-perfume-fast-entry-v4/u);
 });

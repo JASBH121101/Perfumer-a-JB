@@ -45,6 +45,8 @@ const availableTests = [
   "tests/public-storefront-experience.test.mjs",
   "tests/storefront-settings.test.mjs",
   "tests/hero-carousel-intelligence.test.mjs",
+  "tests/site-engine.test.mjs",
+  "tests/storefront-department-navigation.test.mjs",
   "tests/catalog-commercial-grouping.test.mjs",
   "tests/catalog-sensory-experience.test.mjs",
   "tests/public-storefront-experience.test.mjs",
@@ -68,6 +70,7 @@ const availableTests = [
   "tests/shopify-catalog-navigation.test.mjs",
   "tests/storefront-keyboard-account.test.mjs",
   "tests/catalog-pdf.test.mjs",
+  "tests/campaign-templates.test.mjs",
   "tests/product-photo-presentation.test.mjs",
   "tests/worker-api.test.mjs",
   "tests/worker-api-hardening.test.mjs",
@@ -113,7 +116,7 @@ const availableTests = [
 
 test("El cambio del selector/workflow ejecuta solo la certificación de política QA", () => {
   const result = classifyChangedFiles(
-    [".github/workflows/jb-expert-qa.yml", "scripts/select-qa-scope.mjs"],
+    [".github/workflows/jb-expert-qa.yml", "scripts/select-qa-scope.mjs", "scripts/qa-scope-cli.mjs"],
     { availableTests },
   );
   assert.equal(result.full, false);
@@ -500,8 +503,51 @@ test("El workflow tiene auditorías condicionadas por impacto y conserva la entr
   assert.match(workflow, /run_product_image_viewer/u);
   assert.match(workflow, /run_public_commercial_flow/u);
   assert.match(workflow, /run_full_qa/u);
+  assert.match(workflow, /github\.event\.pull_request\.head\.ref == 'feat\/admin-perfume-registration-ux-20261215'/u);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/feat\/admin-perfume-registration-ux-20261215'/u);
   assert.match(workflow, /run_scope_guard/u);
   assert.match(workflow, /run_preview/u);
   assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_admin == 'true'/u);
   assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_storefront == 'true'/u);
+});
+
+
+test("Campaign, customer modal, Admin identity and catalog CSS assets have explicit QA impact", () => {
+  const result = classifyChangedFiles([
+    "public/assets/campaign-templates.js",
+    "public/assets/customer-account-ui.mjs",
+    "public/assets/customer-account.css",
+    "public/assets/logo-jb-mark.svg",
+    "public/assets/pwa-admin-icon.svg",
+    "public/assets/pwa-admin-maskable.svg",
+    "public/assets/shopify-catalog.css",
+  ], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/catalog-pdf.test.mjs"));
+  assert.ok(result.tests.includes("tests/campaign-templates.test.mjs"));
+  assert.ok(result.tests.includes("tests/customer-account-ui.test.mjs"));
+  assert.ok(result.tests.includes("tests/storefront-modal-scroll-lock.test.mjs"));
+  assert.ok(result.tests.includes("tests/admin-pwa.test.mjs"));
+  assert.ok(result.tests.includes("tests/shopify-catalog-navigation.test.mjs"));
+  assert.equal(result.audits.adminPwa, true);
+  assert.equal(result.audits.storefrontLayout, true);
+  assert.equal(result.audits.catalogNavigation, true);
+  assert.equal(result.runScopeGuard, false);
+});
+
+test("Los filtros independientes del catálogo seleccionan sus contratos de Site Engine, rutas y PostgreSQL", () => {
+  const result = classifyChangedFiles([
+    "public/assets/shopify-catalog.mjs",
+    "src/application/catalog-application.mjs",
+    "src/engines/site-engine.mjs",
+    "src/platform/postgres-catalog-operations.mjs",
+  ], { availableTests });
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/site-engine.test.mjs"));
+  assert.ok(result.tests.includes("tests/shopify-catalog-navigation.test.mjs"));
+  assert.ok(result.tests.includes("tests/postgres-catalog-repository.test.mjs"));
+  assert.ok(result.tests.includes("tests/storefront-department-navigation.test.mjs"));
+  assert.equal(result.audits.catalogNavigation, true);
+  assert.equal(result.runWorker, false);
 });

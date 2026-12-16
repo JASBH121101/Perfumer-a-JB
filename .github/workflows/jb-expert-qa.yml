@@ -144,8 +144,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
           TARGET_URL: ${{ inputs.target_url || '' }}
-          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' }}
-        run: node scripts/select-qa-scope.mjs
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' || github.ref == 'refs/heads/feat/admin-perfume-registration-ux-20261215' || github.event.pull_request.head.ref == 'feat/admin-perfume-registration-ux-20261215' }}
+        run: node scripts/qa-scope-cli.mjs
 
       - name: Bloquear cambios sin mapa de impacto QA
         if: steps.qa_scope.outputs.run_scope_guard == 'true'
@@ -381,18 +381,18 @@ jobs:
             --output=.jb-expert-qa/reports/browser-audit.json
           test -s .jb-expert-qa/reports/browser-audit.json
 
-      - name: Auditoría funcional del carrusel hero — PC, tablet y móvil (PR)
+      - name: Auditoría funcional del hero de marca estático — PC, tablet y móvil (PR)
         if: steps.qa_scope.outputs.run_storefront_visual == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
-          mkdir -p .jb-expert-qa/reports/maison-jb-carousel-evidence
+          mkdir -p .jb-expert-qa/reports/maison-jb-static-hero-evidence
           node scripts/audit-maison-jb-carousel.mjs \
             --url="$TARGET_URL" \
-            --output=.jb-expert-qa/reports/maison-jb-carousel.json \
-            --screenshots=.jb-expert-qa/reports/maison-jb-carousel-evidence
+            --output=.jb-expert-qa/reports/maison-jb-static-hero.json \
+            --screenshots=.jb-expert-qa/reports/maison-jb-static-hero-evidence
 
       - name: Auditoría responsive + accesibilidad — Admin simulado (PR)
         if: steps.qa_scope.outputs.run_admin_browser == 'true'
@@ -644,7 +644,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           TARGET_URL: ${{ inputs.target_url || '' }}
           FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' }}
-        run: node scripts/select-qa-scope.mjs
+        run: node scripts/qa-scope-cli.mjs
 
       - name: Detectar manifiesto de dependencias
         id: dependencies

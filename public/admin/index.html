@@ -1296,7 +1296,7 @@
                 <input id="storefront-campaign-enabled" name="campaignEnabled" type="checkbox">
                 Activar campaña en la tienda
               </label>
-              <div class="field-wide hero-carousel-settings">
+              <div class="field-wide hero-carousel-settings" hidden>
                 <label class="checkbox-row">
                   <input id="storefront-hero-carousel-enabled" name="heroCarouselEnabled" type="checkbox">
                   Activar carrusel principal en el hero
@@ -1481,10 +1481,12 @@
       <section id="product-editor" class="admin-card editor-card" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1" hidden>
         <div class="card-heading product-editor-header">
           <div><p class="eyebrow">FICHA DE PRODUCTO</p><h2 id="editor-title">Nuevo producto</h2></div>
-          <button id="cancel-editor" type="button" class="button button-outline">Cerrar</button>
+          <button id="cancel-editor" type="button" class="product-editor-close" aria-label="Cerrar formulario de producto" title="Cerrar">
+            <span aria-hidden="true">×</span><span class="product-editor-close__label">Cerrar</span>
+          </button>
         </div>
         <form id="product-form" class="product-form">
-          <div class="product-wizard-progress" data-product-wizard-progress aria-label="Progreso del formulario">
+          <div id="product-wizard-progress" class="product-wizard-progress" data-product-wizard-progress aria-label="Progreso del formulario">
             <span class="product-wizard-progress__track" role="progressbar" aria-label="Progreso de creación del producto" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><span data-product-wizard-bar></span></span>
             <strong data-product-wizard-status>Paso 1 de 3 · Esencial</strong>
           </div>
@@ -1495,8 +1497,9 @@
                   <p class="eyebrow">PASO 1 DE 3</p>
                   <h3 id="product-step-one-title">Producto y fotografías</h3>
                 </div>
-                <label>Nombre del producto<input name="name" required maxlength="120"></label>
-                <label>Tipo<select id="template-category" required><option value="">Cargando tipos…</option></select></label>
+                <label>Nombre del producto <span class="required-mark" aria-hidden="true">*</span><input name="name" required maxlength="120"></label>
+                <label>Tipo <span class="required-mark" aria-hidden="true">*</span><select id="template-category" required><option value="">Cargando tipos…</option></select></label>
+                <p class="field-wide product-required-hint"><span class="required-mark" aria-hidden="true">*</span> Campos obligatorios. Si falta algo, te indicaremos el paso y el campo que debés completar.</p>
                 <input type="hidden" name="categoryId" id="template-category-id" value="perfumes">
                 <input type="hidden" name="catalogCategoryId" id="catalog-category" value="">
                 <label class="field-wide">Descripción<textarea name="description" rows="2" maxlength="5000"></textarea></label>
@@ -1505,7 +1508,7 @@
                     <option value="">Sin asignar · catálogo general</option>
                     <option value="essences-privees">ESSENCES PRIVÉES</option>
                     <option value="maison-jb-signature">MAISON JB SIGNATURE</option>
-                    <option value="fragancias">FRAGANCIAS</option>
+                    <option value="fragancias">Fragancias</option>
                   </select>
                 </label>
                 <div id="product-bottle-model-field" class="field-wide">
@@ -1517,10 +1520,12 @@
                     </select>
                   </label>
                 </div>
+                <p class="field-wide muted product-bottle-guidance">El vinil adhesivo ya aplicado forma parte del frasco.</p>
+                <p class="field-wide muted product-photo-guidance">El diseño debe permanecer intacto y visible, sin agregar una etiqueta superpuesta.</p>
                 <section class="field-wide product-photo-field" aria-labelledby="product-photo-title">
                   <div class="product-photo-heading">
-                    <div><span class="eyebrow">FOTOGRAFÍAS</span><strong id="product-photo-title">Foto principal y ambiental</strong><p class="muted">Principal: identificar el frasco. Ambiental: mostrar su contexto olfativo. El vinil adhesivo ya aplicado forma parte del frasco; debe permanecer intacto y visible, sin agregar una etiqueta superpuesta.</p></div>
-                    <span class="product-photo-limit">5 MB por foto</span>
+                    <div><span class="eyebrow">FOTOGRAFÍAS</span><strong id="product-photo-title">Foto principal y ambientales</strong><p class="muted">La primera foto será principal; la segunda, ambiental; las siguientes, adicionales. Podés cambiar el uso en cada tarjeta.</p></div>
+                    <span class="product-photo-limit">12 MB origen · 5 MB carga</span>
                   </div>
                   <input id="product-images" name="images" class="product-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
                   <label class="product-photo-picker" for="product-images"><span aria-hidden="true">＋</span><span><strong>Seleccionar fotografías</strong><small>JPG, PNG, WebP o AVIF</small></span></label>
@@ -1543,6 +1548,10 @@
                   <h3 id="product-step-three-title">Inventario y publicación</h3>
                 </div>
                 <div id="price-fields" class="field-grid field-wide"></div>
+                <div class="product-availability-fields field-wide">
+                  <label>Control de disponibilidad<select name="attribute:availabilityMode"><option value="automatic">Automático</option><option value="manual">Manual</option></select></label>
+                  <label>Estado de disponibilidad<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option><option value="out_of_stock">Agotado</option></select></label>
+                </div>
                 <details class="product-advanced-fields field-wide">
                   <summary>Opciones avanzadas</summary>
                   <div class="product-advanced-fields__content">
@@ -1550,8 +1559,7 @@
                     <label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"><small>Los destacados aparecen primero; el número menor va antes.</small></label>
                     <label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label>
                     <label>Publicación<select name="status"><option value="inactive">No publicar</option><option value="published">Publicar</option><option value="draft">Borrador</option></select></label>
-                    <label>Control de disponibilidad<select name="attribute:availabilityMode"><option value="automatic">Automático</option><option value="manual">Manual</option></select></label>
-                    <label>Disponibilidad manual<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option><option value="out_of_stock">Agotado</option></select></label>
+                    
                   </div>
                 </details>
               </section>
@@ -1577,8 +1585,8 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261215-v1&jbae-source-rights=20261215-v2&credits-payment-action=20261215-v1&jbae-first=20261215-v1&photo-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&credit-inline-fallback=20261215-v2"></script>
-  <script type="module" src="../assets/admin-product-wizard.js?v=20261214-mobile-focus-wizard-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&saved-photo-cleanup=20261216-v1&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261215-v1&jbae-source-rights=20261215-v2&credits-payment-action=20261215-v1&jbae-first=20261215-v1&photo-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&credit-inline-fallback=20261215-v2&registration-ux=20261215-v3"></script>
+  <script type="module" src="../assets/admin-product-wizard.js?v=20261215-perfume-fast-entry-v4"></script>
   <script type="module" src="../assets/admin-passkeys.js?v=20261212-passkeys-v1"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261213-expense-installments-v1"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>

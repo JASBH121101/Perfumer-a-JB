@@ -265,3 +265,9 @@ test("Category activation audit reads the accessible switch state after each cha
   assert.match(catalogAudit, /getAttribute\("aria-checked"\) === "true"/u);
   assert.match(catalogAudit, /data-toggle-category/u);
 });
+
+test("Mobile product wizard audit targets the footer action outside the active step section", () => {
+  assert.ok(audit.includes('await page.locator("[data-product-wizard-next]").waitFor({state:"visible"});'));
+  assert.ok(audit.includes('await page.locator("[data-product-wizard-step=\\"1\\"] [data-product-wizard-next]").waitFor') === false);
+  assert.match(adminHtml, /class="form-actions product-form-actions product-wizard-actions"[\s\S]*?data-product-wizard-next hidden/u);
+});

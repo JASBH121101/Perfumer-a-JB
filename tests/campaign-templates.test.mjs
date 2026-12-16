@@ -12,8 +12,8 @@ test("PDF template registry defaults to the approved luxury-dark design", () => 
   const design = resolvePdfDesign();
   assert.equal(design.templateId, "luxury");
   assert.equal(design.templateName, "Luxury");
-  assert.equal(design.accent, "#D8C59A");
-  assert.equal(design.paper, "#151412");
+  assert.equal(design.accent, "#D4AF37");
+  assert.equal(design.paper, "#1E1E1E");
   assert.equal(design.campaignId, "none");
   assert.equal(design.watermark.enabled, false);
   assert.equal(design.watermark.includeLogo, false);
@@ -73,6 +73,7 @@ test("Each seasonal campaign resolves its own art direction and renders a campai
     assert.match(html, new RegExp("pdf-campaign-" + campaign.id, "u"));
     assert.match(html, /class="campaign-hero"/u);
     assert.match(html, /campaign-hero__art/u);
+    assert.match(html, /min-height:40mm[^}]*padding:7mm 9mm/u, campaign.id + " has a stronger campaign hero");
   }
   assert.equal(motifs.size, campaigns.length, "Every campaign has its own recognizable decorative motif");
 });
@@ -108,10 +109,10 @@ test("PDF templates have separate composition rules, including Minimalista", () 
 test("The category-neutral JB emblem is the PDF header asset", () => {
   const logo = readFileSync(new URL("../public/assets/logo-jb-mark.svg", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-  assert.match(logo, /<title id="title">Emblema JB<\/title>/u);
-  assert.match(logo, /Monograma JB en dorado champaña/u);
-  assert.match(logo, />JB<\/text>/u);
-  assert.doesNotMatch(logo, /PERFUMERÍA JB|®/u);
+  assert.match(logo, /viewBox="0 0 1712 1843"/u);
+  assert.match(logo, /fill="#D4AF37"/u);
+  assert.match(logo, /<path d="/u);
+  assert.doesNotMatch(logo, /<circle|<rect|<text|PERFUMERÍA JB|®/u);
   assert.match(admin, /new URL\("\/assets\/logo-jb-mark\.svg", location\.origin\)/u);
   assert.match(admin, /logoUrl: officialLogoUrl/u);
   assert.doesNotMatch(admin, /logo-perfumeria-jb\.svg/u);

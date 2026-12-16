@@ -27,16 +27,25 @@ class QueryDatabase {
         if (sql.includes("SELECT DISTINCT p.catalog_category_id")) {
           return { success: true, results: [{ id: "category-perfumes" }] };
         }
-        if (sql.includes("AS classification")) {
+        if (sql.includes("AS classification") && sql.includes("AS commercial_family")) {
           return { success: true, results: [
             { classification: "Inspiración", commercial_family: "", count: 4 },
             { classification: "Original", commercial_family: "", count: 2 },
           ] };
         }
-        if (sql.includes("SELECT p.product_type")) {
+        if (sql.includes("AS classification")) {
           return { success: true, results: [
-            { product_type: "perfume", count: 4 },
-            { product_type: "body_mist", count: 2 },
+            { classification: "Inspiración", count: 4 },
+            { classification: "Original", count: 2 },
+          ] };
+        }
+        if (sql.includes("AS commercial_family")) {
+          return { success: true, results: [] };
+        }
+        if (sql.includes("AS product_type")) {
+          return { success: true, results: [
+            { product_type: "perfumes", count: 4 },
+            { product_type: "body-mist", count: 2 },
           ] };
         }
         if (sql.includes("WITH page_ids")) return { success: true, results: [productRow] };
@@ -86,8 +95,8 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
   ]);
   assert.equal(result.selectedSegment, "classification:inspiracion");
   assert.deepEqual(result.productTypes, [
-    { id: "body-mist", label: "Body mist", count: 2 },
-    { id: "perfumes", label: "Perfumes / Fragancias", count: 4 },
+    { id: "perfumes", count: 4 },
+    { id: "body-mist", count: 2 },
   ]);
   assert.equal(result.selectedProductType, "");
 
@@ -273,7 +282,7 @@ test("application uses bounded repository methods for public list and detail", a
   });
   assert.equal(catalog.total, 41);
   assert.equal(catalog.page, 2);
-  assert.deepEqual(catalog.productTypes, [{ id: "perfumes", label: "Perfumes / Fragancias", count: 41 }]);
+  assert.deepEqual(catalog.productTypes, [{ id: "perfumes", label: "Fragancias / Perfumes", count: 41 }]);
   assert.equal(catalog.selectedProductType, "perfumes");
   assert.equal(catalog.products[0].name, "Citrus Woods");
   assert.equal(catalog.products[0].availability, "on_order");
@@ -334,7 +343,6 @@ test("Postgres public catalog combines product type and commercial classificatio
   assert.equal(result.selectedSegment, "classification:inspiracion");
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
   assert.match(countCall.sql, /PUBLIC_SEGMENT_SQL|classification/u);
-  assert.match(countCall.sql, /p\.product_type[\s\S]*IN/u);
-  assert.ok(countCall.values.includes("traditional_attar"));
-  assert.ok(countCall.values.includes("manufacturer_sample"));
+  assert.match(countCall.sql, /p\.template_category_id = \?/u);
+  assert.ok(countCall.values.includes("perfumes"));
 });

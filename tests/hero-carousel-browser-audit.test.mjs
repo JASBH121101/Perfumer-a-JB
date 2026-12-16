@@ -6,48 +6,58 @@ const audit = readFileSync(new URL("../scripts/audit-maison-jb-carousel.mjs", im
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
+const mobileCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 
-test("carousel browser audit runs only against an isolated local preview with synthetic responses", () => {
+test("static hero browser audit runs only against an isolated local preview with the product carousel disabled", () => {
   assert.match(audit, /restricted to the isolated localhost preview/u);
   assert.ok(audit.includes("window.PERFUMERIA_CONFIG = Object.freeze"));
   assert.ok(audit.includes("apiBaseUrl: window.location.origin + '/api/'"));
-  assert.match(audit, /heroCarousel:\s*\{\s*enabled:\s*true/u);
-  assert.match(audit, /route\.fetch\(\)/u);
-  assert.match(audit, /selectedProducts/u);
+  assert.match(audit, /heroCarousel: \{ enabled: false, productIds: \[\]/u);
+  assert.match(audit, /route\.fulfill\(\{/u);
+  assert.doesNotMatch(audit, /hero\?\.dataset\.heroMode === "static"/u);
+  assert.match(audit, /heroProducts: \[\]/u);
+  assert.match(audit, /heroCarousel: \{ enabled: false/u);
+  assert.match(audit, /mode: "isolated synthetic GET-only preview with product hero disabled"/u);
 });
 
-test("carousel audit checks initial visibility, geometry, loaded imagery and overflow at PC, tablet and mobile widths", () => {
-  for (const viewport of ["desktop-1366", "wide-1920", "tablet-768", "mobile-390"]) {
-    assert.ok(audit.includes(viewport));
-  }
+test("static hero audit verifies the original brand cover, loaded image, geometry and overflow at PC, tablet and mobile widths", () => {
+  for (const viewport of ["desktop-1366", "wide-1920", "tablet-768", "mobile-390", "mobile-short-667"]) assert.ok(audit.includes(viewport));
   for (const check of [
-    "carouselVisible", "twoSlidesRendered", "exactlyOneSlideActive",
-    "firstSlideHasLoadedImage", "heroPrecedesCatalog", "desktopOrMobileHeightFits",
-    "noCarouselHorizontalOverflow", "noPageHorizontalOverflow"
+    "staticCoverVisible", "carouselHidden", "renderedProductSlides", "brandImageLoaded",
+    "imageCentered", "imageWithinHero", "heroBeforeCatalog", "noPageHorizontalOverflow",
   ]) assert.ok(audit.includes(check));
+  assert.match(audit, /\.hero-image-art/u);
 });
 
-test("carousel audit exercises next, previous, indicators and the product detail CTA", () => {
-  for (const token of [
-    "[data-hero-next]", "[data-hero-previous]", "[data-hero-dot]",
-    "productCtaOpenedDetail", "#product-page-title",
-    "expectedDetailProduct.name", "await page.waitForFunction(expectedName"
-  ]) assert.ok(audit.includes(token));
+
+test("the effective mobile hero stylesheet caps the complete brand logo against short and tall viewport heights", () => {
+  assert.match(mobileCss, /calc\(34vh\s*\*\s*1\.382\)/u);
+  assert.match(mobileCss, /max-height:\s*34vh/u);
+  assert.match(mobileCss, /calc\(34svh\s*\*\s*1\.382\)/u);
+  assert.match(mobileCss, /max-height:\s*34svh/u);
+  assert.match(audit, /mobileBrandHeroUsesCompactHeight/u);
+  assert.match(audit, /imageHeight\s*<=\s*initial\.viewportHeight\s*\*\s*0\.36/u);
 });
 
-test("the pull-request workflow runs carousel browser QA whenever storefront visual coverage is selected", () => {
-  const marker = "Auditoría funcional del carrusel hero — PC, tablet y móvil (PR)";
+test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {
+  assert.doesNotMatch(audit, /\[data-hero-next\]|\[data-hero-previous\]|\[data-hero-dot\]/u);
+  assert.doesNotMatch(audit, /data-hero-product|productCtaOpenedDetail/u);
+  assert.match(audit, /-static-cover\.png/u);
+});
+
+test("the pull-request workflow runs the static brand hero audit when storefront visual coverage is selected", () => {
+  const marker = "Auditoría funcional del hero de marca estático — PC, tablet y móvil (PR)";
   const start = workflow.indexOf(marker);
   assert.ok(start >= 0);
   const end = workflow.indexOf("\n      - name:", start + marker.length);
   const block = workflow.slice(start, end < 0 ? workflow.length : end);
   assert.match(block, /run_storefront_visual == 'true'/u);
   assert.match(block, /scripts\/audit-maison-jb-carousel\.mjs/u);
-  assert.match(block, /maison-jb-carousel\.json/u);
+  assert.match(block, /maison-jb-static-hero\.json/u);
 });
 
-test("the explicit QA scope selector recognizes carousel browser audit and desktop hero CSS", () => {
+test("the explicit QA scope selector recognizes the hero audit and desktop brand-cover layout", () => {
   assert.match(scope, /scripts\/audit-maison-jb-carousel\.mjs/u);
   assert.match(scope, /maison-jb-desktop-storefront\.css/u);
-  assert.match(desktopCss, /#inicio\[data-hero-mode="carousel"\][\s\S]*?height: clamp\(500px, 58vw, 700px\)/u);
+  assert.match(desktopCss, /\.hero\.hero-image\.hero-brand/u);
 });

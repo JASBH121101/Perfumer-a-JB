@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
 const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
@@ -27,6 +28,7 @@ const storefrontBrand = readFileSync(new URL("../public/assets/storefront-brand.
 const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const adminJs = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
+const adminMobileUxCss = readFileSync(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
 
 test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
   assert.doesNotMatch(html, /catalog-pdf-download|Generar catálogo PDF/u);
@@ -63,34 +65,38 @@ test("public page proceeds from the hero directly to the catalogue", () => {
   assert.equal(html.includes('href="#asesor"'), false);
 });
 
-test("catalogue exposes data-driven fragrance type and category selectors", () => {
-  assert.ok(html.includes('id="segment-filter-wrap"'));
-  assert.ok(html.includes('id="segment-filter"'));
+test("catalogue exposes data-driven product-template, classification and commercial-family selectors", () => {
+  assert.ok(html.includes('id="product-type-navigation"'));
+  assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="family-navigation"'));
   assert.ok(html.includes('id="category-filter-wrap"'));
-  assert.match(store, /function renderSegments\(segments, visibility = "auto"\)/u);
-  assert.match(store, /const minimumOptions = visibility === "show" \? 1 : visibility === "hide" \? Number\.MAX_SAFE_INTEGER : 2/u);
-  assert.match(store, /categories\.length > 1/u);
-  assert.match(store, /params\.set\("segment", state\.segment\)/u);
-  assert.match(store, /data\.segments \|\| \[\]/u);
-  assert.match(worker, /segment: url\.searchParams\.get\("segment"\) \|\| ""/u);
+  assert.ok(html.includes('id="availability-filter-wrap"'));
+  assert.match(store, /function renderProductTypeNavigation\(types\)/u);
+  assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(store, /params\.set\("classification", state\.classification\)/u);
+  assert.match(store, /params\.set\("family", state\.family\)/u);
+  assert.match(worker, /productType: url\.searchParams\.get\("productType"\) \|\| url\.searchParams\.get\("tipo"\) \|\| ""/u);
+  assert.match(worker, /classification: url\.searchParams\.get\("classification"\) \|\| url\.searchParams\.get\("clasificacion"\) \|\| ""/u);
+  assert.match(worker, /family: url\.searchParams\.get\("family"\) \|\| url\.searchParams\.get\("familia"\) \|\| ""/u);
 });
 
 
-test("carousel mode retains mobile hero layout and advisor floating action yields to the brand tagline", () => {
-  assert.match(store, /hero\.dataset\.heroMode="carousel"/u);
-  assert.match(store, /document\.querySelector\("\[data-brand-tagline\]"\)/u);
-  assert.match(mobileStorefrontCss, /\.maison-hero-slide__reason/u);
-  assert.match(html, /mobile-carousel-explain-v5/u);
+test("brand Hero stays static while one data-driven occasion section handles discovery below the catalogue", () => {
+  assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
+  assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
+  assert.doesNotMatch(store, /hero\.dataset\.heroMode="carousel"/u);
+  assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
+  assert.match(store, /buildOccasionDiscoveryGroups/u);
+  assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
 });
 
-test("hero carousel exposes configurable modes and the intelligent engine only ranks registered olfactory data", () => {
-  assert.ok(html.includes("hero-carousel-engine=20261215-v2"));
-  assert.ok(adminHtml.includes('id="storefront-hero-carousel-mode"'));
-  assert.ok(adminHtml.includes('id="storefront-hero-carousel-interval"'));
-  assert.match(store, /rankOlfactoryCarouselProducts\(/u);
-  assert.match(store, /prefers-reduced-motion: reduce/u);
-  assert.match(store, /window\.setInterval\(/u);
-  assert.match(store, /intelligent\?\.canRecommend/u);
+test("occasion discovery classifies by recorded tags and ranks by olfactory evidence without inference", () => {
+  assert.match(store, /buildOccasionDiscoveryGroups\(Array\.isArray\(products\) \? products : \[\],/u);
+  assert.match(store, /selectionMode/u);
+  assert.doesNotMatch(store, /rankOlfactoryCarouselProducts\s*\(/u);
+  assert.doesNotMatch(store, /window\.setInterval\(/u);
 });
 
 test("floating advisor action opens an integrated advisor view without occupying hero space", () => {
@@ -191,7 +197,7 @@ test("storefront has a semantic main heading and a named fragrance search contro
 
 test("product card buttons use their visible content as the accessible name", () => {
   const start = store.indexOf("function renderProducts(");
-  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
+  const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(renderer, /const openProduct = document\.createElement\("button"\)/u);
@@ -259,19 +265,23 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
   assert.match(store, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
   assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
   assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
-  assert.match(detailPage, /\.map\(contact => \(\{ contact, url: safeWhatsAppContactUrl\(contact, inquiryMessage\) \}\)\)/u);
+  assert.match(detailPage, /const primaryPublicContact = \(Array\.isArray\(product\.contacts\)/u);
+  assert.match(detailPage, /showPublic \?\? contact\.show_public/u);
+  assert.match(detailPage, /isPrimary \?\? contact\.is_primary/u);
+  assert.match(detailPage, /\.sort\(\(a, b\) => Number\(b\.primary\) - Number\(a\.primary\)\)/u);
   assert.match(detailPage, /function whatsappCarrier\(contact\)/u);
   assert.match(detailPage, /WhatsApp Claro/u);
   assert.match(detailPage, /WhatsApp Tigo/u);
   assert.match(detailPage, /product-whatsapp-actions/u);
+  assert.match(detailPage, /product-whatsapp-button/u);
   assert.match(shopifyCss, /\.product-whatsapp-button\{[\s\S]*?min-height:46px[\s\S]*?border-radius:999px/u);
-  assert.doesNotMatch(detailPage, /isPrimary === true \|\|.*WhatsApp Claro/u);
+  assert.doesNotMatch(detailPage, /contacts\.map\(/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
 
 test("storefront product cards keep long descriptions inside the detail view and prioritize photography", () => {
   const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
-  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
+  const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.equal(renderer.includes("product.description"), false);
@@ -286,7 +296,7 @@ test("storefront product cards keep long descriptions inside the detail view and
 
 test("storefront product category label renders beside product details, never over the image", () => {
   const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
-  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
+  const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(renderer, /product-kind[\s\S]*?product\.categoryName/u);
@@ -509,37 +519,34 @@ test("product detail error state provides an accessible route back to the catalo
 });
 
 
-test("catalogue renders commercial families as accessible editorial collection tabs beside search and availability", () => {
-  assert.match(html, /id="segment-filter-wrap" class="catalog-collection-filter" aria-label="Colección" hidden/u);
-  assert.match(html, /id="segment-filter-label" class="catalog-collection-filter__label">Colección/u);
-  assert.match(html, /id="segment-filter" class="catalog-collection-tabs" role="group" aria-label="Filtrar por colección"/u);
+test("catalogue renders independent commercial facets with accessible selection state", () => {
+  assert.match(html, /id="product-type-navigation" class="catalog-facet-navigation/u);
+  assert.match(html, /aria-label="Filtrar por clasificación comercial"/u);
+  assert.match(html, /aria-label="Filtrar por familia comercial"/u);
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
   assert.match(html, /placeholder="Buscar fragancia, nota o inspiración\.\.\."/u);
   assert.match(html, /catalog-editorial-controls\.css\?v=20261214-editorial-filters-v1/u);
-  assert.match(store, /function renderProductTypes\(productTypes, visibility = "auto"\)/u);
-  assert.match(store, /function renderSegments\(segments, visibility = "auto"\)/u);
-  assert.match(store, /"Todas",\s*"segment",/u);
-  assert.match(store, /if \(id === "family:arabe"\) return "Línea Árabe"/u);
-  assert.match(store, /if \(id === "family:disenador"\) return "Diseñador"/u);
-  assert.match(store, /minimumOptions,\s*false,/u);
-  assert.match(store, /showCounts && Number\.isFinite\(count\)/u);
-  assert.match(store, /secondaryFilters\.hidden = visibleOptions\.length < minimumOptions/u);
-  assert.match(store, /button\.dataset\[dataAttribute\] = value/u);
+  assert.match(store, /function renderProductTypeNavigation\(types\)/u);
+  assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /heading\.textContent = "Familia comercial"/u);
   assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
-  assert.match(worker, /productType: url\.searchParams\.get\("productType"\) \|\| ""/u);
+  assert.match(store, /params\.set\("classification", state\.classification\)/u);
+  assert.match(store, /params\.set\("family", state\.family\)/u);
+  assert.match(worker, /family: url\.searchParams\.get\("family"\) \|\| url\.searchParams\.get\("familia"\) \|\| ""/u);
 });
 
 test("catalogue renders curated collections separately and does not repeat categories or classifications", () => {
   assert.match(store, /item\.id\.startsWith\("curated:"\)/u);
-  assert.match(store, /Category and family tabs are shown in the compact catalog toolbar above/u);
+  assert.match(store, /Commercial classification\/family and product type are rendered as independent facets/u);
   assert.match(html, /id="category-filter-wrap"/u);
   assert.match(html, /id="collection-navigation"/u);
   assert.match(store, /function renderCollectionNavigation\(collections\)/u);
 });
 
 test("MAISON JB search and catalog toolbar use a cache-versioned dark field and compact gold collection underline", () => {
-  assert.ok(html.includes('id="catalog-secondary-filters" class="catalog-filter-groups" role="group" aria-label="Filtros adicionales del catálogo" hidden'));
+  assert.ok(html.includes('id="product-type-navigation" class="catalog-facet-navigation product-type-navigation" aria-label="Filtrar por tipo de producto" hidden'));
   assert.ok(html.includes("catalog-editorial-controls.css?v=20261214-editorial-filters-v1"));
   assert.ok(html.includes("&editorial-collection-filters=20261214-v1"));
   assert.match(editorialControlsCss, /#search,[\s\S]*?background:#1E1E1E!important;[\s\S]*?color:#F3EEE9!important/u);
@@ -600,7 +607,7 @@ test("MAISON JB Block B defines consistent filter surfaces, touch targets and re
     assert.ok(navigationAudit.includes('name: "' + viewport + '"'), "Missing responsive audit viewport " + viewport);
   }
   assert.match(navigationAudit, /Catalog filter layout has no horizontal overflow/u);
-  assert.ok(navigationAudit.includes("Selected collection tab uses a transparent editorial surface, gold underline and warm-white contrast"));
+  assert.ok(navigationAudit.includes("Selected commercial-family facet uses the MAISON JB burgundy surface, gold border and warm-white contrast"));
 });
 
 test("MAISON JB search field preserves WCAG AA placeholder contrast in both themes", () => {
@@ -682,41 +689,34 @@ test("availability filter is compact, flush-aligned and does not retain a touch 
 });
 
 
-test("MAISON JB hero carousel has a static fallback, phase-specific responsive presentation and accessible manual controls", () => {
-  assert.ok(html.includes("maison-jb-luxury-hybrid-phase2.css?v=20261212-hero-carousel-photo-stage-v1"));
+test("MAISON JB brand Hero preserves the original logo artwork and never becomes a product carousel", () => {
+  assert.match(html, /class="hero-image-art"[^>]*maison-jb-logo-principal-borgona\.svg/u);
   assert.match(html, /data-hero-static/u);
   assert.match(html, /data-hero-carousel[^>]*hidden/u);
-  assert.match(store, /function renderMaisonHeroCarousel\(settings = \{\}, products = \[\]\)/u);
-  assert.match(store, /data-hero-previous/u);
-  assert.match(store, /data-hero-next/u);
-  assert.match(store, /data-hero-dot/u);
-  assert.match(store, /slide\.inert=!active/u);
-  assert.match(store, /carousel\.onclick=event/u);
-  assert.match(store, /staticContent\.hidden=false/u);
-  assert.ok(store.includes('settings.heroCarousel&&typeof settings.heroCarousel==="object"'));
-  assert.match(store, /data\.heroProducts \|\| \[\]/u);
+  assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
+  assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
+  assert.doesNotMatch(store, /maison-hero-slide__cta|data-hero-product/u);
 });
 
-test("public catalogue and hero prefer an approved transparent product image with original fallback", () => {
+test("product cards prefer an approved transparent image and retain the original fallback", () => {
   assert.match(store, /image\?\.transparentPath \|\| image\?\.path/u);
   assert.match(store, /map\(publicImageUrl\)\.find\(Boolean\)/u);
-  assert.match(store, /if\(!slidesData\.length\)[\s\S]*?staticContent\.hidden=false/u);
+  assert.match(store, /image\.src = cover/u);
 });
 
-test("Admin exposes the carousel toggle and product add/remove operations without deleting catalog records", () => {
-  assert.match(adminHtml, /id="storefront-hero-carousel-enabled"/u);
-  assert.match(adminHtml, /id="hero-carousel-selection-summary"/u);
-  assert.ok(adminJs.includes("data-hero-carousel="));
-  assert.match(adminJs, /async function saveHeroProductSelection\(productId, action\)/u);
-  assert.match(adminJs, /heroProductIds\.length>=8/u);
-  assert.match(adminJs, /Perfume retirado del carrusel\. La ficha y sus fotografías se conservaron/u);
-  assert.match(adminJs, /heroCarouselEnabled:typeof overrides\.heroCarouselEnabled/u);
+test("Admin retires product-in-Hero selection while storefront occasion discovery stays below the catalogue", () => {
+  assert.match(adminHtml, /hero-carousel-settings" hidden/u);
+  assert.match(adminMobileUxCss, /hero-carousel-settings\[hidden\]/u);
+  assert.match(adminMobileUxCss, /\[data-hero-carousel\]\[data-product-id\]/u);
+  assert.match(adminJs, /data-hero-carousel=/u);
+  assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
+  assert.doesNotMatch(store, /renderAromaticDiscoverySections|renderCommercialLineSections/u);
 });
 
 test("new product photo uploads preserve source and send only an explicitly approved transparent derivative", () => {
   assert.match(adminJs, /const originalForStorage=item\.studioApplied&&item\.studioOriginalFile/u);
   assert.match(adminJs, /form\.append\("original", originalForStorage, originalForStorage\.name\)/u);
-  assert.match(adminJs, /if\(optimized\.file!==originalForStorage\)/u);
+  assert.match(adminJs, /if\(optimized\.file!==originalForStorage&&originalFitsUploadLimit\)/u);
   assert.match(adminJs, /if\(item\.useTransparentBackground&&item\.transparentFile\)[\s\S]*?form\.append\("transparent"/u);
   assert.match(adminJs, /item\.useTransparentBackground=!item\.useTransparentBackground/u);
   assert.match(worker, /originalKey \? \{ originalKey, originalPath/u);
@@ -753,4 +753,20 @@ test("Admin product list uses compact secondary actions and category rows expose
   assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261215-compact-rows-v1/u);
   assert.match(adminCompactCss, /\.products-compact-table/u);
   assert.match(adminCompactCss, /\.category-status-switch/u);
+});
+
+
+test("MAISON JB keeps the original Hero and places the single occasion carousel after the complete catalogue", () => {
+  const discovery = html.indexOf('id="occasion-discovery-sections"');
+  const inventory = html.indexOf('id="product-grid"');
+  const pagination = html.indexOf('class="pagination"');
+  const house = html.indexOf('id="la-casa"');
+  assert.ok(discovery > inventory && discovery > pagination);
+  assert.ok(discovery < house);
+  assert.equal(html.includes('id="commercial-line-sections"'), false);
+  assert.equal(html.includes('id="aromatic-discovery-sections"'), false);
+  assert.match(store, /function renderMaisonHeroCarousel\(\)[\s\S]*?carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false;[\s\S]*?hero\.dataset\.heroMode="static"/u);
+  assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
+  assert.doesNotMatch(store, /Familias olfativas/u);
+  assert.match(discoveryCss, /grid-auto-flow:column[\s\S]*?overflow-x:auto[\s\S]*?scroll-snap-type:x mandatory/u);
 });

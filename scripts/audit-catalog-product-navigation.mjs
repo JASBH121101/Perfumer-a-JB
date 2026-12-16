@@ -17,7 +17,7 @@ if (target.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(target.h
 }
 
 const category = { id: "qa-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0 };
-const collection = { id: "family:arabe", name: "Árabes" };
+const family = { id: "family:arabe", label: "Árabes", count: 1 };
 const products = [
   {
     id: "qa-amber", slug: "amber-night", sku: "QA-AMBER", name: "Amber Night",
@@ -97,9 +97,11 @@ const listResponse = (page) => ({
   departments: departmentFixtureMode === "single"
     ? [{ id: "beauty", label: "BEAUTY" }]
     : [{ id: "beauty", label: "BEAUTY" }, { id: "fashion", label: "FASHION" }],
-  segments: [{ id: "classification:inspiracion", label: "Inspiración", count: 2 }, { id: collection.id, label: "Árabe", count: 1 }],
-  productTypes: [{ id: "perfume", label: "Perfumes / Fragancias", count: 2 }, { id: "body_mist", label: "Body Mist", count: 1 }],
-  collections: [collection],
+  segments: [],
+  classifications: [{ id: "classification:inspiracion", label: "Inspiraciones", count: 2 }, { id: "classification:original", label: "Originales", count: 1 }],
+  families: [family, { id: "family:disenador", label: "Diseñador", count: 1 }],
+  productTypes: [{ id: "perfumes", label: "Perfumes / Fragancias", count: 2 }, { id: "body-mist", label: "Body Mist", count: 1 }],
+  collections: [],
   contacts: [],
   storefront: {},
   photosEnabled: true,
@@ -240,6 +242,10 @@ try {
     "Department navigation returns when a second published department becomes available",
   );
 
+  // Select a real family facet before measuring its active-state appearance.
+  await page.locator('#family-navigation button[data-family="' + family.id + '"]').click();
+  await page.waitForFunction(() => new URL(location.href).searchParams.get("familia") === "family:arabe", null, { timeout: 5000 });
+
   const responsiveFilterMatrix = [];
   for (const viewport of [
     { name: "mobile-360", width: 360, height: 800 },
@@ -257,7 +263,7 @@ try {
         return Boolean(node && !node.hidden && getComputedStyle(node).display !== "none");
       };
       const chips = [...document.querySelectorAll(".catalog-filter-chip")];
-      const activeChip = document.querySelector('#segment-filter .catalog-filter-chip[aria-pressed="true"]');
+      const activeChip = document.querySelector('#family-navigation .catalog-filter-chip[aria-pressed="true"]');
       const activeStyle = activeChip ? getComputedStyle(activeChip) : null;
       const activeIndicator = activeChip ? getComputedStyle(activeChip, "::after") : null;
       const firstChip = chips[0];
@@ -273,12 +279,13 @@ try {
         searchWidth: document.querySelector("#search")?.getBoundingClientRect().width ?? 0,
         categoryVisible: visible("#category-filter-wrap"),
         availabilityVisible: visible("#availability-filter-wrap"),
-        productTypeVisible: visible("#product-type-filter-wrap"),
-        classificationVisible: visible("#segment-filter-wrap"),
+        productTypeVisible: visible("#product-type-navigation"),
+        classificationVisible: visible("#classification-navigation"),
         chipCount: chips.length,
         chipHeight: firstChipRect?.height ?? 0,
         activeBackground: activeStyle?.backgroundColor ?? "",
         activeColor: activeStyle?.color ?? "",
+        activeBorderColor: activeStyle?.borderTopColor ?? "",
         activeUnderlineContent: activeIndicator?.content ?? "none",
         activeUnderlineColor: activeIndicator?.backgroundColor ?? "",
         activeUnderlineHeight: Number.parseFloat(activeIndicator?.height ?? "0") || 0,
@@ -299,12 +306,10 @@ try {
       geometry,
     );
     check(
-      geometry.activeBackground === "rgba(0, 0, 0, 0)" &&
+      geometry.activeBackground === "rgb(90, 13, 28)" &&
       geometry.activeColor === "rgb(243, 238, 233)" &&
-      geometry.activeUnderlineContent !== "none" &&
-      geometry.activeUnderlineColor === "rgb(212, 175, 55)" &&
-      geometry.activeUnderlineHeight >= 2,
-      "Selected collection tab uses a transparent editorial surface, gold underline and warm-white contrast at " + viewport.name,
+      geometry.activeBorderColor === "rgb(212, 175, 55)",
+      "Selected commercial-family facet uses the MAISON JB burgundy surface, gold border and warm-white contrast at " + viewport.name,
       geometry,
     );
     if (viewport.width <= 650) {
@@ -322,12 +327,10 @@ try {
 
   await page.locator("#search").fill("ambar");
   await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "ambar", null, { timeout: 5000 });
-  await page.waitForFunction(() => Boolean(document.querySelector('#segment-filter button[data-segment="family:arabe"]')), null, { timeout: 10000 });
-  await page.waitForTimeout(300);
-  await page.locator('#segment-filter button[data-segment="'+collection.id+'"]').click();
+  await page.waitForFunction(() => Boolean(document.querySelector('#family-navigation button[aria-pressed="true"][data-family="family:arabe"]')), null, { timeout: 10000 });
   await page.waitForFunction(() => {
     const url = new URL(location.href);
-    return url.searchParams.get("q") === "ambar" && url.searchParams.get("coleccion") === "family:arabe";
+    return url.searchParams.get("q") === "ambar" && url.searchParams.get("familia") === "family:arabe";
   }, null, { timeout: 5000 });
   await page.locator("#next-page").click();
   await page.waitForFunction(() => {
@@ -361,7 +364,7 @@ try {
   const productUrl = new URL(page.url());
   check(
     productUrl.searchParams.get("q") === "ambar" &&
-    productUrl.searchParams.get("coleccion") === "family:arabe" &&
+    productUrl.searchParams.get("familia") === "family:arabe" &&
     productUrl.searchParams.get("page") === "2" &&
     productUrl.searchParams.get("producto") === "sold-out-fragrance",
     "Product URL preserves search, collection and pagination context",
@@ -438,14 +441,14 @@ try {
 
   const restoredCatalog = await page.evaluate(() => ({
     query: document.querySelector("#search")?.value,
-    segment: document.querySelector('#segment-filter button[aria-pressed="true"]')?.dataset.segment ?? "",
+    family: document.querySelector('#family-navigation button[aria-pressed="true"]')?.dataset.family ?? "",
     label: document.querySelector("#page-label")?.textContent,
     scrollY: window.scrollY,
     url: location.href,
   }));
   check(
     restoredCatalog.query === "ambar" &&
-    restoredCatalog.segment === collection.id &&
+    restoredCatalog.family === family.id &&
     restoredCatalog.label.includes("Página 2 de 2") &&
     !new URL(restoredCatalog.url).searchParams.has("producto") &&
     Math.abs(restoredCatalog.scrollY - catalogScrollY) <= 3,
@@ -457,15 +460,15 @@ try {
   await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 1 de 2"), null, { timeout: 10000 });
   const previousCatalogUrl = new URL(page.url());
   const previousSearch = await page.locator("#search").inputValue();
-  const previousSegment = await page.locator('#segment-filter button[aria-pressed="true"]').getAttribute("data-segment");
+  const previousFamily = await page.locator('#family-navigation button[aria-pressed="true"]').getAttribute("data-family");
   check(
     previousCatalogUrl.searchParams.get("q") === "ambar" &&
-    previousCatalogUrl.searchParams.get("coleccion") === "family:arabe" &&
+    previousCatalogUrl.searchParams.get("familia") === "family:arabe" &&
     !previousCatalogUrl.searchParams.has("page") &&
     previousSearch === "ambar" &&
-    previousSegment === collection.id,
+    previousFamily === family.id,
     "Browser back restores the previous filtered catalog entry",
-    { url: previousCatalogUrl.href, previousSearch, previousSegment },
+    { url: previousCatalogUrl.href, previousSearch, previousFamily },
   );
 
   await page.goForward();
@@ -498,7 +501,7 @@ try {
 
   const directUrl = new URL(target.href);
   directUrl.searchParams.set("q", "ambar");
-  directUrl.searchParams.set("coleccion", collection.id);
+  directUrl.searchParams.set("familia", family.id);
   directUrl.searchParams.set("page", "2");
   directUrl.searchParams.set("producto", "sold-out-fragrance");
   await page.goto(directUrl.href, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -524,7 +527,7 @@ try {
   );
   check(
     new URL(page.url()).searchParams.get("q") === "ambar" &&
-    new URL(page.url()).searchParams.get("coleccion") === collection.id &&
+    new URL(page.url()).searchParams.get("familia") === family.id &&
     new URL(page.url()).searchParams.get("page") === "2",
     "Closing a direct product link returns to the filtered catalog instead of leaving the site",
     { url: page.url() },

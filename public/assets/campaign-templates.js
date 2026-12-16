@@ -1,15 +1,15 @@
 const TEMPLATE_DEFINITIONS = [
-  { id: "classic", name: "Clásica", description: "Presentación clara alternativa.", accent: "#9a7747", paper: "#ffffff" },
-  { id: "editorial", name: "Editorial", description: "Composición de revista, jerarquía tipográfica y fichas con ritmo editorial.", accent: "#82674b", paper: "#fffdfa" },
-  { id: "luxury", name: "Luxury", description: "Lujo oscuro, carbón, dorado champaña y tipografía refinada.", accent: "#D8C59A", paper: "#151412" },
-  { id: "modern", name: "Comercial", description: "Composición contemporánea, bloques de color y lectura dinámica.", accent: "#35665e", paper: "#ffffff" },
-  { id: "minimal", name: "Minimalista", description: "Diseño limpio, tipografía ligera, divisores discretos y máximo espacio visual.", accent: "#777777", paper: "#ffffff" },
+  { id: "classic", name: "Clásica", description: "Presentación clara alternativa.", accent: "#D4AF37", paper: "#F6F2E9" },
+  { id: "editorial", name: "Editorial", description: "Composición de revista, jerarquía tipográfica y fichas con ritmo editorial.", accent: "#D4AF37", paper: "#F6F2E9" },
+  { id: "luxury", name: "Luxury", description: "Lujo oscuro, carbón, dorado oficial MAISON JB y tipografía refinada.", accent: "#D4AF37", paper: "#1E1E1E" },
+  { id: "modern", name: "Comercial", description: "Composición contemporánea, bloques de color y lectura dinámica.", accent: "#5A0D1C", paper: "#F6F2E9" },
+  { id: "minimal", name: "Minimalista", description: "Diseño limpio, tipografía ligera, divisores discretos y máximo espacio visual.", accent: "#5A0D1C", paper: "#F6F2E9" },
 ];
 
 const CAMPAIGN_DEFINITIONS = [
   {
-    id: "none", name: "Sin campaña", accent: "#9a7747", deep: "#5a4328",
-    paper: "#fbf8f2", ink: "#34291e", kicker: "", subtitle: "", badge: "", motif: "none",
+    id: "none", name: "Sin campaña", accent: "#D4AF37", deep: "#5A0D1C",
+    paper: "#F6F2E9", ink: "#1E1E1E", kicker: "", subtitle: "", badge: "", motif: "none",
   },
   {
     id: "valentines", name: "San Valentín", accent: "#b44765", deep: "#63263d",
@@ -60,8 +60,8 @@ const CAMPAIGN_DEFINITIONS = [
     badge: "EDICIÓN NAVIDEÑA", motif: "winter",
   },
   {
-    id: "custom", name: "Campaña personalizada", accent: "#9a7747", deep: "#55432f",
-    paper: "#f7f2e8", ink: "#3f3427", kicker: "UNA EDICIÓN ESPECIAL JB",
+    id: "custom", name: "Campaña personalizada", accent: "#D4AF37", deep: "#5A0D1C",
+    paper: "#F6F2E9", ink: "#1E1E1E", kicker: "UNA EDICIÓN ESPECIAL JB",
     subtitle: "Una selección preparada para una ocasión especial.",
     badge: "EDICIÓN ESPECIAL", motif: "custom",
   },

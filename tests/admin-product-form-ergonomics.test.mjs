@@ -51,7 +51,7 @@ test("Block 5 sizes the mobile product editor to the visual viewport and reveals
 });
 
 test("Block 2 improves validation and save feedback without losing product form data", () => {
-  assert.match(js, /event\.target\.setAttribute\("aria-invalid","true"\)/u);
+  assert.match(js, /field\.setAttribute\("aria-invalid","true"\)/u);
   assert.match(js, /addEventListener\("input",clearProductFieldError\)/u);
   assert.match(js, /addEventListener\("change",clearProductFieldError\)/u);
   assert.match(js, /form\.setAttribute\("aria-busy","true"\)/u);
@@ -64,7 +64,7 @@ test("Block 2 improves validation and save feedback without losing product form 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
   assert.ok(html.includes("admin-mobile-pwa.css?v=20261214-product-photo-roles-v1"));
   assert.ok(html.includes("admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1"));
-  assert.ok(html.includes("admin-product-wizard.js?v=20261214-mobile-focus-wizard-v1"));
+  assert.ok(html.includes("admin-product-wizard.js?v=20261215-perfume-fast-entry-v4"));
   assert.ok(worker.includes("\"/assets/admin-mobile-ux.css\""));
   assert.ok(worker.includes("\"/assets/admin-product-wizard.js\""));
   assert.ok(html.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5"));

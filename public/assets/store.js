@@ -1,5 +1,4 @@
-import { groupProductsByCommercialFamily } from "./catalog-commercial-grouping.mjs?v=20261214-family-groups-v1";
-import { rankOlfactoryCarouselProducts } from "./hero-carousel-intelligence.mjs?v=20261215-olfactory-ranking-v1";
+import { buildOccasionDiscoveryGroups } from "./hero-carousel-intelligence.mjs?v=20261216-occasion-selection-v3";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
@@ -16,7 +15,7 @@ import {
   buildShopifyProductShareUrl,
   hasShopifyCatalogRouteChanged,
   readShopifyCatalogRoute,
-} from "./shopify-catalog.mjs?v=20261210-dynamic-filters-v2";
+} from "./shopify-catalog.mjs?v=20261210-dynamic-filters-v2&independent-facets=20261216-v2";
 const $ = selector => document.querySelector(selector);
 
 const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
@@ -250,10 +249,12 @@ function updateAdvisorFabObstruction() {
   // including the availability filter, at any viewport size.
   const catalogueControls = [
     "#search",
-    "#segment-filter-wrap",
-    "#product-type-filter-wrap",
-    "#category-filter-wrap",
     "#availability-filter-wrap",
+    "#department-navigation",
+    "#product-type-navigation",
+    "#classification-navigation",
+    "#family-navigation",
+    "#collection-navigation",
   ].map($).filter(Boolean);
   const obstructionTargets = [
     ...document.querySelectorAll(".product-open"),
@@ -261,7 +262,6 @@ function updateAdvisorFabObstruction() {
     // Yield the footer while the fixed advisor overlaps its content or JB monogram.
     document.querySelector("[data-brand-tagline]"),
     document.querySelector("#inicio .maison-hero-carousel__controls"),
-    document.querySelector("#inicio .maison-hero-slide__cta"),
     document.querySelector(".site-footer"),
   ].filter(Boolean);
   const obstructed = obstructionTargets.some(node => {
@@ -300,192 +300,17 @@ if (catalogueLayoutRoot && typeof MutationObserver !== "undefined") {
   });
 }
 scheduleAdvisorFabObstructionCheck();
-function renderMaisonHeroCarousel(settings = {}, products = []) {
+function renderMaisonHeroCarousel() {
   const hero=$("#inicio");
   const staticContent=hero?.querySelector("[data-hero-static]");
   const carousel=hero?.querySelector("[data-hero-carousel]");
-  const heroHeading=hero?.querySelector("[data-brand-tagline]");
-  if(!hero||!staticContent||!carousel)return;
-  const heroSettings=settings.heroCarousel&&typeof settings.heroCarousel==="object"?settings.heroCarousel:{};
-  const ids=Array.isArray(heroSettings.productIds)?heroSettings.productIds.map(String):[];
-  const byId=new Map((Array.isArray(products)?products:[]).map(product=>[String(product.id),product]));
-  const baseSlidesData=heroSettings.enabled===true
-    ? ids.map(id=>byId.get(id)).filter(Boolean).map(product=>({
-      product,
-      image:(Array.isArray(product.images)?product.images:[]).map(publicImageUrl).find(Boolean),
-    })).filter(item=>item.image)
-    : [];
-  const configuredMode=["manual","automatic","intelligent"].includes(heroSettings.mode)?heroSettings.mode:"manual";
-  const intelligent= configuredMode==="intelligent"
-    ? rankOlfactoryCarouselProducts(baseSlidesData.map(item=>item.product))
-    : null;
-  const rankedById=new Map((intelligent?.products||[]).map(item=>[String(item.product.id),item]));
-  const slidesData=configuredMode==="intelligent"&&intelligent?.canRecommend
-    ? baseSlidesData.slice().sort((a,b)=>(rankedById.get(String(b.product.id))?.score||0)-(rankedById.get(String(a.product.id))?.score||0)||
-      ids.indexOf(String(a.product.id))-ids.indexOf(String(b.product.id)))
-    : baseSlidesData;
-  if(!slidesData.length){
-    carousel.hidden=true;
-    carousel.replaceChildren();
-    staticContent.hidden=false;
-    if(heroHeading)heroHeading.textContent="Tu estilo, tu esencia.";
-    hero.dataset.heroMode="static";
-    return;
-  }
-
+  if (!hero || !staticContent || !carousel) return;
+  carousel.hidden=true;
   carousel.replaceChildren();
-  const slides=[];
-  const dots=[];
-  const live=document.createElement("p");
-  live.className="sr-only";
-  live.setAttribute("aria-live","polite");
-  live.setAttribute("aria-atomic","true");
-  live.dataset.heroLive="";
-  slidesData.forEach(({product,image},index)=>{
-    const slide=document.createElement("article");
-    slide.className="maison-hero-slide";
-    slide.setAttribute("role","group");
-    slide.setAttribute("aria-roledescription","diapositiva");
-    slide.setAttribute("aria-label",(index+1)+" de "+slidesData.length);
-    slide.hidden=index!==0;
-    slide.setAttribute("aria-hidden",index===0?"false":"true");
-    slide.inert=index!==0;
-
-    const media=document.createElement("div");
-    media.className="maison-hero-slide__media";
-    const photo=document.createElement("img");
-    photo.className="maison-hero-slide__image";
-    photo.src=image;
-    photo.alt="";
-    photo.width=1200;
-    photo.height=1200;
-    photo.loading=index===0?"eager":"lazy";
-    photo.decoding="async";
-    if(index===0)photo.fetchPriority="high";
-    media.append(photo);
-
-    const copy=document.createElement("div");
-    copy.className="maison-hero-slide__copy";
-    const eyebrow=document.createElement("p");
-    eyebrow.className="maison-hero-slide__eyebrow";
-    eyebrow.textContent="LA SELECCIÓN MAISON JB";
-    const title=document.createElement("h2");
-    title.className="maison-hero-slide__title";
-    title.textContent=String(product.name||"Fragancia seleccionada");
-    const brand=document.createElement("p");
-    brand.className="maison-hero-slide__brand";
-    brand.textContent=String(product.attributes?.brand||getProductTypeLabel(product.productType)||"MAISON JB");
-    const description=document.createElement("p");
-    description.className="maison-hero-slide__description";
-    const family=String(product.attributes?.olfactoryFamily||"").trim();
-    const suppliedDescription=String(product.description||"").trim().replace(/\s+/gu," ");
-    description.textContent=family
-      ? "Familia olfativa: "+family+"."
-      : suppliedDescription.slice(0,150)||"Una fragancia seleccionada para acompañar tu estilo y cada ocasión.";
-    if(configuredMode==="intelligent"){
-      const explanation=document.createElement("p");
-      explanation.className="maison-hero-slide__description maison-hero-slide__reason";
-      explanation.textContent=intelligent?.canRecommend
-        ? (rankedById.get(String(product.id))?.reason||"Orden de selección del propietario.")
-        : "Selección manual: faltan datos olfativos suficientes para ordenar automáticamente.";
-      copy.append(explanation);
-    }
-    const cta=document.createElement("button");
-    cta.type="button";
-    cta.className="maison-hero-slide__cta";
-    cta.textContent="Ver fragancia";
-    cta.dataset.heroProduct=String(product.slug||product.id||"");
-    cta.setAttribute("aria-label","Ver detalles de "+String(product.name||"la fragancia"));
-    copy.append(eyebrow,title,brand,description,cta);
-    slide.append(media,copy);
-    carousel.append(slide);
-    slides.push(slide);
-
-    if(slidesData.length>1){
-      const dot=document.createElement("button");
-      dot.type="button";
-      dot.className="maison-hero-carousel__dot";
-      dot.dataset.heroDot=String(index);
-      dot.setAttribute("aria-label","Mostrar fragancia "+(index+1)+": "+String(product.name||""));
-      dot.setAttribute("aria-current",index===0?"true":"false");
-      dots.push(dot);
-    }
-  });
-
-  if(slidesData.length>1){
-    const controls=document.createElement("div");
-    controls.className="maison-hero-carousel__controls";
-    controls.setAttribute("role","group");
-    controls.setAttribute("aria-label","Controles del carrusel");
-    const previous=document.createElement("button");
-    previous.type="button";
-    previous.className="maison-hero-carousel__arrow";
-    previous.dataset.heroPrevious="";
-    previous.setAttribute("aria-label","Fragancia anterior");
-    previous.textContent="‹";
-    const next=document.createElement("button");
-    next.type="button";
-    next.className="maison-hero-carousel__arrow";
-    next.dataset.heroNext="";
-    next.setAttribute("aria-label","Fragancia siguiente");
-    next.textContent="›";
-    const dotHost=document.createElement("div");
-    dotHost.className="maison-hero-carousel__dots";
-    dots.forEach(dot=>dotHost.append(dot));
-    controls.append(previous,dotHost,next);
-    carousel.append(controls);
-  }
-  carousel.append(live);
-  let activeIndex=0;
-  const showSlide=index=>{
-    activeIndex=(index+slides.length)%slides.length;
-    slides.forEach((slide,slideIndex)=>{
-      const active=slideIndex===activeIndex;
-      slide.hidden=!active;
-      slide.inert=!active;
-      slide.setAttribute("aria-hidden",active?"false":"true");
-      const dot=dots[slideIndex];
-      if(dot)dot.setAttribute("aria-current",active?"true":"false");
-    });
-    live.textContent="Fragancia "+(activeIndex+1)+" de "+slides.length+": "+String(slidesData[activeIndex].product.name||"");
-    if(heroHeading)heroHeading.textContent=String(slidesData[activeIndex].product.name||"Selección MAISON JB");
-  };
-  showSlide(0);
-  if(carousel.__heroRotationTimer){
-    window.clearInterval(carousel.__heroRotationTimer);
-    carousel.__heroRotationTimer=null;
-  }
-  const intervalSeconds=Number.isInteger(heroSettings.intervalSeconds)?Math.min(60,Math.max(5,heroSettings.intervalSeconds)):8;
-  const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
-  if(configuredMode==="automatic"&&slides.length>1&&!reducedMotion){
-    carousel.__heroRotationTimer=window.setInterval(()=>{
-      const paused=document.hidden||carousel.matches(":hover")||carousel.contains(document.activeElement);
-      if(!paused)showSlide(activeIndex+1);
-    },intervalSeconds*1000);
-  }
-  carousel.dataset.heroCarouselMode=configuredMode;
-  if(configuredMode==="intelligent"&&!intelligent?.canRecommend)carousel.dataset.heroRecommendation="manual-fallback";
-  else delete carousel.dataset.heroRecommendation;
-  carousel.onclick=event=>{
-    const previous=event.target.closest("[data-hero-previous]");
-    const next=event.target.closest("[data-hero-next]");
-    const dot=event.target.closest("[data-hero-dot]");
-    const productButton=event.target.closest("[data-hero-product]");
-    if(previous)showSlide(activeIndex-1);
-    else if(next)showSlide(activeIndex+1);
-    else if(dot)showSlide(Number(dot.dataset.heroDot));
-    else if(productButton){
-      const slug=String(productButton.dataset.heroProduct||"").trim();
-      if(slug)void showDetail(slug);
-    }
-  };
-  staticContent.hidden=true;
-  carousel.hidden=false;
-  hero.dataset.heroMode="carousel";
+  staticContent.hidden=false;
+  hero.dataset.heroMode="static";
 }
-
-function applyStorefrontSettings(settings = {}, heroProducts = []) {
-  renderMaisonHeroCarousel(settings, heroProducts);
+function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
   const allowedCampaigns = new Set([
     "valentines", "mothers-day", "fathers-day", "agostinas", "independence",
@@ -716,125 +541,70 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
   scheduleAdvisorFabObstructionCheck();
 }
 
-const COMMERCIAL_LINE_RENDER_ORDER = Object.freeze([
-  "essences-privees",
-  "maison-jb-signature",
-  "fragancias",
-]);
-
-function renderAromaticDiscoverySections(products) {
-  const container = $("#aromatic-discovery-sections");
+function renderOccasionDiscoverySections(products) {
+  const container = $("#occasion-discovery-sections");
   if (!container) return;
-  const source = Array.isArray(products) ? products : [];
-  const familyGroups = buildDiscoveryGroups(source, product => {
-    const attributes = product?.attributes || {};
-    const family = String(attributes.olfactoryFamily || "").trim();
-    return family ? [family] : catalogTagValues(attributes.aromaticProfiles, 1);
-  }, 3);
-  const occasionGroups = buildDiscoveryGroups(source, product =>
-    catalogTagValues(product?.attributes?.timesOfDay, 1), 2);
 
+  const groups = buildOccasionDiscoveryGroups(Array.isArray(products) ? products : [], {
+    minimumProducts: 2,
+    maxGroups: 5,
+  });
   container.replaceChildren();
-  const appendGroupBlock = (titleText, eyebrowText, groups, key) => {
-    if (!groups.length) return;
-    const block = document.createElement("section");
-    block.className = "aromatic-discovery__block";
-    block.dataset.discoveryType = key;
-    const heading = document.createElement("header");
-    heading.className = "aromatic-discovery__heading";
-    const eyebrow = document.createElement("p");
-    eyebrow.className = "eyebrow";
-    eyebrow.textContent = eyebrowText;
-    const title = document.createElement("h2");
-    title.textContent = titleText;
-    heading.append(eyebrow, title);
-    block.append(heading);
 
-    for (const group of groups) {
-      const groupSection = document.createElement("section");
-      groupSection.className = "aromatic-discovery__group";
-      groupSection.dataset.discoveryLabel = group.label;
-      const groupHeading = document.createElement("h3");
-      groupHeading.textContent = group.label;
-      const track = document.createElement("div");
-      track.className = "product-grid aromatic-discovery__track";
-      track.setAttribute("aria-label", titleText + " · " + group.label);
-      groupSection.append(groupHeading, track);
-      block.append(groupSection);
-      renderProducts(group.products, track);
-    }
-    container.append(block);
-  };
-
-  appendGroupBlock("Familias olfativas", "DESCUBRÍ TU AROMA", familyGroups, "family");
-  appendGroupBlock("Para cada ocasión", "ENCONTRÁ TU MOMENTO", occasionGroups, "occasion");
-  container.hidden = container.childElementCount === 0;
-  scheduleAdvisorFabObstructionCheck();
-}
-
-function renderCommercialLineSections(products) {
-  const container = $("#commercial-line-sections");
-  if (!container) return;
-  const grouped = new Map();
-  for (const product of Array.isArray(products) ? products : []) {
-    const line = product?.commercialLine;
-    if (!line || !COMMERCIAL_LINE_RENDER_ORDER.includes(line.id)) continue;
-    if (!grouped.has(line.id)) grouped.set(line.id, { line, products: [] });
-    grouped.get(line.id).products.push(product);
-  }
-
-  container.replaceChildren();
-  if (!grouped.size) {
+  if (!groups.length) {
     container.hidden = true;
     scheduleAdvisorFabObstructionCheck();
     return;
   }
-  container.hidden = false;
-  for (const lineId of COMMERCIAL_LINE_RENDER_ORDER) {
-    const group = grouped.get(lineId);
-    if (!group?.products.length) continue;
-    const section = document.createElement("section");
-    section.className = "commercial-line-section";
-    section.dataset.commercialLine = lineId;
-    const heading = document.createElement("header");
-    heading.className = "commercial-line-section__heading";
-    const eyebrow = document.createElement("p");
-    eyebrow.className = "commercial-line-section__eyebrow";
-    eyebrow.textContent = "LÍNEA DE PERFUMERÍA MAISON JB";
-    const title = document.createElement("h2");
-    title.className = "commercial-line-section__title";
-    title.id = "commercial-line-" + lineId;
-    title.textContent = String(group.line.name || "");
-    const subtitle = document.createElement("p");
-    subtitle.className = "commercial-line-section__subtitle";
-    subtitle.textContent = String(group.line.subtitle || "");
-    section.setAttribute("aria-labelledby", title.id);
-    heading.append(eyebrow, title, subtitle);
-    if (group.line.description) {
-      const description = document.createElement("p");
-      description.className = "commercial-line-section__description";
-      description.textContent = String(group.line.description);
-      heading.append(description);
-    }
-    section.append(heading);
 
-    for (const family of groupProductsByCommercialFamily(group.products)) {
-      const familySection = document.createElement("section");
-      familySection.className = "commercial-family-section";
-      familySection.dataset.commercialFamily = family.id;
-      const familyHeading = document.createElement("h3");
-      familyHeading.className = "commercial-family-section__title";
-      familyHeading.textContent = family.label;
-      const grid = document.createElement("div");
-      grid.className = "product-grid commercial-line-section__grid commercial-family-section__grid";
-      grid.setAttribute("aria-label", String(group.line.name || "Productos") + " · " + family.label);
-      familySection.append(familyHeading, grid);
-      section.append(familySection);
-      renderProducts(family.products, grid);
-    }
-    container.append(section);
+  const block = document.createElement("section");
+  block.className = "aromatic-discovery__block";
+  block.dataset.discoveryType = "occasion";
+
+  const heading = document.createElement("header");
+  heading.className = "aromatic-discovery__heading";
+
+  const eyebrow = document.createElement("p");
+  eyebrow.className = "eyebrow";
+  eyebrow.textContent = "ENCONTRÁ TU MOMENTO";
+
+  const title = document.createElement("h2");
+  title.textContent = "Para cada ocasión";
+  heading.append(eyebrow, title);
+  block.append(heading);
+
+  for (const group of groups) {
+    const groupSection = document.createElement("section");
+    groupSection.className = "aromatic-discovery__group";
+    groupSection.dataset.discoveryLabel = group.label;
+
+    const groupHeading = document.createElement("h3");
+    groupHeading.textContent = group.label;
+
+    const track = document.createElement("div");
+    track.className = "product-grid aromatic-discovery__track";
+    track.dataset.selectionMode = group.selectionMode;
+    track.setAttribute("aria-label", "Para cada ocasión · " + group.label);
+    track.setAttribute("aria-description", group.selectionReason);
+
+    const selectionNote = document.createElement("p");
+    selectionNote.className = "aromatic-discovery__selection-note";
+    selectionNote.textContent = group.selectionReason;
+
+    groupSection.append(groupHeading, selectionNote, track);
+    block.append(groupSection);
+    renderProducts(group.products, track);
+    const cards = track.querySelectorAll(".product-card");
+    cards.forEach((card, index) => {
+      const recommendation = group.recommendations?.[index];
+      if (!recommendation?.reason) return;
+      card.dataset.recommendationReason = recommendation.reason;
+      card.setAttribute("aria-description", recommendation.reason);
+    });
   }
-  container.hidden = container.childElementCount === 0;
+
+  container.append(block);
+  container.hidden = false;
   scheduleAdvisorFabObstructionCheck();
 }
 
@@ -969,6 +739,100 @@ function renderProductTypes(productTypes, visibility = "auto") {
   return selectionCleared;
 }
 
+function renderProductTypeNavigation(types) {
+  const nav = $("#product-type-navigation");
+  if (!nav) return false;
+  const items = Array.isArray(types) ? types.filter(item =>
+    item && typeof item.id === "string" && item.id.trim() &&
+    typeof item.label === "string" && item.label.trim() && Number(item.count) > 0) : [];
+  const next = items.some(item => item.id === state.productType) ? state.productType : "";
+  const selectionCleared = next !== state.productType;
+  state.productType = next;
+  nav.hidden = items.length === 0;
+  const fragment = document.createDocumentFragment();
+  if (items.length) {
+    const heading = document.createElement("span");
+    heading.className = "catalog-facet-label";
+    heading.textContent = "Tipo de producto";
+    fragment.append(heading);
+  }
+  for (const item of items) {
+    const button = document.createElement("button");
+    const selected = item.id === state.productType;
+    button.type = "button";
+    button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
+    button.dataset.productType = item.id;
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+    button.textContent = item.label;
+    button.addEventListener("click", () => {
+      state.productType = selected ? "" : item.id;
+      state.category = "";
+      state.segment = "";
+      if (!state.collection.startsWith("curated:")) state.collection = "";
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(button);
+  }
+  nav.replaceChildren(fragment);
+  return selectionCleared;
+}
+function renderClassificationNavigation(classifications) {
+  const nav = $("#classification-navigation");
+  if (!nav) return false;
+  const items = Array.isArray(classifications) ? classifications.filter(item => item && typeof item.id === "string" && item.id.startsWith("classification:") && typeof item.label === "string" && item.label.trim() && Number(item.count) > 0) : [];
+  const next = items.some(item => item.id === state.classification) ? state.classification : "";
+  const selectionCleared = next !== state.classification;
+  state.classification = next; nav.hidden = items.length === 0;
+  const fragment = document.createDocumentFragment();
+  if (items.length) { const heading = document.createElement("span"); heading.className = "catalog-facet-label"; heading.textContent = "Clasificación"; fragment.append(heading); }
+  for (const item of items) {
+    const button = document.createElement("button"); const selected = item.id === state.classification;
+    button.type = "button"; button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
+    button.dataset.classification = item.id; button.setAttribute("aria-pressed", selected ? "true" : "false"); button.textContent = item.label;
+    button.addEventListener("click", () => {
+      state.classification = selected ? "" : item.id;
+      state.category = "";
+      state.segment = "";
+      if (!state.collection.startsWith("curated:")) state.collection = "";
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(button);
+  }
+  nav.replaceChildren(fragment); return selectionCleared;
+}
+
+function renderFamilyNavigation(families) {
+  const nav = $("#family-navigation");
+  if (!nav) return false;
+  const items = Array.isArray(families) ? families.filter(item => item && typeof item.id === "string" && item.id.startsWith("family:") && typeof item.label === "string" && item.label.trim() && Number(item.count) > 0) : [];
+  const visible = items.length > 1 ? items : [];
+  const next = visible.some(item => item.id === state.family) ? state.family : "";
+  const selectionCleared = next !== state.family;
+  state.family = next; nav.hidden = visible.length === 0;
+  const fragment = document.createDocumentFragment();
+  if (visible.length) { const heading = document.createElement("span"); heading.className = "catalog-facet-label"; heading.textContent = "Familia comercial"; fragment.append(heading); }
+  for (const item of visible) {
+    const button = document.createElement("button"); const selected = item.id === state.family;
+    button.type = "button"; button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
+    button.dataset.family = item.id; button.setAttribute("aria-pressed", selected ? "true" : "false"); button.textContent = item.label;
+    button.addEventListener("click", () => {
+      state.family = selected ? "" : item.id;
+      state.category = "";
+      state.segment = "";
+      if (!state.collection.startsWith("curated:")) state.collection = "";
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(button);
+  }
+  nav.replaceChildren(fragment); return selectionCleared;
+}
+
 function renderDepartmentNavigation(departments) {
   const nav = $("#department-navigation");
   if (!nav) return;
@@ -992,6 +856,9 @@ function renderDepartmentNavigation(departments) {
       state.department = id;
       state.category = "";
       state.segment = "";
+      state.productType = "";
+      state.classification = "";
+      state.family = "";
       state.collection = "";
       state.page = 1;
       syncCatalogUrl({ push: true });
@@ -1007,8 +874,8 @@ function renderDepartmentNavigation(departments) {
 function renderCollectionNavigation(collections) {
   const nav = $("#collection-navigation");
   if (!nav) return;
-  // Category and family tabs are shown in the compact catalog toolbar above.
-  // This navigation remains reserved for separately curated collections.
+  // Commercial classification/family and product type are rendered as independent facets.
+  // This navigation is reserved for owner-curated collections only.
   const items = Array.isArray(collections) ? collections.filter(item =>
     item && typeof item.id === "string" && item.id.startsWith("curated:") &&
     typeof item.name === "string") : [];
@@ -1100,20 +967,23 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   if (state.category) params.set("category", state.category);
   if (state.segment) params.set("segment", state.segment);
   if (state.productType) params.set("productType", state.productType);
+  if (state.classification) params.set("classification", state.classification);
+  if (state.family) params.set("family", state.family);
   if (state.department) params.set("department", state.department);
   if (state.collection.startsWith("curated:")) params.set("collection", state.collection);
   if (state.availability) params.set("availability", state.availability);
   try {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
-    applyStorefrontSettings(data.storefront || {}, data.heroProducts || []);
+    applyStorefrontSettings(data.storefront || {});
     renderDepartmentNavigation(data.departments || []);
     renderCategories(data.categories || []);
     const facetVisibility = ["auto", "show", "hide"].includes(data.catalogFacetVisibility)
       ? data.catalogFacetVisibility : "auto";
-    const segmentSelectionCleared = renderSegments(data.segments || [], facetVisibility);
-    const productTypeSelectionCleared = renderProductTypes(data.productTypes || [], facetVisibility);
-    if (segmentSelectionCleared || productTypeSelectionCleared) {
+    const productTypeSelectionCleared = renderProductTypeNavigation(data.productTypes || []);
+    const classificationSelectionCleared = renderClassificationNavigation(data.classifications || []);
+    const familySelectionCleared = renderFamilyNavigation(data.families || []);
+    if (productTypeSelectionCleared || classificationSelectionCleared || familySelectionCleared) {
       state.page = 1;
       syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
       void loadCatalog({ preserveHistoryScroll });
@@ -1121,25 +991,10 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     }
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
     catalogCommercialUi.setProducts(currentCatalogProducts);
-    const classifiedProducts = currentCatalogProducts.filter(product =>
-      COMMERCIAL_LINE_RENDER_ORDER.includes(product?.commercialLine?.id)
-    );
-    const generalProducts = currentCatalogProducts.filter(product =>
-      !COMMERCIAL_LINE_RENDER_ORDER.includes(product?.commercialLine?.id)
-    );
-    renderCommercialLineSections(classifiedProducts);
-    renderAromaticDiscoverySections(currentCatalogProducts);
     const generalProductGrid = $("#product-grid");
-    if (generalProducts.length) {
-      generalProductGrid.hidden = false;
-      renderProducts(generalProducts);
-    } else if (classifiedProducts.length) {
-      generalProductGrid.replaceChildren();
-      generalProductGrid.hidden = true;
-    } else {
-      generalProductGrid.hidden = false;
-      renderProducts([]);
-    }
+    generalProductGrid.hidden = false;
+    renderProducts(currentCatalogProducts);
+    renderOccasionDiscoverySections(currentCatalogProducts);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);
@@ -1156,13 +1011,13 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
   } catch (error) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
-    renderCommercialLineSections([]);
-    renderAromaticDiscoverySections([]);
+    renderOccasionDiscoverySections([]);
     $("#product-grid")?.replaceChildren();
     $("#product-grid").hidden = false;
     renderDepartmentNavigation([]);
-    renderSegments([]);
-    renderProductTypes([]);
+    renderProductTypeNavigation([]);
+    renderClassificationNavigation([]);
+    renderFamilyNavigation([]);
     renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";

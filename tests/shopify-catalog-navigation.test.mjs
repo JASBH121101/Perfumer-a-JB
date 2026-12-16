@@ -225,3 +225,16 @@ test("product type filter survives shared URLs and browser history changes", () 
   assert.equal(url.searchParams.get("productType"), "body-mist");
   assert.equal(readShopifyCatalogRoute(url.search).productType, "body-mist");
 });
+
+test("commercial classification and family filters round-trip through shareable URLs and browser history", () => {
+  const route = readShopifyCatalogRoute("?clasificacion=classification%3Ainspiracion&familia=family%3Adisenador");
+  assert.equal(route.classification, "classification:inspiracion");
+  assert.equal(route.family, "family:disenador");
+  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, family: "family:arabe" }), true);
+  const url = new URL(buildShopifyCatalogUrl("https://maison-jb.example/", route));
+  assert.equal(url.searchParams.get("clasificacion"), "classification:inspiracion");
+  assert.equal(url.searchParams.get("familia"), "family:disenador");
+  const restored = readShopifyCatalogRoute(url.search);
+  assert.equal(restored.classification, route.classification);
+  assert.equal(restored.family, route.family);
+});

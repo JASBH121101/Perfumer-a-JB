@@ -21,7 +21,7 @@
   }
   .maison-mobile-menu summary { width: 34px; height: 36px; }
 
-  /* Marca móvil: altura natural del SVG para mostrar el monograma y MAISON JB completos. */
+  /* Marca móvil: logotipo completo, pero limitado al 34% del alto del viewport. */
   .hero.hero-image.hero-brand {
     display: grid;
     place-items: center;
@@ -46,13 +46,19 @@
     position: relative;
     inset: auto;
     display: block;
-    width: min(100%, 360px);
+    width: min(100%, 360px, calc(34vh * 1.382));
     height: auto;
     max-width: 100%;
-    max-height: none;
+    max-height: 34vh;
     margin: 0 auto;
     object-fit: contain;
     object-position: center;
+  }
+  @supports (height: 1svh) {
+    .hero.hero-image.hero-brand .hero-image-art {
+      width: min(100%, 360px, calc(34svh * 1.382));
+      max-height: 34svh;
+    }
   }
 
   /* El carrusel conserva controles y contenido sin recuperar el hero gigante. */

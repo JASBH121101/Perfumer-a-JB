@@ -43,6 +43,39 @@ function publicProductType(product) {
   return null;
 }
 
+function publicCommercialClassification(product) {
+  const classification = normalizeText(product?.attributes?.classification ?? "");
+  if (classification === "inspiracion") return { id: "classification:inspiracion", label: "Inspiraciones" };
+  if (classification === "original") return { id: "classification:original", label: "Originales" };
+  return null;
+}
+function publicCommercialFamily(product) {
+  const label = String(product?.attributes?.commercialFamily ?? "").trim();
+  const id = slugify(label);
+  return id ? { id: "family:" + id, label } : null;
+}
+
+function productTemplateIdForPublicProduct(product, sourceProductsById, categories) {
+  const categoryId = String(product?.categoryId ?? "");
+  const category = categories.find(item => String(item.id) === categoryId);
+  if (category?.templateId || category?.template_id) return String(category.templateId ?? category.template_id);
+  const source = sourceProductsById.get(String(product?.id));
+  return String(source?.categoryId ?? source?.templateCategoryId ?? "");
+}
+
+function productTypeLabel(templateId, productTemplates = []) {
+  const fixed = {
+    perfumes: "Fragancias / Perfumes",
+    "body-mist": "Body mist",
+    sets: "Sets",
+    decants: "Decants",
+    "general-products": "Productos generales",
+  };
+  if (fixed[templateId]) return fixed[templateId];
+  const template = productTemplates.find(item => String(item?.id) === String(templateId));
+  return String(template?.name ?? templateId).trim();
+}
+
 function publicCommercialSegment(product) {
   const attributes = product?.attributes || {};
   const classification = String(attributes.classification ?? "").trim();
@@ -289,9 +322,13 @@ export function buildPublicCatalog({
   const categoryFilter = String(filters.category ?? "").trim();
   const segmentFilter = String(filters.segment ?? "").trim();
   const productTypeFilter = String(filters.productType ?? filters.product_type ?? "").trim();
+  const classificationFilter = String(filters.classification ?? filters.clasificacion ?? "").trim();
+  const familyFilter = String(filters.family ?? filters.familia ?? "").trim();
   const availabilityFilter = String(filters.availability ?? "").trim();
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
   if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
+  if (classificationFilter.length > 100) throw new TypeError("Classification filter must contain at most 100 characters");
+  if (familyFilter.length > 100) throw new TypeError("Family filter must contain at most 100 characters");
   if (availabilityFilter && !["available", "on_order", "out_of_stock"].includes(availabilityFilter)) {
     throw new TypeError("Availability filter must be available, on_order or out_of_stock");
   }
@@ -314,6 +351,7 @@ export function buildPublicCatalog({
       name: String(category.name ?? ""),
       slug: category.slug || slugify(category.name),
       departmentId: category.departmentId ?? category.department_id ?? null,
+      templateId: category.templateId ?? category.template_id ?? null,
       sortOrder: Number.isInteger(category.sortOrder ?? category.sort_order) ? (category.sortOrder ?? category.sort_order) : 0,
     }))
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
@@ -326,9 +364,8 @@ export function buildPublicCatalog({
     ? (categoryLookup ? projected.filter(product => String(product.categoryId) === categoryLookup.id) : [])
     : projected;
 
-  // Facets are built from the full published category scope, not from the
-  // current search results or the current page. Drafts, inactive categories
-  // and products outside the selected category never create public options.
+  const sourceProductsById = new Map(products.map(product => [String(product.id), product]));
+  const templateIdFor = product => productTemplateIdForPublicProduct(product, sourceProductsById, categories);
   const segmentCounts = new Map();
   for (const product of categoryProducts) {
     const segment = segmentByProductId.get(String(product.id));
@@ -344,20 +381,43 @@ export function buildPublicCatalog({
 
   const productTypeCounts = new Map();
   for (const product of categoryProducts) {
-    const type = publicProductType(product);
-    if (!type) continue;
-    const existing = productTypeCounts.get(type.id);
-    if (existing) existing.count += 1;
-    else productTypeCounts.set(type.id, { ...type, count: 1 });
+    const id = templateIdFor(product);
+    if (id) productTypeCounts.set(id, (productTypeCounts.get(id) ?? 0) + 1);
   }
-  const availableProductTypes = [...productTypeCounts.values()]
-    .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
-  const productTypeLookup = availableProductTypes.find(type => type.id === productTypeFilter);
-  const selectedProductType = productTypeLookup?.id ?? "";
+  const typeOrder = ["perfumes", "body-mist", "sets", "decants"];
+  const availableProductTypes = [...productTypeCounts.entries()]
+    .map(([id, count]) => ({ id, label: productTypeLabel(id, productTemplates), count }))
+    .sort((a, b) => {
+      const ai = typeOrder.indexOf(a.id);
+      const bi = typeOrder.indexOf(b.id);
+      if (ai >= 0 || bi >= 0) {
+        if (ai < 0) return 1;
+        if (bi < 0) return -1;
+        if (ai !== bi) return ai - bi;
+      }
+      return a.label.localeCompare(b.label, "es");
+    });
+  const selectedProductType = availableProductTypes.some(item => item.id === productTypeFilter)
+    ? productTypeFilter : "";
 
+  const classificationCounts = new Map();
+  const familyCounts = new Map();
+  for (const product of categoryProducts) {
+    const classification = publicCommercialClassification(product);
+    if (classification) { const current = classificationCounts.get(classification.id); if (current) current.count += 1; else classificationCounts.set(classification.id, { ...classification, count: 1 }); }
+    const family = publicCommercialFamily(product);
+    if (family) { const current = familyCounts.get(family.id); if (current) current.count += 1; else familyCounts.set(family.id, { ...family, count: 1 }); }
+  }
+  const classificationOrder = ["classification:inspiracion", "classification:original"];
+  const classifications = [...classificationCounts.values()].sort((a, b) => classificationOrder.indexOf(a.id) - classificationOrder.indexOf(b.id));
+  const selectedClassification = classifications.some(item => item.id === classificationFilter) ? classificationFilter : "";
+  const families = [...familyCounts.values()].sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  const selectedFamily = families.length > 1 && families.some(item => item.id === familyFilter) ? familyFilter : "";
   const searchable = categoryProducts.filter(product => {
     if (selectedSegment && segmentByProductId.get(String(product.id))?.id !== selectedSegment) return false;
-    if (selectedProductType && publicProductType(product)?.id !== selectedProductType) return false;
+    if (selectedProductType && templateIdFor(product) !== selectedProductType) return false;
+    if (selectedClassification && publicCommercialClassification(product)?.id !== selectedClassification) return false;
+    if (selectedFamily && publicCommercialFamily(product)?.id !== selectedFamily) return false;
     if (availabilityFilter && product.availability !== availabilityFilter) return false;
     if (!normalizedQuery) return true;
     const sourceProduct = products.find(item => String(item.id) === String(product.id));
@@ -389,6 +449,10 @@ export function buildPublicCatalog({
     departments: availableDepartments,
     segments: availableSegments,
     productTypes: availableProductTypes,
+    classifications,
+    selectedClassification,
+    families,
+    selectedFamily,
     collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: availableSegments, products: projected }),
     search: query,
     selectedCategory: categoryLookup?.slug ?? "",

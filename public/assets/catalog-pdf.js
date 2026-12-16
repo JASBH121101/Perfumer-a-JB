@@ -1,4 +1,4 @@
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261204-pdf-clean-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261216-maison-jb-flat-gold-v1";
 import { formatCatalogPrice } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { isCatalogProductPublic, resolveCatalogAvailability } from "./catalog-publication.js?v=20261205-availability-normalization-v1";
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
@@ -463,12 +463,13 @@ export function buildCatalogPdfHtml({
     "@media print{.grid{grid-template-columns:minmax(0,1fr);gap:7px}.product-card{grid-template-columns:minmax(108px,21%) minmax(0,1fr);gap:10px;padding:7px 9px;break-inside:avoid;page-break-inside:avoid}.product-visual,.product-image,.product-placeholder{min-height:106px;height:106px}.product-copy h2{font-size:12.5pt}.product-notes{font-size:7pt}.product-notes div{grid-template-columns:46px minmax(0,1fr)}.price{font-size:11pt}.product-actions{margin-top:4px}}" +
     '@page{size:A4;margin:7mm}@media print{.header{gap:8px;margin:0 0 6px}.logo,.logo-placeholder{width:46px;height:46px;flex-basis:46px}.eyebrow{margin-bottom:2px;font-size:7pt}h1{font-size:21pt;line-height:1.05}.date{font-size:7.5pt}.intro{margin:0 0 6px;font-size:8pt}.collection-title{font-size:17pt;padding-bottom:5px;margin:0 0 5px}.collection-intro{margin:0 0 6px;font-size:8pt}.section-title{font-size:14pt;padding-bottom:4px;margin:7px 0 5px}.grid{gap:6px}.product-card{grid-template-columns:minmax(102px,24%) minmax(0,1fr);gap:8px;padding:6px 7px}.product-visual,.product-image,.product-placeholder{min-height:96px;height:96px}.product-copy h2{font-size:13pt;margin:0 0 4px}.inspiration,.brand{font-size:8pt;line-height:1.2;margin:2px 0}.product-specs{gap:4px;margin:3px 0}.product-spec{font-size:7pt;padding:2px 4px;line-height:1.1}.product-notes{gap:1px;margin:3px 0 0;font-size:7.5pt;line-height:1.15}.product-notes div{grid-template-columns:42px minmax(0,1fr);gap:3px}.details{gap:1px;margin:3px 0 0;font-size:7pt}.price{font-size:12pt;margin:4px 0 0}.product-actions{gap:5px;margin-top:4px}.product-action{padding:4px 7px;font-size:7pt}.footer{margin-top:6px;padding-top:5px;font-size:7pt;gap:4px}}' +
     PDF_VARIANT_STYLES +
-    "body.pdf-template-editorial .product-copy .inspiration{color:#674820}" +
+    "body.pdf-template-editorial .product-copy .inspiration{color:#5A0D1C}" +
     "/* Bloque 3 — fotografía proporcionada para vista previa e impresión A4. */" +
     ".product-card{grid-template-columns:minmax(50mm,34%) minmax(0,1fr);gap:10px;padding:6px 8px;align-items:center}" +
     ".product-visual{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden;background:#f4f0e9}" +
     ".product-image{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;object-fit:contain;object-position:center}" +
     ".product-image.is-subject-framed{padding:0!important;border:0!important}" +
+    ".product-image:not(.is-subject-framed){object-position:center top;transform:scale(1.22);transform-origin:center 4%}" +
     ".product-placeholder{display:grid;width:100%;height:40mm;min-height:40mm;place-items:center;background:#f4f0e9}" +
     "@media screen and (max-width:600px){.product-card{grid-template-columns:minmax(108px,36%) minmax(0,1fr);gap:8px;padding:7px}.product-visual,.product-image,.product-placeholder{height:40mm;min-height:40mm}}" +
     "@media print{.product-card{grid-template-columns:minmax(50mm,34%) minmax(0,1fr);gap:9px;padding:6px 7px;break-inside:avoid;page-break-inside:avoid}.product-visual,.product-placeholder{height:40mm;min-height:40mm}.product-image{height:100%;min-height:0}.product-copy{min-width:0}.product-notes{font-size:7.3pt;line-height:1.16}}" +

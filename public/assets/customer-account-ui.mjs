@@ -167,6 +167,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
   const authPanel = $("[data-account-auth]");
   const dashboard = $("[data-account-dashboard]");
   const status = $("[data-account-status]");
+
   const loginForm = $("[data-account-form='login']");
   const loginUsername = loginForm.elements.namedItem("username");
   const rememberUsername = loginForm.elements.namedItem("rememberUsername");
@@ -413,7 +414,9 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     if (event.target === dialog) dialog.close();
   });
   openButton.addEventListener("click", async () => {
-    if (!dialog.open) showStorefrontModal(dialog);
+    if (!dialog.open) {
+      showStorefrontModal(dialog);
+    }
     if (token) {
       try {
         await loadDashboard();

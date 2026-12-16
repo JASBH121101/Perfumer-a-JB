@@ -343,3 +343,12 @@
 .availability-filter-label{flex:0 0 auto;color:var(--muted);font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;}
 .catalog-tools .availability-filter-wrap select{flex:1 1 auto;width:100%;min-width:0!important;min-height:44px;padding:10px 2px 10px 0;border:0;background:transparent;color:var(--ink);}
 @media(max-width:650px){.catalog-tools .availability-filter-wrap{width:100%;min-width:0;}}
+
+/* Independent catalogue facets: compact controls with visible keyboard focus. */
+.catalog-facet-navigation{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0 0;min-width:0}
+.catalog-facet-navigation[hidden]{display:none!important}
+.catalog-facet-label{color:var(--catalog-muted,#a89f91);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-right:3px}
+.catalog-filter-chip{min-height:34px;padding:7px 12px;border:1px solid rgba(212,175,55,.35);border-radius:999px;background:rgba(18,18,18,.74);color:var(--catalog-text,#eee8dc);font:inherit;font-size:12px;line-height:1.15;cursor:pointer}
+.catalog-filter-chip:hover,.catalog-filter-chip:focus-visible{border-color:#D4AF37;outline:2px solid rgba(212,175,55,.36);outline-offset:2px}
+.catalog-filter-chip.is-active{border-color:#D4AF37;background:rgba(212,175,55,.14);color:#F4D98A}
+@media(max-width:640px){.catalog-facet-navigation{gap:6px;margin-top:7px}.catalog-filter-chip{min-height:36px;padding:8px 11px}}

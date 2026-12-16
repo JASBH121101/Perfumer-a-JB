@@ -47,3 +47,96 @@ export function rankOlfactoryCarouselProducts(products = []) {
       : "No hay dos productos seleccionados con datos olfativos registrados; se mantiene el orden manual.",
   });
 }
+
+
+function occasionLabels(value) {
+  const source = Array.isArray(value) ? value : [value];
+  return [...new Set(source
+    .flatMap(item => String(item ?? "").split(/[,;|\n]+/u))
+    .map(item => item.replace(/\s+/gu, " ").trim())
+    .filter(Boolean))];
+}
+
+function occasionKey(value) {
+  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es").replace(/[^a-z0-9]+/gu, " ").trim();
+}
+
+/**
+ * Selects only products with explicit Admin-recorded timesOfDay tags.
+ * Each occasion is then ranked by recorded olfactory-data coverage. No occasions,
+ * performance, demand or seasonal claims are inferred.
+ */
+export function buildOccasionDiscoveryGroups(products = [], {
+  minimumProducts = 2,
+  maxGroups = 5,
+} = {}) {
+  if (!Array.isArray(products)) throw new TypeError("Los productos deben ser una lista");
+  if (!Number.isInteger(minimumProducts) || minimumProducts < 1 || minimumProducts > 50) {
+    throw new RangeError("minimumProducts debe estar entre 1 y 50");
+  }
+  if (!Number.isInteger(maxGroups) || maxGroups < 1 || maxGroups > 12) {
+    throw new RangeError("maxGroups debe estar entre 1 y 12");
+  }
+
+  const grouped = new Map();
+  for (const product of products) {
+    if (!product || typeof product !== "object") continue;
+    const attributes = product.attributes && typeof product.attributes === "object"
+      ? product.attributes : {};
+    for (const label of occasionLabels(attributes.timesOfDay)) {
+      const key = occasionKey(label);
+      if (!key) continue;
+      if (!grouped.has(key)) grouped.set(key, { label, products: [], identities: new Set() });
+      const group = grouped.get(key);
+      const identity = product.id === undefined || product.id === null ? product : String(product.id);
+      if (group.identities.has(identity)) continue;
+      group.identities.add(identity);
+      group.products.push(product);
+    }
+  }
+
+  return Object.freeze([...grouped.values()]
+    .filter(group => group.products.length >= minimumProducts)
+    .map(group => {
+      const ranked = rankOlfactoryCarouselProducts(group.products);
+      const recommendations = ranked.products.map((item, index) => {
+        const availability = String(item.product?.availability ?? "").trim().toLowerCase();
+        const availabilitySignals = {
+          available: { score: 3, reason: "disponibilidad confirmada" },
+          on_order: { score: 1, reason: "disponible bajo pedido" },
+          out_of_stock: { score: -2, reason: "actualmente agotado" },
+        };
+        const signal = availabilitySignals[availability];
+        return {
+          ...item,
+          index,
+          score: item.score + (signal?.score ?? 0),
+          availabilityKnown: Boolean(signal),
+          reason: [item.recordedFields > 0 ? item.reason : "Sin datos olfativos registrados", signal?.reason].filter(Boolean).join("; "),
+        };
+      });
+      const hasOlfactorySignals = recommendations.some(item => item.recordedFields > 0);
+      const hasAvailabilitySignals = recommendations.some(item => item.availabilityKnown);
+      const hasReliableSignals = hasOlfactorySignals || hasAvailabilitySignals;
+      if (hasReliableSignals) {
+        recommendations.sort((a, b) => b.score - a.score || a.index - b.index);
+      }
+      const rankingBasis = [
+        hasOlfactorySignals ? "cobertura olfativa registrada" : "",
+        hasAvailabilitySignals ? "disponibilidad registrada" : "",
+      ].filter(Boolean).join(" y ");
+      return Object.freeze({
+        label: group.label,
+        products: Object.freeze(recommendations.map(item => item.product)),
+        recommendations: Object.freeze(recommendations.map(({ product, score, reason }) =>
+          Object.freeze({ productId: String(product?.id ?? ""), score, reason }))),
+        selectionMode: hasReliableSignals ? "occasion-intelligent" : "catalog-order",
+        selectionReason: hasReliableSignals
+          ? "Ocasión registrada en Admin; orden sugerido por " + rankingBasis + ". No se infieren demanda ni temporada."
+          : "Ocasión registrada en Admin; se conserva el orden del catálogo porque no hay señales olfativas ni de disponibilidad suficientes.",
+      });
+    })
+    .sort((a,b) => b.products.length - a.products.length || a.label.localeCompare(b.label, "es"))
+    .slice(0, maxGroups));
+}

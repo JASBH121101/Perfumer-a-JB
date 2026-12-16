@@ -18,11 +18,12 @@ test("public catalogue defaults to classic with campaign banner hidden", () => {
 });
 
 test("public storefront applies only validated theme identifiers and inserts campaign name as text", () => {
-  assert.ok(publicStore.includes("function applyStorefrontSettings(settings = {}, heroProducts = [])"));
+  assert.ok(publicStore.includes("function applyStorefrontSettings(settings = {})"));
   assert.ok(publicStore.includes("allowedTemplates.has(settings.template)"));
   assert.ok(publicStore.includes("allowedCampaigns.has(campaign.id)"));
   assert.ok(publicStore.includes("title.textContent = campaignActive ? String(campaign.name"));
-  assert.ok(publicStore.includes("applyStorefrontSettings(data.storefront || {}, data.heroProducts || [])"));
+  assert.ok(publicStore.includes("applyStorefrontSettings(data.storefront || {})"));
+  assert.ok(publicStore.includes("renderMaisonHeroCarousel"), "MAISON JB keeps the approved static brand cover.");
 });
 
 test("admin offers template, seasonal, custom and scheduled campaign controls", () => {

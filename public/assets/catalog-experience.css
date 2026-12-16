@@ -92,18 +92,29 @@
 .aromatic-discovery__group>h3{margin:0;color:var(--text,#F3EEE9);font-size:15px;font-weight:650}
 .aromatic-discovery__track{
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(220px,clamp(230px,25vw,300px));
+  grid-template-columns:none;
   gap:clamp(10px,1.5vw,18px);
+  width:100%;
   min-width:0;
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding:2px 2px 12px;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:2px;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
 }
-.aromatic-discovery__track .product-card{min-width:0}
+.aromatic-discovery__track .product-card{min-width:0;scroll-snap-align:start}
 .aromatic-discovery__track .product-visual{min-width:0}
 .aromatic-discovery__track .product-open{min-width:0}
 
 .maison-house-section{
   display:grid;
   gap:clamp(20px,3vw,30px);
-  margin-top:clamp(38px,6vw,70px);
+  margin-top:clamp(24px,4vw,42px);
   padding:clamp(22px,4vw,42px);
   border:1px solid rgba(212,175,55,.28);
   border-radius:18px;
@@ -136,7 +147,6 @@
   .catalog-collection-filter{grid-column:1}
   .catalog-tools .availability-filter-wrap{grid-column:2}
   .catalog-tools #category-filter-wrap{grid-column:1/-1}
-  .aromatic-discovery__track{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:650px){
   .catalog-tools{grid-template-columns:minmax(0,1fr);gap:9px}
@@ -184,4 +194,119 @@
 }
 @media(prefers-reduced-motion:reduce){
   .aromatic-discovery__track{scroll-behavior:auto}
+}
+
+
+/* Single occasion-discovery carousel follows the complete catalogue. */
+#occasion-discovery-sections {
+  min-width:0;
+  margin-block:clamp(22px,4vw,36px) 0;
+}
+#occasion-discovery-sections .aromatic-discovery__block { gap:12px; }
+@media(max-width:650px) {
+  #occasion-discovery-sections.aromatic-discovery {
+    gap:16px;
+    margin:22px 0 26px;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track {
+    grid-auto-columns:minmax(min(84vw,360px),1fr);
+    overflow-y:visible;
+    padding:3px 14px 14px 2px;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track > .product-card {
+    grid-template-columns:minmax(96px,34%) minmax(0,1fr) !important;
+    grid-template-rows:minmax(174px,auto) !important;
+    align-items:stretch;
+    min-width:0;
+    height:auto !important;
+    min-height:174px;
+    overflow:hidden;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track > .product-card > .product-visual {
+    width:100%;
+    height:100% !important;
+    min-width:0;
+    min-height:174px;
+    align-self:stretch;
+    overflow:hidden;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track .product-image-open,
+  #occasion-discovery-sections .aromatic-discovery__track .product-image-frame {
+    width:100%;
+    height:100%;
+    min-height:174px;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track .product-image-frame img {
+    width:100%;
+    height:100%;
+    object-fit:contain;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track > .product-card > .product-open {
+    width:100%;
+    height:auto !important;
+    min-width:0;
+    min-height:174px;
+    overflow:visible !important;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track > .product-card > .product-open > .product-info {
+    justify-content:center;
+    height:auto !important;
+    min-height:174px;
+    gap:6px;
+    padding:10px;
+    overflow:visible !important;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track .product-info h3 {
+    min-height:0;
+    max-height:2.5em;
+    margin:0;
+    font-size:clamp(14px,3.7vw,16px);
+    line-height:1.22;
+    overflow-wrap:anywhere;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track .product-sensory-family {
+    max-width:100%;
+    margin:0;
+    padding:5px 8px;
+    font-size:10.5px;
+    line-height:1.2;
+    white-space:normal;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track .product-bottom {
+    align-items:flex-start;
+    gap:5px;
+    width:100%;
+    margin-top:0;
+    padding:0;
+    overflow:visible;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track .product-price {
+    font-size:12px;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  #occasion-discovery-sections .aromatic-discovery__track .product-bottom .text-link {
+    width:auto;
+    min-height:32px;
+    padding:5px 0;
+    font-size:11px;
+    white-space:nowrap;
+  }
+}
+
+
+/* Explain the automatic occasion ordering without adding another visual card. */
+.aromatic-discovery__selection-note {
+  margin: -3px 0 2px;
+  max-width: 72ch;
+  color: var(--muted, #BDB2B7);
+  font-size: 11px;
+  line-height: 1.45;
+}
+@media (max-width: 650px) {
+  .aromatic-discovery__selection-note {
+    margin-top: -2px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
 }

@@ -467,8 +467,8 @@ test("product type and commercial classification are independent public facets",
   const records = [inspiredPerfume, originalPerfume, originalMist, originalSet];
   const all = buildPublicCatalog({ products: records, categories });
   assert.deepEqual(all.productTypes, [
+    { id: "perfumes", label: "Fragancias / Perfumes", count: 2 },
     { id: "body-mist", label: "Body mist", count: 1 },
-    { id: "perfumes", label: "Perfumes / Fragancias", count: 2 },
     { id: "sets", label: "Sets", count: 1 },
   ]);
   assert.deepEqual(all.segments.map(item => item.label), ["Inspiraciones", "Originales"]);
@@ -536,8 +536,8 @@ test("public facets and departments track only currently published products acro
 
   const initial = buildPublicCatalog({ products: inventory, categories: scopedCategories });
   assert.deepEqual(initial.productTypes, [
+    { id: "perfumes", label: "Fragancias / Perfumes", count: 2 },
     { id: "body-mist", label: "Body mist", count: 1 },
-    { id: "perfumes", label: "Perfumes / Fragancias", count: 2 },
   ]);
   assert.deepEqual(initial.segments.map(item => item.label), ["Inspiraciones", "Originales"]);
   assert.deepEqual(initial.categories.map(item => item.id), ["cat-beauty", "cat-fashion"]);
@@ -568,8 +568,25 @@ test("public facets and departments track only currently published products acro
     product.id === originalPerfume.id ? { ...product, status: "published" } : product
   );
   const restored = buildPublicCatalog({ products: republished, categories: scopedCategories });
-  assert.deepEqual(restored.productTypes.map(item => item.id), ["body-mist", "perfumes"]);
+  assert.deepEqual(restored.productTypes.map(item => item.id), ["perfumes", "body-mist"]);
   assert.deepEqual(restored.segments.map(item => item.id), ["classification:original"]);
   assert.deepEqual(restored.departments.map(item => item.id), ["beauty", "fashion"]);
   assert.equal(restored.total, 2);
+});
+
+test("product type, commercial classification and commercial family are independent facets", () => {
+  const inspiredArabic = { ...products[0], id: "facet-inspired-arabic", categoryId: "perfumes", catalogCategoryId: "cat-frag", productType: "perfume", attributes: { ...products[0].attributes, classification: "Inspiración", commercialFamily: "Árabe" } };
+  const originalDesigner = { ...products[1], id: "facet-original-designer", categoryId: "perfumes", catalogCategoryId: "cat-frag", productType: "perfume", attributes: { ...products[1].attributes, classification: "Original", commercialFamily: "Diseñador" } };
+  const draftNiche = { ...products[2], id: "facet-draft-niche", categoryId: "perfumes", catalogCategoryId: "cat-frag", productType: "perfume", status: "draft", attributes: { classification: "Original", commercialFamily: "Nicho" } };
+  const inventory = [inspiredArabic, originalDesigner, draftNiche];
+  const catalog = buildPublicCatalog({ products: inventory, categories });
+  assert.deepEqual(catalog.classifications.map(item => item.id), ["classification:inspiracion", "classification:original"]);
+  assert.deepEqual(catalog.families.map(item => item.id), ["family:arabe", "family:disenador"]);
+  assert.deepEqual(catalog.productTypes.map(item => item.id), ["perfumes"]);
+  assert.equal(catalog.families.some(item => item.id === "family:nicho"), false);
+  const combined = buildPublicCatalog({ products: inventory, categories, filters: { productType: "perfumes", classification: "classification:original", family: "family:disenador" } });
+  assert.deepEqual(combined.products.map(item => item.id), ["facet-original-designer"]);
+  assert.equal(combined.selectedProductType, "perfumes");
+  assert.equal(combined.selectedClassification, "classification:original");
+  assert.equal(combined.selectedFamily, "family:disenador");
 });

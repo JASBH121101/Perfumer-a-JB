@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 
 test("photo editor displays original and transparent candidate together before approval", () => {
   assert.match(admin, /product-image-comparison/u);
@@ -38,4 +39,40 @@ test("photo approval and final review remain responsive on the Admin dark surfac
   assert.match(styles, /\.admin-product-review-gallery/u);
   assert.match(styles, /@media\(max-width:520px\)/u);
   assert.match(styles, /#111114/u);
+});
+
+test("saved photo transparency uses an isolated R2 variant route and never replaces the source", () => {
+  assert.match(admin, /async function prepareExistingProductImage/u);
+  assert.match(admin, /async function uploadExistingTransparentVariant/u);
+  assert.match(admin, /Aprobar recorte/u);
+  assert.match(admin, /Rechazar recorte · usar original/u);
+  assert.match(worker, /photoTransparentMatch && request\.method === "POST"/u);
+  assert.match(worker, /photoTransparentMatch && request\.method === "DELETE"/u);
+  assert.match(worker, /transparentKey/u);
+  assert.match(worker, /await env\.PHOTOS\.get\(key\)/u);
+  assert.match(worker, /await env\.PHOTOS\.put\(transparentKey, photo\.bytes/u);
+  assert.match(worker, /await env\.PHOTOS\.delete\(transparentKey\)/u);
+  assert.match(worker, /transparent_variant_already_exists/u);
+});
+
+
+test("existing-photo derivatives are cleaned after a definite product-save rejection", () => {
+  assert.match(admin, /async function discardExistingTransparentVariant\(item\)/u);
+  assert.match(admin, /await api\("\/api\/admin\/photos\/"\+encodeURIComponent\(item\.image\.key\)\+"\/transparent",\{method:"DELETE"\}\)/u);
+  assert.match(admin, /Promise\.allSettled\(editingImages\.map\(discardExistingTransparentVariant\)\)/u);
+  assert.match(admin, /Number\.isInteger\(status\)&&status>=400&&status<500/u);
+  assert.match(admin, /No se pudieron limpiar .*variante\(s\) transparente\(s\) temporal\(es\)/u);
+});
+
+test("ambiguous product-save outcomes preserve uploaded media to avoid breaking a committed product", () => {
+  assert.match(admin, /The server may have committed the product even if its response was lost/u);
+  assert.match(admin, /item\.transparentUploadedThisSession=false;\s*item\.uploadedThisSession=false/u);
+  assert.match(admin, /Se conservaron las fotografías porque no se pudo confirmar si el producto llegó a guardarse/u);
+});
+
+test("removing or discarding images awaits cleanup of temporary R2 objects", () => {
+  assert.match(admin, /async function deleteNewSessionImage\(item\)/u);
+  assert.match(admin, /await discardExistingTransparentVariant\(item\)/u);
+  assert.match(admin, /Promise\.allSettled\(items\.map\(deleteNewSessionImage\)\)/u);
+  assert.match(admin, /no se pudo limpiar del almacenamiento/u);
 });

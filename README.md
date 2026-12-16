@@ -63,7 +63,7 @@ Las pruebas unitarias/contractuales seleccionadas de configuración del storefro
 ### Pendientes reales antes de cerrar PR #359
 
 - Completar y aprobar la conexión operativa JBAE: PR #318 del repositorio `JB-Expert-QA` sigue separado, Draft y sin desplegar. El dry-run del Worker no acredita un Service Binding operativo ni búsqueda en vivo desde MAISON JB.
-- Segunda etapa del carrusel inteligente (ocasiones, demanda y temporada) sigue pendiente; no se deben simular señales no disponibles.
+- La priorización por demanda y temporada sigue pendiente; no se deben simular señales no disponibles.
 - Ejecutar las auditorías omitidas si se requiere certificación de PWA, configuración/contactos, campañas o PDF A4.
 - Revisión final del PR y aprobación expresa del propietario.
 
@@ -136,7 +136,7 @@ Esta sección consolida los requisitos funcionales aprobados en las capturas com
 | JBAE: servicio real y Service Binding | **Worker privado preparado en JBAE PR #318 y binding declarado en configuración**; no equivale a servicio desplegado. | Aprobar y desplegar el Worker privado, confirmar misma cuenta Cloudflare, binding por entorno y smoke/E2E desde MAISON JB. |
 | JBAE: licencia y procedencia | **Guardrails documentados**: no publicar @jb/advisor-engine en npm ni cambiar su metadata UNLICENSED; atribución Scento CC BY 4.0 y evidencia reported. | Mantener estos controles en CI, Worker, API y UI; no presentar claims reportados como verificados. |
 | Carrusel manual, automático e inteligente inicial | **Implementado en código**: automático configurable y selección inteligente determinista basada en datos registrados de productos elegidos por el propietario. | Certificar los tres modos, pausas, movimiento reducido, fallback y explicación del orden. |
-| Segunda etapa inteligente: ocasiones, demanda y temporada | **Pendiente**. | Implementar solo señales disponibles y confiables; explicar cada recomendación y mantener la selección final bajo control del propietario. |
+| Etapa adicional de inteligencia: demanda y temporada | **Pendiente**. | Implementar solo señales disponibles y confiables; explicar cada recomendación y mantener la selección final bajo control del propietario. |
 | Certificación móvil, Android, accesibilidad, regresiones, JB Expert QA, imágenes y API | **Parcial**: existen éxitos independientes; la batería integral no terminó. | Reparar el paso 25, ejecutar los pasos 26–32 y repetir la batería completa sobre un solo SHA. |
 | Merge y despliegue | **Bloqueados**. PR #359 continúa abierto, Draft, sin fusionar y sin desplegar. | Todos los checks requeridos en SUCCESS sobre el HEAD exacto, revisión del resultado y aprobación expresa del propietario. |
 
@@ -205,7 +205,7 @@ Los pasos 26–32 quedaron omitidos por el fallo anterior: prueba funcional Admi
 3. Ejecutar localmente el test PWA/flujo Admin afectado y las pruebas relacionadas con revisión/guardado de registros.
 4. Reejecutar el workflow completo en el nuevo HEAD. Confirmar que pasos 25–32 ya no se omitan.
 5. Atender cualquier fallo nuevo y repetir hasta que los checks requeridos estén **SUCCESS sobre el mismo SHA**.
-6. Completar segunda etapa del carrusel inteligente: ocasión/familia y señales de disponibilidad/demanda/temporada únicamente cuando existan datos confiables; explicar cada recomendación y mantener la selección del propietario.
+6. Completar siguiente etapa de inteligencia: demanda y temporada únicamente cuando existan datos confiables; explicar cada recomendación y mantener la selección del propietario.
 7. Certificar y aprobar por separado JBAE PR #318; solo después desplegar el Worker privado, configurar/verificar el Service Binding en el entorno objetivo y probar la búsqueda E2E desde MAISON JB.
 8. Cuando todo esté certificado, presentar el resultado para aprobación expresa de merge/deploy. **No fusionar ni desplegar sin aprobación expresa.**
 
@@ -323,17 +323,16 @@ Las tres superficies públicas (asesor, pedido y visor de imagen) ya son vistas 
 
 **Pruebas pendientes:** teclado Android, visual viewport, scroll táctil, foco/teclado, Escape donde corresponda, navegación Atrás, restauración de posición, ausencia de bloqueo residual y formularios completos. No eliminar acciones existentes ni sustituirlas por enlaces sin funcionalidad.
 
-### Bloque C — Motor inteligente del carrusel
-- [x] Sección de descubrimiento por familias olfativas y ocasiones ubicada después del buscador/filtros y antes del catálogo completo; solo agrupa productos publicados/devueltos por el catálogo con datos registrados y al menos dos productos por etiqueta.
-- [x] Tarjetas horizontales compactas para esas filas en móvil; la segunda tarjeta entra mediante desplazamiento horizontal, no queda cortada por el viewport.
-**Primera etapa implementada; segunda etapa pendiente.**
-- [x] Manual, automático e inteligente configurables; intervalo de 5–60 segundos.
-- [x] Rotación con pausa por pestaña oculta, hover/foco y respeto a movimiento reducido.
-- [x] Ranking determinista de productos seleccionados por el propietario, basado en cobertura de familia, perfiles aromáticos, notas de salida/corazón/fondo y acordes registrados.
-- [x] Explicación del orden y fallback al orden manual cuando la cobertura es insuficiente.
-- [x] Pruebas unitarias para estabilidad de empates, suficiencia de datos y ausencia de invención.
-- [ ] Segunda etapa: considerar ocasiones de uso y, solo con datos verificables, disponibilidad, demanda e información de temporada.
-- [ ] Separar explícitamente datos registrados, reglas derivadas y decisiones del administrador; mostrar motivo de cada recomendación.
+### Bloque C — Descubrimiento y selección inteligente por ocasión
+- [x] Una sola sección «Para cada ocasión», ubicada después del catálogo completo y antes de La Casa.
+- [x] Retirados los bloques redundantes de familias olfativas y líneas comerciales; los filtros de tipo, clasificación y familia siguen disponibles para explorar el catálogo.
+- [x] La sección agrupa únicamente productos publicados/devueltos por el catálogo con etiquetas de ocasión (`timesOfDay`) registradas explícitamente en Admin y al menos dos productos por ocasión.
+- [x] Ranking determinista por cobertura olfativa registrada y disponibilidad real (`available`, `on_order`, `out_of_stock`), con desempate estable.
+- [x] Cada recomendación expone su motivo y la sección explica los criterios; cuando no hay señales fiables se conserva el orden del catálogo.
+- [x] Demanda y temporada quedan fuera del ranking hasta que existan métricas verificables y trazables. No se infieren ocasiones, notas ni rendimiento.
+- [x] Tarjetas horizontales compactas y accesibles en móvil, con altura flexible, contenido legible y fotografía sin deformación ni recorte.
+- [x] Pruebas unitarias para ocasiones explícitas, múltiples etiquetas, disponibilidad, motivos, fallback y ausencia de invención.
+- [x] La selección solo ordena productos ya publicados/devueltos; no modifica stock, precio, publicación, pedidos ni decisiones del propietario.
 
 No duplicar el motor existente ni llamar «IA generativa» al ranking determinista. La recomendación nunca puede alterar stock, precio, publicación, pedido o selección del propietario.
 
@@ -501,3 +500,26 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 - El nuevo fallo se redujo a una expectativa incorrecta del test: esperaba volver al scroll inicial del recorrido (`620px`), pero el componente guarda y restaura el scroll exacto existente cuando se abre el visor (en esta ejecución, `1964px`).
 - El auditor ahora captura `window.scrollY` inmediatamente antes de abrir el visor y compara el cierre contra ese valor real. No se altera el comportamiento de producción para acomodar una expectativa global anterior.
 - [ ] Confirmar el siguiente run completo, incluido el E2E comercial.
+
+## Consolidación selectiva PR #305 + PR #264 → PR #375 — 16 de diciembre de 2026
+
+### Decisión por calidad
+- **PR #305:** el flujo de preparar/revisar transparencias de fotografías existentes, conservar el original y almacenar el derivado hermano ya estaba integrado en la arquitectura actual de #375. No se duplicó. Se añadió el incremento real de calidad que faltaba: limpieza esperada de derivados creados por la sesión ante rechazo explícito del guardado (4xx), y preservación de medios ante resultado ambiguo de red/servidor para evitar borrar una foto que un producto ya guardado pudiera referenciar.
+- La limpieza del editor espera la respuesta del Worker, informa fallos y solo elimina el derivado temporal de esa sesión. El original R2 nunca se sobrescribe. Se actualizó la versión de caché PWA del Admin y se añadieron pruebas para original inexistente, variante duplicada, MIME no permitido, limpieza y preservación ante resultado ambiguo.
+- **PR #264:** no se portó código. #375 ya dispone de facetas independientes de tipo de producto, clasificación comercial y familia comercial, consultas PostgreSQL/Site Engine y persistencia en URL/historial. La rama antigua de #264 rechaza `out_of_stock`, mientras #375 lo admite; traerla habría degradado la funcionalidad.
+- Durante la certificación integral se hicieron dos refactorizaciones de calidad necesarias para respetar el límite del motor JB Expert QA (700 líneas): se eliminó el doble bloqueo de scroll de la cuenta de cliente y se separó el selector QA puro de su adaptador CLI. Se mantuvo el umbral original; no se bajaron exigencias ni se silenciaron hallazgos.
+
+### Certificación integral final
+- **HEAD certificado:** `6d8cad8241d8ad7101ad543c9478ea6c4b8e6201`.
+- **JB Expert QA — PR run #5310:** SUCCESS. Suite completa: **1,346 PASS / 0 FAIL**. El `project-cli` ejecutó 35 reglas, sin errores de reglas, y aprobó **80/100** con mínimo configurado **80**. Especialistas: calidad de código 35, seguridad 100, dependencias 100, base de datos 90 e idioma 100. Sin bloqueo crítico, error de ejecución ni especialista sin ponderación.
+- **Product Image Cutout, Framing and Catalog Tests — run #2229:** SUCCESS, **167 PASS / 0 FAIL**.
+- **Production API smoke test (CORS + Access) — run #2770:** SUCCESS.
+- El workflow integral completó en PASS la comparación Chromium de rendimiento/accesibilidad, medición de producción solo GET, preview aislada, centrado del hero, render de escenarios visuales, responsive/accesibilidad del catálogo, hero estático, Admin simulado, matriz responsive de ocho módulos Admin, navegación fija, PWA offline, configuración sintética, recorrido móvil Admin, matriz de campañas, funciones del catálogo, navegación/historial, visor, foco del asesor, flujo WhatsApp/PDF y auditoría responsive/accesibilidad final.
+- Evidencia de recorridos funcionales: Admin móvil **74/74**, matriz responsive de ocho módulos **74/74**, navegación fija Admin **42/42**, PWA **13/13**, configuración de catálogo **25/25**, navegación del catálogo **37/37**. La auditoría browser Chromium cubrió 6 viewports y 2 temas sin viewports fallidos; los hallazgos informativos no bloquearon la certificación.
+- La medición pública de producción fue de solo lectura; no ejecutó escrituras de pedidos, productos, clientes, pagos, Neon ni R2.
+- Artefacto de evidencias: `perfumeria-jb-qa-reports`, run #5310 (85,403,615 bytes; disponible por 24 horas desde su publicación).
+
+### Estado de integración y despliegue
+- #305 y #264 están **cerrados sin merge**, con comentarios que documentan por qué su valor se consolidó o ya estaba superado.
+- #375 sigue **abierto y mergeable**. A la hora de este checkpoint, todavía no se ha fusionado ni desplegado a producción.
+- El merge y el despliegue deben realizarse sobre el HEAD certificado; después corresponde verificar Pages, Worker/API, catálogo público, Admin/PWA y preservar el hero MAISON JB.

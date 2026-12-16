@@ -291,6 +291,45 @@ try{
   assert.ok(saveActionGeometry.primaryActionHeight>=44,"The active wizard action must remain comfortably touchable");
   check("Product editor keeps the save action visible while fields scroll",saveActionGeometry);
 
+  // Force a deterministic first-step state so the validation assertion never
+  // depends on values retained by a previous product editor session.
+  await page.locator('[data-product-wizard-step="1"]').waitFor({state:"visible"});
+  await page.locator('#product-form [name="name"]').fill("");
+  await page.locator("#editor-message").evaluate(node=>{node.textContent="";});
+  // Required-field feedback must name the missing field before the user advances.
+  const continueButton=page.locator("[data-product-wizard-next]");
+  assert.equal(await continueButton.isVisible(),true,"The Continue control must be visible in the first step");
+  await continueButton.click();
+  const validationState=await page.evaluate(()=>{
+    const form=document.querySelector("#product-form");
+    const name=form?.elements?.namedItem("name");
+    const section=document.querySelector('[data-product-wizard-step="1"]');
+    const button=document.querySelector("[data-product-wizard-next]");
+    return {
+      message:document.querySelector("#editor-message")?.textContent||"",
+      status:document.querySelector("[data-product-wizard-status]")?.textContent||"",
+      nameValue:name?.value??null,
+      nameRequired:Boolean(name?.required),
+      nameDisabled:Boolean(name?.disabled),
+      nameWillValidate:Boolean(name?.willValidate),
+      nameValid:name?.validity?.valid??null,
+      nameAriaInvalid:name?.getAttribute("aria-invalid"),
+      nameAriaErrorMessage:name?.getAttribute("aria-errormessage"),
+      stepHidden:Boolean(section?.hidden),
+      buttonInsideForm:Boolean(form&&button&&form.contains(button)),
+    };
+  });
+  assert.match(validationState.message,/Falta completar: Nombre del producto\./u,"The wizard and Admin invalid listener must agree on the missing field: "+JSON.stringify(validationState));
+  assert.equal(validationState.stepHidden,false,"The wizard stays on the step containing the missing required field");
+  assert.equal(validationState.nameAriaInvalid,"true","The missing field must be marked invalid for assistive technology");
+  assert.equal(validationState.nameAriaErrorMessage,"editor-message","Screen readers must be explicitly linked to the exact missing-field error");
+  assert.match(validationState.nameValue||"",/^$/u,"The browser audit must exercise an empty name field");
+  await page.locator('#product-form [name="name"]').fill("QA Wizard Visual Check");
+  await page.waitForFunction(()=>document.querySelector("#editor-message")?.textContent==="",null,{timeout:5000});
+  assert.equal(await page.locator('#product-form [name="name"]').getAttribute("aria-invalid"),null,"Correcting the field must clear its invalid state");
+  check("Wizard clears the missing-field message after the operator corrects the field");
+  check("Wizard identifies the exact missing required field and does not advance");
+
   // Advance through the three mobile steps, capture each layout, and test the fixed footer above the keyboard.
   await page.locator('#product-form [name="name"]').fill("QA Wizard Visual Check");
   await page.locator("#template-category").selectOption("qa-category-perfume-fragancia");
@@ -298,6 +337,24 @@ try{
   await page.locator('[data-product-wizard-step="2"]').waitFor({state:"visible"});
   await page.screenshot({path:resolve(screenshots,"product-editor-step-2-mobile.png"),fullPage:true});
   await page.locator('#product-form [name="attribute:classification"]').selectOption("Genérico");
+  await page.locator('#product-form [name="attribute:commercialFamily"]').selectOption("Nicho");
+  await page.locator('#product-form [name="attribute:topNotes"]').fill("Cítricos");
+  await page.locator('#product-form [name="attribute:heartNotes"]').fill("Especias");
+  await page.locator('#product-form [name="attribute:baseNotes"]').fill("Maderas");
+  await page.locator('#product-form [name="attribute:timesOfDay"]').fill("Día y oficina");
+  await page.locator('#product-form [name="attribute:longevity"]').selectOption("6–8 horas");
+  await page.locator('#product-form [data-bottle-size="50"]').click();
+  assert.equal(await page.locator('#product-form [name="attribute:volumeMl"]').inputValue(),"50","Bottle size shortcuts must update the editable volume field");
+  await page.locator("[data-product-wizard-prev]").click();
+  await page.locator('[data-product-wizard-step="1"]').waitFor({state:"visible"});
+  await page.locator("[data-product-wizard-next]").waitFor({state:"visible"});
+  await page.locator("#product-form .admin-description-template").click();
+  const generatedDescription=await page.locator('#product-form [name="description"]').inputValue();
+  for(const phrase of ["Notas de salida: Cítricos","Notas de corazón: Especias","Notas de fondo: Maderas","Ocasión: Día y oficina","Duración estimada: 6–8 horas"]) {
+    assert.ok(generatedDescription.includes(phrase),"Generated commercial description must include "+phrase);
+  }
+  await page.locator("[data-product-wizard-next]").click();
+  await page.locator('[data-product-wizard-step="2"]').waitFor({state:"visible"});
   await page.locator("[data-product-wizard-next]").click();
   await page.locator('[data-product-wizard-step="3"]').waitFor({state:"visible"});
   await page.screenshot({path:resolve(screenshots,"product-editor-step-3-mobile.png"),fullPage:true});

@@ -6,6 +6,7 @@
   margin:0;
 }
 #product-grid{margin-top:6px}
+.product-grid{grid-auto-rows:1fr}
 
 @media(max-width:650px){
   .catalog-section{padding:26px 12px 38px}
@@ -29,7 +30,7 @@
     line-height:1.25;
     -webkit-line-clamp:2;
   }
-  .product-availability{padding:4px 8px;font-size:11px}
+  .product-availability{padding:4px 8px;font-size:12px}
   .product-bottom{padding-top:5px;gap:6px}
   .product-price{font-size:14px}
   .product-bottom .text-link{min-height:40px;font-size:12px}

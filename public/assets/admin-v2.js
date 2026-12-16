@@ -199,7 +199,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261210-maison-jb-brand-v1").catch(error => {
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261216-photo-fill-campaign-art-v1").catch(error => {
     catalogPdfModulePromise = null;
     throw error;
   });
@@ -496,19 +496,24 @@ async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
   const originalForStorage=item.studioApplied&&item.studioOriginalFile
     ?item.studioOriginalFile
     :file;
-  const optimized=item.studioApplied
+  const optimized=item.studioApplied&&file.size<=5*1024*1024
     ?{file,optimized:false,sourceSize:file.size,outputSize:file.size,reason:"studio-export-preserved"}
     :(item.optimizedFile || await optimizeProductImageFile(file));
+  if(!optimized?.file||optimized.file.size>5*1024*1024){
+    throw new Error("No se pudo preparar "+file.name+" para subirla dentro del límite de 5 MB.");
+  }
   item.optimizedFile=optimized;
   const saving=optimized.sourceSize>0
     ? Math.max(0,Math.round((1-optimized.outputSize/optimized.sourceSize)*100))
     : 0;
+  const originalFitsUploadLimit=originalForStorage.size<=5*1024*1024;
+  item.originalPreserved=originalFitsUploadLimit;
   item.optimizationNote=optimized.optimized
-    ? "Optimizada WebP · "+saving+" % menos"
+    ? "Optimizada WebP · "+saving+" % menos"+(originalFitsUploadLimit?"":" · original pesado no duplicado")
     : "Se conserva la calidad de carga";
   const form = new FormData();
   form.append("file", optimized.file, optimized.file.name);
-  if(optimized.file!==originalForStorage)form.append("original", originalForStorage, originalForStorage.name);
+  if(optimized.file!==originalForStorage&&originalFitsUploadLimit)form.append("original", originalForStorage, originalForStorage.name);
   if(item.useTransparentBackground&&item.transparentFile){
     form.append("transparent", item.transparentFile, item.transparentFile.name);
   }
@@ -628,11 +633,24 @@ async function uploadExistingTransparentVariant(item){
   const response=await fetch(endpoint.href,{method:"POST",body:form,credentials:"include",headers:token?{Authorization:"Bearer "+token}:{}});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result?.image?.transparentPath){
-    throw new Error(result.message||"No se pudo guardar la variante transparente de la fotografía existente.");
+    const error=new Error(result.message||"No se pudo guardar la variante transparente de la fotografía existente.");
+    error.status=response.status;
+    throw error;
   }
   item.image={...item.image,...result.image};
   item.transparentUploadedThisSession=true;
   return item.image;
+}
+// Roll back only a derivative created by this editor session; never delete a pre-existing saved transparency.
+async function discardExistingTransparentVariant(item){
+  if(!item?.transparentUploadedThisSession||!item.image?.key)return {success:true,skipped:true};
+  const result=await api("/api/admin/photos/"+encodeURIComponent(item.image.key)+"/transparent",{method:"DELETE"});
+  if(!result?.success)throw new Error("No se pudo limpiar la variante transparente no guardada.");
+  delete item.image.transparentKey;
+  delete item.image.transparentPath;
+  delete item.image.transparentContentType;
+  item.transparentUploadedThisSession=false;
+  return result;
 }
 function productImageReviewMarkup(items){
   const list=Array.isArray(items)?items:[];
@@ -685,7 +703,7 @@ function renderImagePreview(){
   const count=editingImages.length;
   summary.textContent=count
     ? count+" de "+MAX_PRODUCT_IMAGES+" fotografías · asigná una principal y una ambiental"
-    : "Agregá la fotografía principal y la ambiental (hasta 6 fotos por producto; máximo 5 MB cada una).";
+    : "Primera foto principal; segunda ambiental; hasta 6 fotos. Original: 12 MB máximo; carga optimizada: 5 MB.";
   editingImages.forEach((item,index)=>{
     const card=document.createElement("figure");
     card.className="product-image-card";
@@ -988,10 +1006,9 @@ function renderImagePreview(){
   });
   updateImageUploadSummary();
 }
-function deleteNewSessionImage(item){
+async function deleteNewSessionImage(item){
   if(item.kind==="existing"&&item.transparentUploadedThisSession&&item.image?.key){
-    void api("/api/admin/photos/"+encodeURIComponent(item.image.key)+"/transparent",{method:"DELETE"}).catch(()=>null);
-    item.transparentUploadedThisSession=false;
+    await discardExistingTransparentVariant(item);
     return;
   }
   if(item.uploadedThisSession&&item.image?.key){
@@ -999,7 +1016,9 @@ function deleteNewSessionImage(item){
     if(item.image.originalKey)params.set("originalKey",item.image.originalKey);
     if(item.image.transparentKey)params.set("transparentKey",item.image.transparentKey);
     const suffix=params.size?"?"+params.toString():"";
-    void api("/api/admin/photos/"+encodeURIComponent(item.image.key)+suffix,{method:"DELETE"}).catch(()=>null);
+    const result=await api("/api/admin/photos/"+encodeURIComponent(item.image.key)+suffix,{method:"DELETE"});
+    if(!result?.success)throw new Error("No se pudo eliminar la fotografía temporal del almacenamiento.");
+    item.uploadedThisSession=false;
   }
 }
 function removeImageItem(id){
@@ -1010,8 +1029,11 @@ function removeImageItem(id){
   try{item.xhr?.abort();}catch{}
   const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
   previewUrls.forEach(url=>URL.revokeObjectURL(url));
-  deleteNewSessionImage(item);
   renderImagePreview();
+  void deleteNewSessionImage(item).catch(error=>{
+    console.warn("Could not clean up a removed product photo:",error);
+    message("#editor-message","La fotografía se retiró del editor, pero no se pudo limpiar del almacenamiento. "+(error?.message||""),true);
+  });
 }
 function moveImageItem(id,offset){
   const from=editingImages.findIndex(item=>item.id===id),to=from+offset;
@@ -1094,8 +1116,9 @@ async function discardNewProductImages(){
     try{item.xhr?.abort();}catch{}
     const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
     previewUrls.forEach(url=>URL.revokeObjectURL(url));
-    deleteNewSessionImage(item);
   }
+  const cleanupResults=await Promise.allSettled(items.map(deleteNewSessionImage));
+  const cleanupFailures=cleanupResults.filter(result=>result.status==="rejected").length;
   for(const job of imageUploadQueue.splice(0)){
     job.item.uploadState="cancelled";
     job.item.uploadPromise=null;
@@ -1104,15 +1127,28 @@ async function discardNewProductImages(){
   const imageInput=$("#product-images");
   if(imageInput)imageInput.value="";
   renderImagePreview();
+  if(cleanupFailures){
+    message("#admin-message",cleanupFailures+" fotografía(s) temporal(es) no se pudieron limpiar del almacenamiento.",true);
+  }
 }
 async function prepareNewProductImage(item) {
   try {
-    const optimized = await optimizeProductImageFile(item.file);
-    item.optimizedFile = optimized;
-    item.optimizationNote = optimized.optimized
-      ? "Optimizada WebP"
-      : "Calidad original conservada";
-    const candidate = await removeProductBackground(optimized.file);
+    const optimized=await optimizeProductImageFile(item.file);
+    if(!optimized?.file||optimized.file.size>5*1024*1024){
+      throw new Error("La versión optimizada sigue superando 5 MB.");
+    }
+    item.optimizedFile=optimized;
+    item.optimizationNote=optimized.optimized?"Optimizada WebP":"Calidad original conservada";
+  } catch(error) {
+    item.uploadState="failed";
+    item.uploadStage="failed";
+    item.uploadError=error instanceof Error?error.message:"No se pudo optimizar la fotografía.";
+    item.backgroundRemovalNote=item.uploadError;
+    if(editingImages.includes(item))renderImagePreview();
+    return;
+  }
+  try {
+    const candidate = await removeProductBackground(item.optimizedFile.file);
     if (candidate?.eligible && candidate.file) {
       item.transparentFile = candidate.file;
       item.transparentPreviewUrl = URL.createObjectURL(candidate.file);
@@ -1140,11 +1176,11 @@ function handleProductImageSelection(files){
     return;
   }
   const acceptedTypes=["image/jpeg","image/png","image/webp","image/avif"];
-  const invalid=selected.find(file=>!acceptedTypes.includes(file.type)||file.size<1||file.size>5*1024*1024);
+  const invalid=selected.find(file=>!acceptedTypes.includes(file.type)||file.size<1||file.size>12*1024*1024);
   if(invalid){
     message("#editor-message",!acceptedTypes.includes(invalid.type)
       ?"Formato no compatible en "+invalid.name+". Usá JPG, PNG, WebP o AVIF."
-      :" "+invalid.name+" supera el límite de 5 MB o está vacío.",true);
+      :" "+invalid.name+" supera el máximo de 12 MB antes de optimizar o está vacío.",true);
     return;
   }
   const added=selected.map((file,index)=>({
@@ -2437,14 +2473,14 @@ function syncAromaticProfilePicker(picker){
 function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
-  if(key==="commercialFamily"&&!["Original","Inspiración"].includes(values.classification))return "";
+  // La categoría / estilo comercial no depende de que el perfume sea Original, Inspiración o Genérico.
   const isOlfactoryNoteField=OLFACTORY_NOTE_FIELDS.has(key);
   const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
   const existingProduct=editingId?data.products.find(item=>String(item.id)===String(editingId)):null;
   const legacyUnassignedFamily=isCommercialFamily&&existingProduct&&!existingProduct.attributes?.commercialFamily
     &&existingProduct.attributes?.classification===values.classification;
-  const familyRequired=isCommercialFamily&&!legacyUnassignedFamily;
+  const familyRequired=isCommercialFamily&&!legacyUnassignedFamily&&["Original","Inspiración"].includes(values.classification);
   const conditionalRequired=definition?.requiredWhen
     && values[definition.requiredWhen.field]===definition.requiredWhen.value;
   const required=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
@@ -2503,13 +2539,20 @@ function resolveTemplateFieldTuples(categoryId){
       field.key,field.label||field.key,field.type||"text",Array.isArray(field.options)?field.options:[],field.required===true,field,
     ]))
     : [];
-  const fields=storedFields.length?storedFields:[...(templateFields[categoryId]||[])];
-  // Older persisted templates may predate aromatic profiles. Preserve their fields while
-  // adding the current perfume profile selector so the Admin never silently omits it.
-  if(categoryId==="perfumes"&&!fields.some(([key])=>key==="aromaticProfiles")){
-    const aromaticField=["aromaticProfiles","Perfil aromático","multiselect",[...AROMATIC_PROFILE_OPTIONS],false,{minSelections:2,maxSelections:4}];
-    const profileIndex=fields.findIndex(([key])=>key==="olfactoryFamily");
-    fields.splice(profileIndex<0?fields.length:profileIndex,0,aromaticField);
+  const fields=storedFields.length?storedFields:[...(templateFields[categoryId]||[]).map(field=>[...field])];
+  if(categoryId==="perfumes"){
+    const commercialFamilyField=fields.find(([key])=>key==="commercialFamily");
+    if(commercialFamilyField)commercialFamilyField[1]="Categoría / estilo";
+    if(!fields.some(([key])=>key==="longevity")){
+      const durationField=["longevity","Duración estimada","select",["4–6 horas","6–8 horas","8–10 horas","10+ horas","Por confirmar"],false];
+      const occasionIndex=fields.findIndex(([key])=>key==="timesOfDay");
+      fields.splice(occasionIndex<0?fields.length:occasionIndex,0,durationField);
+    }
+    if(!fields.some(([key])=>key==="aromaticProfiles")){
+      const aromaticField=["aromaticProfiles","Perfil aromático","multiselect",[...AROMATIC_PROFILE_OPTIONS],false,{minSelections:2,maxSelections:4}];
+      const profileIndex=fields.findIndex(([key])=>key==="olfactoryFamily");
+      fields.splice(profileIndex<0?fields.length:profileIndex,0,aromaticField);
+    }
   }
   return fields;
 }
@@ -2759,11 +2802,12 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
     : savedPrice?.[0] || data.settings?.primaryCurrency || data.currencies[0]?.code || "";
   const amount=prices[selectedCurrency]??(savedPrice?.[0]===selectedCurrency?savedPrice[1]:"");
   const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(getCurrencySymbol(currency.code))} · ${escapeHtml(currency.name)}</option>`).join("");
+  const requiredMark=' <span class="required-mark" aria-hidden="true">*</span>';
   $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIOS E INVENTARIO</p>'+
-    `<label>Moneda<select name="priceCurrency" required>${options}</select></label>`+
-    `<label>Precio de venta (catálogo)<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`+
-    `<label>Precio de compra por unidad<input name="purchaseCost" type="number" min="0.01" step="0.01" value="${escapeHtml(purchaseCost)}" required></label>`+
-    `<label>Existencias iniciales / actuales<input name="stockQuantity" type="number" min="0" max="1000000" step="1" value="${escapeHtml(stockQuantity)}" required></label>`+
+    `<label>Moneda${requiredMark}<select name="priceCurrency" required>${options}</select></label>`+
+    `<label>Precio de venta (catálogo)${requiredMark}<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`+
+    `<label>Precio de compra por unidad${requiredMark}<input name="purchaseCost" type="number" min="0.01" step="0.01" value="${escapeHtml(purchaseCost)}" required></label>`+
+    `<label>Existencias iniciales / actuales${requiredMark}<input name="stockQuantity" type="number" min="0" max="1000000" step="1" value="${escapeHtml(stockQuantity)}" required></label>`+
     '<label class="field-wide">Motivo del movimiento de stock (opcional)<input name="stockMovementReason" maxlength="180"></label>'+
     '<p id="product-profit-preview" class="field-wide product-profit-preview" aria-live="polite"></p>';
   const updateProfit=()=>{
@@ -5026,13 +5070,40 @@ $("#attribute-fields")?.addEventListener("click",event=>{
   if(event.target.closest("[data-jbae-apply]"))applyJbaePreview();
 });
 $("#product-form").addEventListener("invalid",event=>{
-  if(event.target instanceof HTMLElement)event.target.setAttribute("aria-invalid","true");
+  const field=event.target;
+  if(field instanceof HTMLElement)field.setAttribute("aria-invalid","true");
+  const wizardProgress=$("#product-wizard-progress");
+  const step=field instanceof HTMLElement?field.closest("[data-product-wizard-step]"):null;
+  if(step&&wizardProgress&&!wizardProgress.hidden){
+    const label=String(field?.labels?.[0]?.textContent||"")
+      .replace(/\*/gu," ").replace(/\s+/gu," ").trim()||
+      field?.getAttribute?.("aria-label")||field?.name||"Campo obligatorio";
+    if(field instanceof HTMLElement){
+      const describedBy=new Set(String(field.getAttribute("aria-describedby")||"").split(/\s+/u).filter(Boolean));
+      describedBy.add("editor-message");
+      field.setAttribute("aria-describedby",[...describedBy].join(" "));
+      field.setAttribute("aria-errormessage","editor-message");
+    }
+    message("#editor-message","Falta completar: "+label+".",true);
+    const wizardStatus=$("[data-product-wizard-status]");
+    if(wizardStatus){
+      const stepNumber=Number(step.dataset.productWizardStep)||1;
+      wizardStatus.textContent="Paso "+stepNumber+" de 3 · Falta: "+label;
+    }
+    return;
+  }
   message("#editor-message","Completa los campos obligatorios antes de guardar.",true);
 },true);
 const clearProductFieldError=event=>{
   const field=event.target;
   if(field instanceof HTMLInputElement||field instanceof HTMLSelectElement||field instanceof HTMLTextAreaElement){
-    if(field.checkValidity())field.removeAttribute("aria-invalid");
+    if(field.checkValidity()){
+      field.removeAttribute("aria-invalid");
+      field.removeAttribute("aria-errormessage");
+      const describedBy=String(field.getAttribute("aria-describedby")||"").split(/\s+/u).filter(id=>id&&id!=="editor-message");
+      if(describedBy.length)field.setAttribute("aria-describedby",describedBy.join(" "));
+      else field.removeAttribute("aria-describedby");
+    }
   }
 };
 $("#product-form").addEventListener("input",clearProductFieldError);
@@ -5162,7 +5233,22 @@ $("#product-form").addEventListener("submit",async event=>{
       message("#admin-message","Producto guardado, pero no se pudo actualizar la lista. Recargá la página para ver los cambios. "+refreshError.message,true);
     }
   }catch(error){
-    message("#editor-message",error.message,true);
+    const status=Number(error?.status);
+    let feedback=error?.message||"No se pudo guardar el producto.";
+    if(Number.isInteger(status)&&status>=400&&status<500){
+      const cleanup=await Promise.allSettled(editingImages.map(discardExistingTransparentVariant));
+      const cleanupFailures=cleanup.filter(result=>result.status==="rejected").length;
+      if(cleanupFailures)feedback+=" No se pudieron limpiar "+cleanupFailures+" variante(s) transparente(s) temporal(es); revisá el almacenamiento.";
+    }else if(editingImages.some(item=>item.transparentUploadedThisSession||item.uploadedThisSession)){
+      // The server may have committed the product even if its response was lost.
+      // Preserve uploaded objects rather than deleting media that may now be referenced.
+      editingImages.forEach(item=>{
+        item.transparentUploadedThisSession=false;
+        item.uploadedThisSession=false;
+      });
+      feedback+=" Se conservaron las fotografías porque no se pudo confirmar si el producto llegó a guardarse; verificá el registro antes de repetir la operación.";
+    }
+    message("#editor-message",feedback,true);
   }
   finally{
     form.removeAttribute("aria-busy");

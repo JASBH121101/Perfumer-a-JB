@@ -15,9 +15,10 @@ test("Catalog type and commercial classification facets disappear when only one 
   assert.match(store, /if \(options\.length < requiredOptions\) \{/u);
   assert.match(store, /const nextSegment = options\.length >= minimumOptions && isCurrentAvailable/u);
   assert.match(store, /const nextProductType = options\.length >= minimumOptions && options\.some/u);
-  assert.match(store, /const segmentSelectionCleared = renderSegments\(data\.segments \|\| \[\], facetVisibility\)/u);
-  assert.match(store, /const productTypeSelectionCleared = renderProductTypes\(data\.productTypes \|\| \[\], facetVisibility\)/u);
-  assert.match(store, /if \(segmentSelectionCleared \|\| productTypeSelectionCleared\)/u);
+  assert.match(store, /const productTypeSelectionCleared = renderProductTypeNavigation\(data\.productTypes \|\| \[\]\)/u);
+  assert.match(store, /const classificationSelectionCleared = renderClassificationNavigation\(data\.classifications \|\| \[\]\)/u);
+  assert.match(store, /const familySelectionCleared = renderFamilyNavigation\(data\.families \|\| \[\]\)/u);
+  assert.match(store, /if \(productTypeSelectionCleared \|\| classificationSelectionCleared \|\| familySelectionCleared\)/u);
   assert.match(store, /void loadCatalog\(\{ preserveHistoryScroll \}\)/u);
 });
 
