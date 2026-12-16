@@ -36,7 +36,7 @@ test("JBAE applies only whitelisted olfactory fields and never overwrites popula
   assert.match(adminJs, /String\(target.value\|\|""\).trim\(\)/u);
   assert.match(adminJs, /fieldEvidence=match.fieldEvidence/u);
   assert.match(adminJs, /Gourmand/u);
-  assert.match(adminJs, /No añade afirmaciones de duración, intensidad o estela/u);
+  assert.match(adminJs, /no añade afirmaciones de duración, intensidad o estela/u);
   assert.match(adminJs, /Se aplicaron /u);
 });
 
