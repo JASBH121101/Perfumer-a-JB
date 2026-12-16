@@ -3,6 +3,7 @@
 @media (max-width: 650px) {
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card {
     position: relative;
+    container-type: inline-size;
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: auto auto !important;
@@ -16,7 +17,7 @@
     grid-column: 1;
     grid-row: 1;
     width: 100%;
-    height: auto !important;
+    height: 100cqw !important;
     min-height: 0 !important;
     aspect-ratio: 1 / 1 !important;
     align-self: start;
