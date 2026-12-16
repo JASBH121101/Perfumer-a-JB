@@ -61,9 +61,11 @@ test("public category labels translate built-in English names", () => {
   assert.equal(getCatalogCategoryLabel("Bruma corporal"), "Body mist");
   assert.equal(getCatalogCategoryLabel("Estuches"), "Sets");
   assert.equal(getCatalogCategoryLabel("Muestras fraccionadas"), "Decants");
-  assert.equal(getCatalogCategoryLabel("Perfume/Fragancia"), "Fragancias");
-  assert.equal(getCatalogCategoryLabel("Perfume / Fragancia"), "Fragancias");
+  assert.equal(getCatalogCategoryLabel("Perfume/Fragancia"), "Fragancia");
+  assert.equal(getCatalogCategoryLabel("Perfume / Fragancia"), "Fragancia");
   assert.equal(getCatalogCategoryLabel("Fragancia perfume"), "Fragancia");
+  assert.equal(getCatalogCategoryLabel("Perfumes / Fragancias"), "Fragancia");
+  assert.equal(getCatalogCategoryLabel("Fragancias / Perfumes"), "Fragancia");
   assert.equal(getCatalogCategoryLabel("Colección de temporada"), "Colección de temporada");
 });
 
