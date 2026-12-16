@@ -34,9 +34,10 @@ test("storefront uses filters for commercial line navigation instead of a second
   assert.doesNotMatch(store, /COMMERCIAL_LINE_RENDER_ORDER|renderCommercialLineSections/u);
 });
 
-test("occasion discovery is positioned between toolbar and full catalogue and uses tagged products", () => {
+test("occasion discovery is positioned between toolbar and full catalogue and uses tagged plus curated products", () => {
   const html = read("public/index.html");
   const store = read("public/assets/store.js");
+  const intelligence = read("public/assets/hero-carousel-intelligence.mjs");
   const toolbar = html.indexOf('class="catalog-tools"');
   const inventory = html.indexOf('id="product-grid"');
   const occasions = html.indexOf('id="occasion-discovery-sections"');
@@ -46,6 +47,9 @@ test("occasion discovery is positioned between toolbar and full catalogue and us
   assert.match(store, /group\.products/u);
   assert.match(store, /occasionDescriptions = new Map/u);
   assert.match(store, /className = "maison-occasion-tabs"/u);
+  assert.match(intelligence, /CURATED_STARTER_OCCASIONS/u);
+  assert.match(intelligence, /Object\.prototype\.hasOwnProperty\.call\(attributes, "timesOfDay"\)/u);
+  assert.match(intelligence, /group\.products\.length >= minimumProducts/u);
   assert.doesNotMatch(store, /Familias olfativas/u);
 });
 
