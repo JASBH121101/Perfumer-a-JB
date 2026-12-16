@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const workflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const selector = await readFile(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
+const selectorCli = await readFile(new URL("../scripts/qa-scope-cli.mjs", import.meta.url), "utf8");
 const liveMeasurement = await readFile(new URL("../scripts/measure-live-storefront.mjs", import.meta.url), "utf8");
 
 function stepBlock(name) {
@@ -18,7 +19,8 @@ test("Main pushes use the same changed-file QA scope as pull requests", () => {
   assert.ok(workflow.includes("BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}"));
   assert.ok(workflow.includes("HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}"));
   assert.ok(workflow.includes("run: node scripts/qa-scope-cli.mjs"));
-  assert.ok(selector.includes('execFileSync("git", ["diff", "--name-only", base, head]'));
+  assert.ok(selectorCli.includes('execFileSync("git", ["diff", "--name-only", base, head]'));
+  assert.ok(selectorCli.includes("classifyChangedFiles(files, { forceFull })"));
   assert.match(workflow, /if: steps\.qa_scope\.outputs\.run_admin_mobile_functional == 'true'/u);
   assert.doesNotMatch(workflow, /run_admin_mobile_functional[\s\S]{0,180}github\.ref == 'refs\/heads\/main'/u);
 });
