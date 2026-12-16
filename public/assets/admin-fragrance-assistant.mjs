@@ -89,6 +89,26 @@ function normalizeProjection(value) {
   return "";
 }
 
+function normalizeIntensity(value) {
+  const key = normalizeKey(value);
+  if (!key || /\\b(reported|unconfirmed|unknown|not available|n a)\\b/u.test(key)) return "";
+  if (/\\b(very intense|very strong|very high|muy intensa|muy intenso)\\b/u.test(key)) return "Muy intensa";
+  if (/\\b(intense|strong|high|intensa|intenso|alta|alto)\\b/u.test(key)) return "Intensa";
+  if (/\\b(moderate|medium|moderada|moderado|media|medio)\\b/u.test(key)) return "Moderada";
+  if (/\\b(soft|light|mild|suave|baja|bajo)\\b/u.test(key)) return "Suave";
+  return "";
+}
+
+function normalizeSillage(value) {
+  const key = normalizeKey(value);
+  if (!key || /\\b(reported|unconfirmed|unknown|not available|n a)\\b/u.test(key)) return "";
+  if (/\\b(very strong|very high|beast mode|muy alta|muy alto)\\b/u.test(key)) return "Muy alta";
+  if (/\\b(strong|high|heavy|alta|alto|fuerte)\\b/u.test(key)) return "Alta";
+  if (/\\b(moderate|medium|moderada|moderado|media|medio)\\b/u.test(key)) return "Moderada";
+  if (/\\b(low|soft|light|subtle|baja|bajo|suave|discreta)\\b/u.test(key)) return "Baja";
+  return "";
+}
+
 function normalizeLongevityOption(value) {
   const key = normalizeKey(value).replace(/\b(hours|hour|hrs|hr|horas|hora)\b/gu, "").trim();
   if (/\b(10\+|10 plus|10 or more)\b/u.test(key)) return "10+ horas";
@@ -255,7 +275,9 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
   const aromaticProfiles = normalizeProfiles(accords, olfactoryFamily);
   const timesOfDay = mapKnownValues(attributes.occasions ?? attributes.timesOfDay ?? value.occasions, OCCASION_MAP);
   const climateTags = mapKnownValues(attributes.seasons ?? attributes.climateTags ?? value.seasons, SEASON_MAP);
-  const projectionLevel = normalizeProjection(attributes.projection ?? value.projection);
+  const intensityLevel = normalizeIntensity(attributes.intensityLevel ?? attributes.intensity ?? value.intensityLevel ?? value.intensity);
+  const projectionLevel = normalizeProjection(attributes.projectionLevel ?? attributes.projection ?? value.projectionLevel ?? value.projection);
+  const sillageLevel = normalizeSillage(attributes.sillageLevel ?? attributes.sillage ?? value.sillageLevel ?? value.sillage);
   const longevity = cleanText(attributes.longevity ?? value.longevity, 120);
   const longevityOption = normalizeLongevityOption(longevity);
   const confidence = Number(input.evidence?.confidence ?? input.confidence);
@@ -275,8 +297,10 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     character: normalizeEvidenceField(rawFieldEvidence.character),
     occasions: normalizeEvidenceField(rawFieldEvidence.occasions),
     seasons: normalizeEvidenceField(rawFieldEvidence.seasons),
+    intensity: normalizeEvidenceField(rawFieldEvidence.intensity),
     longevity: normalizeEvidenceField(rawFieldEvidence.longevity),
     projection: normalizeEvidenceField(rawFieldEvidence.projection),
+    sillage: normalizeEvidenceField(rawFieldEvidence.sillage),
   });
   const match = {
     id: cleanText(input.candidateId ?? input.id ?? nested.id, 240) || "match-" + index,
@@ -290,7 +314,9 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     aromaticProfiles,
     timesOfDay,
     climateTags,
+    intensityLevel,
     projectionLevel,
+    sillageLevel,
     longevity,
     longevityOption,
     ...notes,
@@ -326,7 +352,18 @@ export function buildJbaeFragranceFieldPatch(match) {
   if (match.audience) patch.audience = normalizeAudience(match.audience);
   if (match.olfactoryFamily) patch.olfactoryFamily = cleanText(match.olfactoryFamily, 100);
   if (match.characterTraits) patch.characterTraits = cleanText(match.characterTraits, 240);
-  if (match.projectionLevel) patch.projectionLevel = normalizeProjection(match.projectionLevel);
+  if (match.intensityLevel) {
+    const intensity = normalizeIntensity(match.intensityLevel);
+    if (intensity) patch.intensityLevel = intensity;
+  }
+  if (match.projectionLevel) {
+    const projection = normalizeProjection(match.projectionLevel);
+    if (projection) patch.projectionLevel = projection;
+  }
+  if (match.sillageLevel) {
+    const sillage = normalizeSillage(match.sillageLevel);
+    if (sillage) patch.sillageLevel = sillage;
+  }
   if (match.longevityOption) patch.longevity = match.longevityOption;
   if (Array.isArray(match.aromaticProfiles) && match.aromaticProfiles.length >= 2) {
     patch.aromaticProfiles = match.aromaticProfiles.slice(0, 4);
