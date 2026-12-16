@@ -64,11 +64,11 @@ test("Block 2 improves validation and save feedback without losing product form 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
   assert.ok(html.includes("admin-mobile-pwa.css?v=20261214-product-photo-roles-v1"));
   assert.ok(html.includes("admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1"));
-  assert.ok(html.includes("admin-product-wizard.js?v=20261215-perfume-fast-entry-v4"));
+  assert.ok(html.includes("admin-product-wizard.js?v=20261216-occasion-multiselect-v1"));
   assert.ok(worker.includes("\"/assets/admin-mobile-ux.css\""));
   assert.ok(worker.includes("\"/assets/admin-product-wizard.js\""));
   assert.ok(html.includes("admin-v2.js?v=20261216-multi-occasion-picker-v1"));
-  assert.match(worker, /perfumeria-jb-admin-shell-v100/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v101/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });
 
