@@ -168,34 +168,6 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
   const dashboard = $("[data-account-dashboard]");
   const status = $("[data-account-status]");
 
-  // Preserve the exact storefront position while the customer account dialog is open.
-  let accountScrollLock = null;
-  function lockStorefrontScroll() {
-    if (accountScrollLock) return;
-    const body = document.body;
-    const root = document.documentElement;
-    const scrollX = window.scrollX || window.pageXOffset || 0;
-    const scrollY = window.scrollY || window.pageYOffset || 0;
-    accountScrollLock = { bodyStyle: body.style.cssText, rootOverflow: root.style.overflow, scrollX, scrollY };
-    body.classList.add("customer-account-modal-open");
-    root.style.overflow = "hidden";
-    body.style.position = "fixed";
-    body.style.top = "-" + scrollY + "px";
-    body.style.left = "-" + scrollX + "px";
-    body.style.right = "0";
-    body.style.width = "100%";
-    body.style.overflow = "hidden";
-  }
-  function unlockStorefrontScroll() {
-    if (!accountScrollLock) return;
-    const locked = accountScrollLock;
-    accountScrollLock = null;
-    document.body.classList.remove("customer-account-modal-open");
-    document.body.style.cssText = locked.bodyStyle;
-    document.documentElement.style.overflow = locked.rootOverflow;
-    window.scrollTo(locked.scrollX, locked.scrollY);
-  }
-  dialog.addEventListener("close", unlockStorefrontScroll);
   const loginForm = $("[data-account-form='login']");
   const loginUsername = loginForm.elements.namedItem("username");
   const rememberUsername = loginForm.elements.namedItem("rememberUsername");
@@ -443,7 +415,6 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
   });
   openButton.addEventListener("click", async () => {
     if (!dialog.open) {
-      lockStorefrontScroll();
       showStorefrontModal(dialog);
     }
     if (token) {
