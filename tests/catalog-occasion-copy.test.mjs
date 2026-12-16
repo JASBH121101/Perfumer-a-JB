@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildOccasionProductCopy } from "../public/assets/catalog-occasion-copy.mjs";
+
+test("fragrance copy removes repeated terminal punctuation and composes complete Spanish sentences", () => {
+  const product = {
+    attributes: {
+      olfactoryFamily: "Frutal, dulce, gourmand..",
+      characterTraits: "Cálido, intenso..",
+      topNotes: ["Frutas jugosas.", "cítricos.."],
+      heartNotes: ["Jazmín..", "vainilla..."],
+      baseNotes: ["Maderas.", "ámbar...", "pachulí.."],
+    },
+  };
+  const copy = buildOccasionProductCopy(product, ["Diario..", "oficina."]);
+  assert.equal(
+    copy,
+    "Una fragancia de perfil frutal, dulce y gourmand, con carácter cálido e intenso. " +
+      "Su composición abre con frutas jugosas y cítricos, continúa con jazmín y vainilla " +
+      "y deja un fondo de maderas, ámbar y pachulí. Recomendada para diario y oficina."
+  );
+  assert.doesNotMatch(copy, /\\.{2,}|[!?…]{2,}|,\\s*[.,]/u);
+});
+
+test("single-stage descriptions remain complete and end with one final period", () => {
+  const copy = buildOccasionProductCopy({
+    attributes: { topNotes: ["Neroli…"] },
+  });
+  assert.equal(copy, "Su composición abre con neroli.");
+  assert.equal((copy.match(/\\./gu) || []).length, 1);
+});
+
+test("copy with missing olfactory fields uses the editorial fallback", () => {
+  assert.equal(
+    buildOccasionProductCopy({ attributes: {} }, []),
+    "Una selección MAISON JB para descubrir una fragancia con identidad propia."
+  );
+});
+
+test("the store delegates occasion descriptions to the punctuation-safe copy builder", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  assert.match(store, /catalog-occasion-copy\\.mjs\\?v=20261216-copy-punctuation-v1/u);
+  assert.match(store, /return buildOccasionProductCopyText\\(product, occasions, catalogTagValues\\)/u);
+});
