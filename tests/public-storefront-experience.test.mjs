@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { getCatalogCategoryLabel } from "../public/assets/catalog-options.js";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
@@ -30,10 +31,15 @@ const catalogNavigationAudit = readFileSync(new URL("../scripts/audit-catalog-pr
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 const storefrontBrand = readFileSync(new URL("../public/assets/storefront-brand.mjs", import.meta.url), "utf8");
-const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const adminJs = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
 const adminMobileUxCss = readFileSync(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
+
+test("public catalogue shortens redundant perfume and fragrance labels without changing the admin category value", () => {
+  assert.equal(getCatalogCategoryLabel("Fragancia perfume"), "Fragancia");
+  assert.equal(getCatalogCategoryLabel("Perfume / Fragancia"), "Fragancia");
+  assert.equal(getCatalogCategoryLabel("Perfume / Fragrance"), "Fragancia");
+  assert.equal(getCatalogCategoryLabel("Perfumes"), "Perfumes");
+});
 
 test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
   assert.doesNotMatch(html, /catalog-pdf-download|Generar catálogo PDF/u);
