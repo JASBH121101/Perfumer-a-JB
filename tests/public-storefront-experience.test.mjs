@@ -754,6 +754,7 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
 
 test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
   assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-compact-cards-v1/u);
+  assert.match(html, /compact-cards=20261216-v1/u);
   assert.match(store, /availabilityLabel\.setAttribute\("aria-label", "Disponibilidad: " \+ availability\.label\)/u);
   assert.match(store, /article\.append\(visual, openProduct, availabilityLabel\)/u);
   assert.match(compactCardsCss, /@media \(max-width: 650px\)/u);
