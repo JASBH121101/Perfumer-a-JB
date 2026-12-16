@@ -49,14 +49,39 @@ try {
     await page.route("**/api/catalog**", async route => {
       const requestUrl = new URL(route.request().url());
       if (requestUrl.pathname === "/api/catalog" && route.request().method() === "GET") {
-        const response = await route.fetch();
-        const data = await response.json();
-        data.heroProducts = [];
-        data.storefront = {
-          ...(data.storefront || {}),
-          heroCarousel: { enabled: false, productIds: [], mode: "manual", intervalSeconds: 8 },
+        const data = {
+          success: true,
+          products: [],
+          total: 0,
+          page: 1,
+          pageSize: 12,
+          pages: 1,
+          categories: [],
+          departments: [],
+          segments: [],
+          productTypes: [],
+          selectedProductType: "",
+          classifications: [],
+          selectedClassification: "",
+          families: [],
+          selectedFamily: "",
+          collections: [],
+          contacts: [],
+          photosEnabled: true,
+          catalogFacetVisibility: "auto",
+          heroProducts: [],
+          storefront: {
+            template: "luxury",
+            curatedCollections: [],
+            heroCarousel: { enabled: false, productIds: [], mode: "manual", intervalSeconds: 8 },
+            campaign: { id: "none", name: "", active: false },
+          },
         };
-        await route.fulfill({ response, json: data });
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json; charset=utf-8",
+          body: JSON.stringify(data),
+        });
         return;
       }
       await route.continue();
