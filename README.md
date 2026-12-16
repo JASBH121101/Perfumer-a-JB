@@ -1,95 +1,58 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
-## Checkpoint de QA — cierre de validación PR #381 · 16-dic-2026
+## Estado vigente — 16-dic-2026
 
-**PR:** [#381 — recomendaciones por ocasión, zoom y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
-**Rama:** `feat/maison-occasion-zoom-ux` → `main`  
-**SHA funcional validado:** `a3a43d6392dc1f98c145f182151ca1d2156d1588`  
-**Estado:** CI y QA automatizado del alcance aprobados · PR abierta · sin merge · sin despliegue.
+**Fuente de verdad del trabajo de inteligencia:** [Checkpoint técnico — MAISON JB Intelligence Layer](docs/CHECKPOINT-2026-12-16-MAISON-JB-INTELLIGENCE.md)
 
-### Evidencia verificada sobre el SHA funcional
+### Release y QA
 
-- **JB Expert QA — run [#49894896726](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49894896726): SUCCESS.**
-  - Cobertura estática completa: `analysisScope.complete = true`.
-  - Score estático: **96/100**, con umbral configurado de **80/100**.
-  - Auditoría estática y visual: **41 pasos SUCCESS, 0 FAIL y 3 SKIPPED**.
-  - Pasaron contratos/migraciones, bundle del Worker sin despliegue, auditoría estática, comparación de rendimiento/accesibilidad, auditorías responsive del catálogo y Admin, matriz responsive de los ocho módulos Admin, PWA/offline, configuración sintética, navegación/historial, visor, campañas, flujo comercial WhatsApp/PDF y foco del asesor.
-- **Product Image Cutout, Framing and Catalog Tests — run [#49894896743](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49894896743): SUCCESS.** Suite: **177 PASS, 0 FAIL**.
-- **Production API smoke test — run [#49894896754](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49894896754): SUCCESS.** Se validaron rutas públicas, CORS, conexión de base de datos, lectura del catálogo y autorización de rutas privadas.
-- Las pruebas específicas confirman el campo `longevity` en la plantilla de perfumes versión 11, persistencia de valores permitidos y rechazo de valores no permitidos.
-- Las pruebas de ocasiones confirman selección múltiple, prioridad de etiquetas guardadas en Admin, respeto de una selección vacía, recomendaciones iniciales y navegación del carrusel.
-- Las pruebas del visor confirman doble toque 1×/2.5×, distinción entre toque y arrastre, pinch, pan y zoom con rueda en la auditoría de navegador.
+- PR #381 está **MERGED** en main; merge commit: 4423e96af4a0bdef8bbb7ccde8056db2c9c2104a.
+- El despliegue de producción asociado a ese merge fue verificado como SUCCESS en Cloudflare Pages.
+- El workflow JB Expert QA post-merge run 49900375231 terminó **FAILURE** en el guard del mapa de impacto, por dos archivos no mapeados: jb-expert-qa.config.json y src/engines/nexora/perfumery-template.mjs.
+- El smoke test de API post-merge y la suite independiente de imágenes/catalog tests terminaron SUCCESS. Eso no convierte la ejecución de JB Expert QA en aprobada; la incidencia del mapa sigue abierta.
+- No desactivar el guard ni contar los pasos SKIPPED como PASS.
 
-### Pasos omitidos y límites de esta evidencia
+### Auditoría de los dos motores principales
 
-- **SKIPPED:** bloqueo de mapa de impacto, auditoría agregada general responsive/accesibilidad y publicación de galería visual opcional. Las auditorías específicas responsive/accesibilidad de catálogo y Admin sí terminaron SUCCESS. Un paso omitido no se contabiliza como PASS.
-- La evidencia visual procede de Chromium y automatización del workflow; no hay una inspección manual documentada en teléfonos y equipos físicos.
-- Se observaron avisos de deprecación de `punycode` y de acciones configuradas para Node 20 ejecutadas bajo Node 24. No provocaron fallos en esta ejecución.
+**1. JB Advisor Engine / registro inteligente**
+- Existe búsqueda manual de perfume de referencia, marca opcional, selección de coincidencia, vista previa editable y aplicación limitada a campos vacíos.
+- El Worker conectado utiliza un índice local basado en el snapshot Scento; no ejecuta todavía investigación oficial web desde el flujo MAISON JB.
+- El snapshot inspeccionado no contiene Honor & Glory; el caso pasa a ser una prueba de cobertura y fallback oficial.
+- Pendiente: resolver aliases y variantes, investigación oficial-first, completar concentración y campos respaldados, autorrelleno autónomo con evidencia, descripción comercial corta/larga y regeneración.
 
-### Decisión de release
+**2. MAISON Carousel Intelligence**
+- Existe ranking por cobertura olfativa y grupos de ocasión basados en datos de Admin; prioriza disponibilidad conocida y conserva orden manual cuando no hay suficientes datos.
+- El carrusel actual muestra pestañas de ocasión y rota cada 6,5 segundos dentro del grupo activo; no rota automáticamente entre todos los grupos.
+- Pendiente: secuencia editorial única, sin burbujas de ocasión, con imagen/nombre/texto/ocasión sincronizados por fragancia, controles discretos, pausa accesible y fallback manual.
+- El filtro de disponibilidad debe mostrar “Todas” al cargar; la comprobación visual móvil sigue pendiente.
 
-**QA automatizado del alcance de PR #381: PASS.** Esto no certifica por sí solo el motor JB Expert QA completo ni todo el ecosistema Perfumería JB. Mantener PR sin merge y sin despliegue hasta completar la comprobación manual pendiente y obtener aprobación expresa para la liberación.
+### MAISON JB Intelligence Layer — decisiones autorizadas
 
----
+- Integración: evaluar proveedores antes de conectar o contratar.
+- Autonomía: completa para investigación, enriquecimiento y actualización de campos permitidos.
+- Investigación: fuente oficial del fabricante primero.
+- Respetar la política de JBAE de fuentes sin cargo, tarjeta, suscripción ni cuota pagada, salvo nueva autorización.
+- No modificar precios, costos, inventario, existencias ni estados comerciales.
+- Mantener evidencia y confianza por campo; distinguir datos oficiales, reportados, editoriales y manuales.
+- Generar descripciones MAISON JB basadas en hechos respaldados, sin copiar textos protegidos ni inventar propiedades.
 
+### Ramas preparadas
 
+- feat/jbae-fragrance-registration-engine
+- feat/maison-carousel-intelligence-engine
 
-**Estado vigente:** [PR #381 — recomendaciones por ocasión, zoom de fotografía y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
-**Rama:** `feat/maison-occasion-zoom-ux` → `main`  
-**Última revisión del PR:** 16-dic-2026 15:08 UTC  
-**Estado de release:** abierto · mergeable según GitHub · **sin merge · sin despliegue · NO CERTIFICADO**.
+Ambas parten del SHA de main indicado arriba y todavía no contienen implementación nueva. La documentación se está aislando en una rama independiente para no mezclarla con el código funcional.
 
-> Este bloque sustituye como fuente de verdad a los estados históricos que aparecen más abajo. Las cifras y resultados antiguos corresponden a otros HEAD/PR y no certifican el PR #381.
+### Próximo orden de trabajo
 
-## Checkpoint actual — PR #381
+1. Reparar el mapa de impacto QA en una rama independiente.
+2. Diagnosticar y mejorar búsqueda/identidad JBAE; usar Honor & Glory como regresión.
+3. Conectar investigación oficial-first y los proveedores permitidos al Worker privado.
+4. Completar autorrelleno, evidencia e historial; añadir descripciones comerciales corta/larga.
+5. Actualizar Carousel Intelligence a secuencia continua sin tabs de ocasión.
+6. Certificar cada motor, sus integraciones y el ecosistema antes de fusionar o desplegar.
 
-### Resumen de estado
-
-| Área | Estado | Evidencia / pendiente |
-|---|---|---|
-| Recomendaciones por ocasión | **Implementado en la rama** | Navegación por ocasiones y carrusel dinámico; falta ejecutar pruebas y comprobarlo visualmente. |
-| Asignaciones iniciales | **Implementadas en la rama** | Good Girl Clásico: cita romántica, salida nocturna y formal. Born in Roma: salida nocturna, fiesta/eventos y cita romántica. |
-| Prioridad de Admin | **Implementada en la rama** | Las etiquetas explícitas guardadas en Admin prevalecen sobre las asignaciones iniciales. Falta probar persistencia real del formulario. |
-| Selector múltiple de ocasiones | **Implementado en la rama** | Checkboxes para elegir varias ocasiones; falta validar edición, guardado y recarga del producto. |
-| Zoom de fotografía del carrusel | **Integración de código identificada** | El carrusel está dentro de `#catalogo`, raíz donde se inicializa el visor compartido. Falta probar toque, pinch/drag, doble toque, rueda, cierre y restauración de scroll en navegador real. |
-| Tamaño de fotografía | **CSS implementado** | Se amplió la columna de imagen manteniendo proporción; falta inspección visual en móvil y escritorio. |
-| Filtros móviles | **CSS implementado** | Cuatro filtros con altura/alineación compacta; falta verificación en tamaños reales, incluidos 320–380 px. |
-| Pruebas automatizadas nuevas | **Añadidas, no ejecutadas** | Hay asserts para recomendaciones, Admin, carrusel y estilos; no existe evidencia de que la suite haya terminado PASS sobre el HEAD actual. |
-| CI / JB Expert QA | **PENDIENTE** | No hay ejecución de workflow ni estado de checks registrado para el HEAD revisado. |
-| Revisión visual móvil/PC | **PENDIENTE** | No se ha documentado una sesión visual reproducible ni capturas de evidencia. |
-| Merge y despliegue | **BLOQUEADOS** | No fusionar ni desplegar hasta completar certificación y recibir aprobación expresa. |
-
-### Cambios que contiene la rama
-
-- Recomendaciones editoriales organizadas por ocasión, con selector de ocasión y carrusel.
-- Asignaciones de inicio para Good Girl Clásico y Born in Roma; no son una clasificación definitiva ni sustituyen la futura mejora de los motores inteligentes.
-- Campo de Admin «Ocasiones recomendadas» como selección múltiple.
-- Activación del visor compartido desde las fotografías de las recomendaciones.
-- Mayor espacio visual para las fotografías del carrusel.
-- Ajustes compactos y alineados para los filtros móviles.
-- Pruebas contractuales añadidas/ajustadas para estas capacidades.
-
-### Lo que NO está incluido en este PR
-
-- No se ha mejorado todavía el motor inteligente de asesoría ni el motor de registro/clasificación automática de productos.
-- Las asignaciones de Good Girl y Born in Roma son datos iniciales curados; no representan inteligencia automática avanzada.
-- No se afirma que las recomendaciones estén calibradas con demanda, temporada o comportamiento de clientes.
-- No se han validado visualmente todos los dispositivos ni se ha certificado el comportamiento real de gestos de zoom.
-
-### Plan de certificación pendiente
-
-1. **Integridad y alcance:** revisar el diff completo de los 27 archivos y confirmar que no se sobrescribieron versiones de caché, estilos o funcionalidades previas.
-2. **Pruebas unitarias/contractuales:** ejecutar `npm test` (script: `node --test tests/*.test.mjs`) en entorno compatible con Node `>=24`; guardar salida y resultado.
-3. **Pruebas específicas:** verificar las asignaciones de ocasión, prioridad de etiquetas Admin, selector múltiple, navegación/carrusel y activación del visor.
-4. **Integración del visor:** probar desde una tarjeta del carrusel el toque para ampliar, pinch/zoom y desplazamiento táctil, doble toque, rueda/zoom con cursor en escritorio, Escape/cierre y restauración del scroll.
-5. **Responsive visual:** inspeccionar 320, 360, 390/ Android y escritorio; revisar desbordes, recortes, proporción de botella, legibilidad y alineación de filtros.
-6. **Regresión:** comprobar catálogo, filtros, navegación de ficha, Admin, persistencia de producto y consola sin errores.
-7. **CI:** ejecutar los workflows requeridos y revisar que todos terminen en SUCCESS sobre el SHA exacto candidato a certificar. Un test local aislado o CI parcial no equivale a certificación integral.
-8. **Cierre:** registrar SHA, ejecuciones, evidencias PASS/FAIL/PENDING; solo entonces solicitar aprobación para merge y despliegue. Después del merge, ejecutar QA post-merge y verificar producción.
-
-### Criterio de aprobación
-
-**No declarar CERTIFICADO** hasta disponer de pruebas ejecutadas y aprobadas, revisión visual documentada en móvil y escritorio, regresión de las integraciones afectadas y checks requeridos en SUCCESS sobre el mismo HEAD. Si una prueba falla, registrar el fallo y corregirlo; no reducir aserciones ni ocultar fallos para obtener un verde artificial.
+**No declarar implementado ni certificado lo que siga en PENDING.** Los detalles técnicos, pruebas y límites están en el checkpoint enlazado.
 
 ---
 
