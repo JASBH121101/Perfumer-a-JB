@@ -548,6 +548,8 @@ test("catalogue renders independent commercial facets with accessible selection 
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
+  assert.match(store, /classification:inspiracion" \\? "Inspiración"/u);
+  assert.match(store, /classification:original" \\? "Original"/u);
   assert.match(store, /select\.replaceChildren\(fragment\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
@@ -556,7 +558,9 @@ test("catalogue renders independent commercial facets with accessible selection 
 });
 
 test("catalogue keeps active categories and inspiration classifications in separate controls", () => {
-  assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
+  const categoryBlock = store.slice(store.indexOf("function renderCategories"), store.indexOf("\\nfunction renderInspirations"));
+  assert.match(categoryBlock, /activeCategories/u);
+  assert.doesNotMatch(categoryBlock, /optgroup|Categorías activas|Tipo de producto/u);
   assert.match(html, /id="category-filter-wrap"/u);
   assert.match(html, /id="inspiration-filter-wrap"/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
@@ -572,7 +576,8 @@ test("MAISON JB search and catalog toolbar use a cache-versioned dark field and 
   assert.match(editorialControlsCss, /\.catalog-tools \.search-wrap\{[\s\S]*?background:#1E1E1E!important/u);
   assert.match(editorialControlsCss, /\.catalog-collection-tabs \.catalog-filter-chip\.is-active::after[\s\S]*?background:#D4AF37/u);
   assert.match(editorialControlsCss, /\.catalog-tools \.availability-filter-wrap\{[\s\S]*?min-height:44px/u);
-  assert.match(editorialControlsCss, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
+  assert.match(compactFilterCss, /@media \(max-width: 650px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
+  assert.match(compactFilterCss, /grid-column: auto !important;/u);
 });
 
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
@@ -586,7 +591,8 @@ test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
   assert.match(darkLuxuryCss, /\.product-kind\{[\s\S]*?align-items:center;[\s\S]*?justify-content:center;[\s\S]*?text-align:center/u);
   assert.match(darkLuxuryCss, /\.product-bottom \.text-link\{[\s\S]*?min-height:44px;[\s\S]*?border:1px solid #A8893A;[\s\S]*?background:#30242A/u);
   assert.doesNotMatch(darkLuxuryCss, /background:\s*(?:#F6F2E9|#fffdf8|#f0e8dc|#f4eee5|#f7f2e8)/iu);
-  assert.match(catalogVisualCss, /@media\(max-width:650px\)[\s\S]*?\.catalog-filter-chip-group\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(compactFilterCss, /@media \(max-width: 650px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
+  assert.match(compactFilterCss, /grid-column: auto !important;/u);
   assert.match(catalogVisualCss, /@media\(max-width:360px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
 });
 
@@ -618,7 +624,8 @@ test("MAISON JB Block B defines consistent filter surfaces, touch targets and re
   assert.match(catalogVisualCss, /\.catalog-filter-chip\.is-active[\s\S]*?background:#5A0D1C;[\s\S]*?color:#F6F2E9/u);
   assert.match(catalogVisualCss, /outline:3px solid #D4AF37/u);
   assert.match(catalogVisualCss, /@media\(min-width:651px\) and \(max-width:900px\)/u);
-  assert.match(catalogVisualCss, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(compactFilterCss, /@media \(max-width: 650px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
+  assert.match(compactFilterCss, /grid-column: auto !important;/u);
   assert.match(catalogVisualCss, /@media\(max-width:360px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
   const navigationAudit = readFileSync(new URL("../scripts/audit-catalog-product-navigation.mjs", import.meta.url), "utf8");
   for (const viewport of ["mobile-360", "mobile-390", "tablet-768", "desktop-1024", "desktop-1440"]) {
@@ -770,9 +777,9 @@ test("MAISON JB mobile product cards remove redundant rows and keep the full det
   assert.match(compactCardsCss, /@media \(max-width: 650px\)/u);
   assert.match(compactCardsCss, /height: calc\(50vw - 20px\) !important;[\s\S]*?max-height: none !important;[\s\S]*?align-self: start/u);
   assert.match(compactCardsCss, /\.product-kind\s*\{\s*display: none !important;/u);
-  assert.match(compactCardsCss, /\\.product-sensory-profile__label/u);
-  assert.match(compactCardsCss, /\\.product-sensory-family\\s*\\{[\\s\\S]*?border: 0;[\\s\\S]*?white-space: normal/u);
-  assert.match(compactCardsCss, /product-info > \\\.product-availability\\s*\\{[\\s\\S]*?position: static !important;/u);
+  assert.match(compactCardsCss, /\.product-sensory-profile__label/u);
+  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?border: 0;[\s\S]*?white-space: normal/u);
+  assert.match(compactCardsCss, /product-info > \.product-availability\s*\{[\s\S]*?position: static !important;/u);
   assert.match(compactCardsCss, /\.product-key-notes,[\s\S]*?\.product-card-specs,[\s\S]*?\.product-card-stock\s*\{\s*display: none !important;/u);
   assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
   assert.match(compactCardsCss, /\.product-bottom \.text-link\s*\{[\s\S]*?min-height: 30px;[\s\S]*?border: 0;/u);
@@ -785,7 +792,11 @@ test("Chromium measures compact mobile card height, square image, readable profi
   assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 145/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.kindDisplay === "none"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.familyBorderWidth === "0px"/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "absolute"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "static"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityInsideInfo/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityBelowImage/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyWhiteSpace === "normal"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyLineCount >= 2/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.bottomDirection === "row"/u);
 });
 
@@ -836,16 +847,18 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
   assert.match(html, /filter-control-label">Origen</u);
   assert.match(html, /filter-control-label">Categoría</u);
   assert.match(html, /filter-control-label">Clasificación</u);
-  assert.match(store, /function renderCategories\(categories, productTypes = \[\]\)/u);
-  assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
-  assert.match(store, /addGroup\("Tipo de producto", activeTypes/u);
+  assert.match(store, /function renderCategories\(categories\)/u);
+  const categoryBlock = store.slice(store.indexOf("function renderCategories"), store.indexOf("\\nfunction renderInspirations"));
+  assert.match(categoryBlock, /activeCategories/u);
+  assert.doesNotMatch(categoryBlock, /optgroup|Categorías activas|Tipo de producto/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /state\.family = String\(event\.target\.value \|\| ""\)/u);
   assert.match(store, /state\.classification = String\(event\.target\.value \|\| ""\)/u);
-  assert.match(compactFilterCss, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/u);
-  assert.match(compactFilterCss, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(compactFilterCss, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/u);
+  assert.match(compactFilterCss, /@media \(max-width: 650px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
+  assert.match(compactFilterCss, /grid-column: auto !important;/u);
   assert.match(compactFilterCss, /\.search-wrap\{grid-column:1\/-1\}/u);
   assert.match(compactFilterCss, /\.family-filter-wrap/u);
   assert.match(compactFilterCss, /\.inspiration-filter-wrap/u);
