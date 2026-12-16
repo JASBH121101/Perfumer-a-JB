@@ -22,15 +22,20 @@
   #site-header.maison-header { display: none !important; }
 
   #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
     height: clamp(280px, 25vw, 370px);
     min-height: 0;
     max-height: 370px;
     padding: 20px 24px 12px;
+    overflow: hidden;
   }
-  .hero.hero-image.hero-brand .hero-image-art {
-    width: min(100%, 684px);
-    max-width: 684px;
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
+    width: auto;
+    height: 100%;
+    max-width: min(100%, 684px);
     max-height: 100%;
+    object-fit: contain;
   }
 
   .catalog-section {
