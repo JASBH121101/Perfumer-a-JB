@@ -221,6 +221,8 @@ jobs:
 
       - name: Ejecutar JB Expert QA — auditoría del proyecto
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_project_audit == 'true'
+        # Keep the score result for the final gate; its early failure must not skip independent browser audits.
+        continue-on-error: true
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
@@ -585,6 +587,33 @@ jobs:
             --screenshots=.jb-expert-qa/reports/visual-evidence \
             --format=json \
             --output=.jb-expert-qa/reports/browser-audit.json
+
+      - name: Aplicar veredicto final de JB Expert QA — cobertura y score estático
+        if: always() && steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_project_audit == 'true'
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const path = ".jb-expert-qa/reports/project-audit.json";
+          let report;
+          try {
+            report = JSON.parse(await readFile(path, "utf8"));
+          } catch (error) {
+            console.error("No existe un informe estático válido:", error.message);
+            process.exit(1);
+          }
+          const complete = report.analysisScope?.complete === true;
+          const passed = report.scoring?.passed === true;
+          const score = report.scoring?.score ?? "sin score";
+          const minimum = report.scoring?.minimumScore ?? "sin mínimo";
+          console.log("Cobertura estática completa:", complete);
+          console.log("Puntuación:", score, "/", minimum);
+          if (!complete || !passed) {
+            console.error("JB Expert QA no está certificado: la cobertura debe ser completa y el score debe alcanzar el umbral configurado.");
+            process.exit(1);
+          }
+          console.log("JB Expert QA: auditoría estática y cobertura aprobadas.");
+          NODE
 
       # The production Admin is protected by Cloudflare Access; audit it on the isolated synthetic PR preview instead.
       # Commercial PDF catalog tests remain; CI intentionally generates no A4 preview/evidence artifacts.
