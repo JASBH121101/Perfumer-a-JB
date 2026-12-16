@@ -450,6 +450,22 @@ test("Manifiestos ejecutan auditoría de dependencias, sin todas las pruebas fun
   assert.equal(result.runBrowser, false);
 });
 
+test("Los estilos visuales MAISON JB ejecutan la matriz responsive y de catálogo", () => {
+  for (const path of [
+    "public/assets/aromatic-visual-scenes.css",
+    "public/assets/maison-jb-luxury-hybrid-phase1.css",
+  ]) {
+    const result = classifyChangedFiles([path], { availableTests });
+    assert.equal(result.full, false, path);
+    assert.deepEqual(result.unmapped, [], path);
+    assert.equal(result.runScopeGuard, false, path);
+    assert.equal(result.runPreview, true, path);
+    assert.equal(result.audits.storefrontVisual, true, path);
+    assert.equal(result.audits.storefrontLayout, true, path);
+    assert.ok(result.tests.includes("tests/public-storefront-experience.test.mjs"), path);
+  }
+});
+
 test("Una ruta de código desconocida bloquea el CI y pide mapear el impacto, sin QA integral automático", () => {
   const result = classifyChangedFiles(["public/assets/new-unmapped-feature.mjs"], { availableTests });
   assert.equal(result.full, false);
