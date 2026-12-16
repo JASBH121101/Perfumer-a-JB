@@ -67,7 +67,7 @@ test("field patch applies template-compatible values and excludes unsupported or
     topNotes: "Pomelo\nNotas marinas",
     heartNotes: "Laurel",
     baseNotes: "Ámbar gris",
-    description: "Descubrí una fragancia de perfil amaderada acuática. Su composición revela notas de salida de Pomelo y Notas marinas, notas de corazón de Laurel, notas de fondo de Ámbar gris.",
+    description: "Inspirada en Invictus de Rabanne, esta fragancia destaca por su familia olfativa: Amaderada acuática. En su recorrido, la salida reúne Pomelo y Notas marinas; el corazón reúne Laurel; el fondo reúne Ámbar gris.",
   });
   assert.equal("priceNIO" in patch, false);
   assert.equal("longevityHours" in patch, false);
