@@ -36,7 +36,7 @@ try {
       viewport: { width: viewport.width, height: viewport.height },
       deviceScaleFactor: 1,
       serviceWorkers: "block",
-      reducedMotion: "reduce",
+      reducedMotion: "no-preference",
     });
     const page = await context.newPage();
     const pageErrors = [];
@@ -47,13 +47,71 @@ try {
       contentType: "application/javascript; charset=utf-8",
       body: "window.PERFUMERIA_CONFIG = Object.freeze({ apiBaseUrl: window.location.origin + '/api/' });",
     }));
+    await page.route("**/assets/synthetic-daily-*.svg", route => route.fulfill({
+      status: 200,
+      contentType: "image/svg+xml",
+      body: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 600\"><defs><linearGradient id=\"b\" x2=\"0\" y2=\"1\"><stop stop-color=\"#D4AF37\"/><stop offset=\"1\" stop-color=\"#5A0D1C\"/></linearGradient></defs><rect width=\"400\" height=\"600\" fill=\"#171417\"/><path d=\"M150 120h100v70l35 40v260q-85 35-170 0V230l35-40z\" fill=\"url(#b)\" stroke=\"#E6C96F\" stroke-width=\"8\"/><rect x=\"170\" y=\"70\" width=\"60\" height=\"55\" rx=\"8\" fill=\"#D4AF37\"/><path d=\"M170 300h60\" stroke=\"#171417\" stroke-width=\"8\"/></svg>"
+    }));
     await page.route("**/api/catalog**", async route => {
       const requestUrl = new URL(route.request().url());
       if (requestUrl.pathname === "/api/catalog" && route.request().method() === "GET") {
         const data = {
           success: true,
-          products: [],
-          total: 0,
+          products: [
+            {
+              id: "daily-yara-candy",
+              slug: "daily-yara-candy",
+              name: "Yara Candy",
+              categoryName: "Fragancias",
+              productType: "perfume",
+              price: { amount: 750, currency: "NIO" },
+              availability: "available",
+              images: ["/assets/synthetic-daily-yara.svg"],
+              attributes: {
+                brand: "Lattafa",
+                timesOfDay: ["Diario"],
+                olfactoryFamily: "Frutal, dulce, gourmand",
+                aromaticProfiles: ["frutal", "dulce", "gourmand"],
+                topNotes: ["Frutos rojos"],
+                heartNotes: ["Flores blancas"],
+                baseNotes: ["Vainilla"]
+              }
+            },
+            {
+              id: "daily-fresh",
+              slug: "daily-fresh",
+              name: "Fresh Daily",
+              categoryName: "Fragancias",
+              productType: "perfume",
+              price: { amount: 800, currency: "NIO" },
+              availability: "available",
+              images: ["/assets/synthetic-daily-fresh.svg"],
+              attributes: {
+                brand: "MAISON JB",
+                timesOfDay: ["Diario"],
+                olfactoryFamily: "Fresca, cítrica",
+                aromaticProfiles: ["fresco", "cítrico"],
+                topNotes: ["Bergamota"],
+                heartNotes: ["Neroli"],
+                baseNotes: ["Almizcle"]
+              }
+            },
+            {
+              id: "university-only",
+              slug: "university-only",
+              name: "Universidad",
+              categoryName: "Fragancias",
+              productType: "perfume",
+              price: { amount: 790, currency: "NIO" },
+              availability: "available",
+              images: ["/assets/synthetic-daily-university.svg"],
+              attributes: {
+                timesOfDay: ["Universidad"],
+                olfactoryFamily: "Amaderada"
+              }
+            }
+          ],
+          total: 3,
           page: 1,
           pageSize: 12,
           pages: 1,
@@ -98,6 +156,12 @@ try {
         return Boolean(hero && staticContent && !staticContent.hidden &&
           carousel?.hidden && image?.complete && image.naturalWidth > 0);
       }, null, { timeout: 20000 });
+      await page.waitForFunction(() => {
+        const section = document.querySelector("#occasion-discovery-sections");
+        return Boolean(section && !section.hidden &&
+          section.querySelectorAll(".maison-occasion-slide").length === 2 &&
+          section.querySelector(".maison-occasion-heading h3")?.textContent?.trim() === "Diario");
+      }, null, { timeout: 20000 });
 
       const initial = await page.evaluate(() => {
         const hero = document.querySelector("#inicio");
@@ -109,6 +173,10 @@ try {
         const imageRect = image?.getBoundingClientRect();
         const catalogRect = catalog?.getBoundingClientRect();
         const slides = [...(carousel?.querySelectorAll(".maison-hero-slide") || [])];
+        const occasion = document.querySelector("#occasion-discovery-sections");
+        const occasionSlides = [...(occasion?.querySelectorAll(".maison-occasion-slide") || [])];
+        const activeOccasionSlide = occasionSlides.find(slide => !slide.hidden);
+        const occasionCopy = occasion?.innerText || "";
         return {
           heroMode: hero?.dataset.heroMode || "",
           heroVisible: Boolean(hero && hero.getClientRects().length && getComputedStyle(hero).display !== "none"),
@@ -127,6 +195,15 @@ try {
           catalogStartsAfterHero: Boolean(heroRect && catalogRect && catalogRect.top >= heroRect.bottom - 2),
           pageHorizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
           heading: hero?.querySelector("[data-brand-tagline]")?.textContent?.trim() || "",
+          dailyCarouselVisible: Boolean(occasion && !occasion.hidden),
+          dailyOccasionHeading: occasion?.querySelector(".maison-occasion-heading h3")?.textContent?.trim() || "",
+          dailyCarouselSlides: occasionSlides.length,
+          dailyOnlyProducts: occasionSlides.every(slide => !/Universidad/u.test(slide.innerText)),
+          dailyCommercialExplanation: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.trim()),
+          dailySlideHasLoadedImage: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.complete &&
+            activeOccasionSlide.querySelector(".maison-occasion-slide__image").naturalWidth > 0),
+          dailyNoInternalCopy: !/Ocasión registrada en Admin|No se infieren demanda|cobertura olfativa registrada/u.test(occasionCopy),
+          activeDailyProductTitle: activeOccasionSlide?.querySelector(".maison-occasion-slide__title")?.textContent?.trim() || "",
         };
       });
 
@@ -142,7 +219,20 @@ try {
         heroPrecedesCatalog: initial.heroBeforeCatalog && initial.catalogStartsAfterHero,
         noPageHorizontalOverflow: !initial.pageHorizontalOverflow,
         accessibleBrandHeading: initial.heading === "Tu estilo, tu esencia.",
+        dailyCarouselVisible: initial.dailyCarouselVisible,
+        onlyDailyOccasionSelected: initial.dailyOccasionHeading === "Diario" && initial.dailyOnlyProducts,
+        dailyCarouselHasTwoProductSlides: initial.dailyCarouselSlides === 2,
+        dailyCommercialExplanationVisible: initial.dailyCommercialExplanation,
+        dailyProductImageLoaded: initial.dailySlideHasLoadedImage,
+        noInternalRankingCopyInPublicCarousel: initial.dailyNoInternalCopy,
       };
+      if (viewport.name === "mobile-390") {
+        await page.waitForFunction(previousTitle => {
+          const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__title");
+          return Boolean(active && active.textContent.trim() !== previousTitle);
+        }, initial.activeDailyProductTitle, { timeout: 9000 });
+        checks.dailyCarouselAutoplayAdvances = true;
+      }
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
       if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", "));
       if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
