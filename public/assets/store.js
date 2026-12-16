@@ -1031,7 +1031,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   try {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
-    applyStorefrontSettings(data.storefront || {}, data.heroProducts || []);
+    applyStorefrontSettings(data.storefront || {});
     renderDepartmentNavigation(data.departments || []);
     renderCategories(data.categories || []);
     const facetVisibility = ["auto", "show", "hide"].includes(data.catalogFacetVisibility)
