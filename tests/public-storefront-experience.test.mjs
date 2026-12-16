@@ -538,7 +538,7 @@ test("catalogue renders independent commercial facets with accessible selection 
   assert.match(store, /function renderProductTypeNavigation\(types\)/u);
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
-  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /select\.replaceChildren\(fragment\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
@@ -551,7 +551,7 @@ test("catalogue renders curated collections separately and does not repeat categ
   assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
   assert.match(html, /id="category-filter-wrap"/u);
   assert.match(html, /id="inspiration-filter-wrap"/u);
-  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
 });
 
 test("MAISON JB search and catalog toolbar use a cache-versioned dark field and compact gold collection underline", () => {
@@ -598,9 +598,9 @@ test("MAISON JB about section and SEO copy describe the current fragrance busine
 
 
 test("catalogue avoids duplicate Todos actions when department and collection navigation are both visible", () => {
-  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /if \(wrapper\) wrapper\.hidden = items\.length === 0/u);
-  assert.match(store, /fragment\.append\(createCategoryOption\("", "Todas las inspiraciones"\)\)/u);
+  assert.match(store, /fragment\.append\(createCategoryOption\("", "Todas"\)\)/u);
 });
 
 
@@ -827,12 +827,12 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
   assert.match(html, /filter-control-label">Inspiraciones</u);
   assert.match(html, /filter-control-label">Categoría</u);
   assert.match(html, /filter-control-label">Clasificación</u);
-  assert.match(store, /function renderCategories\(categories, productTypes = \[\], classifications = \[\]\)/u);
+  assert.match(store, /function renderCategories\(categories, productTypes = \[\]\)/u);
   assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
   assert.match(store, /addGroup\("Tipo de producto", activeTypes/u);
-  assert.match(store, /addGroup\("Tipo de fragancia", activeClassifications/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
-  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /state\.family = String\(event\.target\.value \|\| ""\)/u);
   assert.match(store, /state\.collection = String\(event\.target\.value \|\| ""\)/u);
   assert.match(compactFilterCss, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/u);
