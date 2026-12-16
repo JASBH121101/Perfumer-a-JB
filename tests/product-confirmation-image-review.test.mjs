@@ -54,3 +54,25 @@ test("saved photo transparency uses an isolated R2 variant route and never repla
   assert.match(worker, /await env\.PHOTOS\.delete\(transparentKey\)/u);
   assert.match(worker, /transparent_variant_already_exists/u);
 });
+
+
+test("existing-photo derivatives are cleaned after a definite product-save rejection", () => {
+  assert.match(admin, /async function discardExistingTransparentVariant\(item\)/u);
+  assert.match(admin, /await api\("\/api\/admin\/photos\/"\+encodeURIComponent\(item\.image\.key\)\+"\/transparent",\{method:"DELETE"\}\)/u);
+  assert.match(admin, /Promise\.allSettled\(editingImages\.map\(discardExistingTransparentVariant\)\)/u);
+  assert.match(admin, /Number\.isInteger\(status\)&&status>=400&&status<500/u);
+  assert.match(admin, /No se pudieron limpiar .*variante\(s\) transparente\(s\) temporal\(es\)/u);
+});
+
+test("ambiguous product-save outcomes preserve uploaded media to avoid breaking a committed product", () => {
+  assert.match(admin, /The server may have committed the product even if its response was lost/u);
+  assert.match(admin, /item\.transparentUploadedThisSession=false;\s*item\.uploadedThisSession=false/u);
+  assert.match(admin, /Se conservaron las fotografías porque no se pudo confirmar si el producto llegó a guardarse/u);
+});
+
+test("removing or discarding images awaits cleanup of temporary R2 objects", () => {
+  assert.match(admin, /async function deleteNewSessionImage\(item\)/u);
+  assert.match(admin, /await discardExistingTransparentVariant\(item\)/u);
+  assert.match(admin, /Promise\.allSettled\(items\.map\(deleteNewSessionImage\)\)/u);
+  assert.match(admin, /No se pudo limpiar del almacenamiento/u);
+});
