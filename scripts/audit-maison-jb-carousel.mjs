@@ -71,11 +71,11 @@ try {
               attributes: {
                 brand: "Lattafa",
                 timesOfDay: ["Diario"],
-                olfactoryFamily: "Frutal, dulce, gourmand",
+                olfactoryFamily: "Frutal, dulce, gourmand..",
                 aromaticProfiles: ["frutal", "dulce", "gourmand"],
-                topNotes: ["Frutos rojos"],
-                heartNotes: ["Flores blancas"],
-                baseNotes: ["Vainilla"]
+                topNotes: ["Frutos rojos..", "cítricos..."],
+                heartNotes: ["Flores blancas..", "jazmín."],
+                baseNotes: ["Vainilla...", "pachulí..", "ámbar."]
               }
             },
             {
@@ -221,6 +221,9 @@ try {
           dailyCarouselSlides: occasionSlides.length,
           dailyOnlyProducts: occasionSlides.every(slide => !/Universidad/u.test(slide.innerText)),
           dailyCommercialExplanation: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.trim()),
+          dailyDescriptionCopyText: activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.trim() || "",
+          dailyDescriptionCopyHasCleanPunctuation: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.includes("abre con frutos rojos y cítricos")) &&
+            !(/\\.{2,}|[!?…]{2,}|,\\s*[.,]/u.test(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent || "")),
           dailySlideHasLoadedImage: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.complete &&
             activeOccasionSlide.querySelector(".maison-occasion-slide__image").naturalWidth > 0),
           dailyNoInternalCopy: !/Ocasión registrada en Admin|No se infieren demanda|cobertura olfativa registrada/u.test(occasionCopy),
@@ -260,6 +263,7 @@ try {
         onlyDailyOccasionSelected: initial.dailyOccasionHeading === "Para cada ocasión" && initial.dailyActiveOccasion === "PARA DIARIO" && initial.dailyOnlyProducts,
         dailyCarouselHasTwoProductSlides: initial.dailyCarouselSlides === 2,
         dailyCommercialExplanationVisible: initial.dailyCommercialExplanation,
+        dailyDescriptionCopyHasCleanPunctuation: initial.dailyDescriptionCopyHasCleanPunctuation,
         dailyProductImageLoaded: initial.dailySlideHasLoadedImage,
         noInternalRankingCopyInPublicCarousel: initial.dailyNoInternalCopy,
         availabilityDefaultVisible: initial.availabilitySelectedLabel === "Todas" &&
