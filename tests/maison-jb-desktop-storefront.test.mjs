@@ -94,8 +94,8 @@ test("desktop hero gives the master logo clear space above the crown", () => {
   assert.ok(desktop.includes("width: auto;"));
   assert.ok(desktop.includes("height: 100%;"));
   assert.ok(desktop.includes("max-width: min(100%, 684px);"));
-  assert.ok(desktop.includes("#inicio.hero.hero-image.hero-brand:not([data-hero-mode=\\"carousel\\"]) .maison-hero-static{"));
-  assert.ok(desktop.includes("#inicio.hero.hero-image.hero-brand:not([data-hero-mode=\\"carousel\\"]) .hero-image-art{"));
+  assert.ok(desktop.includes('#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .maison-hero-static{'));
+  assert.ok(desktop.includes('#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art{'));
   assert.ok(desktop.includes("width:auto;"));
   assert.ok(desktop.includes("height:100%;"));
   assert.match(html, /compact-static-hero=20261216-v3/u);
