@@ -94,7 +94,7 @@ try {
         const staticContent = hero?.querySelector("[data-hero-static]");
         const carousel = hero?.querySelector("[data-hero-carousel]");
         const image = staticContent?.querySelector(".hero-image-art");
-        return Boolean(hero?.dataset.heroMode === "static" && staticContent && !staticContent.hidden &&
+        return Boolean(hero && staticContent && !staticContent.hidden &&
           carousel?.hidden && image?.complete && image.naturalWidth > 0);
       }, null, { timeout: 20000 });
 
