@@ -1,5 +1,50 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
+## Checkpoint de certificación — 16-dic-2026 15:31 UTC
+
+**PR:** [#381 — recomendaciones por ocasión, zoom de fotografía y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
+**Rama:** `feat/maison-occasion-zoom-ux` → `main`  
+**HEAD actual:** `e259541f050d9e06ea8aa8b955d080c2150e29b8`  
+**Estado:** abierto · mergeable · sin merge · sin despliegue · **NO CERTIFICADO**.
+
+### Correcciones añadidas durante esta revisión
+
+- [x] El formulario Admin conserva las selecciones múltiples de ocasiones al reconstruir los controles.
+- [x] Una lista vacía guardada en `timesOfDay` se respeta como decisión explícita; no reactiva las recomendaciones iniciales.
+- [x] El visor permite doble toque para ampliar y doble toque durante el zoom para volver a 1×.
+- [x] El gesto de arrastre no se interpreta como doble toque: se invalida el tap si el puntero se desplaza más de 8 px.
+- [x] Se actualizó la versión de caché del módulo del visor a `20261216-double-tap-reset-v1`.
+- [x] Se añadieron pruebas contractuales para selección múltiple, lista vacía y doble toque/arrastre.
+
+### Evidencia de CI
+
+**Último HEAD anterior** `cfdff8c9f161bb307ef46657768a5507814d7bfb`:
+- JB Expert QA — run [#5448](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49831093438): **SUCCESS**.
+- Product Image Cutout, Framing and Catalog Tests — run [#2343](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49831093377): **SUCCESS**.
+- Production API smoke test — run [#2803](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49831093493): **SUCCESS**.
+- En JB Expert QA pasaron contratos/migración, dependencias, centrado geométrico del hero, render de escenarios, responsive/accesibilidad del catálogo, hero estático, Admin simulado, matriz responsive de ocho módulos, auditoría móvil Admin, navegación/historial, visor y foco del asesor.
+- Pasos condicionados omitidos por el selector de impacto: Worker bundle, auditoría completa del motor, comparación de rendimiento, PWA, configuración sintética, campañas, flujo comercial/PDF y auditoría global responsive/accesibilidad. **Omitido no equivale a PASS.**
+
+**HEAD actual** `e259541f050d9e06ea8aa8b955d080c2150e29b8`:
+- JB Expert QA — run [#5450](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49833505043): **IN_PROGRESS al actualizar este checkpoint**.
+- Product Image Cutout, Framing and Catalog Tests — run [#2345](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49833504971): **IN_PROGRESS**.
+- Production API smoke test — run [#2805](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49833504961): **IN_PROGRESS**.
+- Los resultados del HEAD anterior no se trasladan automáticamente al HEAD actual.
+
+### Pendientes para certificar y cerrar
+
+1. Esperar y revisar los tres workflows del HEAD actual; investigar cualquier FAIL.
+2. Confirmar que las nuevas pruebas del doble toque y las correcciones de ocasiones pasan en CI.
+3. Completar las pruebas de impacto omitidas que sean necesarias para el alcance solicitado; las etapas omitidas nunca se reportan como PASS.
+4. Revisar visualmente móvil y PC y registrar evidencia reproducible de los gestos de zoom, filtros y recomendaciones.
+5. Ejecutar regresión funcional sobre las integraciones afectadas.
+6. Registrar el SHA exacto certificado. Solo después solicitar aprobación expresa para merge y despliegue.
+
+**Regla de release:** no fusionar ni desplegar mientras la certificación del HEAD exacto esté pendiente. CI verde parcial no equivale a certificación integral del motor ni del ecosistema.
+
+---
+
+
 **Estado vigente:** [PR #381 — recomendaciones por ocasión, zoom de fotografía y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
 **Rama:** `feat/maison-occasion-zoom-ux` → `main`  
 **Última revisión del PR:** 16-dic-2026 15:08 UTC  
