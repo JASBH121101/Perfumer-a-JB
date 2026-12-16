@@ -1,4 +1,4 @@
-import { buildOccasionDiscoveryGroups } from "./hero-carousel-intelligence.mjs?v=20261216-occasion-selection-v3";
+import { buildOccasionDiscoveryGroups } from "./hero-carousel-intelligence.mjs?v=20261216-curated-occasion-groups-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261216-public-category-labels-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
@@ -608,222 +608,238 @@ function renderOccasionDiscoverySections(products) {
     minimumProducts: 1,
     maxGroups: 12,
   });
-  const dailyGroup = groups.find(group => catalogTagKey(group.label) === "diario");
-  const dailyProducts = dailyGroup?.products || [];
-
-  if (!dailyProducts.length) {
+  if (!groups.length) {
     container.hidden = true;
     scheduleAdvisorFabObstructionCheck();
     return;
   }
 
+  const occasionDescriptions = new Map([
+    ["diario", "Fragancias versátiles para acompañarte durante todos los días."],
+    ["oficina trabajo", "Perfiles equilibrados y elegantes para tu jornada."],
+    ["salida nocturna", "Aromas con carácter para acompañar tus noches."],
+    ["fiesta eventos", "Fragancias con presencia para celebraciones y encuentros especiales."],
+    ["cita romantica", "Perfiles cálidos y envolventes para momentos especiales."],
+    ["formal ocasion especial", "Selecciones sofisticadas para ocasiones que merecen algo distinto."],
+    ["casual fin de semana", "Aromas relajados para disfrutar tu tiempo libre."],
+    ["gimnasio actividad deportiva", "Opciones ligeras y frescas para acompañar la actividad."],
+  ]);
+  const describeOccasion = label => occasionDescriptions.get(catalogTagKey(label)) ||
+    "Fragancias seleccionadas para esta ocasión.";
+
   const block = document.createElement("section");
   block.className = "maison-occasion-block";
-
   const heading = document.createElement("header");
   heading.className = "maison-occasion-heading";
-
   const eyebrow = document.createElement("p");
   eyebrow.className = "eyebrow";
   eyebrow.textContent = "ENCONTRÁ TU MOMENTO";
-
   const title = document.createElement("h2");
   title.textContent = "Para cada ocasión";
-
+  const occasionTabs = document.createElement("nav");
+  occasionTabs.className = "maison-occasion-tabs";
+  occasionTabs.setAttribute("aria-label", "Elegir ocasión");
   const occasionTitle = document.createElement("h3");
-  occasionTitle.textContent = "Diario";
-
   const introduction = document.createElement("p");
   introduction.className = "maison-occasion-intro";
-  introduction.textContent = "Fragancias con perfiles que acompañan tu ritmo de todos los días.";
-
-  heading.append(eyebrow, title, occasionTitle, introduction);
+  heading.append(eyebrow, title, occasionTabs, occasionTitle, introduction);
   block.append(heading);
 
   const carousel = document.createElement("div");
   carousel.className = "maison-occasion-carousel";
   carousel.setAttribute("role", "region");
   carousel.setAttribute("aria-roledescription", "carrusel");
-  carousel.setAttribute("aria-label", "Selección Diario de MAISON JB");
+  carousel.setAttribute("aria-label", "Selección de fragancias MAISON JB");
   carousel.setAttribute("aria-live", "off");
+  const slidesHost = document.createElement("div");
+  slidesHost.className = "maison-occasion-carousel__slides";
+  carousel.append(slidesHost);
 
-  const slides = [];
-  for (const [index, product] of dailyProducts.entries()) {
-    const attributes = product?.attributes && typeof product.attributes === "object" ? product.attributes : {};
-    const slide = document.createElement("article");
-    slide.className = "maison-occasion-slide";
-    slide.hidden = index !== 0;
-    slide.setAttribute("role", "group");
-    slide.setAttribute("aria-roledescription", "diapositiva");
-    slide.setAttribute("aria-label", (index + 1) + " de " + dailyProducts.length);
-
-    const media = document.createElement("div");
-    media.className = "maison-occasion-slide__media";
-    media.dataset.aromaticScene = getPrimaryAromaticScene(attributes);
-
-    const cover = (Array.isArray(product?.images) ? product.images : []).map(publicImageUrl).find(Boolean);
-    if (cover) {
-      const image = document.createElement("img");
-      image.className = "maison-occasion-slide__image";
-      image.src = cover;
-      image.alt = "Fotografía de " + String(product.name || "la fragancia");
-      image.width = 1000;
-      image.height = 1000;
-      image.loading = index === 0 ? "eager" : "lazy";
-      image.decoding = "async";
-      if (index === 0) image.fetchPriority = "high";
-      media.append(image);
-    } else {
-      const imageFallback = document.createElement("span");
-      imageFallback.className = "maison-occasion-slide__fallback";
-      imageFallback.textContent = "MAISON JB";
-      media.append(imageFallback);
-    }
-
-    const copy = document.createElement("div");
-    copy.className = "maison-occasion-slide__copy";
-
-    const copyEyebrow = document.createElement("p");
-    copyEyebrow.className = "maison-occasion-slide__eyebrow";
-    copyEyebrow.textContent = "LA SELECCIÓN MAISON JB";
-
-    const productName = document.createElement("h3");
-    productName.className = "maison-occasion-slide__title";
-    productName.textContent = String(product?.name || "Fragancia MAISON JB");
-
-    const brandName = String(attributes.brand || product?.brand || "").trim();
-    const brand = document.createElement("p");
-    brand.className = "maison-occasion-slide__brand";
-    brand.textContent = brandName;
-
-    const description = document.createElement("p");
-    description.className = "maison-occasion-slide__description";
-    description.textContent = buildDailyOccasionCopy(product);
-
-    const family = String(attributes.olfactoryFamily || catalogTagValues(attributes.aromaticProfiles, 2).join(", ") || "").trim();
-    if (family) {
-      const profile = document.createElement("span");
-      profile.className = "maison-occasion-slide__profile";
-      profile.textContent = family;
-      copy.append(copyEyebrow, productName);
-      if (brandName) copy.append(brand);
-      copy.append(description, profile);
-    } else {
-      copy.append(copyEyebrow, productName);
-      if (brandName) copy.append(brand);
-      copy.append(description);
-    }
-
-    const actionRow = document.createElement("div");
-    actionRow.className = "maison-occasion-slide__actions";
-    const price = document.createElement("span");
-    price.className = "maison-occasion-slide__price";
-    price.textContent = priceText(product);
-    const action = document.createElement("button");
-    action.type = "button";
-    action.className = "maison-occasion-slide__cta";
-    action.textContent = "VER FRAGANCIA";
-    action.addEventListener("click", () => showDetail(String(product?.slug || "")));
-    actionRow.append(price, action);
-    copy.append(actionRow);
-
-    slide.append(media, copy);
-    carousel.append(slide);
-    slides.push(slide);
-  }
-
-  let activeIndex = 0;
-  let dots = [];
-  const activateSlide = nextIndex => {
-    activeIndex = (nextIndex + slides.length) % slides.length;
-    slides.forEach((slide, index) => {
-      slide.hidden = index !== activeIndex;
-      slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
-    });
-    dots.forEach((dot, index) => {
-      dot.setAttribute("aria-current", index === activeIndex ? "true" : "false");
-      dot.setAttribute("aria-label", "Mostrar fragancia " + (index + 1) + " de " + slides.length);
-    });
-  };
-
-  if (slides.length > 1) {
-    const controls = document.createElement("div");
-    controls.className = "maison-occasion-carousel__controls";
-    controls.setAttribute("role", "group");
-    controls.setAttribute("aria-label", "Controles de la selección Diario");
-
-    const previous = document.createElement("button");
-    previous.type = "button";
-    previous.className = "maison-occasion-carousel__arrow";
-    previous.textContent = "‹";
-    previous.setAttribute("aria-label", "Fragancia anterior");
-
-    const dotGroup = document.createElement("div");
-    dotGroup.className = "maison-occasion-carousel__dots";
-    dotGroup.setAttribute("role", "group");
-    dotGroup.setAttribute("aria-label", "Elegir fragancia");
-
-    const next = document.createElement("button");
-    next.type = "button";
-    next.className = "maison-occasion-carousel__arrow";
-    next.textContent = "›";
-    next.setAttribute("aria-label", "Siguiente fragancia");
-
-    dots = slides.map((slide, index) => {
-      const dot = document.createElement("button");
-      dot.type = "button";
-      dot.className = "maison-occasion-carousel__dot";
-      dot.setAttribute("aria-label", "Mostrar fragancia " + (index + 1) + " de " + slides.length);
-      dot.setAttribute("aria-current", index === 0 ? "true" : "false");
-      dot.addEventListener("click", () => {
-        activateSlide(index);
-        restartAutoplay();
-      });
-      dotGroup.append(dot);
-      return dot;
-    });
-
-    previous.addEventListener("click", () => {
-      activateSlide(activeIndex - 1);
-      restartAutoplay();
-    });
-    next.addEventListener("click", () => {
-      activateSlide(activeIndex + 1);
-      restartAutoplay();
-    });
-    controls.append(previous, dotGroup, next);
-    carousel.append(controls);
-
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-    const stopAutoplay = () => {
-      if (dailyOccasionAutoplayTimer === null) return;
-      window.clearInterval(dailyOccasionAutoplayTimer);
-      dailyOccasionAutoplayTimer = null;
-    };
-    const startAutoplay = () => {
-      stopAutoplay();
-      if (reduceMotion || document.hidden) return;
-      dailyOccasionAutoplayTimer = window.setInterval(() => activateSlide(activeIndex + 1), 6500);
-    };
-    const restartAutoplay = () => startAutoplay();
-
-    carousel.addEventListener("mouseenter", stopAutoplay);
-    carousel.addEventListener("mouseleave", startAutoplay);
-    carousel.addEventListener("focusin", stopAutoplay);
-    carousel.addEventListener("focusout", event => {
-      if (!carousel.contains(event.relatedTarget)) startAutoplay();
-    });
-    dailyOccasionVisibilityHandler = () => {
-      if (document.hidden) stopAutoplay();
-      else startAutoplay();
-    };
-    document.addEventListener("visibilitychange", dailyOccasionVisibilityHandler);
-    startAutoplay();
-  }
-
+  const controls = document.createElement("div");
+  controls.className = "maison-occasion-carousel__controls";
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", "Controles de recomendaciones");
+  const previous = document.createElement("button");
+  previous.type = "button";
+  previous.className = "maison-occasion-carousel__arrow";
+  previous.textContent = "‹";
+  previous.setAttribute("aria-label", "Fragancia anterior");
+  const dotGroup = document.createElement("div");
+  dotGroup.className = "maison-occasion-carousel__dots";
+  dotGroup.setAttribute("role", "group");
+  dotGroup.setAttribute("aria-label", "Elegir fragancia");
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "maison-occasion-carousel__arrow";
+  next.textContent = "›";
+  next.setAttribute("aria-label", "Siguiente fragancia");
+  controls.append(previous, dotGroup, next);
+  carousel.append(controls);
   block.append(carousel);
   container.append(block);
   container.hidden = false;
+
+  let activeGroupIndex = Math.max(0, groups.findIndex(group => catalogTagKey(group.label) === "diario"));
+  let activeSlideIndex = 0;
+  let slides = [];
+  let dots = [];
+
+  const stopAutoplay = () => {
+    if (dailyOccasionAutoplayTimer === null) return;
+    window.clearInterval(dailyOccasionAutoplayTimer);
+    dailyOccasionAutoplayTimer = null;
+  };
+  const activateSlide = nextIndex => {
+    if (!slides.length) return;
+    activeSlideIndex = (nextIndex + slides.length) % slides.length;
+    slides.forEach((slide, index) => {
+      slide.hidden = index !== activeSlideIndex;
+      slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
+    });
+    dots.forEach((dot, index) => {
+      dot.setAttribute("aria-current", index === activeSlideIndex ? "true" : "false");
+    });
+  };
+  const startAutoplay = () => {
+    stopAutoplay();
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+    if (reduceMotion || document.hidden || slides.length < 2) return;
+    dailyOccasionAutoplayTimer = window.setInterval(() => activateSlide(activeSlideIndex + 1), 6500);
+  };
+  const renderGroup = index => {
+    activeGroupIndex = (index + groups.length) % groups.length;
+    activeSlideIndex = 0;
+    stopAutoplay();
+    const group = groups[activeGroupIndex];
+    occasionTitle.textContent = group.label;
+    introduction.textContent = describeOccasion(group.label);
+    [...occasionTabs.children].forEach((tab, tabIndex) => {
+      tab.setAttribute("aria-pressed", tabIndex === activeGroupIndex ? "true" : "false");
+    });
+    slidesHost.replaceChildren();
+    dotGroup.replaceChildren();
+    slides = group.products.map((product, slideIndex) => {
+      const attributes = product?.attributes && typeof product.attributes === "object" ? product.attributes : {};
+      const slide = document.createElement("article");
+      slide.className = "maison-occasion-slide";
+      slide.hidden = slideIndex !== 0;
+      slide.setAttribute("role", "group");
+      slide.setAttribute("aria-roledescription", "diapositiva");
+      slide.setAttribute("aria-label", (slideIndex + 1) + " de " + group.products.length);
+
+      const media = document.createElement("div");
+      media.className = "maison-occasion-slide__media";
+      media.dataset.aromaticScene = getPrimaryAromaticScene(attributes);
+      const cover = (Array.isArray(product?.images) ? product.images : []).map(publicImageUrl).find(Boolean);
+      if (cover) {
+        const imageOpen = document.createElement("button");
+        imageOpen.type = "button";
+        imageOpen.className = "maison-occasion-slide__image-open";
+        imageOpen.dataset.imagePreview = cover;
+        imageOpen.dataset.imageAlt = "Fotografía de " + String(product.name || "la fragancia");
+        imageOpen.setAttribute("aria-label", "Ampliar fotografía de " + String(product.name || "la fragancia"));
+        const image = document.createElement("img");
+        image.className = "maison-occasion-slide__image";
+        image.src = cover;
+        image.alt = "";
+        image.width = 1000;
+        image.height = 1000;
+        image.loading = slideIndex === 0 ? "eager" : "lazy";
+        image.decoding = "async";
+        if (slideIndex === 0) image.fetchPriority = "high";
+        imageOpen.append(image);
+        media.append(imageOpen);
+      } else {
+        const imageFallback = document.createElement("span");
+        imageFallback.className = "maison-occasion-slide__fallback";
+        imageFallback.textContent = "MAISON JB";
+        media.append(imageFallback);
+      }
+
+      const copy = document.createElement("div");
+      copy.className = "maison-occasion-slide__copy";
+      const copyEyebrow = document.createElement("p");
+      copyEyebrow.className = "maison-occasion-slide__eyebrow";
+      copyEyebrow.textContent = "LA SELECCIÓN MAISON JB";
+      const productName = document.createElement("h3");
+      productName.className = "maison-occasion-slide__title";
+      productName.textContent = String(product?.name || "Fragancia MAISON JB");
+      const brandName = String(attributes.brand || product?.brand || "").trim();
+      const brand = document.createElement("p");
+      brand.className = "maison-occasion-slide__brand";
+      brand.textContent = brandName;
+      const description = document.createElement("p");
+      description.className = "maison-occasion-slide__description";
+      const family = String(attributes.olfactoryFamily || catalogTagValues(attributes.aromaticProfiles, 2).join(", ") || "").trim();
+      const notes = catalogTagValues(attributes.topNotes, 2);
+      description.textContent = [
+        family ? "Perfil " + family.toLocaleLowerCase("es") : "Fragancia seleccionada",
+        notes.length ? "con notas de " + notes.join(" y ") : "",
+        "recomendada para " + group.label.toLocaleLowerCase("es") + ".",
+      ].filter(Boolean).join("; ");
+      copy.append(copyEyebrow, productName);
+      if (brandName) copy.append(brand);
+      copy.append(description);
+      if (family) {
+        const profile = document.createElement("span");
+        profile.className = "maison-occasion-slide__profile";
+        profile.textContent = family;
+        copy.append(profile);
+      }
+      const actionRow = document.createElement("div");
+      actionRow.className = "maison-occasion-slide__actions";
+      const price = document.createElement("span");
+      price.className = "maison-occasion-slide__price";
+      price.textContent = priceText(product);
+      const action = document.createElement("button");
+      action.type = "button";
+      action.className = "maison-occasion-slide__cta";
+      action.textContent = "VER FRAGANCIA";
+      action.addEventListener("click", () => showDetail(String(product?.slug || "")));
+      actionRow.append(price, action);
+      copy.append(actionRow);
+      slide.append(media, copy);
+      slidesHost.append(slide);
+      return slide;
+    });
+    dots = slides.map((slide, slideIndex) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "maison-occasion-carousel__dot";
+      dot.setAttribute("aria-label", "Mostrar fragancia " + (slideIndex + 1) + " de " + slides.length);
+      dot.setAttribute("aria-current", slideIndex === 0 ? "true" : "false");
+      dot.addEventListener("click", () => { activateSlide(slideIndex); startAutoplay(); });
+      dotGroup.append(dot);
+      return dot;
+    });
+    controls.hidden = slides.length < 2;
+    previous.onclick = () => { activateSlide(activeSlideIndex - 1); startAutoplay(); };
+    next.onclick = () => { activateSlide(activeSlideIndex + 1); startAutoplay(); };
+    activateSlide(0);
+    startAutoplay();
+  };
+
+  groups.forEach((group, index) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "maison-occasion-tab";
+    tab.textContent = group.label;
+    tab.setAttribute("aria-pressed", index === activeGroupIndex ? "true" : "false");
+    tab.addEventListener("click", () => renderGroup(index));
+    occasionTabs.append(tab);
+  });
+  carousel.addEventListener("mouseenter", stopAutoplay);
+  carousel.addEventListener("mouseleave", startAutoplay);
+  carousel.addEventListener("focusin", stopAutoplay);
+  carousel.addEventListener("focusout", event => {
+    if (!carousel.contains(event.relatedTarget)) startAutoplay();
+  });
+  dailyOccasionVisibilityHandler = () => {
+    if (document.hidden) stopAutoplay();
+    else startAutoplay();
+  };
+  document.addEventListener("visibilitychange", dailyOccasionVisibilityHandler);
+  renderGroup(activeGroupIndex);
   scheduleAdvisorFabObstructionCheck();
 }
 function createCategoryOption(value, label) {
