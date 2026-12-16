@@ -1,3 +1,4 @@
+import { buildCommercialFragranceDescription } from "./commercial-description.mjs?v=20261216-commercial-copy-v1";
 /* MAISON JB Admin — three-step product flow and mobile shortcuts. */
 const editor=document.querySelector("#product-editor");
 const form=document.querySelector("#product-form");
@@ -161,7 +162,7 @@ function enhanceDescriptionTemplate(){
   textarea.dataset.templateButtonReady="true";
   const button=document.createElement("button");
   button.type="button";button.className="admin-quick-chip admin-description-template";
-  button.textContent="Autocompletar plantilla";
+  button.textContent="Generar descripción comercial";
   button.addEventListener("click",()=>{
     const getValue=key=>{
       const fields=[...form.querySelectorAll('[name="attribute:'+key+'"]')];
@@ -175,23 +176,19 @@ function enhanceDescriptionTemplate(){
       }
       return String(node?.value||"").trim();
     };
-    const lines=[];
-    const add=(label,value)=>{if(value)lines.push(label+": "+value);};
-    add("Concentración",getValue("concentration"));
-    add("Contenido",getValue("volumeMl")?getValue("volumeMl")+" ml":"");
-    add("Categoría / estilo",getValue("commercialFamily"));
-    add("Familia olfativa",getValue("olfactoryFamily"));
-    add("Notas de salida",getValue("topNotes"));
-    add("Notas de corazón",getValue("heartNotes"));
-    add("Notas de fondo",getValue("baseNotes"));
-    add("Ocasión",getValue("timesOfDay"));
-    add("Duración estimada",getValue("longevity"));
+    const attributeKeys=[
+      "concentration","volumeMl","commercialFamily","olfactoryFamily","aromaticProfiles",
+      "topNotes","heartNotes","baseNotes","characterTraits","intensityLevel",
+      "projectionLevel","sillageLevel","timesOfDay","longevity","climateTags",
+    ];
+    const attributes=Object.fromEntries(attributeKeys.map(key=>[key,getValue(key)]));
+    const productName=String(form?.elements.namedItem("name")?.value||"").trim();
     const status=document.querySelector("#editor-message");
-    if(!lines.length){
-      if(status)status.textContent="Completá primero algunos detalles y notas en el paso 2 para generar una descripción.";
+    const generated=buildCommercialFragranceDescription(attributes,{productName});
+    if(!generated){
+      if(status)status.textContent="Completá primero algunos detalles, familia o notas de la fragancia para generar una descripción comercial.";
       return;
     }
-    const generated=lines.join("\n");
     const current=textarea.value.trim();
     if(!current)textarea.value=generated;
     else if(!current.includes(generated))textarea.value=current+"\n\n"+generated;
