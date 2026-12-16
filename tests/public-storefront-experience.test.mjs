@@ -11,6 +11,8 @@ const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta
 const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const compactFilterCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
 const compactCardsCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
+const aromaticVisualCss = readFileSync(new URL("../public/assets/aromatic-visual-scenes.css", import.meta.url), "utf8");
+const hybridNavigationCss = readFileSync(new URL("../public/assets/maison-jb-luxury-hybrid-phase1.css", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
 const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
@@ -644,10 +646,11 @@ test("MAISON JB Block B defines consistent filter surfaces, touch targets and re
   assert.ok(navigationAudit.includes("Commercial classification dropdown remains a distinct MAISON JB control"));
 });
 
-test("MAISON JB search field preserves WCAG AA placeholder contrast in both themes", () => {
-  assert.ok(catalogVisualCss.includes("#search{\n  background:#fffdf8;\n  color:#1E1E1E;\n}"));
-  assert.ok(catalogVisualCss.includes("#search::placeholder{\n  color:#665b58;\n  opacity:1;\n}"));
-});
+test("MAISON JB dark search field uses a distinct bronze surface with readable text", () => {
+  assert.match(compactFilterCss, /catalog-tools \\.search-wrap input#search\\s*\\{[\\s\\S]*?background: #806F55 !important;[\\s\\S]*?color: #FFFFFF !important;/u);
+  assert.match(compactFilterCss, /catalog-tools \\.search-wrap input#search::placeholder\\s*\\{[\\s\\S]*?color: #FFFFFF !important;/u);
+  assert.match(compactFilterCss, /catalog-tools \\.search-wrap,\\s*body[\\s\\S]*?background: #1E1E1E !important;/u);
+});;
 
 
 test("adding a product keeps its detail page mounted behind the integrated order view", () => {
@@ -777,6 +780,21 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
   assert.match(mobileStorefrontCss, /rgba\(17,17,20,\.22\)/u);
 });
 
+
+test("MAISON JB image zoom hit area is isolated and the tablet menu stays out of layout when closed", () => {
+  assert.match(aromaticVisualCss, /product-visual\\[data-aromatic-scene\\] \\.product-image-open\\s*\\{[\\s\\S]*?position:\\s*absolute;[\\s\\S]*?inset:\\s*0;[\\s\\S]*?width:\\s*100%;[\\s\\S]*?height:\\s*100%/u);
+  assert.doesNotMatch(aromaticVisualCss, /product-visual\\[data-aromatic-scene\\] \\.product-image-open,[\\s\\S]*?position:\\s*relative/u);
+  assert.match(hybridNavigationCss, /\\.maison-mobile-menu:not\\(\\[open\\]\\) > nav\\s*\\{\\s*display:\\s*none !important\\s*\\}/u);
+  assert.match(hybridNavigationCss, /width:min\\(260px,calc\\(100vw - 32px\\)\\)/u);
+  assert.match(catalogNavigationAudit, /imageOpenPosition === "absolute"/u);
+  assert.match(catalogNavigationAudit, /imageOpenWithinVisual/u);
+  assert.match(catalogNavigationAudit, /imageOpenInfoOverlap/u);
+  assert.match(catalogNavigationAudit, /Product photo opens in its dedicated accessible image viewer/u);
+  assert.match(catalogNavigationAudit, /Adding a fragrance creates one local order-cart row/u);
+  assert.match(catalogNavigationAudit, /Order cart remove action returns to its empty state/u);
+  assert.match(catalogNavigationAudit, /Mobile navigation opens within the viewport/u);
+  assert.match(catalogNavigationAudit, /Escape closes the mobile navigation and restores focus/u);
+});
 
 test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
   assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-availability-profile-v1/u);
