@@ -199,3 +199,16 @@ test("public storefront invalidates cached CSS, app entrypoint and gesture light
   assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261215-page-lifecycle-reset-v1"));
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1"));
 });
+
+
+test("lightbox double tap toggles zoom both ways and ignores pan gestures", async () => {
+  const { readFileSync } = await import("node:fs");
+  const lightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
+  assert.match(lightbox, /const wasTap = pointers\.size === 1 && !pointerMoved\.has\(event\.pointerId\)/u,
+    "a tap while zoomed must remain eligible to toggle back to 1x");
+  assert.match(lightbox, /setZoom\(scale > 1 \? 1 : 2\.5, point\.x, point\.y\)/u,
+    "the second tap must zoom in or return an already zoomed image to 1x");
+  assert.match(lightbox, /if \(distance\(previous, current\) > 8\) pointerMoved\.add\(event\.pointerId\)/u,
+    "dragging to pan must not be mistaken for a tap");
+  assert.match(lightbox, /pointerMoved\.clear\(\)/u, "closing or resetting the viewer clears stale pointer movement state");
+});
