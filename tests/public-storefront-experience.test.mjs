@@ -7,6 +7,7 @@ const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf
 const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const catalogExperienceCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
+const occasionCarouselCss = readFileSync(new URL("../public/assets/catalog-occasion-carousel.css", import.meta.url), "utf8");
 const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
 const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
@@ -929,7 +930,7 @@ test("MAISON JB occasion carousel gives the bottle more visual space and opens t
   assert.match(store, /dataset\.imagePreview = cover/u);
   assert.ok(store.includes('initializeProductImageLightbox({ root: $("#catalogo") })'));
   assert.match(html, /<section class="catalog-section" id="catalogo">[\s\S]*?id="occasion-discovery-sections"/u);
-  assert.ok(catalogExperienceCss.includes("grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)"));
-  assert.ok(catalogExperienceCss.includes("grid-template-columns:minmax(0,54%) minmax(0,1fr)"));
-  assert.ok(catalogExperienceCss.includes("transform:scale(1.18)"));
+  assert.ok(occasionCarouselCss.includes("grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)"));
+  assert.ok(occasionCarouselCss.includes("grid-template-columns:minmax(0,54%) minmax(0,1fr)"));
+  assert.ok(occasionCarouselCss.includes("transform:scale(1.18)"));
 });
