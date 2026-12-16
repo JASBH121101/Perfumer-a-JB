@@ -362,7 +362,9 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       advisorModuleLoadedAfterOpen = await page.evaluate(() =>
         performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js"))
       );
-      advisorDialogOpened = await page.locator("#advisor-dialog").evaluate(element => element.open);
+      advisorDialogOpened = await page.locator("#advisor-dialog").evaluate(element =>
+        !element.hidden && element.getAttribute("aria-hidden") === "false"
+      );
       await page.locator("#close-advisor-dialog").click();
     }
     interaction = {
