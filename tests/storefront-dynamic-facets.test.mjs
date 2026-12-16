@@ -28,7 +28,7 @@ test("Availability selector keeps its label fixed and its options concise", () =
   assert.match(html, /class="filter-control-label">Disponibilidad<\/span>/u);
   const selector = html.match(/<select id="availability-filter"[\s\S]*?<\/select>/u)?.[0] || "";
   assert.ok(selector);
-  assert.match(selector, /<option value="">Toda<\/option>/u);
+  assert.match(selector, /<option value="">Todas<\/option>/u);
   assert.match(selector, /<option value="available">Disponible<\/option>/u);
   assert.match(selector, /<option value="on_order">Bajo pedido<\/option>/u);
   assert.match(selector, /<option value="out_of_stock">Agotado<\/option>/u);
