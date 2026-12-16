@@ -865,7 +865,7 @@ function renderCategories(categories, productTypes = [], classifications = []) {
 
   const selected = state.category ? "category:" + state.category
     : state.productType ? "productType:" + state.productType
-    : state.classification ? "classification:" + state.classification : "";
+    : state.classification ? state.classification : "";
   select.replaceChildren(fragment);
   select.value = selected;
   if (wrapper) wrapper.hidden = activeCategories.length + activeTypes.length + activeClassifications.length === 0;
