@@ -69,7 +69,7 @@ test("public page proceeds from the hero directly to the catalogue", () => {
 });
 
 test("catalogue exposes data-driven product-template, classification and commercial-family selectors", () => {
-  assert.ok(html.includes('id="collection-filter"'));
+  assert.ok(html.includes('id="inspiration-filter"'));
   assert.ok(html.includes('id="family-filter"'));
   assert.ok(html.includes('id="family-navigation"'));
   assert.ok(html.includes('id="category-filter-wrap"'));
@@ -550,7 +550,7 @@ test("catalogue renders curated collections separately and does not repeat categ
   assert.match(store, /item\.id\.startsWith\("curated:"\)/u);
   assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
   assert.match(html, /id="category-filter-wrap"/u);
-  assert.match(html, /id="collection-navigation"/u);
+  assert.match(html, /id="inspiration-filter-wrap"/u);
   assert.match(store, /function renderCollectionNavigation\(collections\)/u);
 });
 
@@ -820,7 +820,7 @@ test("MAISON JB preserves the intended storefront order: Hero, search and filter
 });
 
 test("MAISON JB mobile catalogue uses independent inspiration, category, classification and availability dropdowns", () => {
-  assert.match(html, /id="collection-filter" aria-label="Filtrar por inspiración"/u);
+  assert.match(html, /id="inspiration-filter" aria-label="Filtrar por inspiración"/u);
   assert.match(html, /id="category-filter" aria-label="Filtrar por categoría"/u);
   assert.match(html, /id="family-filter" aria-label="Filtrar por clasificación"/u);
   assert.match(html, /id="availability-filter" aria-label="Disponibilidad"/u);
