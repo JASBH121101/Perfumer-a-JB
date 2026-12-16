@@ -1,16 +1,61 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
-**Estado vigente:** [CHECKPOINT-2026-12-15.md](docs/CHECKPOINT-2026-12-15.md)  
-**Mantenimiento QA:** [PR #368 — retirar artefactos PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/pull/368) · Draft · pendiente de CI/merge.  
-**Última actualización:** 15-dic-2026 21:10 UTC.
+**Estado vigente:** [PR #381 — recomendaciones por ocasión, zoom de fotografía y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
+**Rama:** `feat/maison-occasion-zoom-ux` → `main`  
+**Última revisión del PR:** 16-dic-2026 15:08 UTC  
+**Estado de release:** abierto · mergeable según GitHub · **sin merge · sin despliegue · NO CERTIFICADO**.
 
-El checkpoint enlazado es la fuente de verdad para fusiones, despliegues, certificación, pendientes y artefactos de GitHub Actions. El resto de este README conserva notas históricas de implementación; sus estados de PR, SHA y CI anteriores pueden estar desactualizados y no deben usarse como estado actual.
+> Este bloque sustituye como fuente de verdad a los estados históricos que aparecen más abajo. Las cifras y resultados antiguos corresponden a otros HEAD/PR y no certifican el PR #381.
 
-## Alcance del producto
+## Checkpoint actual — PR #381
 
-MAISON JB conserva el catálogo PDF comercial para compartir por WhatsApp y Facebook. Lo que se retira en PR #368 es exclusivamente la generación de previews/evidencias visuales PDF A4 dentro de GitHub Actions, junto con su almacenamiento como artefactos de QA.
+### Resumen de estado
 
-Para el estado técnico actual, conexiones JBAE, fallos de CI y secuencia de trabajo, consulta el [checkpoint vigente](docs/CHECKPOINT-2026-12-15.md).
+| Área | Estado | Evidencia / pendiente |
+|---|---|---|
+| Recomendaciones por ocasión | **Implementado en la rama** | Navegación por ocasiones y carrusel dinámico; falta ejecutar pruebas y comprobarlo visualmente. |
+| Asignaciones iniciales | **Implementadas en la rama** | Good Girl Clásico: cita romántica, salida nocturna y formal. Born in Roma: salida nocturna, fiesta/eventos y cita romántica. |
+| Prioridad de Admin | **Implementada en la rama** | Las etiquetas explícitas guardadas en Admin prevalecen sobre las asignaciones iniciales. Falta probar persistencia real del formulario. |
+| Selector múltiple de ocasiones | **Implementado en la rama** | Checkboxes para elegir varias ocasiones; falta validar edición, guardado y recarga del producto. |
+| Zoom de fotografía del carrusel | **Integración de código identificada** | El carrusel está dentro de `#catalogo`, raíz donde se inicializa el visor compartido. Falta probar toque, pinch/drag, doble toque, rueda, cierre y restauración de scroll en navegador real. |
+| Tamaño de fotografía | **CSS implementado** | Se amplió la columna de imagen manteniendo proporción; falta inspección visual en móvil y escritorio. |
+| Filtros móviles | **CSS implementado** | Cuatro filtros con altura/alineación compacta; falta verificación en tamaños reales, incluidos 320–380 px. |
+| Pruebas automatizadas nuevas | **Añadidas, no ejecutadas** | Hay asserts para recomendaciones, Admin, carrusel y estilos; no existe evidencia de que la suite haya terminado PASS sobre el HEAD actual. |
+| CI / JB Expert QA | **PENDIENTE** | No hay ejecución de workflow ni estado de checks registrado para el HEAD revisado. |
+| Revisión visual móvil/PC | **PENDIENTE** | No se ha documentado una sesión visual reproducible ni capturas de evidencia. |
+| Merge y despliegue | **BLOQUEADOS** | No fusionar ni desplegar hasta completar certificación y recibir aprobación expresa. |
+
+### Cambios que contiene la rama
+
+- Recomendaciones editoriales organizadas por ocasión, con selector de ocasión y carrusel.
+- Asignaciones de inicio para Good Girl Clásico y Born in Roma; no son una clasificación definitiva ni sustituyen la futura mejora de los motores inteligentes.
+- Campo de Admin «Ocasiones recomendadas» como selección múltiple.
+- Activación del visor compartido desde las fotografías de las recomendaciones.
+- Mayor espacio visual para las fotografías del carrusel.
+- Ajustes compactos y alineados para los filtros móviles.
+- Pruebas contractuales añadidas/ajustadas para estas capacidades.
+
+### Lo que NO está incluido en este PR
+
+- No se ha mejorado todavía el motor inteligente de asesoría ni el motor de registro/clasificación automática de productos.
+- Las asignaciones de Good Girl y Born in Roma son datos iniciales curados; no representan inteligencia automática avanzada.
+- No se afirma que las recomendaciones estén calibradas con demanda, temporada o comportamiento de clientes.
+- No se han validado visualmente todos los dispositivos ni se ha certificado el comportamiento real de gestos de zoom.
+
+### Plan de certificación pendiente
+
+1. **Integridad y alcance:** revisar el diff completo de los 27 archivos y confirmar que no se sobrescribieron versiones de caché, estilos o funcionalidades previas.
+2. **Pruebas unitarias/contractuales:** ejecutar `npm test` (script: `node --test tests/*.test.mjs`) en entorno compatible con Node `>=24`; guardar salida y resultado.
+3. **Pruebas específicas:** verificar las asignaciones de ocasión, prioridad de etiquetas Admin, selector múltiple, navegación/carrusel y activación del visor.
+4. **Integración del visor:** probar desde una tarjeta del carrusel el toque para ampliar, pinch/zoom y desplazamiento táctil, doble toque, rueda/zoom con cursor en escritorio, Escape/cierre y restauración del scroll.
+5. **Responsive visual:** inspeccionar 320, 360, 390/ Android y escritorio; revisar desbordes, recortes, proporción de botella, legibilidad y alineación de filtros.
+6. **Regresión:** comprobar catálogo, filtros, navegación de ficha, Admin, persistencia de producto y consola sin errores.
+7. **CI:** ejecutar los workflows requeridos y revisar que todos terminen en SUCCESS sobre el SHA exacto candidato a certificar. Un test local aislado o CI parcial no equivale a certificación integral.
+8. **Cierre:** registrar SHA, ejecuciones, evidencias PASS/FAIL/PENDING; solo entonces solicitar aprobación para merge y despliegue. Después del merge, ejecutar QA post-merge y verificar producción.
+
+### Criterio de aprobación
+
+**No declarar CERTIFICADO** hasta disponer de pruebas ejecutadas y aprobadas, revisión visual documentada en móvil y escritorio, regresión de las integraciones afectadas y checks requeridos en SUCCESS sobre el mismo HEAD. Si una prueba falla, registrar el fallo y corregirlo; no reducir aserciones ni ocultar fallos para obtener un verde artificial.
 
 ---
 
