@@ -70,12 +70,6 @@
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }
-body.customer-account-modal-open {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-
 /* MAISON JB — Dark Luxury brand palette.
    Visual-only layer. The hero SVG and every .hero layout/art rule stay untouched. */
 body[data-storefront-template][data-storefront-campaign]{
