@@ -1064,6 +1064,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           segments: page.segments,
           productTypes: page.productTypes ?? [],
           selectedProductType: page.selectedProductType ?? "",
+          classifications: page.classifications ?? [],
+          selectedClassification: page.selectedClassification ?? "",
+          families: page.families ?? [],
+          selectedFamily: page.selectedFamily ?? "",
           collections: [
             ...buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments, products: projectedProducts }),
             ...(resolvePublicStorefrontSettings(settings.storefront, currentTime).curatedCollections ?? []),
