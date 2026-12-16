@@ -308,7 +308,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
-      if (path === "wrangler.api.toml" || path.startsWith("src/worker/")) {      if (path === "wrangler.api.toml" || path.startsWith("src/worker/")) {
+      if (path === "wrangler.api.toml" || path.startsWith("src/worker/")) {
         worker = true;
         areas.add("worker-api");
         addTests(TEST_GROUPS.worker);
