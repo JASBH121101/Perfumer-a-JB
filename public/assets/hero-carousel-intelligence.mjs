@@ -57,6 +57,18 @@ function occasionLabels(value) {
     .filter(Boolean))];
 }
 
+const PUBLIC_OCCASION_KEYS = new Set([
+  "diario",
+  "oficina",
+  "oficina trabajo",
+  "salida nocturna",
+  "fiesta eventos",
+  "cita romantica",
+  "formal ocasion especial",
+  "casual fin de semana",
+  "gimnasio actividad deportiva",
+]);
+
 const CURATED_STARTER_OCCASIONS = Object.freeze({
   "good girl clasico": Object.freeze(["Cita romántica", "Salida nocturna", "Formal / Ocasión especial"]),
   "born in roma": Object.freeze(["Salida nocturna", "Fiesta / Eventos", "Cita romántica"]),
@@ -154,4 +166,52 @@ export function buildOccasionDiscoveryGroups(products = [], {
     })
     .sort((a,b) => b.products.length - a.products.length || a.label.localeCompare(b.label, "es"))
     .slice(0, maxGroups));
+}
+
+
+/**
+ * Builds one continuous editorial sequence from all occasion groups.
+ * A fragrance appears once, with every recorded/curated occasion attached to it.
+ * Ordering inherits the deterministic group and product ranking; no sales demand
+ * or seasonal popularity is inferred.
+ */
+export function buildOccasionCarouselSequence(products = [], {
+  maxGroups = 12,
+} = {}) {
+  const groups = buildOccasionDiscoveryGroups(products, {
+    minimumProducts: 1,
+    maxGroups,
+  });
+  const sequence = new Map();
+
+  for (const group of groups) {
+    // Public carousel only renders the Admin's supported occasion taxonomy.
+    // Legacy "Oficina" remains accepted; arbitrary free-text tags stay out of discovery.
+    if (!PUBLIC_OCCASION_KEYS.has(occasionKey(group.label))) continue;
+    for (const product of group.products) {
+      const identity = product?.id === undefined || product?.id === null
+        ? product
+        : "product:" + String(product.id);
+      if (!sequence.has(identity)) {
+        const recommendation = group.recommendations.find(item =>
+          item.productId === String(product?.id ?? "")
+        );
+        sequence.set(identity, {
+          product,
+          occasions: [],
+          reason: recommendation?.reason ?? group.selectionReason,
+          score: recommendation?.score ?? 0,
+        });
+      }
+      const entry = sequence.get(identity);
+      if (!entry.occasions.includes(group.label)) entry.occasions.push(group.label);
+    }
+  }
+
+  return Object.freeze([...sequence.values()].map(entry => Object.freeze({
+    product: entry.product,
+    occasions: Object.freeze([...entry.occasions]),
+    score: entry.score,
+    reason: entry.reason,
+  })));
 }

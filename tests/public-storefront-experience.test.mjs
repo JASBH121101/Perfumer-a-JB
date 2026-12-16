@@ -109,22 +109,28 @@ test("brand Hero stays static while one data-driven occasion section sits betwee
   assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
   assert.doesNotMatch(store, /hero\.dataset\.heroMode="carousel"/u);
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
-  assert.match(store, /buildOccasionDiscoveryGroups/u);
+  assert.match(store, /buildOccasionCarouselSequence/u);
   assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
 });
 
-test("public occasion discovery switches between every recorded occasion and provides zoomable product photography", () => {
-  assert.match(store, /buildOccasionDiscoveryGroups\(Array\.isArray\(products\) \? products : \[\],/u);
-  assert.match(store, /className = "maison-occasion-tabs"/u);
-  assert.match(store, /const renderGroup = index =>/u);
-  assert.match(store, /className = "maison-occasion-slide"/u);
-  assert.match(store, /dataset\.imagePreview = cover/u);
-  assert.match(store, /aria-label", "Ampliar fotografía de "/u);
-  assert.match(store, /window\.setInterval\(\(\) => activateSlide\(activeSlideIndex \+ 1\), 6500\)/u);
-  assert.match(store, /prefers-reduced-motion/u);
-  assert.match(html, /dynamic-occasion-zoom-v1/u);
+test("public occasion discovery uses one linear fragrance feed with synchronized editorial copy and accessible controls", () => {
+  assert.ok(store.includes("buildOccasionCarouselSequence(Array.isArray(products) ? products : [],"));
+  assert.ok(store.includes("function buildOccasionProductCopy(product, occasions = [])"));
+  assert.ok(store.includes('className = "maison-occasion-slide"'));
+  assert.ok(store.includes('className = "maison-occasion-slide__occasion"'));
+  assert.ok(store.includes("introduction.textContent = buildOccasionProductCopy(active.product, active.occasions)"));
+  assert.ok(store.includes("position.textContent"));
+  assert.ok(store.includes("pause.addEventListener"));
+  assert.ok(store.includes("new IntersectionObserver"));
+  assert.ok(store.includes("dataset.imagePreview = cover"));
+  assert.ok(store.includes("Ampliar fotografía de "));
+  assert.ok(store.includes("6500"));
+  assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionTitle|renderGroup|buildOccasionDiscoveryGroups/u);
+  assert.doesNotMatch(occasionCarouselCss, /maison-occasion-tabs|maison-occasion-tab/u);
+  assert.ok(html.includes("catalog-occasion-carousel.css?v=20261216-linear-fragrance-carousel-v1"));
+  assert.match(html, /linear-fragrance-carousel-v1/u);
 });
-
+ 
 test("floating advisor action opens an integrated advisor view without occupying hero space", () => {
   assert.doesNotMatch(html, /data-open-advisor|hero-image-hotspot/u);
   assert.ok(html.includes('id="advisor-fab"'));
@@ -279,7 +285,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261216-dynamic-occasion-zoom-v1"));
+  assert.ok(html.includes("store.js?v=20261216-linear-fragrance-carousel-v1"));
   assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261212-phase2-accessibility-polish-v2"));
   assert.ok(html.includes("shopify-catalog.css?v=20261214-two-photo-roles-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -466,7 +472,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(html, /class="catalog-heading-actions" data-mobile-catalog-actions role="group"/u);
   assert.doesNotMatch(html, /<p class="eyebrow">SELECCIÓN JB<\/p><h2>El catálogo<\/h2>/u);
   assert.match(html, /id="availability-filter"/u);
-  assert.match(html, /<option value="">Toda<\/option>/u);
+  assert.match(html, /<option value="">Todas<\/option>/u);
   assert.match(html, /<option value="available">Disponible<\/option>/u);
   assert.match(html, /<option value="on_order">Bajo pedido<\/option>/u);
   assert.match(css, /\.catalog-section-heading[^]*?text-align:center/u);
@@ -476,7 +482,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261216-dynamic-occasion-zoom-v1"));
+  assert.ok(html.includes("store.js?v=20261216-linear-fragrance-carousel-v1"));
 });
 
 
@@ -716,7 +722,7 @@ test("same-origin geolocation is enabled only for the public storefront root, no
 
 test("availability filter is compact, flush-aligned and does not retain a touch focus ring", () => {
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
-  assert.match(html, /<option value="">Toda<\/option>/u);
+  assert.match(html, /<option value="">Todas<\/option>/u);
   assert.match(store, /\$\("#availability-filter"\)\?\.addEventListener\("change"/u);
   assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]\.includes\(event\.target\.value\) \? event\.target\.value : ""/u);
   const compact = darkLuxuryCss.slice(darkLuxuryCss.lastIndexOf("/* MAISON JB — compact availability control"));
