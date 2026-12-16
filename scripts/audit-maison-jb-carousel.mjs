@@ -160,7 +160,8 @@ try {
         const section = document.querySelector("#occasion-discovery-sections");
         return Boolean(section && !section.hidden &&
           section.querySelectorAll(".maison-occasion-slide").length === 2 &&
-          section.querySelector(".maison-occasion-heading h3")?.textContent?.trim() === "Diario");
+          section.querySelector(".maison-occasion-heading h2")?.textContent?.trim() === "Para cada ocasión" &&
+          section.querySelector(".maison-occasion-slide:not([hidden]) .maison-occasion-slide__occasion")?.textContent?.trim() === "PARA DIARIO");
       }, null, { timeout: 20000 });
 
       const initial = await page.evaluate(() => {
@@ -196,7 +197,8 @@ try {
           pageHorizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
           heading: hero?.querySelector("[data-brand-tagline]")?.textContent?.trim() || "",
           dailyCarouselVisible: Boolean(occasion && !occasion.hidden),
-          dailyOccasionHeading: occasion?.querySelector(".maison-occasion-heading h3")?.textContent?.trim() || "",
+          dailyOccasionHeading: occasion?.querySelector(".maison-occasion-heading h2")?.textContent?.trim() || "",
+          dailyActiveOccasion: activeOccasionSlide?.querySelector(".maison-occasion-slide__occasion")?.textContent?.trim() || "",
           dailyCarouselSlides: occasionSlides.length,
           dailyOnlyProducts: occasionSlides.every(slide => !/Universidad/u.test(slide.innerText)),
           dailyCommercialExplanation: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.trim()),
@@ -220,7 +222,7 @@ try {
         noPageHorizontalOverflow: !initial.pageHorizontalOverflow,
         accessibleBrandHeading: initial.heading === "Tu estilo, tu esencia.",
         dailyCarouselVisible: initial.dailyCarouselVisible,
-        onlyDailyOccasionSelected: initial.dailyOccasionHeading === "Diario" && initial.dailyOnlyProducts,
+        onlyDailyOccasionSelected: initial.dailyOccasionHeading === "Para cada ocasión" && initial.dailyActiveOccasion === "PARA DIARIO" && initial.dailyOnlyProducts,
         dailyCarouselHasTwoProductSlides: initial.dailyCarouselSlides === 2,
         dailyCommercialExplanationVisible: initial.dailyCommercialExplanation,
         dailyProductImageLoaded: initial.dailySlideHasLoadedImage,
