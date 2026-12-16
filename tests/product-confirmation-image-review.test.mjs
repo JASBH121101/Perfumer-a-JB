@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 
 test("photo editor displays original and transparent candidate together before approval", () => {
   assert.match(admin, /product-image-comparison/u);
@@ -38,4 +39,15 @@ test("photo approval and final review remain responsive on the Admin dark surfac
   assert.match(styles, /\.admin-product-review-gallery/u);
   assert.match(styles, /@media\(max-width:520px\)/u);
   assert.match(styles, /#111114/u);
+});
+
+test("saved photo transparency uses an isolated R2 variant route and never replaces the source", () => {
+  assert.match(admin, /async function prepareExistingProductImage/u);
+  assert.match(admin, /async function uploadExistingTransparentVariant/u);
+  assert.match(admin, /Aprobar recorte/u);
+  assert.match(admin, /Rechazar recorte · usar original/u);
+  assert.match(worker, /photoTransparentMatch && request\\.method === "POST"/u);
+  assert.match(worker, /photoTransparentMatch && request\\.method === "DELETE"/u);
+  assert.match(worker, /transparentKey/u);
+  assert.match(worker, /transparent variant/u);
 });
