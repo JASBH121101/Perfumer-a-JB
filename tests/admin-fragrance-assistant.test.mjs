@@ -57,6 +57,7 @@ test("field patch applies template-compatible values and excludes unsupported or
     longevityHours: 12,
     stockQuantity: 100,
     intensityLevel: "Muy intensa",
+    projectionLevel: "Alta",
     sillageLevel: "Alta",
   });
   assert.deepEqual(patch, {
@@ -72,8 +73,8 @@ test("field patch applies template-compatible values and excludes unsupported or
   assert.equal("priceNIO" in patch, false);
   assert.equal("longevityHours" in patch, false);
   assert.equal("stockQuantity" in patch, false);
-  assert.equal("intensityLevel" in patch, false);
-  assert.equal("sillageLevel" in patch, false);
+  assert.equal(patch.intensityLevel, "Muy intensa");
+  assert.equal(patch.sillageLevel, "Alta");
 });
 
 test("JBAE normalizes researched attributes, field evidence, occasions, seasons and commercial tags", () => {
@@ -95,6 +96,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
       longevity: "8-10 hours",
       projection: "moderate",
       intensity: "intense",
+      projection: "high",
       sillage: "strong",
     },
     evidence: {
@@ -114,7 +116,9 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
   assert.deepEqual(match.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo"]);
   assert.deepEqual(match.climateTags, ["Invierno", "Verano"]);
-  assert.equal(match.projectionLevel, "Moderada");
+  assert.equal(match.intensityLevel, "Intensa");
+  assert.equal(match.projectionLevel, "Alta");
+  assert.equal(match.sillageLevel, "Alta");
   assert.equal(match.longevityOption, "8–10 horas");
   assert.equal(match.fieldEvidence.identity.source.name, "10ML");
   assert.equal(match.fieldEvidence.topNotes.status, "unconfirmed");
@@ -125,10 +129,10 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
   assert.deepEqual(patch.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo"]);
   assert.equal(patch.climateTags, "Invierno, Verano");
-  assert.equal(patch.projectionLevel, "Moderada");
+  assert.equal(patch.intensityLevel, "Intensa");
+  assert.equal(patch.projectionLevel, "Alta");
+  assert.equal(patch.sillageLevel, "Alta");
   assert.equal(patch.longevity, "8–10 horas");
-  assert.equal("intensityLevel" in patch, false, "JBAE does not provide a supported intensity field");
-  assert.equal("sillageLevel" in patch, false, "JBAE does not provide a supported sillage field");
   assert.equal("commercialFamily" in patch, false, "Olfactory family must not be confused with commercial category");
   assert.ok(patch.description.length > 80);
 });
