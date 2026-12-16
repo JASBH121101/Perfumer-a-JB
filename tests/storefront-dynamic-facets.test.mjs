@@ -13,12 +13,13 @@ const browserAudit = await readFile(new URL("../scripts/compare-browser-performa
 test("Catalog type and commercial classification facets disappear when only one choice exists", () => {
   assert.match(store, /wrapper\.hidden = options\.length < requiredOptions/u);
   assert.match(store, /if \(options\.length < requiredOptions\) \{/u);
-  assert.match(store, /const nextSegment = options\.length >= minimumOptions && isCurrentAvailable/u);
-  assert.match(store, /const nextProductType = options\.length >= minimumOptions && options\.some/u);
-  assert.match(store, /const productTypeSelectionCleared = renderProductTypeNavigation\(data\.productTypes \|\| \[\]\)/u);
-  assert.match(store, /const classificationSelectionCleared = renderClassificationNavigation\(data\.classifications \|\| \[\]\)/u);
-  assert.match(store, /const familySelectionCleared = renderFamilyNavigation\(data\.families \|\| \[\]\)/u);
-  assert.match(store, /if \(productTypeSelectionCleared \|\| classificationSelectionCleared \|\| familySelectionCleared\)/u);
+  assert.match(store, /function renderCategories\(categories\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /const categorySelectionCleared = renderCategories/u);
+  assert.match(store, /const inspirationSelectionCleared = renderInspirations/u);
+  assert.match(store, /const familySelectionCleared = renderFamilyNavigation/u);
+  assert.match(store, /if \(categorySelectionCleared \|\| inspirationSelectionCleared \|\| familySelectionCleared\)/u);
   assert.match(store, /void loadCatalog\(\{ preserveHistoryScroll \}\)/u);
 });
 
