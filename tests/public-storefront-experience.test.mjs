@@ -818,26 +818,25 @@ test("MAISON JB preserves the intended storefront order: Hero, search and filter
   assert.match(discoveryCss, /grid-auto-flow:column[\s\S]*?overflow-x:auto[\s\S]*?scroll-snap-type:x mandatory/u);
 });
 
-test("MAISON JB mobile filters use two compact selectors and one horizontal boutique chip rail", () => {
-  const toolsStart = html.indexOf('<div class="catalog-tools">');
-  const toolsEnd = html.indexOf('</div>', toolsStart);
-  const tools = html.slice(toolsStart, toolsEnd);
-  assert.ok(tools.includes('id="category-filter-wrap"'));
-  assert.ok(tools.includes('id="availability-filter-wrap"'));
-  assert.ok(html.includes('class="catalog-facet-track"'));
-  assert.ok(html.indexOf('id="product-type-navigation"') > html.indexOf('class="catalog-facet-track"'));
-  assert.ok(html.indexOf('id="classification-navigation"') > html.indexOf('class="catalog-facet-track"'));
-  assert.ok(html.indexOf('id="family-navigation"') > html.indexOf('class="catalog-facet-track"'));
-  assert.match(store, /const visible = categories\.length > 0/u);
-  assert.match(store, /heading\.textContent = "Categoría"/u);
-  assert.match(store, /heading\.textContent = "Edición"/u);
-  assert.match(store, /heading\.textContent = "Colección"/u);
-  assert.match(store, /allButton\.textContent = "Todas"/u);
-  assert.match(compactFilterCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
-  assert.match(compactFilterCss, /\.search-wrap\{\s*grid-column:1\/-1/u);
-  assert.match(compactFilterCss, /\.catalog-facet-track\{[\s\S]*?overflow-x:auto/u);
-  assert.match(compactFilterCss, /\.catalog-facet-navigation\{\s*position:relative/u);
-  assert.match(compactFilterCss, /\.catalog-facet-label\{\s*position:absolute!important;\s*left:0!important;\s*top:0!important/u);
-  assert.match(compactFilterCss, /\.catalog-filter-chip\{[\s\S]*?min-height:44px;[\s\S]*?height:44px;[\s\S]*?border-radius:999px/u);
-  assert.match(compactFilterCss, /\.filter-select-wrap\[hidden\]\{display:none!important\}/u);
+test("MAISON JB mobile catalogue uses independent inspiration, category, classification and availability dropdowns", () => {
+  assert.match(html, /id="collection-filter" aria-label="Filtrar por inspiración"/u);
+  assert.match(html, /id="category-filter" aria-label="Filtrar por categoría"/u);
+  assert.match(html, /id="family-filter" aria-label="Filtrar por clasificación"/u);
+  assert.match(html, /id="availability-filter" aria-label="Disponibilidad"/u);
+  assert.match(html, /filter-control-label">Inspiraciones</u);
+  assert.match(html, /filter-control-label">Categoría</u);
+  assert.match(html, /filter-control-label">Clasificación</u);
+  assert.match(store, /function renderCategories\(categories, productTypes = \[\], classifications = \[\]\)/u);
+  assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
+  assert.match(store, /addGroup\("Tipo de producto", activeTypes/u);
+  assert.match(store, /addGroup\("Tipo de fragancia", activeClassifications/u);
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
+  assert.match(store, /state\.family = String\(event\.target\.value \|\| ""\)/u);
+  assert.match(store, /state\.collection = String\(event\.target\.value \|\| ""\)/u);
+  assert.match(compactFilterCss, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/u);
+  assert.match(compactFilterCss, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(compactFilterCss, /\.search-wrap\{grid-column:1\/-1\}/u);
+  assert.match(compactFilterCss, /\.family-filter-wrap/u);
+  assert.match(compactFilterCss, /\.inspiration-filter-wrap/u);
 });
