@@ -22,6 +22,7 @@ const viewports = [
   { name: "wide-1920", width: 1920, height: 1080 },
   { name: "tablet-768", width: 768, height: 1024 },
   { name: "mobile-390", width: 390, height: 844 },
+  { name: "mobile-short-667", width: 390, height: 667 },
 ];
 const browser = await chromium.launch({ headless: true });
 const results = [];
