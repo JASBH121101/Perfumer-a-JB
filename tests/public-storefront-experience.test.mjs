@@ -77,6 +77,7 @@ test("catalogue exposes data-driven product-template, classification and commerc
   assert.match(store, /function renderProductTypeNavigation\(types\)/u);
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /item\.id === "family:arabe" \? "Árabe" : item\.label/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
   assert.match(store, /params\.set\("family", state\.family\)/u);
