@@ -2,20 +2,23 @@
 
 > **Checkpoint vigente (16-dic-2026):** [Auditoría de motores, MAISON JB Intelligence Layer, mejoras aprobadas y certificación pendiente](docs/CHECKPOINT-2026-12-16-INTELLIGENCE.md). Este documento es la fuente actual para JBAE, Carousel Intelligence y el mapa de impacto de QA. Los estados históricos que siguen más abajo no deben usarse como estado actual.
 
-## Estado operativo vigente
+## Estado operativo vigente — actualización 16-dic-2026
 
-- PR #381 está **MERGED** y su deployment de producción fue verificado como **SUCCESS** en SHA `4423e96af4a0bdef8bbb7ccde8056db2c9c2104a`.
-- El workflow post-merge JB Expert QA run [#49900375231](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49900375231) sigue en **FAIL** por el guard del mapa de impacto. Incidencia abierta; no ocultar ni rebajar el guard.
-- El smoke test API [#49900375134](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49900375134) terminó **SUCCESS**. Esto no sustituye la ejecución completa de QA.
-- JBAE hoy ofrece búsqueda manual, preview y aplicación manual solo a campos vacíos; no es todavía autorrelleno autónomo y no genera descripción comercial.
-- La integración inicial consulta un snapshot de datos local; la investigación web oficial en vivo y la biblioteca persistente compartida aún no están implementadas.
-- Carousel Intelligence hoy agrupa por ocasiones mediante tabs y rota slides dentro del grupo; el carrusel lineal por fragancia con texto sincronizado está pendiente.
-- Las ramas de motores existen, pero al corte de esta auditoría apuntan al mismo SHA de main y aún no contienen los cambios nuevos.
-- No hay autorización para fusionar o desplegar las próximas mejoras sin revisión y aprobación específica.
+- **main:** `092a38b6889f58a192fca1b7f3f2575bfc27e9cd` (integró los PR #384 y #385).
+- **PR #381:** MERGED. **PR #384:** MERGED en `99121b7565d44f5bd7b47109e6caf990a7586557`.
+- **PR #385:** MERGED en `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`.
+- **PR #382:** este checkpoint documental; se actualiza con los cambios reales y se fusionará si pasa la revisión de base.
+- **JB Expert QA / JBAE Worker PR #326:** abierto en [JB-Expert-QA](https://github.com/JASBH121101/JB-Expert-QA/pull/326). Búsqueda de alias inglés/español, campos opcionales de intensidad/estela y pruebas sintéticas. Certificación integral del repositorio todavía en ejecución; no desplegado.
+- **JBAE Admin:** el asistente ya normaliza concentración, público, familia, perfiles, notas, ocasiones, temporadas, intensidad, proyección, estela y longevidad cuando el proveedor entrega esos datos. Genera descripción comercial basada solo en atributos recuperados; conserva la revisión manual y no toca precio/inventario/publicación.
+- **Carousel Intelligence:** carrusel lineal por fragancia, copy sincronizado con el producto y sus ocasiones guardadas, rotación 6,5 s, pausa/controles, filtro de disponibilidad con «Todas». El carrusel consume la ficha estructurada; no ejecuta investigación externa por sí mismo.
+- **Búsqueda Honor & Glory:** el Worker ahora prueba variantes acotadas en inglés/español y conserva la identidad original del proveedor. Pruebas sintéticas: 9 PASS, 0 FAIL. Esto valida la lógica de alias, no garantiza que cualquier perfume esté en la fuente externa.
+- **Certificación:** PR #384 y #385 tienen sus checks de proyecto aprobados. El PR #326 tiene el Worker bundle y pruebas sintéticas aprobados; falta terminar la matriz completa de JB Expert QA antes de considerarlo certificado.
+- **Despliegue:** no se ha desplegado el nuevo Worker ni se ha cambiado el binding de producción. Los merges del frontend no implican que la nueva búsqueda backend ya esté activa en producción.
 
 ---
 
-## Historial previo (no usar como estado actual)
+
+## Historial previo (referencia; no usar como estado actual)
 
 ## Checkpoint de QA — cierre de validación PR #381 · 16-dic-2026
 
