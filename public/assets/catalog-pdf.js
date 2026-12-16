@@ -1,4 +1,4 @@
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261204-pdf-clean-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261216-maison-jb-flat-gold-v1";
 import { formatCatalogPrice } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { isCatalogProductPublic, resolveCatalogAvailability } from "./catalog-publication.js?v=20261205-availability-normalization-v1";
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
