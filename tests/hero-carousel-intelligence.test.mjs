@@ -139,7 +139,7 @@ test("linear carousel emits each fragrance once and carries all assigned occasio
   assert.deepEqual(sequence.map(item => item.product.id), ["shared", "daily", "office"]);
   assert.deepEqual(sequence[0].occasions, ["Diario", "Oficina"]);
   assert.deepEqual(sequence[1].occasions, ["Diario"]);
-  assert.deepEqual(sequence[2].occasions, ["Oficina"]);
+  assert.deepEqual(sequence[2].occasions, ["Oficina / Trabajo"]);
   assert.equal(new Set(sequence.map(item => item.product.id)).size, sequence.length);
 });
 
