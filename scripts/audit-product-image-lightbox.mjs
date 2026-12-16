@@ -311,7 +311,7 @@ try {
       clientY: y,
     }));
     const scale = () => {
-      const match = image.style.transform.match(/scale\\(([-+0-9.]+)\\)/u);
+      const match = image.style.transform.match(/scale\(([-+0-9.]+)\)/u);
       return match ? Number(match[1]) : 1;
     };
     const tap = (id, x, y) => {
