@@ -91,21 +91,21 @@ function normalizeProjection(value) {
 
 function normalizeIntensity(value) {
   const key = normalizeKey(value);
-  if (!key || /\\b(reported|unconfirmed|unknown|not available|n a)\\b/u.test(key)) return "";
-  if (/\\b(very intense|very strong|very high|muy intensa|muy intenso)\\b/u.test(key)) return "Muy intensa";
-  if (/\\b(intense|strong|high|intensa|intenso|alta|alto)\\b/u.test(key)) return "Intensa";
-  if (/\\b(moderate|medium|moderada|moderado|media|medio)\\b/u.test(key)) return "Moderada";
-  if (/\\b(soft|light|mild|suave|baja|bajo)\\b/u.test(key)) return "Suave";
+  if (!key || /\b(reported|unconfirmed|unknown|not available|n a)\b/u.test(key)) return "";
+  if (/\b(very intense|very strong|very high|muy intensa|muy intenso)\b/u.test(key)) return "Muy intensa";
+  if (/\b(intense|strong|high|intensa|intenso|alta|alto)\b/u.test(key)) return "Intensa";
+  if (/\b(moderate|medium|moderada|moderado|media|medio)\b/u.test(key)) return "Moderada";
+  if (/\b(soft|light|mild|suave|baja|bajo)\b/u.test(key)) return "Suave";
   return "";
 }
 
 function normalizeSillage(value) {
   const key = normalizeKey(value);
-  if (!key || /\\b(reported|unconfirmed|unknown|not available|n a)\\b/u.test(key)) return "";
-  if (/\\b(very strong|very high|beast mode|muy alta|muy alto)\\b/u.test(key)) return "Muy alta";
-  if (/\\b(strong|high|heavy|alta|alto|fuerte)\\b/u.test(key)) return "Alta";
-  if (/\\b(moderate|medium|moderada|moderado|media|medio)\\b/u.test(key)) return "Moderada";
-  if (/\\b(low|soft|light|subtle|baja|bajo|suave|discreta)\\b/u.test(key)) return "Baja";
+  if (!key || /\b(reported|unconfirmed|unknown|not available|n a)\b/u.test(key)) return "";
+  if (/\b(very strong|very high|beast mode|muy alta|muy alto)\b/u.test(key)) return "Muy alta";
+  if (/\b(strong|high|heavy|alta|alto|fuerte)\b/u.test(key)) return "Alta";
+  if (/\b(moderate|medium|moderada|moderado|media|medio)\b/u.test(key)) return "Moderada";
+  if (/\b(low|soft|light|subtle|baja|bajo|suave|discreta)\b/u.test(key)) return "Baja";
   return "";
 }
 
