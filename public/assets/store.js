@@ -1447,6 +1447,7 @@ $("#category-filter")?.addEventListener("change", event => {
   if (value.startsWith("category:")) state.category = value.slice("category:".length);
   else if (value.startsWith("productType:")) state.productType = value.slice("productType:".length);
   state.segment = "";
+  if (state.collection.startsWith("category:")) state.collection = "";
   state.page = 1;
   syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
