@@ -30,7 +30,7 @@ function joinNatural(values) {
 }
 
 function addLine(lines, label, value) {
-  const clean = Array.isArray(value) ? joinNatural(list(value)) : text(value);
+  const clean = Array.isArray(value) ? list(value).join(", ") : text(value);
   if (clean) lines.push(label + ": " + clean);
 }
 
@@ -80,7 +80,7 @@ export function buildCommercialFragranceDescription(attributes = {}, { productNa
   addLine(details, "Categoría / estilo", attributes.commercialFamily);
   addLine(details, "Familia olfativa", family);
   addLine(details, "Etiquetas aromáticas", profiles);
-  for (const [key, label] of NOTE_FIELDS) addLine(details, label, attributes[key]);
+  for (const [key, label] of NOTE_FIELDS) addLine(details, label, list(attributes[key]));
   addLine(details, "Carácter del aroma", character);
   addLine(details, "Intensidad", attributes.intensityLevel);
   addLine(details, "Proyección", attributes.projectionLevel);
