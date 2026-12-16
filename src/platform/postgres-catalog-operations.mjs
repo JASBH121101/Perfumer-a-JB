@@ -2,7 +2,7 @@
  * catalog persistence operations.
  * These functions execute with a PostgresCatalogRepository instance as `this`.
  */
-import { PRODUCT_SELECT, PUBLIC_SEGMENT_SQL, normalizeCatalogText, escapeLikePattern, publicProductTypeFromRows, publicSegmentFromRows, groupProductRows } from "./postgres-catalog-mappers.mjs";
+import { PRODUCT_SELECT, PUBLIC_SEGMENT_SQL, normalizeCatalogText, escapeLikePattern, publicSegmentFromRows, groupProductRows } from "./postgres-catalog-mappers.mjs";
 
 function slugifyCatalogFacet(value) {
   return normalizeCatalogText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
@@ -14,10 +14,10 @@ function publicClassificationFromRows(row) {
   return null;
 }
 const CLASSIFICATION_SQL = "CASE WHEN translate(lower(trim(COALESCE(p.attributes_json::jsonb ->> 'classification', ''))), 'áéíóúüñ', 'aeiouun') = 'inspiracion' THEN 'classification:inspiracion' WHEN translate(lower(trim(COALESCE(p.attributes_json::jsonb ->> 'classification', ''))), 'áéíóúüñ', 'aeiouun') = 'original' THEN 'classification:original' ELSE '' END";
-const OLFACTORY_FAMILY_VALUE_SQL = "COALESCE(NULLIF(trim(p.attributes_json::jsonb ->> 'olfactoryFamily'), ''), NULLIF(trim(p.attributes_json::jsonb -> 'aromaticProfiles' ->> 0), ''), '')";
-const OLFACTORY_FAMILY_SQL = "CASE WHEN trim(" + OLFACTORY_FAMILY_VALUE_SQL + ") <> '' THEN 'family:' || trim(both '-' from regexp_replace(translate(lower(trim(" + OLFACTORY_FAMILY_VALUE_SQL + ")), 'áéíóúüñ', 'aeiouun'), '[^a-z0-9]+', '-', 'g')) ELSE '' END";
+const COMMERCIAL_FAMILY_VALUE_SQL = "COALESCE(NULLIF(trim(p.attributes_json::jsonb ->> 'commercialFamily'), ''), '')";
+const COMMERCIAL_FAMILY_SQL = "CASE WHEN trim(" + COMMERCIAL_FAMILY_VALUE_SQL + ") <> '' THEN 'family:' || trim(both '-' from regexp_replace(translate(lower(trim(" + COMMERCIAL_FAMILY_VALUE_SQL + ")), 'áéíóúüñ', 'aeiouun'), '[^a-z0-9]+', '-', 'g')) ELSE '' END";
 
-export async function getProductRowsexport async function getProductRows(filter, values = []) {
+export async function getProductRows(filter, values = []) {
   const sql = PRODUCT_SELECT.replace("/*FILTER*/", filter);
   const [rows, settings] = await Promise.all([
     this.queryAll(sql, values),
@@ -62,7 +62,7 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
   if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
   if (classificationFilter.length > 100) throw new TypeError("Classification filter must contain at most 100 characters");
-  if (familyFilter.length > 100) throw new TypeError("Olfactory family filter must contain at most 100 characters");
+  if (familyFilter.length > 100) throw new TypeError("Family filter must contain at most 100 characters");
   if (availabilityFilter && !["available", "on_order", "out_of_stock"].includes(availabilityFilter)) {
     throw new TypeError("Availability filter must be available, on_order or out_of_stock");
   }
@@ -148,21 +148,32 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   const selectedSegment = segments.find(item => item.id === segmentFilter)?.id ?? "";
 
   const productTypeRows = await this.queryAll(`
-    SELECT p.product_type, COUNT(DISTINCT p.id)::integer AS count
+    SELECT COALESCE(p.template_category_id, '') AS product_type,
+      COUNT(DISTINCT p.id)::integer AS count
     FROM products p
     WHERE ${categoryScope}
-    GROUP BY p.product_type
+    GROUP BY 1
   `, categoryValues);
-  const productTypeMap = new Map();
+  const productTypeCounts = new Map();
   for (const row of productTypeRows) {
-    const type = publicProductTypeFromRows(row);
-    if (!type) continue;
-    const current = productTypeMap.get(type.id);
-    if (current) current.count += Number(row.count ?? 0);
-    else productTypeMap.set(type.id, { ...type, count: Number(row.count ?? 0) });
+    const id = String(row.product_type ?? "").trim();
+    const count = Number(row.count ?? 0);
+    if (!id || !Number.isSafeInteger(count) || count < 1) continue;
+    productTypeCounts.set(id, (productTypeCounts.get(id) ?? 0) + count);
   }
-  const productTypes = [...productTypeMap.values()]
-    .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  const productTypeOrder = ["perfumes", "body-mist", "sets", "decants"];
+  const productTypes = [...productTypeCounts.entries()]
+    .map(([id, count]) => ({ id, count }))
+    .sort((a, b) => {
+      const ai = productTypeOrder.indexOf(a.id);
+      const bi = productTypeOrder.indexOf(b.id);
+      if (ai >= 0 || bi >= 0) {
+        if (ai < 0) return 1;
+        if (bi < 0) return -1;
+        if (ai !== bi) return ai - bi;
+      }
+      return a.id.localeCompare(b.id, "es");
+    });
   const selectedProductType = productTypes.find(item => item.id === productTypeFilter)?.id ?? "";
 
   const classificationRows = await this.queryAll("SELECT COALESCE(p.attributes_json::jsonb ->> 'classification', '') AS classification, COUNT(DISTINCT p.id)::integer AS count FROM products p WHERE " + categoryScope + " GROUP BY 1", categoryValues);
@@ -177,10 +188,10 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   const classificationOrder = ["classification:inspiracion", "classification:original"];
   const classifications = [...classificationCounts.values()].sort((a, b) => classificationOrder.indexOf(a.id) - classificationOrder.indexOf(b.id));
   const selectedClassification = classifications.find(item => item.id === classificationFilter)?.id ?? "";
-  const familyRows = await this.queryAll("SELECT " + OLFACTORY_FAMILY_VALUE_SQL + " AS olfactory_family, COUNT(DISTINCT p.id)::integer AS count FROM products p WHERE " + categoryScope + " GROUP BY 1", categoryValues);
+  const familyRows = await this.queryAll("SELECT " + COMMERCIAL_FAMILY_VALUE_SQL + " AS commercial_family, COUNT(DISTINCT p.id)::integer AS count FROM products p WHERE " + categoryScope + " GROUP BY 1", categoryValues);
   const familyCounts = new Map();
   for (const row of familyRows) {
-    const label = String(row.olfactory_family ?? "").trim();
+    const label = String(row.commercial_family ?? "").trim();
     const id = "family:" + slugifyCatalogFacet(label);
     const count = Number(row.count ?? 0);
     if (!label || id === "family:" || !Number.isSafeInteger(count) || count < 1) continue;
@@ -192,21 +203,14 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   let where = categoryScope;
   const values = [...categoryValues];
   if (selectedClassification) { where += " AND " + CLASSIFICATION_SQL + " = ?"; values.push(selectedClassification); }
-  if (selectedFamily) { where += " AND " + OLFACTORY_FAMILY_SQL + " = ?"; values.push(selectedFamily); }
+  if (selectedFamily) { where += " AND " + COMMERCIAL_FAMILY_SQL + " = ?"; values.push(selectedFamily); }
+  if (selectedProductType) {
+    where += " AND p.template_category_id = ?";
+    values.push(selectedProductType);
+  }
   if (selectedSegment) {
     where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
     values.push(selectedSegment);
-  }
-  if (selectedProductType) {
-    const groupedTypes = {
-      perfumes: ["perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil", "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample"],
-      "body-mist": ["body_mist", "body_spray"],
-      sets: ["perfume_set", "set"],
-      decants: ["decant"],
-    };
-    const acceptedTypes = groupedTypes[selectedProductType] ?? [selectedProductType];
-    where += " AND lower(replace(replace(p.product_type, '-', '_'), ' ', '_')) IN (" + acceptedTypes.map(() => "?").join(", ") + ")";
-    values.push(...acceptedTypes);
   }
   if (availabilityFilter) {
     const explicitAvailability = "regexp_replace(translate(lower(btrim(COALESCE(p.attributes_json::jsonb ->> 'availability', ''))), 'áéíóúüñ', 'aeiouun'), '[[:space:]-]+', '_', 'g')";
