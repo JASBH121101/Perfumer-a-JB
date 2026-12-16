@@ -1,13 +1,57 @@
 # CHECKPOINT — Motores MAISON JB + Intelligence Layer
-**Fecha de corte:** 16-dic-2026  
+**Actualización:** 16-dic-2026  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
-**Base revisada:** `main` en `4423e96af4a0bdef8bbb7ccde8056db2c9c2104a`  
-**Propósito:** auditoría funcional de los dos motores principales (Advisor / registro de producto y Carousel Intelligence), plan de evolución y estado de QA.  
-**Estado:** auditoría de código realizada; implementación de la nueva arquitectura aún pendiente.
+**main actual:** `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`  
+**Estado:** dos PR de frontend fusionados; ampliación del Worker JBAE en certificación.
 
-> Este checkpoint es la fuente vigente para el trabajo de motores. Distingue lo que existe en código de lo que falta implementar o certificar. No confundir funcionalidades planificadas con capacidades disponibles.
+## Estado actual implementado
 
-## 1. Resumen ejecutivo
+| Componente | Estado real | Límite actual |
+|---|---|---|
+| Carrusel MAISON JB — PR #384 | MERGED. Carrusel lineal, una fragancia por slide, texto y ocasión sincronizados, pausa/controles y rotación de 6,5 s. | Consume ocasiones guardadas en Admin; no investiga fragancias por su cuenta. |
+| JBAE Admin — PR #385 | MERGED. Normaliza campos, conserva evidencia por atributo, autorrelleno revisable y descripción comercial generada. | Los campos de intensidad/estela se completan solo si la fuente los devuelve. La aplicación sigue siendo manual y no guarda automáticamente. |
+| JBAE Fragrance Worker — PR #326 | Abierto en [JB-Expert-QA](https://github.com/JASBH121101/JB-Expert-QA/pull/326). | Pruebas sintéticas del Worker 9/9 PASS y Advisor Engine tests en varias matrices PASS; certificación integral aún en curso. |
+| Honor & Glory | Variantes de búsqueda en inglés/español y alias de marca añadidos; la identidad original del proveedor se conserva. | La prueba sintética verifica el algoritmo de alias, no garantiza que la fragancia exista en la fuente consultada. |
+| Mapa de impacto QA | Corrección incorporada en main mediante commit `387f65c60a69b548723fdeeed5061d45e1554d2f`. | Debe mantenerse el bloqueo para archivos sin mapeo; no desactivar el guard. |
+
+### Integraciones y reglas de datos
+
+- JBAE investiga y devuelve candidatos con fuente, estado, confianza y evidencia por campo.
+- Los datos externos permanecen **unconfirmed** hasta revisión humana. No se presentan como hechos verificados.
+- Familia olfativa y perfiles comerciales son etiquetas distintas de las notas de salida, corazón y fondo.
+- Intensidad, proyección, estela y longevidad no se inventan cuando la fuente no ofrece un valor compatible.
+- La descripción comercial se construye con los datos recuperados; no inventa rendimiento, precio, stock ni disponibilidad.
+- Los campos manuales y operativos (precio, costo, inventario, publicación) no se sobrescriben.
+- Carousel Intelligence consume las ocasiones y atributos de la ficha. No hace una segunda investigación ni crea afirmaciones olfativas.
+- El Worker privado aún no se considera desplegado en producción; no cambiar el Service Binding de producción hasta terminar la certificación y el smoke test de staging.
+
+### Evidencia disponible
+
+- PR #384 — [carrusel lineal](https://github.com/JASBH121101/Perfumer-a-JB/pull/384): MERGED.
+- PR #385 — [autorrelleno y descripción comercial](https://github.com/JASBH121101/Perfumer-a-JB/pull/385): MERGED.
+- PR #326 — [JBAE alias search + research fields](https://github.com/JASBH121101/JB-Expert-QA/pull/326): abierto; Worker bundle y pruebas sintéticas 9 PASS / 0 FAIL. La matriz de certificación integral sigue pendiente.
+- PR #381: MERGED.
+- main actual: `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`.
+
+### Siguientes pasos obligatorios
+
+1. Terminar y revisar todos los jobs de JB Expert QA en el HEAD exacto de PR #326.
+2. Corregir cualquier FAIL sin rebajar el guard ni convertir SKIPPED en PASS.
+3. Fusionar PR #326 únicamente cuando la matriz integral requerida esté aprobada.
+4. Desplegar el Worker solo en entorno privado/staging, verificar binding y búsqueda real con Honor & Glory / Lattafa, capturar evidencia saneada y validar atribución.
+5. Ejecutar integración JBAE Admin ↔ Worker ↔ formulario ↔ carrusel; comprobar que los campos manuales se preservan.
+6. Certificar motor, módulos, componentes, integraciones y ecosistema. Después del merge, ejecutar QA post-merge.
+7. Cerrar los PR documentales obsoletos cuando el contenido vigente esté integrado.
+
+**Regla:** CI verde parcial no equivale a certificación integral. Ningún despliegue de producción ni afirmación de autorrellenado completo hasta tener evidencia reproducible del servicio real.
+
+---
+
+## Auditoría inicial previa a PR #384, #385 y #326 (histórica)
+
+La auditoría detallada que sigue conserva el diseño aprobado, las brechas originales y los criterios de seguridad. Sus descripciones de funcionalidades existentes y estados de PR corresponden al corte previo a las implementaciones indicadas arriba; no deben interpretarse como el estado actual del código.
+
+## Auditoría base: resumen ejecutivo (histórico)
 
 | Motor / componente | Estado observado en main | Brecha principal |
 |---|---|---|
