@@ -8,7 +8,10 @@ const css = await readFile(new URL("../public/assets/catalog-experience.css", im
 
 test("Storefront keeps its existing search, collection and availability controls in a compact filter toolbar", () => {
   assert.match(html, /id="search"/u);
-  assert.match(html, /id="segment-filter-wrap"/u);
+  assert.match(html, /id="collection-navigation"/u);
+  assert.match(html, /id="product-type-navigation"/u);
+  assert.match(html, /id="classification-navigation"/u);
+  assert.match(html, /id="family-navigation"/u);
   assert.match(html, /id="availability-filter"/u);
   assert.match(store, /state\.availability\) params\.set\("availability", state\.availability\)/u);
   assert.match(css, /\.catalog-tools\s*\{[\s\S]*?grid-template-columns/u);
@@ -34,7 +37,7 @@ test("Sensory discovery groups are derived from existing olfactory profile and o
   assert.match(store, /group\.products\.length >= 2/u);
   assert.match(store, /renderAromaticDiscoverySections\(currentCatalogProducts\)/u);
   assert.match(store, /renderAromaticDiscoverySections\(\[\]\)/u);
-  assert.match(css, /\.aromatic-discovery__track[\s\S]*?grid-template-columns:repeat\(4/u);
+  assert.match(css, /\.aromatic-discovery__track\{[\s\S]*?grid-auto-flow:column[\s\S]*?grid-template-columns:none/u);
   assert.match(css, /grid-auto-flow:column[\s\S]*?grid-auto-columns:minmax/u);
 });
 
