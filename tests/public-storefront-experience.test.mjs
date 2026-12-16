@@ -6,6 +6,7 @@ const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf
 const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
+const compactFilterCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
 const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
@@ -781,4 +782,26 @@ test("MAISON JB preserves the intended storefront order: Hero, search and filter
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
   assert.doesNotMatch(store, /Familias olfativas/u);
   assert.match(discoveryCss, /grid-auto-flow:column[\s\S]*?overflow-x:auto[\s\S]*?scroll-snap-type:x mandatory/u);
+});
+
+test("MAISON JB mobile filters use two compact selectors and one horizontal boutique chip rail", () => {
+  const toolsStart = html.indexOf('<div class="catalog-tools">');
+  const toolsEnd = html.indexOf('</div>', toolsStart);
+  const tools = html.slice(toolsStart, toolsEnd);
+  assert.ok(tools.includes('id="category-filter-wrap"'));
+  assert.ok(tools.includes('id="availability-filter-wrap"'));
+  assert.ok(html.includes('class="catalog-facet-track"'));
+  assert.ok(html.indexOf('id="product-type-navigation"') > html.indexOf('class="catalog-facet-track"'));
+  assert.ok(html.indexOf('id="classification-navigation"') > html.indexOf('class="catalog-facet-track"'));
+  assert.ok(html.indexOf('id="family-navigation"') > html.indexOf('class="catalog-facet-track"'));
+  assert.match(store, /const visible = categories\.length > 0/u);
+  assert.match(store, /heading\.textContent = "Categoría"/u);
+  assert.match(store, /heading\.textContent = "Edición"/u);
+  assert.match(store, /heading\.textContent = "Colección"/u);
+  assert.match(store, /allButton\.textContent = "Todas"/u);
+  assert.match(compactFilterCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(compactFilterCss, /\.search-wrap\{\s*grid-column:1\/-1/u);
+  assert.match(compactFilterCss, /\.catalog-facet-track\{[\s\S]*?overflow-x:auto/u);
+  assert.match(compactFilterCss, /\.catalog-filter-chip\{[\s\S]*?min-height:38px;[\s\S]*?border-radius:999px/u);
+  assert.match(compactFilterCss, /\.filter-select-wrap\[hidden\]\{display:none!important\}/u);
 });
