@@ -117,7 +117,7 @@ const availableTests = [
 
 test("El cambio del selector/workflow ejecuta solo la certificación de política QA", () => {
   const result = classifyChangedFiles(
-    [".github/workflows/jb-expert-qa.yml", "scripts/select-qa-scope.mjs", "scripts/qa-scope-cli.mjs"],
+    [".github/workflows/jb-expert-qa.yml", ".github/workflows/project-tests.yml", "scripts/select-qa-scope.mjs", "scripts/qa-scope-cli.mjs"],
     { availableTests },
   );
   assert.equal(result.full, false);
