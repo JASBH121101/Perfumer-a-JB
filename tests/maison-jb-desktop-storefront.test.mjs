@@ -89,7 +89,8 @@ test("desktop exposes the Maison JB navigation inline instead of an overlapping 
 
 test("desktop hero gives the master logo clear space above the crown", () => {
   assert.match(desktop, /padding: 20px 24px 12px/u);
-  assert.match(desktop, /width: min\(100%, 684px\)/u);
+  assert.match(desktop, /grid-template-rows: minmax\\(0, 1fr\\)/u);
+  assert.match(desktop, /#inicio\\.hero\\.hero-image\\.hero-brand:not\\(\\[data-hero-mode="carousel"\\]\\) \\.hero-image-art\\s*\\{[\\s\\S]*?width: auto;[\\s\\S]*?height: 100%;[\\s\\S]*?max-width: min\\(100%, 684px\\)/u);
 });
 
 
