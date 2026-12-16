@@ -293,3 +293,20 @@
     white-space:nowrap;
   }
 }
+
+
+/* Explain the automatic occasion ordering without adding another visual card. */
+.aromatic-discovery__selection-note {
+  margin: -3px 0 2px;
+  max-width: 72ch;
+  color: var(--muted, #BDB2B7);
+  font-size: 11px;
+  line-height: 1.45;
+}
+@media (max-width: 650px) {
+  .aromatic-discovery__selection-note {
+    margin-top: -2px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+}
