@@ -1,5 +1,25 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
+> **Checkpoint vigente (16-dic-2026):** [Auditoría de motores, MAISON JB Intelligence Layer, mejoras aprobadas y certificación pendiente](docs/CHECKPOINT-2026-12-16-INTELLIGENCE.md). Este documento es la fuente actual para JBAE, Carousel Intelligence y el mapa de impacto de QA. Los estados históricos que siguen más abajo no deben usarse como estado actual.
+
+## Estado operativo vigente — actualización 16-dic-2026
+
+- **main:** `092a38b6889f58a192fca1b7f3f2575bfc27e9cd` (integró los PR #384 y #385).
+- **PR #381:** MERGED. **PR #384:** MERGED en `99121b7565d44f5bd7b47109e6caf990a7586557`.
+- **PR #385:** MERGED en `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`.
+- **PR #382:** este checkpoint documental; se actualiza con los cambios reales y se fusionará si pasa la revisión de base.
+- **JB Expert QA / JBAE Worker PR #326:** MERGED en [JB-Expert-QA](https://github.com/JASBH121101/JB-Expert-QA/pull/326), commit `6653e856d3f7df7f274f86316d2d3534dc346b88`. Matriz completa: 30/30 SUCCESS; Worker bundle: 9/9 PASS.
+- **JBAE Admin:** el asistente ya normaliza concentración, público, familia, perfiles, notas, ocasiones, temporadas, intensidad, proyección, estela y longevidad cuando el proveedor entrega esos datos. Genera descripción comercial basada solo en atributos recuperados; conserva la revisión manual y no toca precio/inventario/publicación.
+- **Carousel Intelligence:** carrusel lineal por fragancia, copy sincronizado con el producto y sus ocasiones guardadas, rotación 6,5 s, pausa/controles, filtro de disponibilidad con «Todas». El carrusel consume la ficha estructurada; no ejecuta investigación externa por sí mismo.
+- **Búsqueda Honor & Glory:** el Worker ahora prueba variantes acotadas en inglés/español y conserva la identidad original del proveedor. Pruebas sintéticas: 9 PASS, 0 FAIL. Esto valida la lógica de alias, no garantiza que cualquier perfume esté en la fuente externa.
+- **Certificación:** PR #384 y #385 tienen sus checks de proyecto aprobados. El PR #326 tiene el Worker bundle y pruebas sintéticas aprobados; falta terminar la matriz completa de JB Expert QA antes de considerarlo certificado.
+- **Despliegue:** el Worker desplegado en Cloudflare sigue siendo una versión anterior (deployment del 15-dic); la inspección de Cloudflare solo muestra binding entrante desde `perfumeria-jb-stage`. No hay evidencia de que el código recién fusionado esté desplegado ni conectado a producción. Se requiere despliegue privado de staging y prueba real antes de habilitar producción.
+
+---
+
+
+## Historial previo (referencia; no usar como estado actual)
+
 ## Checkpoint de QA — cierre de validación PR #381 · 16-dic-2026
 
 **PR:** [#381 — recomendaciones por ocasión, zoom y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
