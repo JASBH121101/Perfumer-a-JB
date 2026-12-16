@@ -1676,6 +1676,7 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
   }
   .catalog-section .catalog-tools .search-wrap,
   .catalog-section .catalog-tools .filter-select-wrap{
+    flex:0 0 auto;
     width:100%;
     max-width:none;
     min-width:0;
