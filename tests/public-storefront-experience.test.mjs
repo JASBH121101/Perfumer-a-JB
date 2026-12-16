@@ -6,6 +6,7 @@ import { getCatalogCategoryLabel } from "../public/assets/catalog-options.js";
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const catalogExperienceCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
 const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
@@ -920,4 +921,14 @@ test("Admin exposes multiple occasion tags and applies the approved starter reco
   assert.match(admin, /name="attribute:timesOfDay"/u);
   assert.match(admin, /Good Girl Clásico|good girl clasico/iu);
   assert.match(admin, /Born in Roma|born in roma/iu);
+});
+
+
+test("MAISON JB occasion carousel gives the bottle more visual space and opens the shared product image viewer", () => {
+  assert.match(store, /maison-occasion-slide__image-open/u);
+  assert.match(store, /data-image-preview/u);
+  assert.match(store, /initializeProductImageLightbox\\(\\{ root: \\$\\("#catalogo"\\) \\}\\)/u);
+  assert.match(catalogExperienceCss, /\\.maison-occasion-slide\\s*\\{[\\s\\S]*?grid-template-columns:minmax\\(0,1\\.12fr\\) minmax\\(0,\\.88fr\\)/u);
+  assert.match(catalogExperienceCss, /@media\\(max-width:650px\\)[\\s\\S]*?grid-template-columns:minmax\\(0,54%\\) minmax\\(0,1fr\\)/u);
+  assert.match(catalogExperienceCss, /\\.maison-occasion-slide__image\\s*\\{[\\s\\S]*?transform:scale\\(1\\.18\\)/u);
 });
