@@ -100,13 +100,37 @@ export function buildOccasionDiscoveryGroups(products = [], {
     .filter(group => group.products.length >= minimumProducts)
     .map(group => {
       const ranked = rankOlfactoryCarouselProducts(group.products);
+      const recommendations = ranked.products.map((item, index) => {
+        const availability = String(item.product?.availability ?? "").trim().toLowerCase();
+        const availabilitySignals = {
+          available: { score: 3, reason: "disponibilidad confirmada" },
+          on_order: { score: 1, reason: "disponible bajo pedido" },
+          out_of_stock: { score: -2, reason: "actualmente agotado" },
+        };
+        const signal = availabilitySignals[availability];
+        return {
+          ...item,
+          index,
+          score: item.score + (signal?.score ?? 0),
+          availabilityKnown: Boolean(signal),
+          reason: [item.reason, signal?.reason].filter(Boolean).join("; "),
+        };
+      });
+      const hasReliableSignals = recommendations.some(item =>
+        item.recordedFields > 0 || item.availabilityKnown
+      );
+      if (hasReliableSignals) {
+        recommendations.sort((a, b) => b.score - a.score || a.index - b.index);
+      }
       return Object.freeze({
         label: group.label,
-        products: Object.freeze(ranked.products.map(item => item.product)),
-        selectionMode: ranked.canRecommend ? "olfactory-coverage" : "catalog-order",
-        selectionReason: ranked.canRecommend
-          ? "Ocasión registrada en Admin; orden por cobertura de datos olfativos registrados."
-          : "Ocasión registrada en Admin; se conserva el orden del catálogo por falta de datos olfativos suficientes.",
+        products: Object.freeze(recommendations.map(item => item.product)),
+        recommendations: Object.freeze(recommendations.map(({ product, score, reason }) =>
+          Object.freeze({ productId: String(product?.id ?? ""), score, reason }))),
+        selectionMode: hasReliableSignals ? "occasion-intelligent" : "catalog-order",
+        selectionReason: hasReliableSignals
+          ? "Ocasión registrada en Admin; orden sugerido por cobertura olfativa y disponibilidad registrada. No se infieren demanda ni temporada."
+          : "Ocasión registrada en Admin; se conserva el orden del catálogo porque no hay señales olfativas ni de disponibilidad suficientes.",
       });
     })
     .sort((a,b) => b.products.length - a.products.length || a.label.localeCompare(b.label, "es"))
