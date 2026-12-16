@@ -118,7 +118,10 @@ test("public occasion discovery uses one linear fragrance feed with synchronized
   assert.ok(store.includes("function buildOccasionProductCopy(product, occasions = [])"));
   assert.ok(store.includes('className = "maison-occasion-slide"'));
   assert.ok(store.includes('className = "maison-occasion-slide__occasion"'));
-  assert.ok(store.includes("introduction.textContent = buildOccasionProductCopy(active.product, active.occasions)"));
+  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent/u);
+  assert.match(store, /maison-occasion-slide__description-toggle/u);
+  assert.match(store, /descriptionToggle\.textContent = willExpand \? "Ver menos" : "Ver más"/u);
+  assert.match(store, /expandedDescriptionIndex !== null/u);
   assert.ok(store.includes("position.textContent"));
   assert.ok(store.includes("pause.addEventListener"));
   assert.ok(store.includes("new IntersectionObserver"));
