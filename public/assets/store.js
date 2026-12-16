@@ -261,7 +261,6 @@ function updateAdvisorFabObstruction() {
     // Yield the footer while the fixed advisor overlaps its content or JB monogram.
     document.querySelector("[data-brand-tagline]"),
     document.querySelector("#inicio .maison-hero-carousel__controls"),
-    document.querySelector("#inicio .maison-hero-slide__cta"),
     document.querySelector(".site-footer"),
   ].filter(Boolean);
   const obstructed = obstructionTargets.some(node => {
