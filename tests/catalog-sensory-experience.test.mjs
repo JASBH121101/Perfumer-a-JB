@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
+const occasionCss = await readFile(new URL("../public/assets/catalog-occasion-carousel.css", import.meta.url), "utf8");
 
 test("Storefront keeps search, origin, category, classification and availability as independent toolbar filters", () => {
   assert.match(html, /id="search"/u);
@@ -18,6 +19,18 @@ test("Storefront keeps search, origin, category, classification and availability
   assert.match(css, /\.catalog-tools\s*\{[\s\S]*?grid-template-columns/u);
   assert.match(css, /filter-select-wrap/u);
   assert.match(css, /availability-filter-wrap/u);
+});
+
+
+test("Occasion carousel zoom and responsive overrides load from their isolated stylesheet", () => {
+  assert.match(html, /catalog-occasion-carousel\\.css\\?v=20261216-occasion-carousel-zoom-v1/u);
+  assert.match(occasionCss, /\\.maison-occasion-tabs\\s*\\{/u);
+  assert.match(occasionCss, /\\.maison-occasion-slide__image-open\\s*\\{/u);
+  assert.match(occasionCss, /cursor:zoom-in/u);
+  assert.match(occasionCss, /transform:scale\\(1\\.13\\)/u);
+  assert.match(occasionCss, /@media\\(max-width:650px\\)/u);
+  assert.match(occasionCss, /@media\\(max-width:380px\\)/u);
+  assert.match(occasionCss, /prefers-reduced-motion:reduce/u);
 });
 
 test("Quick catalogue filters expose only all, Arabic, designer and tag-backed limited-edition choices", async () => {
