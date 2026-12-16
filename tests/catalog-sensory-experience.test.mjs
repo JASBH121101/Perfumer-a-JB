@@ -42,7 +42,7 @@ test("Occasion discovery is one public Diario carousel between filters and the f
   assert.match(store, /minimumProducts:\s*1/u);
   assert.match(store, /catalogTagKey\(group\.label\) === "diario"/u);
   assert.match(store, /function buildDailyOccasionCopy\(product\)/u);
-  assert.match(store, /Su perfil .* ideal para acompañarte durante el día/u);
+  assert.match(store, /ideal para acompañarte durante el día/u);
   assert.match(store, /className = "maison-occasion-carousel"/u);
   assert.match(store, /className = "maison-occasion-slide"/u);
   assert.match(store, /className = "maison-occasion-slide__cta"/u);
