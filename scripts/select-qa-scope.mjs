@@ -216,9 +216,11 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
   const audits = createAudits();
   const areas = new Set();
   const unmapped = [];
-  let full = Boolean(forceFull);
-  let dependencies = Boolean(forceFull);
-  let worker = Boolean(forceFull);
+  // A QA engine configuration change alters certification policy and requires the integral matrix.
+  let full = Boolean(forceFull || files.includes("jb-expert-qa.config.json"));
+  const integralConfigChanged = files.includes("jb-expert-qa.config.json");
+  let dependencies = Boolean(forceFull || integralConfigChanged);
+  let worker = Boolean(forceFull || integralConfigChanged);
   let policyOnly = false;
 
   const addTests = (...groups) => {
@@ -289,6 +291,19 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (path === "src/platform/postgres-catalog-operations.mjs") {
         areas.add("database-catalog-queries");
         addTests(TEST_GROUPS.database, "tests/public-catalog-query.test.mjs");
+        continue;
+      }
+
+      if (path === "src/engines/nexora/perfumery-template.mjs") {
+        areas.add("admin-perfumery-template");
+        addTests(
+          "tests/nexora-perfumery-engine.test.mjs",
+          "tests/admin-engine.test.mjs",
+          "tests/admin-form.test.mjs",
+          "tests/catalog-application.test.mjs",
+          "tests/site-engine.test.mjs",
+        );
+        addAudit("adminMobileFunctional");
         continue;
       }
 
