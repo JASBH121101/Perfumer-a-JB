@@ -79,6 +79,7 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
   assert.match(audit, /advisorFabWidth <= 130/u);
   assert.match(audit, /descriptionToggle\.click\(\)/u);
   assert.match(audit, /page\.locator\("#availability-filter"\)\.focus\(\)/u);
+  assert.match(audit, /page\.mouse\.move\(5, 5\)/u);
 });
 
 test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {
