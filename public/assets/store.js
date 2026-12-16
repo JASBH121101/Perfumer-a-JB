@@ -250,6 +250,9 @@ function updateAdvisorFabObstruction() {
   const catalogueControls = [
     "#search",
     "#availability-filter-wrap",
+    "#collection-navigation",
+    "#category-filter-wrap",
+    "#family-navigation",
     "#department-navigation",
     "#product-type-navigation",
     "#classification-navigation",
@@ -822,31 +825,51 @@ function createCategoryOption(value, label) {
   return option;
 }
 
-function renderCategories(categories) {
+function renderCategories(categories, productTypes = [], classifications = []) {
   const select = $("#category-filter");
   const wrapper = $("#category-filter-wrap");
-  if (!select) return;
-  const current = state.category;
-  const visible = categories.length > 0;
-  if (wrapper) wrapper.hidden = !visible;
-  else select.hidden = !visible;
-  if (!visible) {
-    state.category = "";
-    select.replaceChildren(createCategoryOption("", "Todas las categorías"));
-    select.value = "";
-    return;
-  }
-  const isCurrentAvailable = categories.some(item => item.slug === current || item.id === current);
-  state.category = isCurrentAvailable ? current : "";
-  const options = [
-    createCategoryOption("", "Todas las categorías"),
-    ...categories.map(item => createCategoryOption(
-      item.slug,
-      getCatalogCategoryLabel(item.name || item.slug),
-    )),
-  ];
-  select.replaceChildren(...options);
-  select.value = state.category;
+  if (!select) return false;
+  const activeCategories = Array.isArray(categories) ? categories.filter(item => item && (item.active !== false)) : [];
+  const activeTypes = Array.isArray(productTypes) ? productTypes.filter(item => item && item.id && Number(item.count) > 0) : [];
+  const activeClassifications = Array.isArray(classifications) ? classifications.filter(item => item && item.id && Number(item.count) > 0) : [];
+  const previous = select.value;
+  const currentCategory = activeCategories.some(item => item.slug === state.category || item.id === state.category);
+  const currentType = activeTypes.some(item => String(item.id) === state.productType);
+  const currentClassification = activeClassifications.some(item => String(item.id) === state.classification);
+  const selectionCleared = (!!state.category && !currentCategory) || (!!state.productType && !currentType) || (!!state.classification && !currentClassification);
+  if (!currentCategory) state.category = "";
+  if (!currentType) state.productType = "";
+  if (!currentClassification) state.classification = "";
+
+  const fragment = document.createDocumentFragment();
+  fragment.append(createCategoryOption("", "Todas las categorías"));
+  const addGroup = (label, items, getValue, getLabel) => {
+    if (!items.length) return;
+    const group = document.createElement("optgroup");
+    group.label = label;
+    for (const item of items) {
+      const option = createCategoryOption(getValue(item), getLabel(item));
+      group.append(option);
+    }
+    fragment.append(group);
+  };
+  addGroup("Categorías activas", activeCategories,
+    item => "category:" + String(item.slug || item.id),
+    item => getCatalogCategoryLabel(item.name || item.slug || item.id));
+  addGroup("Tipo de producto", activeTypes,
+    item => "productType:" + String(item.id),
+    item => String(item.label || item.name || item.id));
+  addGroup("Tipo de fragancia", activeClassifications,
+    item => "classification:" + String(item.id),
+    item => String(item.label || item.name || item.id).replace(/^classification:/u, ""));
+
+  const selected = state.category ? "category:" + state.category
+    : state.productType ? "productType:" + state.productType
+    : state.classification ? "classification:" + state.classification : "";
+  select.replaceChildren(fragment);
+  select.value = selected;
+  if (wrapper) wrapper.hidden = activeCategories.length + activeTypes.length + activeClassifications.length === 0;
+  return selectionCleared;
 }
 
 function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, currentValue, allLabel, dataAttribute, getOptionLabel, minimumOptions = 2, showCounts = true) {
@@ -1013,52 +1036,23 @@ function renderClassificationNavigation(classifications) {
 }
 
 function renderFamilyNavigation(families) {
-  const nav = $("#family-navigation");
-  if (!nav) return false;
-  const items = Array.isArray(families) ? families.filter(item => item && typeof item.id === "string" && item.id.startsWith("family:") && typeof item.label === "string" && item.label.trim() && Number(item.count) > 0) : [];
-  const visible = items.length > 1 ? items : [];
-  const next = visible.some(item => item.id === state.family) ? state.family : "";
+  const select = $("#family-filter");
+  const wrapper = $("#family-navigation");
+  if (!select) return false;
+  const items = Array.isArray(families) ? families.filter(item =>
+    item && typeof item.id === "string" && item.id.startsWith("family:") &&
+    typeof item.label === "string" && item.label.trim() && Number(item.count) > 0
+  ) : [];
+  const next = items.some(item => item.id === state.family) ? state.family : "";
   const selectionCleared = next !== state.family;
-  state.family = next; nav.hidden = visible.length === 0;
+  state.family = next;
   const fragment = document.createDocumentFragment();
-  if (visible.length) {
-    const heading = document.createElement("span");
-    heading.className = "catalog-facet-label";
-    heading.textContent = "Colección";
-    fragment.append(heading);
-    const allButton = document.createElement("button");
-    allButton.type = "button";
-    allButton.className = "catalog-filter-chip" + (!state.family ? " is-active" : "");
-    allButton.dataset.family = "";
-    allButton.setAttribute("aria-pressed", !state.family ? "true" : "false");
-    allButton.textContent = "Todas";
-    allButton.addEventListener("click", () => {
-      state.family = "";
-      state.category = "";
-      state.segment = "";
-      if (!state.collection.startsWith("curated:")) state.collection = "";
-      state.page = 1;
-      syncCatalogUrl({ push: true });
-      void loadCatalogImmediately();
-    });
-    fragment.append(allButton);
-  }
-  for (const item of visible) {
-    const button = document.createElement("button"); const selected = item.id === state.family;
-    button.type = "button"; button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
-    button.dataset.family = item.id; button.setAttribute("aria-pressed", selected ? "true" : "false"); button.textContent = item.label;
-    button.addEventListener("click", () => {
-      state.family = selected ? "" : item.id;
-      state.category = "";
-      state.segment = "";
-      if (!state.collection.startsWith("curated:")) state.collection = "";
-      state.page = 1;
-      syncCatalogUrl({ push: true });
-      void loadCatalogImmediately();
-    });
-    fragment.append(button);
-  }
-  nav.replaceChildren(fragment); return selectionCleared;
+  fragment.append(createCategoryOption("", "Todas"));
+  for (const item of items) fragment.append(createCategoryOption(item.id, item.label));
+  select.replaceChildren(fragment);
+  select.value = state.family;
+  if (wrapper) wrapper.hidden = items.length === 0;
+  return selectionCleared;
 }
 
 function renderDepartmentNavigation(departments) {
@@ -1100,65 +1094,26 @@ function renderDepartmentNavigation(departments) {
 }
 
 function renderCollectionNavigation(collections) {
-  const nav = $("#collection-navigation");
-  if (!nav) return;
-  // Commercial classification/family and product type are rendered as independent facets.
-  // This navigation is reserved for owner-curated collections only.
+  const select = $("#collection-filter");
+  const wrapper = $("#collection-navigation");
+  if (!select) return;
   const items = Array.isArray(collections) ? collections.filter(item =>
     item && typeof item.id === "string" && item.id.startsWith("curated:") &&
-    typeof item.name === "string") : [];
-  nav.hidden = items.length === 0;
-  if (items.length === 0) {
-    nav.replaceChildren();
-    state.collection = "";
-    return;
-  }
+    typeof item.name === "string" && item.name.trim()
+  ) : [];
   let activeCollection = state.collection.startsWith("curated:") ? state.collection : "";
   if (activeCollection && !items.some(item => item.id === activeCollection)) {
     activeCollection = "";
     state.collection = "";
   }
   const fragment = document.createDocumentFragment();
-
-  const addLink = (label, id, selected) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "collection-nav-link" + (selected ? " is-active" : "");
-    button.dataset.collection = id;
-    button.setAttribute("aria-pressed", selected ? "true" : "false");
-    button.textContent = label;
-    button.addEventListener("click", () => {
-      state.collection = id;
-      if (!id) {
-        state.category = "";
-        state.segment = "";
-      } else if (id.startsWith("category:")) {
-        state.category = id.slice("category:".length);
-        state.segment = "";
-      } else if (id.startsWith("curated:")) {
-        state.category = "";
-        state.segment = "";
-        state.department = "";
-      } else {
-        state.segment = id;
-      }
-      state.page = 1;
-      syncCatalogUrl({ push: true });
-      void loadCatalogImmediately();
-    });
-    fragment.append(button);
-  };
-
-  // When department navigation is visible, its "Todos" action already clears the
-  // complete catalogue scope. Do not render a second identical all-items action.
-  const departmentNav = $("#department-navigation");
-  if (departmentNav?.hidden !== false) addLink("Todos", "", !activeCollection);
+  fragment.append(createCategoryOption("", "Todas las inspiraciones"));
   for (const item of items) {
-    const label = getCatalogCategoryLabel(String(item.name).trim());
-    if (!label) continue;
-    addLink(label, item.id, item.id === activeCollection);
+    fragment.append(createCategoryOption(item.id, getCatalogCategoryLabel(String(item.name).trim())));
   }
-  nav.replaceChildren(fragment);
+  select.replaceChildren(fragment);
+  select.value = activeCollection;
+  if (wrapper) wrapper.hidden = items.length === 0;
 }
 
 function renderCatalogSkeletons() {
@@ -1205,13 +1160,11 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     if (requestSequence !== catalogRequestSequence) return;
     applyStorefrontSettings(data.storefront || {});
     renderDepartmentNavigation(data.departments || []);
-    renderCategories(data.categories || []);
+    const categorySelectionCleared = renderCategories(data.categories || [], data.productTypes || [], data.classifications || []);
     const facetVisibility = ["auto", "show", "hide"].includes(data.catalogFacetVisibility)
       ? data.catalogFacetVisibility : "auto";
-    const productTypeSelectionCleared = renderProductTypeNavigation(data.productTypes || []);
-    const classificationSelectionCleared = renderClassificationNavigation(data.classifications || []);
     const familySelectionCleared = renderFamilyNavigation(data.families || []);
-    if (productTypeSelectionCleared || classificationSelectionCleared || familySelectionCleared) {
+    if (categorySelectionCleared || familySelectionCleared) {
       state.page = 1;
       syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
       void loadCatalog({ preserveHistoryScroll });
@@ -1243,8 +1196,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     $("#product-grid")?.replaceChildren();
     $("#product-grid").hidden = false;
     renderDepartmentNavigation([]);
-    renderProductTypeNavigation([]);
-    renderClassificationNavigation([]);
+    renderCategories([], [], []);
     renderFamilyNavigation([]);
     renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
@@ -1478,26 +1430,26 @@ function loadCatalogImmediately(options = {}) {
   return loadCatalog(options);
 }
 $("#category-filter")?.addEventListener("change", event => {
-  state.category = event.target.value;
+  const value = String(event.target.value || "");
+  state.category = "";
+  state.productType = "";
+  state.classification = "";
+  if (value.startsWith("category:")) state.category = value.slice("category:".length);
+  else if (value.startsWith("productType:")) state.productType = value.slice("productType:".length);
+  else if (value.startsWith("classification:")) state.classification = value.slice("classification:".length);
   state.segment = "";
-  state.collection = state.category ? "category:" + state.category : "";
   state.page = 1;
   syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
 });
-$("#segment-filter")?.addEventListener("click", event => {
-  const button = event.target.closest("button[data-segment]");
-  if (!button || !event.currentTarget.contains(button)) return;
-  state.segment = button.dataset.segment || "";
-  state.collection = "";
+$("#collection-filter")?.addEventListener("change", event => {
+  state.collection = String(event.target.value || "");
   state.page = 1;
   syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
 });
-$("#product-type-filter")?.addEventListener("click", event => {
-  const button = event.target.closest("button[data-product-type]");
-  if (!button || !event.currentTarget.contains(button)) return;
-  state.productType = button.dataset.productType || "";
+$("#family-filter")?.addEventListener("change", event => {
+  state.family = String(event.target.value || "");
   state.page = 1;
   syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
