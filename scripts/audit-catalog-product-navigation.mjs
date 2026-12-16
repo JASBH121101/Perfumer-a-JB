@@ -271,9 +271,25 @@ try {
       const group = document.querySelector(".catalog-filter-groups");
       const groupStyle = group ? getComputedStyle(group) : null;
       const tools = document.querySelector(".catalog-tools");
+      const overflowElements = [...document.body.querySelectorAll("*")].map(node => {
+        const rect = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return {
+          tag: node.tagName.toLowerCase(),
+          id: node.id || "",
+          className: typeof node.className === "string" ? node.className : "",
+          left: Math.round(rect.left * 10) / 10,
+          right: Math.round(rect.right * 10) / 10,
+          width: Math.round(rect.width * 10) / 10,
+          display: style.display,
+          overflowX: style.overflowX,
+        };
+      }).filter(item => item.display !== "none" && item.width > 0 && (item.right > window.innerWidth + 1 || item.left < -1))
+        .sort((a, b) => b.right - a.right).slice(0, 12);
       return {
         viewportWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
+        overflowElements,
         catalogWidth: catalog?.clientWidth ?? 0,
         catalogScrollWidth: catalog?.scrollWidth ?? 0,
         searchWidth: document.querySelector("#search")?.getBoundingClientRect().width ?? 0,
