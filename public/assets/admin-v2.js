@@ -641,6 +641,7 @@ async function uploadExistingTransparentVariant(item){
   item.transparentUploadedThisSession=true;
   return item.image;
 }
+// Roll back only a derivative created by this editor session; never delete a pre-existing saved transparency.
 async function discardExistingTransparentVariant(item){
   if(!item?.transparentUploadedThisSession||!item.image?.key)return {success:true,skipped:true};
   const result=await api("/api/admin/photos/"+encodeURIComponent(item.image.key)+"/transparent",{method:"DELETE"});
