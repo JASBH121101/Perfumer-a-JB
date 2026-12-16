@@ -613,3 +613,39 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 - #305 y #264 están **cerrados sin merge**, con comentarios que documentan por qué su valor se consolidó o ya estaba superado.
 - #375 sigue **abierto y mergeable**. A la hora de este checkpoint, todavía no se ha fusionado ni desplegado a producción.
 - El merge y el despliegue deben realizarse sobre el HEAD certificado; después corresponde verificar Pages, Worker/API, catálogo público, Admin/PWA y preservar el hero MAISON JB.
+
+## Checkpoint PR #381 — MAISON JB / ocasiones y zoom — 16-12-2026
+
+### Corrección aplicada
+- Se corrigió el parser de escala del auditor de imágenes. La expresión regular anterior estaba sobre-escapada y devolvía escala 1 aunque el visor hubiera aplicado el zoom real.
+- Se añadió una prueba unitaria para el doble toque: alterna entre 1× y 2.5× y vuelve a 1×.
+- No se desactivó ni se rebajó ninguna comprobación del visor.
+
+### Evidencia verificada sobre el HEAD funcional `9d4e70fc9849b587188da1943c1ea5db5c25e524`
+- **Product Image Cutout, Framing and Catalog Tests — run #49885349765:** PASS, 177 pruebas, 0 fallos.
+- **Production API Smoke Test — run #49885349978:** PASS.
+- **JB Expert QA — run #49885350050:** 39 pasos PASS; el único paso fallido fue el veredicto final del score estático.
+- **Visor de imágenes:** PASS, 21/21 comprobaciones. Doble toque 2.5×, segundo doble toque 1×, pinch 1.75×, paneo sin alterar la escala, rueda de ratón, Escape, cierre y Back de Android; sin fallos de limpieza de imagen, scroll o foco.
+- **Catálogo público:** auditoría responsive/accesibilidad PASS, 6/6 combinaciones de viewport, 2 temas, 0 viewports fallidos.
+- **Admin simulado:** auditoría responsive/accesibilidad PASS, 6/6 combinaciones, 0 viewports fallidos.
+- **Admin móvil:** auditoría funcional PASS; 74 comprobaciones.
+- **Matriz responsive Admin:** PASS; 74 comprobaciones.
+- **Navegación fija Admin:** PASS; 42 comprobaciones.
+- **PWA y fallback offline:** PASS; 13 comprobaciones.
+- **Configuración sintética de catálogo:** PASS; 25 comprobaciones.
+- **Navegación del catálogo:** PASS; 48 comprobaciones.
+- **Flujo comercial público:** PASS; 67 comprobaciones.
+- También pasaron las comprobaciones de campañas/plantillas, hero, asesor, catálogo, historial y pedido WhatsApp/PDF.
+- La medición contra producción fue solo GET y confirmó cero escrituras API.
+
+### Bloqueo real de certificación integral
+- **Score JB Expert QA: 74/80.** El mínimo configurado sigue siendo 80. No se modificó el umbral ni se silenciaron hallazgos.
+- El análisis ejecutó 35 reglas, sin errores de reglas, con análisis completo de 417 archivos y 71 hallazgos.
+- El score bajo se explica por deuda existente en la base: 14 alertas medias de tamaño de archivos que ya superaban 700 líneas en `main`; una detección HTTP alta sobre el namespace XML de SVG `http://www.w3.org/2000/svg` en `scripts/audit-maison-jb-carousel.mjs` (no es un endpoint ni tráfico de red); y dos alertas de índice FK en migraciones que ya tienen índice implícito por `UNIQUE(order_id)` y `PRIMARY KEY(user_id)`, respectivamente.
+- Las dos migraciones y el script señalado no forman parte de los cambios de PR #381. No se añadieron índices duplicados ni se cambió el código para complacer falsos positivos.
+
+### Estado
+- **PR #381 permanece abierta y sin merge.**
+- **No se desplegó a producción.**
+- Las pruebas funcionales y visuales de esta rama pasaron; la certificación integral del ecosistema sigue **FAIL/PENDING** por el score estático 74/80. Hace falta una remediación separada de la deuda heredada y/o corregir los falsos positivos del analizador, manteniendo el mínimo de 80.
+- Evidencia: [JB Expert QA run #49885350050](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49885350050), [Product Image suite #49885349765](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49885349765), [API smoke #49885349978](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49885349978).
