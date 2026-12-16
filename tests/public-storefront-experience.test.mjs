@@ -70,7 +70,7 @@ test("public page proceeds from the hero directly to the catalogue", () => {
 
 test("catalogue exposes data-driven product-template, classification and commercial-family selectors", () => {
   assert.ok(html.includes('id="collection-filter"'));
-  assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="family-filter"'));
   assert.ok(html.includes('id="family-navigation"'));
   assert.ok(html.includes('id="category-filter-wrap"'));
   assert.ok(html.includes('id="availability-filter-wrap"'));
@@ -539,7 +539,7 @@ test("catalogue renders independent commercial facets with accessible selection 
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
   assert.match(store, /function renderCollectionNavigation\(collections\)/u);
-  assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
+  assert.match(store, /select\.replaceChildren\(fragment\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
   assert.match(store, /params\.set\("family", state\.family\)/u);
@@ -548,14 +548,15 @@ test("catalogue renders independent commercial facets with accessible selection 
 
 test("catalogue renders curated collections separately and does not repeat categories or classifications", () => {
   assert.match(store, /item\.id\.startsWith\("curated:"\)/u);
-  assert.match(store, /Commercial classification\/family and product type are rendered as independent facets/u);
+  assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
   assert.match(html, /id="category-filter-wrap"/u);
   assert.match(html, /id="collection-navigation"/u);
   assert.match(store, /function renderCollectionNavigation\(collections\)/u);
 });
 
 test("MAISON JB search and catalog toolbar use a cache-versioned dark field and compact gold collection underline", () => {
-  assert.ok(html.includes('id="product-type-navigation" class="catalog-facet-navigation product-type-navigation" aria-label="Filtrar por categoría" hidden'));
+  assert.ok(html.includes('id="collection-filter" aria-label="Filtrar por inspiración"'));
+  assert.ok(html.includes('id="family-filter" aria-label="Filtrar por clasificación"'));
   assert.ok(html.includes("catalog-editorial-controls.css?v=20261214-editorial-filters-v1"));
   assert.ok(html.includes("&editorial-collection-filters=20261214-v1"));
   assert.match(editorialControlsCss, /#search,[\s\S]*?background:#1E1E1E!important;[\s\S]*?color:#F3EEE9!important/u);
@@ -597,9 +598,9 @@ test("MAISON JB about section and SEO copy describe the current fragrance busine
 
 
 test("catalogue avoids duplicate Todos actions when department and collection navigation are both visible", () => {
-  assert.ok(store.includes('const departmentNav = $("#department-navigation");'));
-  assert.ok(store.includes('if (departmentNav?.hidden !== false) addLink("Todos", "", !activeCollection);'));
-  assert.match(store, /nav\.hidden = items\.length < 2/u);
+  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
+  assert.match(store, /if \(wrapper\) wrapper\.hidden = items\.length === 0/u);
+  assert.match(store, /fragment\.append\(createCategoryOption\("", "Todas las inspiraciones"\)\)/u);
 });
 
 
