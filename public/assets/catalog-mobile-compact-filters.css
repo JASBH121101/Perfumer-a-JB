@@ -26,6 +26,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
   border-radius:8px;
   background:#1E1E1E;
 }
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap[hidden]{display:none!important}
 body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label{
   flex:0 0 auto;
   color:#D4AF37;
