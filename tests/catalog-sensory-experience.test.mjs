@@ -54,7 +54,10 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.doesNotMatch(html, /aromatic-discovery-sections|commercial-line-sections/u);
   assert.ok(store.includes("buildOccasionCarouselSequence(Array.isArray(products) ? products : [],"));
   assert.ok(store.includes("function buildOccasionProductCopy(product, occasions = [])"));
-  assert.ok(store.includes("introduction.textContent = buildOccasionProductCopy(active.product, active.occasions)"));
+  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent/u);
+  assert.ok(store.includes('className = "maison-occasion-slide__description-toggle"'));
+  assert.ok(store.includes('descriptionToggle.textContent = willExpand ? "Ver menos" : "Ver más"'));
+  assert.ok(store.includes("expandedDescriptionIndex !== null"));
   assert.ok(store.includes('className = "maison-occasion-carousel"'));
   assert.ok(store.includes('className = "maison-occasion-slide"'));
   assert.ok(store.includes('className = "maison-occasion-slide__occasion"'));
