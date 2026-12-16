@@ -381,18 +381,18 @@ jobs:
             --output=.jb-expert-qa/reports/browser-audit.json
           test -s .jb-expert-qa/reports/browser-audit.json
 
-      - name: Auditoría funcional del carrusel hero — PC, tablet y móvil (PR)
+      - name: Auditoría funcional del hero de marca estático — PC, tablet y móvil (PR)
         if: steps.qa_scope.outputs.run_storefront_visual == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
-          mkdir -p .jb-expert-qa/reports/maison-jb-carousel-evidence
+          mkdir -p .jb-expert-qa/reports/maison-jb-static-hero-evidence
           node scripts/audit-maison-jb-carousel.mjs \
             --url="$TARGET_URL" \
-            --output=.jb-expert-qa/reports/maison-jb-carousel.json \
-            --screenshots=.jb-expert-qa/reports/maison-jb-carousel-evidence
+            --output=.jb-expert-qa/reports/maison-jb-static-hero.json \
+            --screenshots=.jb-expert-qa/reports/maison-jb-static-hero-evidence
 
       - name: Auditoría responsive + accesibilidad — Admin simulado (PR)
         if: steps.qa_scope.outputs.run_admin_browser == 'true'
