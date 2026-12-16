@@ -18,6 +18,7 @@
     width: 100%;
     height: calc(50vw - 20px) !important;
     min-height: 0 !important;
+    max-height: none !important;
     aspect-ratio: auto !important;
     align-self: start;
     overflow: hidden;
