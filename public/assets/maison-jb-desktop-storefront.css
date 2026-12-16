@@ -21,11 +21,11 @@
   /* The hero is the first visible brand element; actions live with the catalog. */
   #site-header.maison-header { display: none !important; }
 
-  .hero.hero-image.hero-brand {
-    height: clamp(300px, 31vw, 480px);
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) {
+    height: clamp(280px, 25vw, 370px);
     min-height: 0;
-    max-height: 480px;
-    padding: 26px 24px 16px;
+    max-height: 370px;
+    padding: 20px 24px 12px;
   }
   .hero.hero-image.hero-brand .hero-image-art {
     width: min(100%, 684px);
