@@ -61,7 +61,7 @@ test("Olfactory occasions use checkboxes while climate recommendations keep touc
   assert.ok(wizard.includes('climateTags:["Calor","Clima fresco","Frío","Templado","Húmedo"]'));
   assert.equal(wizard.includes("timesOfDay:["),false,"Legacy text chips must not compete with Admin occasion checkboxes");
   assert.match(wizard, /aria-pressed/u);
-  assert.match(wizard, /dispatchEvent\\(new Event\\("input"/u);
+  assert.ok(wizard.includes('dispatchEvent(new Event("input"'));
 });
 test("Mobile dashboard keeps transient PWA errors visually quiet and the install action compact", () => {
   assert.ok(css.includes("[data-admin-pwa-status]"), "PWA status selector remains available to assistive tech");
