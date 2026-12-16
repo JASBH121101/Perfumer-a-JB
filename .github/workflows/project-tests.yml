@@ -1,0 +1,51 @@
+name: Perfumería JB full project tests
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tests/**"
+      - "src/**"
+      - "public/assets/admin-fragrance-assistant.mjs"
+      - "public/assets/admin-v2.js"
+      - "public/admin/index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "wrangler.api.toml"
+      - "jb-expert-qa.config.json"
+      - ".github/workflows/project-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perfumeria-jb-full-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  full-project-tests:
+    name: Full Node test suite and Worker dry-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact PR HEAD
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Configure Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run complete project test suite
+        run: npm test
+
+      - name: Validate Worker bundle without deployment
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/perfumeria-jb-worker" --config wrangler.api.toml
