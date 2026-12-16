@@ -19,6 +19,7 @@ const availableTests = [
   "tests/product-image-framing-ui.test.mjs",
   "tests/product-image-studio-admin.test.mjs",
   "tests/admin-engine.test.mjs",
+  "tests/nexora-perfumery-engine.test.mjs",
   "tests/admin-form.test.mjs",
   "tests/admin-form-containment.test.mjs",
   "tests/admin-compact-ergonomics.test.mjs",
@@ -570,4 +571,32 @@ test("Los filtros independientes del catálogo seleccionan sus contratos de Site
   assert.ok(result.tests.includes("tests/storefront-department-navigation.test.mjs"));
   assert.equal(result.audits.catalogNavigation, true);
   assert.equal(result.runWorker, false);
+});
+
+
+test("La plantilla NEXORA de perfumería ejecuta contratos de motor, formulario y catálogo", () => {
+  const result = classifyChangedFiles(["src/engines/nexora/perfumery-template.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/nexora-perfumery-engine.test.mjs"));
+  assert.ok(result.tests.includes("tests/admin-engine.test.mjs"));
+  assert.ok(result.tests.includes("tests/admin-form.test.mjs"));
+  assert.ok(result.tests.includes("tests/catalog-application.test.mjs"));
+  assert.ok(result.tests.includes("tests/site-engine.test.mjs"));
+  assert.equal(result.admin, true);
+  assert.equal(result.audits.adminMobileFunctional, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runScopeGuard, false);
+});
+
+test("El archivo de configuración de JB Expert QA exige certificación integral", () => {
+  const result = classifyChangedFiles(["jb-expert-qa.config.json"], { availableTests });
+  assert.equal(result.full, true);
+  assert.deepEqual(result.unmapped, []);
+  assert.equal(result.runTests, true);
+  assert.equal(result.runBrowser, true);
+  assert.equal(result.runEngine, true);
+  assert.equal(result.runProjectAudit, true);
+  assert.equal(result.runDependencies, true);
+  assert.ok(Object.values(result.audits).every(Boolean));
 });
