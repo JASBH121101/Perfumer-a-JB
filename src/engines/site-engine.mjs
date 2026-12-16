@@ -43,7 +43,20 @@ function publicProductType(product) {
   return null;
 }
 
-function publicCommercialSegment(product) {
+function publicCommercialClassification(product) {
+  const classification = normalizeText(product?.attributes?.classification ?? "");
+  if (classification === "inspiracion") return { id: "classification:inspiracion", label: "Inspiraciones" };
+  if (classification === "original") return { id: "classification:original", label: "Originales" };
+  return null;
+}
+function publicOlfactoryFamily(product) {
+  const attributes = product?.attributes || {};
+  const profiles = Array.isArray(attributes.aromaticProfiles) ? attributes.aromaticProfiles : [];
+  const label = String(attributes.olfactoryFamily ?? profiles[0] ?? "").trim();
+  const id = slugify(label);
+  return id ? { id: "family:" + id, label } : null;
+}
+function publicCommercialSegment(product) {function publicCommercialSegment(product) {
   const attributes = product?.attributes || {};
   const classification = String(attributes.classification ?? "").trim();
   const commercialFamily = String(attributes.commercialFamily ?? "").trim();
@@ -289,9 +302,13 @@ export function buildPublicCatalog({
   const categoryFilter = String(filters.category ?? "").trim();
   const segmentFilter = String(filters.segment ?? "").trim();
   const productTypeFilter = String(filters.productType ?? filters.product_type ?? "").trim();
+  const classificationFilter = String(filters.classification ?? filters.clasificacion ?? "").trim();
+  const familyFilter = String(filters.family ?? filters.familia ?? "").trim();
   const availabilityFilter = String(filters.availability ?? "").trim();
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
   if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
+  if (classificationFilter.length > 100) throw new TypeError("Classification filter must contain at most 100 characters");
+  if (familyFilter.length > 100) throw new TypeError("Olfactory family filter must contain at most 100 characters");
   if (availabilityFilter && !["available", "on_order", "out_of_stock"].includes(availabilityFilter)) {
     throw new TypeError("Availability filter must be available, on_order or out_of_stock");
   }
@@ -355,9 +372,24 @@ export function buildPublicCatalog({
   const productTypeLookup = availableProductTypes.find(type => type.id === productTypeFilter);
   const selectedProductType = productTypeLookup?.id ?? "";
 
+  const classificationCounts = new Map();
+  const familyCounts = new Map();
+  for (const product of categoryProducts) {
+    const classification = publicCommercialClassification(product);
+    if (classification) { const current = classificationCounts.get(classification.id); if (current) current.count += 1; else classificationCounts.set(classification.id, { ...classification, count: 1 }); }
+    const family = publicOlfactoryFamily(product);
+    if (family) { const current = familyCounts.get(family.id); if (current) current.count += 1; else familyCounts.set(family.id, { ...family, count: 1 }); }
+  }
+  const classificationOrder = ["classification:inspiracion", "classification:original"];
+  const classifications = [...classificationCounts.values()].sort((a, b) => classificationOrder.indexOf(a.id) - classificationOrder.indexOf(b.id));
+  const selectedClassification = classifications.some(item => item.id === classificationFilter) ? classificationFilter : "";
+  const families = [...familyCounts.values()].sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  const selectedFamily = families.length > 1 && families.some(item => item.id === familyFilter) ? familyFilter : "";
   const searchable = categoryProducts.filter(product => {
     if (selectedSegment && segmentByProductId.get(String(product.id))?.id !== selectedSegment) return false;
     if (selectedProductType && publicProductType(product)?.id !== selectedProductType) return false;
+    if (selectedClassification && publicCommercialClassification(product)?.id !== selectedClassification) return false;
+    if (selectedFamily && publicOlfactoryFamily(product)?.id !== selectedFamily) return false;
     if (availabilityFilter && product.availability !== availabilityFilter) return false;
     if (!normalizedQuery) return true;
     const sourceProduct = products.find(item => String(item.id) === String(product.id));
@@ -389,6 +421,10 @@ export function buildPublicCatalog({
     departments: availableDepartments,
     segments: availableSegments,
     productTypes: availableProductTypes,
+    classifications,
+    selectedClassification,
+    families,
+    selectedFamily,
     collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: availableSegments, products: projected }),
     search: query,
     selectedCategory: categoryLookup?.slug ?? "",
