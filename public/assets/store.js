@@ -874,7 +874,7 @@ function renderInspirations(classifications) {
   state.classification = next;
   const fragment = document.createDocumentFragment();
   fragment.append(createCategoryOption("", "Todas"));
-  for (const item of items) fragment.append(createCategoryOption(item.id, item.label));
+  for (const item of items) fragment.append(createCategoryOption(item.id, item.id === "family:arabe" ? "Árabe" : item.label));
   select.replaceChildren(fragment);
   select.value = state.classification;
   if (wrapper) wrapper.hidden = items.length === 0;
