@@ -83,7 +83,7 @@ test("catalogue exposes data-driven product-template, classification and commerc
 });
 
 
-test("brand Hero stays static while one data-driven occasion section handles discovery below the catalogue", () => {
+test("brand Hero stays static while one data-driven occasion section sits between search and the full catalogue", () => {
   assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
   assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
   assert.doesNotMatch(store, /hero\.dataset\.heroMode="carousel"/u);
@@ -436,7 +436,7 @@ test("direct product routes are closable without browser-back navigation to an e
 
 
 test("public catalogue has a centered generic heading and a default-all availability selector", () => {
-  assert.match(html, /class="section-heading catalog-section-heading"><div class="catalog-heading-copy"><h2 data-brand-catalog-title>Catálogo<\/h2>/u);
+  assert.match(html, /class="section-heading catalog-section-heading"><div class="catalog-heading-copy"><h2 data-brand-catalog-title>Catálogo completo<\/h2>/u);
   assert.match(html, /class="catalog-heading-actions" data-mobile-catalog-actions role="group"/u);
   assert.doesNotMatch(html, /<p class="eyebrow">SELECCIÓN JB<\/p><h2>El catálogo<\/h2>/u);
   assert.match(html, /id="availability-filter"/u);
@@ -704,7 +704,7 @@ test("product cards prefer an approved transparent image and retain the original
   assert.match(store, /image\.src = cover/u);
 });
 
-test("Admin retires product-in-Hero selection while storefront occasion discovery stays below the catalogue", () => {
+test("Admin retires product-in-Hero selection while storefront occasion discovery stays between filters and the full catalogue", () => {
   assert.match(adminHtml, /hero-carousel-settings" hidden/u);
   assert.match(adminMobileUxCss, /hero-carousel-settings\[hidden\]/u);
   assert.match(adminMobileUxCss, /\[data-hero-carousel\]\[data-product-id\]/u);
@@ -756,13 +756,25 @@ test("Admin product list uses compact secondary actions and category rows expose
 });
 
 
-test("MAISON JB keeps the original Hero and places the single occasion carousel after the complete catalogue", () => {
+test("MAISON JB preserves the intended storefront order: Hero, search and filters, occasion carousel, full catalogue, La Casa and footer", () => {
+  const hero = html.indexOf('id="inicio"');
+  const search = html.indexOf('class="catalog-tools"');
+  const availability = html.indexOf('id="availability-filter-wrap"');
   const discovery = html.indexOf('id="occasion-discovery-sections"');
+  const catalogueHeading = html.indexOf("catalog-section-heading");
   const inventory = html.indexOf('id="product-grid"');
   const pagination = html.indexOf('class="pagination"');
   const house = html.indexOf('id="la-casa"');
-  assert.ok(discovery > inventory && discovery > pagination);
-  assert.ok(discovery < house);
+  const footer = html.indexOf('id="contacto"');
+  assert.ok(hero >= 0);
+  assert.ok(search > hero);
+  assert.ok(availability > search);
+  assert.ok(discovery > availability);
+  assert.ok(catalogueHeading > discovery);
+  assert.ok(inventory > catalogueHeading);
+  assert.ok(pagination > inventory);
+  assert.ok(house > pagination);
+  assert.ok(footer > house);
   assert.equal(html.includes('id="commercial-line-sections"'), false);
   assert.equal(html.includes('id="aromatic-discovery-sections"'), false);
   assert.match(store, /function renderMaisonHeroCarousel\(\)[\s\S]*?carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false;[\s\S]*?hero\.dataset\.heroMode="static"/u);
