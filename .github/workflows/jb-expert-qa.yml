@@ -144,7 +144,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
           TARGET_URL: ${{ inputs.target_url || '' }}
-          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' }}
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' || github.ref == 'refs/heads/feat/admin-perfume-registration-ux-20261215' || github.event.pull_request.head.ref == 'feat/admin-perfume-registration-ux-20261215' }}
         run: node scripts/select-qa-scope.mjs
 
       - name: Bloquear cambios sin mapa de impacto QA
