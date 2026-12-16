@@ -55,12 +55,14 @@ test("Mobile wizard validates each step and reveals the first invalid field befo
   assert.match(wizard, /admin-quick-new-product/u);
 });
 
-test("Olfactory usage and climate fields get touch-friendly multi-select chips", () => {
-  for (const value of ["Día", "Noche", "Oficina", "Citas", "Calor", "Clima fresco", "Frío"]) assert.ok(wizard.includes(value));
+test("Olfactory occasions use checkboxes while climate recommendations keep touch-friendly chips", () => {
+  assert.ok(adminJs.includes('occasionOptions=["Diario","Oficina / Trabajo","Salida nocturna","Fiesta / Eventos","Cita romántica","Formal / Ocasión especial","Casual / Fin de semana","Gimnasio / Actividad deportiva"]'));
+  assert.ok(wizard.includes('checkboxFields.filter(node=>node.checked).map(node=>node.value).join(", ")'));
+  assert.ok(wizard.includes('climateTags:["Calor","Clima fresco","Frío","Templado","Húmedo"]'));
+  assert.equal(wizard.includes("timesOfDay:["),false,"Legacy text chips must not compete with Admin occasion checkboxes");
   assert.match(wizard, /aria-pressed/u);
-  assert.match(wizard, /dispatchEvent\(new Event\("input"/u);
+  assert.match(wizard, /dispatchEvent\\(new Event\\("input"/u);
 });
-
 test("Mobile dashboard keeps transient PWA errors visually quiet and the install action compact", () => {
   assert.ok(css.includes("[data-admin-pwa-status]"), "PWA status selector remains available to assistive tech");
   assert.ok(css.includes("clip-path:inset(50%)"), "PWA status remains visually unobtrusive on mobile");
