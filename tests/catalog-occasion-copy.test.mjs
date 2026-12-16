@@ -19,7 +19,7 @@ test("fragrance copy removes repeated terminal punctuation and composes complete
       "Su composición abre con frutas jugosas y cítricos, continúa con jazmín y vainilla " +
       "y deja un fondo de maderas, ámbar y pachulí. Recomendada para diario y oficina."
   );
-  assert.doesNotMatch(copy, /\\.{2,}|[!?…]{2,}|,\\s*[.,]/u);
+  assert.doesNotMatch(copy, /\.{2,}|[!?…]{2,}|,\s*[.,]/u);
 });
 
 test("single-stage descriptions remain complete and end with one final period", () => {
@@ -27,7 +27,7 @@ test("single-stage descriptions remain complete and end with one final period", 
     attributes: { topNotes: ["Neroli…"] },
   });
   assert.equal(copy, "Su composición abre con neroli.");
-  assert.equal((copy.match(/\\./gu) || []).length, 1);
+  assert.equal((copy.match(/\./gu) || []).length, 1);
 });
 
 test("copy with missing olfactory fields uses the editorial fallback", () => {
@@ -40,6 +40,6 @@ test("copy with missing olfactory fields uses the editorial fallback", () => {
 test("the store delegates occasion descriptions to the punctuation-safe copy builder", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
-  assert.match(store, /catalog-occasion-copy\\.mjs\\?v=20261216-copy-punctuation-v1/u);
-  assert.match(store, /return buildOccasionProductCopyText\\(product, occasions, catalogTagValues\\)/u);
+  assert.match(store, /catalog-occasion-copy\.mjs\?v=20261216-copy-punctuation-v1/u);
+  assert.match(store, /return buildOccasionProductCopyText\(product, occasions, catalogTagValues\)/u);
 });
