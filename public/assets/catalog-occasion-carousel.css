@@ -18,8 +18,8 @@
   min-height:34px;
   padding:0 12px;
   border:1px solid rgba(212,175,55,.38);
-  border-radius:999px;
-  background:#1E1E1E;
+  border-radius:2px;
+  background:transparent;
   color:#D5C9CC;
   font-size:11px;
   font-weight:650;
@@ -27,7 +27,7 @@
 }
 .maison-occasion-tab[aria-pressed="true"]{
   border-color:#D4AF37;
-  background:rgba(90,13,28,.72);
+  background:rgba(90,13,28,.48);
   color:#E6C96F;
 }
 .maison-occasion-carousel__slides{display:grid;min-width:0}
