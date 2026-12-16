@@ -12,7 +12,7 @@ const editorialControls = read("../public/assets/catalog-editorial-controls.css"
 
 test("desktop brand hero starts the page without a separate top navigation bar", () => {
   assert.match(desktop, /#site-header\.maison-header\s*\{\s*display:\s*none\s*!important/u);
-  assert.match(desktop, /\.hero\.hero-image\.hero-brand\s*\{[^}]*height:\s*clamp\(300px,\s*31vw,\s*480px\)/su);
+  assert.match(desktop, /#inicio\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\)\s*\{[^}]*height:\s*clamp\(280px,\s*25vw,\s*370px\)/su);
   assert.match(html, /maison-jb-desktop-storefront\.css\?v=20261214-responsive-desktop-v5/u);
 });
 
@@ -88,7 +88,7 @@ test("desktop exposes the Maison JB navigation inline instead of an overlapping 
 });
 
 test("desktop hero gives the master logo clear space above the crown", () => {
-  assert.match(desktop, /padding: 26px 24px 16px/u);
+  assert.match(desktop, /padding: 20px 24px 12px/u);
   assert.match(desktop, /width: min\(100%, 684px\)/u);
 });
 
