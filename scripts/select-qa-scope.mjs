@@ -30,6 +30,7 @@ const TEST_GROUPS = {
     "tests/admin-form-containment.test.mjs",
     "tests/admin-compact-ergonomics.test.mjs",
     "tests/admin-product-form-ergonomics.test.mjs",
+    "tests/commercial-description.test.mjs",
     "tests/admin-mobile-focus.test.mjs",
     "tests/admin-inline-operations.test.mjs",
   ],
@@ -530,6 +531,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         areas.add("admin-layout");
         addTests(TEST_GROUPS.adminLayout);
         addAudit("adminBrowser", "adminResponsive");
+        continue;
+      }
+
+      if (path === "public/assets/commercial-description.mjs") {
+        areas.add("admin-core");
+        addTests(TEST_GROUPS.adminCore);
+        addAudit("adminMobileFunctional");
         continue;
       }
 
