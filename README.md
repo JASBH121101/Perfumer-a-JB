@@ -63,7 +63,7 @@ Las pruebas unitarias/contractuales seleccionadas de configuración del storefro
 ### Pendientes reales antes de cerrar PR #359
 
 - Completar y aprobar la conexión operativa JBAE: PR #318 del repositorio `JB-Expert-QA` sigue separado, Draft y sin desplegar. El dry-run del Worker no acredita un Service Binding operativo ni búsqueda en vivo desde MAISON JB.
-- Segunda etapa del carrusel inteligente (ocasiones, demanda y temporada) sigue pendiente; no se deben simular señales no disponibles.
+- La priorización por demanda y temporada sigue pendiente; no se deben simular señales no disponibles.
 - Ejecutar las auditorías omitidas si se requiere certificación de PWA, configuración/contactos, campañas o PDF A4.
 - Revisión final del PR y aprobación expresa del propietario.
 
@@ -136,7 +136,7 @@ Esta sección consolida los requisitos funcionales aprobados en las capturas com
 | JBAE: servicio real y Service Binding | **Worker privado preparado en JBAE PR #318 y binding declarado en configuración**; no equivale a servicio desplegado. | Aprobar y desplegar el Worker privado, confirmar misma cuenta Cloudflare, binding por entorno y smoke/E2E desde MAISON JB. |
 | JBAE: licencia y procedencia | **Guardrails documentados**: no publicar @jb/advisor-engine en npm ni cambiar su metadata UNLICENSED; atribución Scento CC BY 4.0 y evidencia reported. | Mantener estos controles en CI, Worker, API y UI; no presentar claims reportados como verificados. |
 | Carrusel manual, automático e inteligente inicial | **Implementado en código**: automático configurable y selección inteligente determinista basada en datos registrados de productos elegidos por el propietario. | Certificar los tres modos, pausas, movimiento reducido, fallback y explicación del orden. |
-| Segunda etapa inteligente: ocasiones, demanda y temporada | **Pendiente**. | Implementar solo señales disponibles y confiables; explicar cada recomendación y mantener la selección final bajo control del propietario. |
+| Etapa adicional de inteligencia: demanda y temporada | **Pendiente**. | Implementar solo señales disponibles y confiables; explicar cada recomendación y mantener la selección final bajo control del propietario. |
 | Certificación móvil, Android, accesibilidad, regresiones, JB Expert QA, imágenes y API | **Parcial**: existen éxitos independientes; la batería integral no terminó. | Reparar el paso 25, ejecutar los pasos 26–32 y repetir la batería completa sobre un solo SHA. |
 | Merge y despliegue | **Bloqueados**. PR #359 continúa abierto, Draft, sin fusionar y sin desplegar. | Todos los checks requeridos en SUCCESS sobre el HEAD exacto, revisión del resultado y aprobación expresa del propietario. |
 
@@ -205,7 +205,7 @@ Los pasos 26–32 quedaron omitidos por el fallo anterior: prueba funcional Admi
 3. Ejecutar localmente el test PWA/flujo Admin afectado y las pruebas relacionadas con revisión/guardado de registros.
 4. Reejecutar el workflow completo en el nuevo HEAD. Confirmar que pasos 25–32 ya no se omitan.
 5. Atender cualquier fallo nuevo y repetir hasta que los checks requeridos estén **SUCCESS sobre el mismo SHA**.
-6. Completar segunda etapa del carrusel inteligente: ocasión/familia y señales de disponibilidad/demanda/temporada únicamente cuando existan datos confiables; explicar cada recomendación y mantener la selección del propietario.
+6. Completar siguiente etapa de inteligencia: demanda y temporada únicamente cuando existan datos confiables; explicar cada recomendación y mantener la selección del propietario.
 7. Certificar y aprobar por separado JBAE PR #318; solo después desplegar el Worker privado, configurar/verificar el Service Binding en el entorno objetivo y probar la búsqueda E2E desde MAISON JB.
 8. Cuando todo esté certificado, presentar el resultado para aprobación expresa de merge/deploy. **No fusionar ni desplegar sin aprobación expresa.**
 
