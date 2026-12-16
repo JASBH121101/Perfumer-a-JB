@@ -1,25 +1,225 @@
 const OLFACTORY_NOTE_FIELDS = Object.freeze(["topNotes", "heartNotes", "baseNotes"]);
+const OCCASION_OPTIONS = Object.freeze([
+  "Diario",
+  "Oficina / Trabajo",
+  "Salida nocturna",
+  "Fiesta / Eventos",
+  "Cita romántica",
+  "Formal / Ocasión especial",
+  "Casual / Fin de semana",
+  "Gimnasio / Actividad deportiva",
+]);
+const AROMATIC_PROFILE_MAP = new Map([
+  ["citrus", "Cítrico"], ["citrusy", "Cítrico"], ["citrico", "Cítrico"], ["citrica", "Cítrico"],
+  ["gourmand", "Gourmand"], ["sweet", "Dulce"], ["dulce", "Dulce"],
+  ["woody", "Amaderado"], ["wood", "Amaderado"], ["amaderado", "Amaderado"], ["amaderada", "Amaderado"],
+  ["aromatic", "Aromático"], ["aromatica", "Aromático"],
+  ["fresh", "Fresco"], ["fresca", "Fresco"], ["fresco", "Fresco"],
+  ["aquatic", "Acuático"], ["aquatic notes", "Acuático"], ["marine", "Acuático"], ["acuatico", "Acuático"],
+  ["spicy", "Especiado"], ["warm spicy", "Especiado"], ["especiado", "Especiado"],
+  ["floral", "Floral"], ["fruity", "Frutal"], ["frutal", "Frutal"],
+  ["vanilla", "Avainillado"], ["vanillic", "Avainillado"], ["vainilla", "Avainillado"],
+  ["amber", "Ambarado"], ["ambery", "Ambarado"], ["ambarado", "Ambarado"],
+  ["powdery", "Atalcado"], ["atalcado", "Atalcado"],
+  ["leather", "Cuero"], ["leathery", "Cuero"], ["cuero", "Cuero"],
+  ["musky", "Almizclado"], ["musk", "Almizclado"], ["almizclado", "Almizclado"],
+]);
 
 function cleanText(value, maxLength = 240) {
   if (typeof value !== "string") return "";
   return value.trim().slice(0, maxLength);
 }
 
-function cleanNotes(value) {
-  const values = Array.isArray(value) ? value : typeof value === "string" ? value.split(/\r\n?|\n|[;,|·]/u) : [];
+function normalizeKey(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es-NI")
+    .replace(/[^a-z0-9]+/gu, " ")
+    .trim();
+}
+
+function cleanList(value, maxItems = 24, maxLength = 80) {
+  const values = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/\r\n?|\n|[;,|·]/u)
+      : [];
   const seen = new Set();
-  return values.map(item => cleanText(item, 80)).filter(item => {
+  return values.map(item => cleanText(String(item ?? ""), maxLength)).filter(item => {
     if (!item) return false;
-    const key = item.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es-NI");
+    const key = normalizeKey(item);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).slice(0, 24);
+  }).slice(0, maxItems);
+}
+
+function cleanNotes(value) {
+  return cleanList(value, 24, 80);
+}
+
+function normalizeAudience(value) {
+  const key = normalizeKey(value);
+  if (/\b(unisex|all genders|para todos)\b/u.test(key)) return "Unisex";
+  if (/\b(female|feminine|women|woman|mujer|femenino)\b/u.test(key)) return "Mujer";
+  if (/\b(male|masculine|men|man|hombre|masculino)\b/u.test(key)) return "Hombre";
+  return "";
+}
+
+function normalizeConcentration(value) {
+  const key = normalizeKey(value);
+  if (["parfum", "pure parfum", "perfume"].includes(key)) return "Parfum";
+  if (/\b(extrait|extrait de parfum|pure extract)\b/u.test(key)) return "Extrait";
+  if (/\b(eau de parfum|edp)\b/u.test(key)) return "EDP";
+  if (/\b(eau de toilette|edt)\b/u.test(key)) return "EDT";
+  if (/\b(eau de cologne|edc)\b/u.test(key)) return "EDC";
+  if (/\b(eau fraiche|eau fraiche)\b/u.test(key)) return "Eau Fraîche";
+  if (/\b(perfume oil|attar oil|aceite perfumado)\b/u.test(key)) return "Aceite perfumado";
+  return "";
+}
+
+function normalizeProjection(value) {
+  const key = normalizeKey(value);
+  if (!key || /\b(reported|unconfirmed|unknown|not available|n a)\b/u.test(key)) return "";
+  if (/\b(very strong|very high|beast mode|muy alta|muy alto)\b/u.test(key)) return "Muy alta";
+  if (/\b(strong|high|alta|alto|powerful)\b/u.test(key)) return "Alta";
+  if (/\b(moderate|moderada|moderado|medium|average)\b/u.test(key)) return "Moderada";
+  if (/\b(intimate|close|skin scent|low|soft|cercana|baja|suave)\b/u.test(key)) return "Cercana";
+  return "";
+}
+
+function normalizeLongevityOption(value) {
+  const key = normalizeKey(value).replace(/\b(hours|hour|hrs|hr|horas|hora)\b/gu, "").trim();
+  if (/\b(10\+|10 plus|10 or more)\b/u.test(key)) return "10+ horas";
+  if (/\b8\s*(?:to|-)\s*10\b/u.test(key)) return "8–10 horas";
+  if (/\b6\s*(?:to|-)\s*8\b/u.test(key)) return "6–8 horas";
+  if (/\b4\s*(?:to|-)\s*6\b/u.test(key)) return "4–6 horas";
+  return "";
+}
+
+const OCCASION_MAP = new Map([
+  ["diario", "Diario"], ["daily", "Diario"], ["day", "Diario"], ["daytime", "Diario"],
+  ["office", "Oficina / Trabajo"], ["work", "Oficina / Trabajo"], ["business", "Oficina / Trabajo"],
+  ["night", "Salida nocturna"], ["night out", "Salida nocturna"], ["evening", "Salida nocturna"],
+  ["party", "Fiesta / Eventos"], ["event", "Fiesta / Eventos"], ["events", "Fiesta / Eventos"],
+  ["date", "Cita romántica"], ["romantic date", "Cita romántica"], ["cita", "Cita romántica"],
+  ["formal", "Formal / Ocasión especial"], ["special occasion", "Formal / Ocasión especial"],
+  ["casual", "Casual / Fin de semana"], ["weekend", "Casual / Fin de semana"],
+  ["gym", "Gimnasio / Actividad deportiva"], ["sport", "Gimnasio / Actividad deportiva"], ["sporty", "Gimnasio / Actividad deportiva"],
+]);
+const SEASON_MAP = new Map([
+  ["spring", "Primavera"], ["primavera", "Primavera"],
+  ["summer", "Verano"], ["verano", "Verano"],
+  ["autumn", "Otoño"], ["fall", "Otoño"], ["otono", "Otoño"],
+  ["winter", "Invierno"], ["invierno", "Invierno"],
+]);
+
+function mapKnownValues(values, mapping) {
+  const result = [];
+  const seen = new Set();
+  for (const raw of cleanList(values, 24, 100)) {
+    const key = normalizeKey(raw);
+    const mapped = mapping.get(key);
+    if (!mapped || seen.has(mapped)) continue;
+    seen.add(mapped);
+    result.push(mapped);
+  }
+  return result;
+}
+
+function normalizeProfiles(accords, family) {
+  const raw = [...cleanList(accords, 24, 100), ...cleanList(family, 4, 100)];
+  const result = [];
+  const seen = new Set();
+  for (const value of raw) {
+    const key = normalizeKey(value);
+    const direct = AROMATIC_PROFILE_MAP.get(key);
+    if (direct && !seen.has(direct)) {
+      seen.add(direct);
+      result.push(direct);
+      continue;
+    }
+    for (const [alias, label] of AROMATIC_PROFILE_MAP) {
+      if (key === alias || key.includes(" " + alias) || key.startsWith(alias + " ") || key.endsWith(" " + alias)) {
+        if (!seen.has(label)) {
+          seen.add(label);
+          result.push(label);
+        }
+      }
+    }
+  }
+  // Admin requires at least two selections for aromaticProfiles.
+  return result.length >= 2 ? result.slice(0, 4) : [];
+}
+
+function normalizeEvidenceField(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const source = input.source && typeof input.source === "object" ? input.source : {};
+  const confidence = Number(input.confidence);
+  return Object.freeze({
+    status: cleanText(input.status, 40).toLowerCase() || "unconfirmed",
+    confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
+    observedAt: cleanText(input.observedAt, 80),
+    note: cleanText(input.note, 500),
+    source: Object.freeze({
+      name: cleanText(source.name ?? source.label, 120),
+      url: cleanText(source.url, 500),
+      attribution: cleanText(source.attribution, 240),
+      license: cleanText(source.license, 120),
+      licenseUrl: cleanText(source.licenseUrl, 500),
+      notice: cleanText(source.notice, 500),
+    }),
+  });
 }
 
 /**
- * Converts a JBAE research match into a deliberately narrow, editable admin preview.
- * Research claims remain unconfirmed; commercial and operational fields are excluded.
+ * Creates a Spanish commercial description from research fields already present
+ * in the selected JBAE candidate. It does not invent performance, price or stock.
+ */
+export function buildJbaeCommercialDescription(match) {
+  if (!match || typeof match !== "object") throw new TypeError("A selected JBAE match is required");
+  const family = cleanText(match.olfactoryFamily, 100);
+  const character = cleanText(match.characterTraits, 140);
+  const notes = [
+    ["salida", cleanNotes(match.topNotes)],
+    ["corazón", cleanNotes(match.heartNotes)],
+    ["fondo", cleanNotes(match.baseNotes)],
+  ].filter(([, values]) => values.length);
+  const occasions = cleanList(match.timesOfDay, 8, 100);
+  const profiles = cleanList(match.aromaticProfiles, 4, 40);
+  const parts = [];
+
+  const inspiration = [cleanText(match.name, 160), cleanText(match.brand, 120)].filter(Boolean);
+  if (family || profiles.length || character) {
+    const profile = family || profiles.join(", ");
+    const description = profile ? "de perfil " + profile.toLocaleLowerCase("es-NI") : "con una personalidad definida";
+    parts.push("Descubrí una fragancia " + description +
+      (character ? " y carácter " + character.toLocaleLowerCase("es-NI") : "") + ".");
+  } else if (inspiration.length) {
+    parts.push("Una propuesta de fragancia inspirada en " + inspiration.join(" de ") + ".");
+  }
+
+  if (notes.length) {
+    const phrase = notes.map(([stage, values]) =>
+      "notas de " + stage + " de " + values.join(" y ")
+    );
+    parts.push("Su composición revela " + phrase.join(", ") + ".");
+  }
+  if (occasions.length) {
+    parts.push("Una opción para acompañar " + occasions.join(", ").toLocaleLowerCase("es-NI") + ".");
+  }
+  if (!parts.length) return "";
+  if (inspiration.length && (family || profiles.length || notes.length)) {
+    parts.unshift("Inspirada en " + inspiration.join(" de ") + ",");
+    parts[0] = parts[0].replace(/,$/u, ", esta fragancia");
+  }
+  return parts.join(" ").replace(/\s+/gu, " ").trim().slice(0, 1400);
+}
+
+/**
+ * Normalizes a JBAE candidate while retaining evidence per researched field.
+ * External claims remain unconfirmed; absent attributes remain absent.
  */
 export function normalizeJbaeFragranceMatch(input, index = 0) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
@@ -43,36 +243,99 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     baseNotes: cleanNotes(attributes.baseNotes ?? attributes.base_notes ?? pyramid.base ?? value.baseNotes),
   };
   const olfactoryFamily = cleanText(attributes.olfactoryFamily ?? attributes.scentFamily ?? attributes.family ?? attributes.scent_family ?? nested.family ?? value.family, 100);
+  const audience = normalizeAudience(attributes.audience ?? attributes.gender ?? nested.audience ?? value.audience ?? value.gender);
+  const characterTraits = cleanList(attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character, 6, 100).join(", ");
+  const accords = cleanList(attributes.accords ?? value.accords, 12, 100);
+  const aromaticProfiles = normalizeProfiles(accords, olfactoryFamily);
+  const timesOfDay = mapKnownValues(attributes.occasions ?? attributes.timesOfDay ?? value.occasions, OCCASION_MAP);
+  const climateTags = mapKnownValues(attributes.seasons ?? attributes.climateTags ?? value.seasons, SEASON_MAP);
+  const projectionLevel = normalizeProjection(attributes.projection ?? value.projection);
+  const longevity = cleanText(attributes.longevity ?? value.longevity, 120);
+  const longevityOption = normalizeLongevityOption(longevity);
   const confidence = Number(input.evidence?.confidence ?? input.confidence);
-  return Object.freeze({
+  const rawFieldEvidence = input.evidence?.fields && typeof input.evidence.fields === "object"
+    ? input.evidence.fields
+    : {};
+  const fieldEvidence = Object.freeze({
+    identity: normalizeEvidenceField(rawFieldEvidence.identity),
+    house: normalizeEvidenceField(rawFieldEvidence.house),
+    concentration: normalizeEvidenceField(rawFieldEvidence.concentration),
+    family: normalizeEvidenceField(rawFieldEvidence.family),
+    topNotes: normalizeEvidenceField(rawFieldEvidence.top_notes ?? rawFieldEvidence.topNotes),
+    heartNotes: normalizeEvidenceField(rawFieldEvidence.heart_notes ?? rawFieldEvidence.heartNotes),
+    baseNotes: normalizeEvidenceField(rawFieldEvidence.base_notes ?? rawFieldEvidence.baseNotes),
+    accords: normalizeEvidenceField(rawFieldEvidence.accords),
+    audience: normalizeEvidenceField(rawFieldEvidence.audience),
+    character: normalizeEvidenceField(rawFieldEvidence.character),
+    occasions: normalizeEvidenceField(rawFieldEvidence.occasions),
+    seasons: normalizeEvidenceField(rawFieldEvidence.seasons),
+    longevity: normalizeEvidenceField(rawFieldEvidence.longevity),
+    projection: normalizeEvidenceField(rawFieldEvidence.projection),
+  });
+  const match = {
     id: cleanText(input.candidateId ?? input.id ?? nested.id, 240) || "match-" + index,
     name,
     brand,
     concentration,
+    audience,
     olfactoryFamily,
+    characterTraits,
+    accords,
+    aromaticProfiles,
+    timesOfDay,
+    climateTags,
+    projectionLevel,
+    longevity,
+    longevityOption,
     ...notes,
     evidenceStatus: allowedStatuses.has(evidenceStatus) ? evidenceStatus : "unconfirmed",
     confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
+    fieldEvidence,
     source: Object.freeze({
       name: cleanText(source.name ?? source.label, 120),
       url: cleanText(source.url, 500),
       attribution: cleanText(source.attribution, 240),
-      license: cleanText(source.license, 80),
+      license: cleanText(source.license, 120),
       licenseUrl: cleanText(source.licenseUrl, 500),
       notice: cleanText(source.notice, 500),
     }),
-  });
+  };
+  match.commercialDescription = buildJbaeCommercialDescription(match);
+  return Object.freeze(match);
 }
 
+/**
+ * Returns only fields supported by the candidate and the Admin template.
+ * Manual/financial/operational fields are never included in this patch.
+ */
 export function buildJbaeFragranceFieldPatch(match) {
   if (!match || typeof match !== "object") throw new TypeError("A selected JBAE match is required");
   const patch = {};
   if (match.name) patch.inspiredBy = cleanText(match.name, 160);
   if (match.brand) patch.inspiredBrand = cleanText(match.brand, 120);
+  if (match.concentration) {
+    const concentration = normalizeConcentration(match.concentration);
+    if (concentration) patch.concentration = concentration;
+  }
+  if (match.audience) patch.audience = normalizeAudience(match.audience);
   if (match.olfactoryFamily) patch.olfactoryFamily = cleanText(match.olfactoryFamily, 100);
+  if (match.characterTraits) patch.characterTraits = cleanText(match.characterTraits, 240);
+  if (match.projectionLevel) patch.projectionLevel = normalizeProjection(match.projectionLevel);
+  if (match.longevityOption) patch.longevity = match.longevityOption;
+  if (Array.isArray(match.aromaticProfiles) && match.aromaticProfiles.length >= 2) {
+    patch.aromaticProfiles = match.aromaticProfiles.slice(0, 4);
+  }
+  if (Array.isArray(match.timesOfDay) && match.timesOfDay.length) {
+    patch.timesOfDay = match.timesOfDay.slice(0, 8);
+  }
+  if (Array.isArray(match.climateTags) && match.climateTags.length) {
+    patch.climateTags = match.climateTags.join(", ");
+  }
   for (const field of OLFACTORY_NOTE_FIELDS) {
     const notes = cleanNotes(match[field]);
     if (notes.length) patch[field] = notes.join("\n");
   }
+  const description = cleanText(match.commercialDescription ?? buildJbaeCommercialDescription(match), 1400);
+  if (description) patch.description = description;
   return Object.freeze(patch);
 }
