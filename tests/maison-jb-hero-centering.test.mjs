@@ -20,13 +20,15 @@ test("MAISON JB desktop hero spans one grid column and centers the complete mast
 });
 
 test("MAISON JB master logo keeps contain sizing on desktop and mobile", () => {
-  const rule = css.match(/\\.hero\\.hero-image\\.hero-brand \\.hero-image-art\\{([^}]*)\\}/u)?.[1] ?? "";
-  assert.match(rule, /object-fit\\s*:\\s*contain/u);
-  assert.match(rule, /max-width\\s*:\\s*820px/u);
-  assert.match(rule, /max-height\\s*:\\s*100%/u);
+  const ruleStart = css.indexOf(".hero.hero-image.hero-brand .hero-image-art{");
+  const ruleEnd = css.indexOf("}", ruleStart);
+  const rule = css.slice(ruleStart, ruleEnd);
+  assert.ok(rule.includes("object-fit:contain;"));
+  assert.ok(rule.includes("max-width:820px;"));
+  assert.ok(rule.includes("max-height:100%;"));
   assert.ok(css.includes('.hero.hero-image.hero-brand:not([data-hero-mode="carousel"])'));
   assert.ok(css.includes('width:min(100%,calc(26svh * 1.382))'));
-});
+});;
 
 test("public catalogue and Admin invalidate the shared stylesheet cache after the hero repair", () => {
   const expected = "styles.css?v=20261210-maison-jb-cache-fix-v3";
