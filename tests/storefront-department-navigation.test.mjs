@@ -4,24 +4,26 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("public storefront exposes independent type, classification and commercial-family navigation", async () => {
+test("public storefront exposes independent origin, category, classification and availability filters", async () => {
   const html = await read("public/index.html");
   const store = await read("public/assets/store.js");
   const styles = await read("public/assets/catalog-visual-polish.css");
-  assert.ok(html.includes('id="department-navigation"'));
-  assert.ok(html.includes('id="product-type-navigation"'));
-  assert.ok(html.includes('id="classification-navigation"'));
-  assert.ok(html.includes('id="family-navigation"'));
-  assert.ok(html.includes('id="collection-navigation"'));
-  assert.match(store, /function renderDepartmentNavigation\(departments\)/u);
-  assert.match(store, /function renderProductTypeNavigation\(types\)/u);
-  assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  for (const id of ["inspiration-filter-wrap", "category-filter-wrap", "family-navigation", "availability-filter-wrap"]) {
+    assert.ok(html.includes('id="' + id + '"'), "Missing independent filter wrapper: " + id);
+  }
+  for (const id of ["inspiration-filter", "category-filter", "family-filter", "availability-filter"]) {
+    assert.ok(html.includes('id="' + id + '"'), "Missing filter control: " + id);
+  }
+  assert.match(store, /function renderCategories\(categories\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
-  assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(store, /const categorySelectionCleared = renderCategories/u);
+  assert.match(store, /const inspirationSelectionCleared = renderInspirations/u);
+  assert.match(store, /const familySelectionCleared = renderFamilyNavigation/u);
+  assert.match(store, /params\.set\("category", state\.category\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
   assert.match(store, /params\.set\("family", state\.family\)/u);
-  assert.match(styles, /\.catalog-facet-navigation/u);
-  assert.match(styles, /\.catalog-filter-chip\.is-active/u);
+  assert.match(styles, /\.filter-select-wrap/u);
   assert.match(styles, /@media\(max-width:640px\)/u);
 });
 
