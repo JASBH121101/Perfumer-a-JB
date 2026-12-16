@@ -111,17 +111,16 @@ test("brand Hero stays static while one data-driven occasion section sits betwee
   assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
 });
 
-test("public occasion discovery displays only Diario and rotates editorial product slides automatically", () => {
-  assert.match(store, /buildOccasionDiscoveryGroups\(Array\.isArray\(products\) \? products : \[\],/u);
-  assert.match(store, /minimumProducts:\s*1/u);
-  assert.match(store, /catalogTagKey\(group\.label\) === "diario"/u);
-  assert.match(store, /function buildDailyOccasionCopy\(product\)/u);
-  assert.match(store, /className = "maison-occasion-carousel"/u);
+test("public occasion discovery switches between every recorded occasion and provides zoomable product photography", () => {
+  assert.match(store, /buildOccasionDiscoveryGroups\\(Array\\.isArray\\(products\\) \\? products : \\[\\],/u);
+  assert.match(store, /className = "maison-occasion-tabs"/u);
+  assert.match(store, /function renderGroup\\(index\\)/u);
   assert.match(store, /className = "maison-occasion-slide"/u);
-  assert.match(store, /VER FRAGANCIA/u);
-  assert.match(store, /window\.setInterval\(\(\) => activateSlide\(activeIndex \+ 1\), 6500\)/u);
-  assert.match(store, /prefers-reduced-motion: reduce/u);
-  assert.doesNotMatch(store, /selectionReason|selectionMode|Ocasión registrada en Admin|No se infieren demanda|aromatic-discovery__selection-note/u);
+  assert.match(store, /dataset\\.imagePreview = cover/u);
+  assert.match(store, /aria-label", "Ampliar fotografía de "/u);
+  assert.match(store, /window\\.setInterval\\(\\(\\) => activateSlide\\(activeSlideIndex \\+ 1\\), 6500\\)/u);
+  assert.match(store, /prefers-reduced-motion/u);
+  assert.match(html, /dynamic-occasion-zoom-v1/u);
 });
 
 test("floating advisor action opens an integrated advisor view without occupying hero space", () => {
@@ -913,4 +912,12 @@ test("MAISON JB mobile Admin product rows keep product identity, price, status a
   assert.match(adminCompactCss, /\.product-list-copy strong,[\s\S]*?\.product-list-copy small\s*\{[\s\S]*?position: static !important;[\s\S]*?transform: none !important;/u);
   assert.match(adminCompactCss, /td\[data-label="Producto"\]::before,[\s\S]*?td\[data-label="Precio"\]::before\s*\{[\s\S]*?content: none !important;/u);
   assert.match(adminCompactCss, /\.table-actions\s*\{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/u);
+});
+
+
+test("Admin exposes multiple occasion tags and applies the approved starter recommendations", () => {
+  assert.match(admin, /Ocasiones recomendadas/u);
+  assert.match(admin, /name="attribute:timesOfDay"/u);
+  assert.match(admin, /Good Girl Clásico|good girl clasico/iu);
+  assert.match(admin, /Born in Roma|born in roma/iu);
 });
