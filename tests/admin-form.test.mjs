@@ -79,7 +79,7 @@ test("inspiration reference fields appear conditionally and are required in the 
 
 test("storefront keeps short product cards sensory and the full inspiration reference in product detail", () => {
   const cardStart = storefrontSource.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
-  const cardEnd = storefrontSource.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", cardStart);
+  const cardEnd = storefrontSource.indexOf("\nfunction renderOccasionDiscoverySections", cardStart);
   const cardRenderer = storefrontSource.slice(cardStart, cardEnd);
   assert.ok(cardStart >= 0 && cardEnd > cardStart);
   assert.doesNotMatch(cardRenderer, /getInspirationLabel|product-inspiration/u);

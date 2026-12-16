@@ -197,7 +197,7 @@ test("storefront has a semantic main heading and a named fragrance search contro
 
 test("product card buttons use their visible content as the accessible name", () => {
   const start = store.indexOf("function renderProducts(");
-  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
+  const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(renderer, /const openProduct = document\.createElement\("button"\)/u);
@@ -281,7 +281,7 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
 
 test("storefront product cards keep long descriptions inside the detail view and prioritize photography", () => {
   const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
-  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
+  const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.equal(renderer.includes("product.description"), false);
@@ -296,7 +296,7 @@ test("storefront product cards keep long descriptions inside the detail view and
 
 test("storefront product category label renders beside product details, never over the image", () => {
   const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
-  const end = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", start);
+  const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(renderer, /product-kind[\s\S]*?product\.categoryName/u);
