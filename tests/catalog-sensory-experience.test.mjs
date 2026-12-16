@@ -97,3 +97,19 @@ test("The public store cache key is refreshed for the sensory catalogue experien
   assert.match(html, /sensory-catalog=20261214-v1/u);
   assert.match(html, /catalog-experience\.css\?v=20261216-occasion-photo-scale-v2/u);
 });
+
+ 
+test("Availability defaults to Todas and occasion controls no longer use capsule styling", () => {
+  assert.ok(html.includes('<option value="">Todas</option>'));
+  assert.ok(html.includes('<option value="available">Disponible</option>'));
+  assert.match(occasionCss, /\\.maison-occasion-tab\\s*\\{[\\s\\S]*?border-radius:2px/u);
+  assert.doesNotMatch(occasionCss, /border-radius:999px/u);
+  assert.match(css, /\\.maison-occasion-slide__profile\\s*\\{[\\s\\S]*?border-radius:2px/u);
+});
+
+test("Editorial copy follows the product currently displayed by the occasion carousel", () => {
+  assert.match(store, /function buildOccasionProductCopy\\(product, occasionLabel\\)/u);
+  assert.match(store, /const activeProduct = activeGroup\\?\\.products\\?\\.\\[activeSlideIndex\\]/u);
+  assert.match(store, /buildOccasionProductCopy\\(activeProduct, activeGroup\\.label\\)/u);
+  assert.match(store, /window\\.setInterval\\(\\(\\) => activateSlide\\(activeSlideIndex \\+ 1\\), 6500\\)/u);
+});
