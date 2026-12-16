@@ -36,9 +36,10 @@ const adminMobileUxCss = readFileSync(new URL("../public/assets/admin-mobile-ux.
 
 test("public catalogue shortens redundant perfume and fragrance labels without changing the admin category value", () => {
   assert.equal(getCatalogCategoryLabel("Fragancia perfume"), "Fragancia");
-  assert.equal(getCatalogCategoryLabel("Perfume / Fragancia"), "Fragancias");
-  assert.equal(getCatalogCategoryLabel("Perfume / Fragrance"), "Fragancias");
+  assert.equal(getCatalogCategoryLabel("Perfume / Fragancia"), "Fragancia");
+  assert.equal(getCatalogCategoryLabel("Perfume / Fragrance"), "Fragancia");
   assert.equal(getCatalogCategoryLabel("Perfumes"), "Perfumes");
+  assert.equal(getCatalogCategoryLabel("Fragancias / Perfumes"), "Fragancia");
 });
 
 test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
