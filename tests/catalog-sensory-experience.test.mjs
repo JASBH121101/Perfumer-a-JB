@@ -23,7 +23,7 @@ test("Storefront keeps search, origin, category, classification and availability
 
 
 test("Occasion carousel zoom and responsive overrides load from their isolated stylesheet", () => {
-  assert.match(html, /catalog-occasion-carousel\.css\?v=20261216-occasion-carousel-zoom-v1/u);
+  assert.match(html, /catalog-occasion-carousel\.css\?v=20261216-editorial-tabs-v1/u);
   assert.match(occasionCss, /\.maison-occasion-tabs\s*\{/u);
   assert.match(occasionCss, /\.maison-occasion-slide__image-open\s*\{/u);
   assert.match(occasionCss, /cursor:zoom-in/u);
@@ -99,17 +99,26 @@ test("The public store cache key is refreshed for the sensory catalogue experien
 });
 
  
+ 
 test("Availability defaults to Todas and occasion controls no longer use capsule styling", () => {
   assert.ok(html.includes('<option value="">Todas</option>'));
   assert.ok(html.includes('<option value="available">Disponible</option>'));
-  assert.match(occasionCss, /\\.maison-occasion-tab\\s*\\{[\\s\\S]*?border-radius:2px/u);
-  assert.doesNotMatch(occasionCss, /border-radius:999px/u);
-  assert.match(css, /\\.maison-occasion-slide__profile\\s*\\{[\\s\\S]*?border-radius:2px/u);
+  const tabStart = occasionCss.indexOf(".maison-occasion-tab{");
+  const tabEnd = occasionCss.indexOf(".maison-occasion-tab[aria-pressed", tabStart);
+  const tabStyle = occasionCss.slice(tabStart, tabEnd);
+  assert.ok(tabStart >= 0 && tabEnd > tabStart);
+  assert.match(tabStyle, /border-radius:2px/u);
+  assert.doesNotMatch(tabStyle, /border-radius:999px/u);
+  const profileStart = css.indexOf(".maison-occasion-slide__profile");
+  const profileEnd = css.indexOf(".maison-occasion-slide__actions", profileStart);
+  const profileStyle = css.slice(profileStart, profileEnd);
+  assert.match(profileStyle, /border-radius:2px/u);
+  assert.doesNotMatch(profileStyle, /border-radius:999px/u);
 });
 
 test("Editorial copy follows the product currently displayed by the occasion carousel", () => {
-  assert.match(store, /function buildOccasionProductCopy\\(product, occasionLabel\\)/u);
-  assert.match(store, /const activeProduct = activeGroup\\?\\.products\\?\\.\\[activeSlideIndex\\]/u);
-  assert.match(store, /buildOccasionProductCopy\\(activeProduct, activeGroup\\.label\\)/u);
-  assert.match(store, /window\\.setInterval\\(\\(\\) => activateSlide\\(activeSlideIndex \\+ 1\\), 6500\\)/u);
+  assert.ok(store.includes("function buildOccasionProductCopy(product, occasionLabel)"));
+  assert.ok(store.includes("const activeProduct = activeGroup?.products?.[activeSlideIndex]"));
+  assert.ok(store.includes("buildOccasionProductCopy(activeProduct, activeGroup.label)"));
+  assert.ok(store.includes("window.setInterval(() => activateSlide(activeSlideIndex + 1), 6500)"));
 });
