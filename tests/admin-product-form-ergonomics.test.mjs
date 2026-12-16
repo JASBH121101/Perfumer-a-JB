@@ -67,7 +67,7 @@ test("Admin reloads the new form assets and invalidates the previous PWA shell c
   assert.ok(html.includes("admin-product-wizard.js?v=20261215-perfume-fast-entry-v4"));
   assert.ok(worker.includes("\"/assets/admin-mobile-ux.css\""));
   assert.ok(worker.includes("\"/assets/admin-product-wizard.js\""));
-  assert.ok(html.includes("admin-v2.js?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5"));
+  assert.ok(html.includes("admin-v2.js?v=20261216-multi-occasion-picker-v1"));
   assert.match(worker, /perfumeria-jb-admin-shell-v100/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });
