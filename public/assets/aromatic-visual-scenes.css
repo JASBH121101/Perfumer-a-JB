@@ -22,7 +22,13 @@
   filter:blur(18px);
   pointer-events:none;
 }
-.product-visual[data-aromatic-scene] .product-image-open,
+.product-visual[data-aromatic-scene] .product-image-open{
+  position:absolute;
+  inset:0;
+  z-index:1;
+  width:100%;
+  height:100%;
+}
 .detail-gallery-main[data-aromatic-scene] img{position:relative;z-index:1}
 .product-visual[data-aromatic-scene] .product-image-frame,
 .product-visual[data-aromatic-scene] .product-image-open{background:transparent}
