@@ -370,7 +370,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
       if (path === "scripts/audit-maison-jb-carousel.mjs") {
-        areas.add("storefront-carousel-audit-contract");
+        areas.add("storefront-static-hero-audit-contract");
         addTests("tests/hero-carousel-browser-audit.test.mjs");
         continue;
       }
