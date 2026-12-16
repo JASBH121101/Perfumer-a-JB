@@ -469,6 +469,19 @@ test("Los estilos visuales MAISON JB ejecutan la matriz responsive y de catálog
   }
 });
 
+test("El pulido móvil del copy y asesor público activa pruebas visuales y auditoría responsive", () => {
+  const result = classifyChangedFiles(["public/assets/maison-jb-copy-advisor-polish.css"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.audits.storefrontVisual, true);
+  assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.ok(result.tests.includes("tests/catalog-visual-density.test.mjs"));
+  assert.ok(result.tests.includes("tests/public-storefront-experience.test.mjs"));
+  assert.ok(result.tests.includes("tests/hero-carousel-browser-audit.test.mjs"));
+});
+
 test("Una ruta de código desconocida bloquea el CI y pide mapear el impacto, sin QA integral automático", () => {
   const result = classifyChangedFiles(["public/assets/new-unmapped-feature.mjs"], { availableTests });
   assert.equal(result.full, false);
