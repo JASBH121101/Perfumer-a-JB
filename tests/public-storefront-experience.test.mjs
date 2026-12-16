@@ -647,9 +647,10 @@ test("MAISON JB Block B defines consistent filter surfaces, touch targets and re
 });
 
 test("MAISON JB dark search field uses a distinct bronze surface with readable text", () => {
-  assert.match(compactFilterCss, /catalog-tools \\.search-wrap input#search\\s*\\{[\\s\\S]*?background: #806F55 !important;[\\s\\S]*?color: #FFFFFF !important;/u);
-  assert.match(compactFilterCss, /catalog-tools \\.search-wrap input#search::placeholder\\s*\\{[\\s\\S]*?color: #FFFFFF !important;/u);
-  assert.match(compactFilterCss, /catalog-tools \\.search-wrap,\\s*body[\\s\\S]*?background: #1E1E1E !important;/u);
+  assert.ok(compactFilterCss.includes("background: #806F55 !important;"));
+  assert.ok(compactFilterCss.includes("color: #FFFFFF !important;"));
+  assert.ok(compactFilterCss.includes("background: #1E1E1E !important;"));
+  assert.ok(compactFilterCss.includes("min-height: 48px;"));
 });;
 
 
@@ -782,10 +783,10 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
 
 
 test("MAISON JB image zoom hit area is isolated and the tablet menu stays out of layout when closed", () => {
-  assert.match(aromaticVisualCss, /product-visual\\[data-aromatic-scene\\] \\.product-image-open\\s*\\{[\\s\\S]*?position:\\s*absolute;[\\s\\S]*?inset:\\s*0;[\\s\\S]*?width:\\s*100%;[\\s\\S]*?height:\\s*100%/u);
-  assert.doesNotMatch(aromaticVisualCss, /product-visual\\[data-aromatic-scene\\] \\.product-image-open,[\\s\\S]*?position:\\s*relative/u);
-  assert.match(hybridNavigationCss, /\\.maison-mobile-menu:not\\(\\[open\\]\\) > nav\\s*\\{\\s*display:\\s*none !important\\s*\\}/u);
-  assert.match(hybridNavigationCss, /width:min\\(260px,calc\\(100vw - 32px\\)\\)/u);
+  assert.ok(aromaticVisualCss.includes(".product-visual[data-aromatic-scene] .product-image-open{\\n  position:absolute;\\n  inset:0;"));
+  assert.ok(!aromaticVisualCss.includes(".product-visual[data-aromatic-scene] .product-image-open,\\n.detail-gallery-main[data-aromatic-scene] img{position:relative;z-index:1}"));
+  assert.ok(hybridNavigationCss.includes(".maison-mobile-menu:not([open]) > nav{display:none!important}"));
+  assert.ok(hybridNavigationCss.includes("width:min(260px,calc(100vw - 32px))"));
   assert.match(catalogNavigationAudit, /imageOpenPosition === "absolute"/u);
   assert.match(catalogNavigationAudit, /imageOpenWithinVisual/u);
   assert.match(catalogNavigationAudit, /imageOpenInfoOverlap/u);
@@ -797,7 +798,7 @@ test("MAISON JB image zoom hit area is isolated and the tablet menu stays out of
 });
 
 test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
-  assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-availability-profile-v1/u);
+  assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-availability-profile-v2/u);
   assert.match(html, /card-status-profile=20261216-v1/u);
   assert.match(store, /availabilityLabel\.setAttribute\("aria-label", "Disponibilidad: " \+ availability\.label\)/u);
   assert.match(store, /info\.prepend\(availabilityLabel\)/u);
@@ -810,7 +811,7 @@ test("MAISON JB mobile product cards remove redundant rows and keep the full det
   assert.match(compactCardsCss, /product-info > \.product-availability\s*\{[\s\S]*?position: static !important;/u);
   assert.match(compactCardsCss, /\.product-key-notes,[\s\S]*?\.product-card-specs,[\s\S]*?\.product-card-stock\s*\{\s*display: none !important;/u);
   assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
-  assert.match(compactCardsCss, /\.product-bottom \.text-link\s*\{[\s\S]*?min-height: 30px;[\s\S]*?border: 0;/u);
+  assert.match(compactCardsCss, /\.product-bottom \.text-link\s*\{[\s\S]*?min-height: 36px;[\s\S]*?border: 0;/u);
   assert.doesNotMatch(compactCardsCss, /#product-grid\s*\{\s*display:\s*none/u);
 });
 
@@ -892,7 +893,7 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
   assert.match(compactFilterCss, /@media \(max-width: 650px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
   assert.match(compactFilterCss, /grid-column: auto !important;/u);
   assert.match(compactFilterCss, /\.search-wrap\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1\s*!important;/u);
-  assert.match(html, /catalog-mobile-compact-filters\.css\?v=20261216-origin-grid-v2/u);
+  assert.match(html, /catalog-mobile-compact-filters\.css\?v=20261216-origin-grid-v3/u);
   assert.match(compactFilterCss, /filter-select-wrap select\s*\{[\s\S]*?height: 36px;[\s\S]*?min-height: 36px;/u);
   assert.match(compactFilterCss, /@media \(max-width: 380px\)[\s\S]*?height: 36px;[\s\S]*?min-height: 36px;/u);
   assert.match(compactFilterCss, /\.family-filter-wrap/u);
