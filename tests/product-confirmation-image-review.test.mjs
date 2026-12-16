@@ -46,8 +46,8 @@ test("saved photo transparency uses an isolated R2 variant route and never repla
   assert.match(admin, /async function uploadExistingTransparentVariant/u);
   assert.match(admin, /Aprobar recorte/u);
   assert.match(admin, /Rechazar recorte · usar original/u);
-  assert.match(worker, /photoTransparentMatch && request\\.method === "POST"/u);
-  assert.match(worker, /photoTransparentMatch && request\\.method === "DELETE"/u);
+  assert.match(worker, /photoTransparentMatch && request\.method === "POST"/u);
+  assert.match(worker, /photoTransparentMatch && request\.method === "DELETE"/u);
   assert.match(worker, /transparentKey/u);
   assert.match(worker, /transparent variant/u);
 });
