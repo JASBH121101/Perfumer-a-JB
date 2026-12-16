@@ -538,9 +538,9 @@ test("product detail error state provides an accessible route back to the catalo
 
 
 test("catalogue renders independent commercial facets with accessible selection state", () => {
-  assert.match(html, /id="inspiration-filter" aria-label="Filtrar por inspiración"/u);
+  assert.match(html, /id="inspiration-filter" aria-label="Filtrar por origen"/u);
   assert.match(html, /aria-label="Filtrar por clasificación"/u);
-  assert.match(html, /filter-control-label">Inspiraciones</u);
+  assert.match(html, /filter-control-label">Origen</u);
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
   assert.match(html, /placeholder="Buscar fragancia, nota o inspiración\.\.\."/u);
   assert.match(html, /catalog-editorial-controls\.css\?v=20261214-editorial-filters-v1/u);
@@ -563,7 +563,7 @@ test("catalogue keeps active categories and inspiration classifications in separ
 });
 
 test("MAISON JB search and catalog toolbar use a cache-versioned dark field and compact gold collection underline", () => {
-  assert.ok(html.includes('id="inspiration-filter" aria-label="Filtrar por inspiración"'));
+  assert.ok(html.includes('id="inspiration-filter" aria-label="Filtrar por origen"'));
   assert.ok(html.includes('id="family-filter" aria-label="Filtrar por clasificación"'));
   assert.ok(html.includes("catalog-editorial-controls.css?v=20261214-editorial-filters-v1"));
   assert.ok(html.includes("&editorial-collection-filters=20261214-v1"));
@@ -770,15 +770,16 @@ test("MAISON JB mobile product cards remove redundant rows and keep the full det
   assert.match(compactCardsCss, /@media \(max-width: 650px\)/u);
   assert.match(compactCardsCss, /height: calc\(50vw - 20px\) !important;[\s\S]*?max-height: none !important;[\s\S]*?align-self: start/u);
   assert.match(compactCardsCss, /\.product-kind\s*\{\s*display: none !important;/u);
-  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?border: 0;[\s\S]*?white-space: nowrap/u);
-  assert.match(compactCardsCss, /\.product-availability\s*\{[\s\S]*?position: absolute;[\s\S]*?top: 7px;[\s\S]*?right: 7px/u);
+  assert.match(compactCardsCss, /\\.product-sensory-profile__label/u);
+  assert.match(compactCardsCss, /\\.product-sensory-family\\s*\\{[\\s\\S]*?border: 0;[\\s\\S]*?white-space: normal/u);
+  assert.match(compactCardsCss, /product-info > \\\.product-availability\\s*\\{[\\s\\S]*?position: static !important;/u);
   assert.match(compactCardsCss, /\.product-key-notes,[\s\S]*?\.product-card-specs,[\s\S]*?\.product-card-stock\s*\{\s*display: none !important;/u);
   assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
   assert.match(compactCardsCss, /\.product-bottom \.text-link\s*\{[\s\S]*?min-height: 30px;[\s\S]*?border: 0;/u);
   assert.doesNotMatch(compactCardsCss, /#product-grid\s*\{\s*display:\s*none/u);
 });
 
-test("Chromium measures compact mobile card height, square image, quiet family line and photo-corner availability", () => {
+test("Chromium measures compact mobile card height, square image, readable profile and separate availability", () => {
   assert.match(catalogNavigationAudit, /compactCardGeometry/u);
   assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 145/u);
@@ -828,11 +829,11 @@ test("MAISON JB preserves the intended storefront order: Hero, search and filter
 });
 
 test("MAISON JB mobile catalogue uses independent inspiration, category, classification and availability dropdowns", () => {
-  assert.match(html, /id="inspiration-filter" aria-label="Filtrar por inspiración"/u);
+  assert.match(html, /id="inspiration-filter" aria-label="Filtrar por origen"/u);
   assert.match(html, /id="category-filter" aria-label="Filtrar por categoría"/u);
   assert.match(html, /id="family-filter" aria-label="Filtrar por clasificación"/u);
   assert.match(html, /id="availability-filter" aria-label="Disponibilidad"/u);
-  assert.match(html, /filter-control-label">Inspiraciones</u);
+  assert.match(html, /filter-control-label">Origen</u);
   assert.match(html, /filter-control-label">Categoría</u);
   assert.match(html, /filter-control-label">Clasificación</u);
   assert.match(store, /function renderCategories\(categories, productTypes = \[\]\)/u);
