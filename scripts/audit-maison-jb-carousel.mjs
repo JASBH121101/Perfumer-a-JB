@@ -296,6 +296,7 @@ try {
         checks.dailyAutoplayPausesWhileReading = titleAfterReading?.trim() === titleWhileReading;
         await descriptionToggle.click();
         await page.locator("#availability-filter").focus();
+        await page.mouse.move(5, 5);
         await page.waitForFunction(previousTitle => {
           const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__title");
           return Boolean(active && active.textContent.trim() !== previousTitle);
