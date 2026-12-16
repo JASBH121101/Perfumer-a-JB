@@ -69,7 +69,7 @@ test("public page proceeds from the hero directly to the catalogue", () => {
 });
 
 test("catalogue exposes data-driven product-template, classification and commercial-family selectors", () => {
-  assert.ok(html.includes('id="product-type-navigation"'));
+  assert.ok(html.includes('id="collection-filter"'));
   assert.ok(html.includes('id="classification-navigation"'));
   assert.ok(html.includes('id="family-navigation"'));
   assert.ok(html.includes('id="category-filter-wrap"'));
@@ -529,16 +529,16 @@ test("product detail error state provides an accessible route back to the catalo
 
 
 test("catalogue renders independent commercial facets with accessible selection state", () => {
-  assert.match(html, /id="product-type-navigation" class="catalog-facet-navigation/u);
-  assert.match(html, /aria-label="Filtrar por edición"/u);
-  assert.match(html, /aria-label="Filtrar por colección"/u);
+  assert.match(html, /id="collection-filter" aria-label="Filtrar por inspiración"/u);
+  assert.match(html, /aria-label="Filtrar por clasificación"/u);
+  assert.match(html, /filter-control-label">Inspiraciones</u);
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
   assert.match(html, /placeholder="Buscar fragancia, nota o inspiración\.\.\."/u);
   assert.match(html, /catalog-editorial-controls\.css\?v=20261214-editorial-filters-v1/u);
   assert.match(store, /function renderProductTypeNavigation\(types\)/u);
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
-  assert.match(store, /heading\.textContent = "Colección"/u);
+  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
   assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
