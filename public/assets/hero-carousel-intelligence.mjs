@@ -57,6 +57,18 @@ function occasionLabels(value) {
     .filter(Boolean))];
 }
 
+const PUBLIC_OCCASION_KEYS = new Set([
+  "diario",
+  "oficina",
+  "oficina trabajo",
+  "salida nocturna",
+  "fiesta eventos",
+  "cita romantica",
+  "formal ocasion especial",
+  "casual fin de semana",
+  "gimnasio actividad deportiva",
+]);
+
 const CURATED_STARTER_OCCASIONS = Object.freeze({
   "good girl clasico": Object.freeze(["Cita romántica", "Salida nocturna", "Formal / Ocasión especial"]),
   "born in roma": Object.freeze(["Salida nocturna", "Fiesta / Eventos", "Cita romántica"]),
@@ -173,6 +185,9 @@ export function buildOccasionCarouselSequence(products = [], {
   const sequence = new Map();
 
   for (const group of groups) {
+    // Public carousel only renders the Admin's supported occasion taxonomy.
+    // Legacy "Oficina" remains accepted; arbitrary free-text tags stay out of discovery.
+    if (!PUBLIC_OCCASION_KEYS.has(occasionKey(group.label))) continue;
     for (const product of group.products) {
       const identity = product?.id === undefined || product?.id === null
         ? product
