@@ -13,7 +13,7 @@ const editorialControls = read("../public/assets/catalog-editorial-controls.css"
 test("desktop brand hero starts the page without a separate top navigation bar", () => {
   assert.match(desktop, /#site-header\.maison-header\s*\{\s*display:\s*none\s*!important/u);
   assert.match(desktop, /#inicio\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\)\s*\{[^}]*height:\s*clamp\(280px,\s*25vw,\s*370px\)/su);
-  assert.match(html, /maison-jb-desktop-storefront\.css\?v=20261214-responsive-desktop-v5/u);
+  assert.match(html, /compact-static-hero=20261216-v3/u);
 });
 
 test("desktop keeps order and navigation reachable below the hero", () => {
@@ -59,9 +59,11 @@ test("all commercial-line sections share compact, visible product photography on
 });
 
 test("desktop hero preserves the complete SVG logo without cover-cropping or tagline clipping", () => {
-  assert.match(desktop, /\.hero\.hero-image\.hero-brand\s*\{[\s\S]*?aspect-ratio:\s*auto/u);
+  assert.ok(desktop.includes('#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) {'));
+  assert.ok(desktop.includes("aspect-ratio:auto;"));
+  assert.ok(desktop.includes("overflow:hidden;"));
   assert.match(desktop, /\.hero\.hero-image\.hero-brand \.hero-image-art\s*\{[\s\S]*?position:\s*relative;[\s\S]*?height:\s*auto;[\s\S]*?object-fit:\s*contain/u);
-  assert.match(html, /maison-jb-desktop-storefront\.css\?v=20261214-responsive-desktop-v5/u);
+  assert.match(html, /compact-static-hero=20261216-v3/u);
 });
 
 test("desktop catalog toolbar keeps collection tabs and availability in one compact editorial row", () => {
