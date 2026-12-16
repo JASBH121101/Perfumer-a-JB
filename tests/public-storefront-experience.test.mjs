@@ -24,6 +24,7 @@ const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-p
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
 const editorialControlsCss = readFileSync(new URL("../public/assets/catalog-editorial-controls.css", import.meta.url), "utf8");
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+const catalogNavigationAudit = readFileSync(new URL("../scripts/audit-catalog-product-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 const storefrontBrand = readFileSync(new URL("../public/assets/storefront-brand.mjs", import.meta.url), "utf8");
@@ -766,6 +767,16 @@ test("MAISON JB mobile product cards remove redundant rows and keep the full det
   assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
   assert.match(compactCardsCss, /\.product-bottom \.text-link\s*\{[\s\S]*?min-height: 30px;[\s\S]*?border: 0;/u);
   assert.doesNotMatch(compactCardsCss, /#product-grid[^{}]*\{\s*display:\s*none/u);
+});
+
+test("Chromium measures compact mobile card height, square image, quiet family line and photo-corner availability", () => {
+  assert.match(catalogNavigationAudit, /compactCardGeometry/u);
+  assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 145/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.kindDisplay === "none"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyBorderWidth === "0px"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "absolute"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.bottomDirection === "row"/u);
 });
 
 test("Admin product list uses compact secondary actions and category rows expose product counts with accessible switches", () => {
