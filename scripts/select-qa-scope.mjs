@@ -218,8 +218,9 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
   const unmapped = [];
   // A QA engine configuration change alters certification policy and requires the integral matrix.
   let full = Boolean(forceFull || files.includes("jb-expert-qa.config.json"));
-  let dependencies = Boolean(forceFull);
-  let worker = Boolean(forceFull);
+  const integralConfigChanged = files.includes("jb-expert-qa.config.json");
+  let dependencies = Boolean(forceFull || integralConfigChanged);
+  let worker = Boolean(forceFull || integralConfigChanged);
   let policyOnly = false;
 
   const addTests = (...groups) => {
