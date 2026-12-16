@@ -18,7 +18,8 @@
     width: 100%;
     height: auto !important;
     min-height: 0 !important;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 1 / 1 !important;
+    align-self: start;
     overflow: hidden;
   }
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card > .product-visual .product-image-open,
