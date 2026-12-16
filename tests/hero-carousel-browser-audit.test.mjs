@@ -47,6 +47,9 @@ test("the same isolated Chromium audit verifies the public Diario carousel copy,
     "noInternalRankingCopyInPublicCarousel", "dailyCarouselAutoplayAdvances",
   ]) assert.ok(audit.includes(check));
   assert.match(audit, /synthetic-daily-\*\.svg/u);
+  assert.match(audit, /maison-occasion-heading h2/u);
+  assert.match(audit, /maison-occasion-slide__occasion/u);
+  assert.match(audit, /PARA DIARIO/u);
   assert.match(audit, /6500|9000/u);
   assert.match(audit, /reducedMotion: "no-preference"/u);
 });
