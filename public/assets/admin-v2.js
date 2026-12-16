@@ -1,5 +1,5 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
-import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261215-source-rights-v2";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261216-expanded-profile-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -2693,10 +2693,20 @@ function renderJbaePreview(match){
   const labels={
     inspiredBy:"Perfume de referencia",
     inspiredBrand:"Marca original",
+    concentration:"Concentración",
+    commercialFamily:"Clasificación comercial",
     olfactoryFamily:"Familia olfativa",
+    aromaticProfiles:"Etiquetas aromáticas",
     topNotes:"Notas de salida",
     heartNotes:"Notas de corazón",
     baseNotes:"Notas de fondo",
+    characterTraits:"Carácter del aroma",
+    intensityLevel:"Intensidad",
+    projectionLevel:"Proyección",
+    sillageLevel:"Estela",
+    longevity:"Duración estimada",
+    timesOfDay:"Ocasiones recomendadas",
+    climateTags:"Clima recomendado",
   };
   host.replaceChildren();
   for(const [key,label] of Object.entries(labels)){
@@ -2705,11 +2715,12 @@ function renderJbaePreview(match){
     wrapper.className="jbae-preview-field";
     const caption=document.createElement("span");
     caption.textContent=label;
-    const control=document.createElement(["topNotes","heartNotes","baseNotes"].includes(key)?"textarea":"input");
+    const listField=["topNotes","heartNotes","baseNotes","aromaticProfiles","timesOfDay","climateTags"].includes(key);
+    const control=document.createElement(listField?"textarea":"input");
     if(control instanceof HTMLInputElement)control.type="text";
-    control.value=patch[key];
+    control.value=Array.isArray(patch[key])?patch[key].join("\n"):String(patch[key]);
     control.dataset.jbaeField=key;
-    if(control instanceof HTMLTextAreaElement)control.rows=Math.max(2,Math.min(5,patch[key].split("\n").length));
+    if(control instanceof HTMLTextAreaElement)control.rows=Math.max(2,Math.min(5,control.value.split(/\r?\n/u).length));
     wrapper.append(caption,control);
     host.append(wrapper);
   }
@@ -2764,20 +2775,54 @@ function applyJbaePreview(){
   if(!preview||!jbaeSelectedMatch)return;
   const form=$("#product-form");
   let applied=0,skipped=0;
+  const listKeys=new Set(["topNotes","heartNotes","baseNotes","aromaticProfiles","timesOfDay","climateTags"]);
+  const splitValues=value=>String(value||"").split(/[\r\n,;|·]+/u).map(item=>item.trim()).filter(Boolean);
+  const dispatchChange=control=>{
+    control.dispatchEvent(new Event("input",{bubbles:true}));
+    control.dispatchEvent(new Event("change",{bubbles:true}));
+  };
   preview.querySelectorAll("[data-jbae-field]").forEach(previewField=>{
     const key=previewField.dataset.jbaeField;
-    const target=form?.elements["attribute:"+key];
+    const name="attribute:"+key;
+    const controls=[...form.querySelectorAll('[name="'+name+'"]')];
     const proposed=String(previewField.value||"").trim();
-    if(!target||!proposed){skipped++;return;}
+    if(!controls.length||!proposed){skipped++;return;}
+    const checkboxes=controls.filter(control=>control instanceof HTMLInputElement&&control.type==="checkbox");
+    if(checkboxes.length){
+      if(checkboxes.some(control=>control.checked)){skipped++;return;}
+      const values=listKeys.has(key)?splitValues(proposed):[proposed];
+      const matched=checkboxes.filter(control=>values.includes(control.value));
+      if(!matched.length||matched.length!==new Set(values).size){skipped++;return;}
+      matched.forEach(control=>{control.checked=true;dispatchChange(control);});
+      applied++;
+      return;
+    }
+    const target=controls[0];
+    if(target instanceof HTMLSelectElement){
+      if(target.multiple){
+        if([...target.selectedOptions].length){skipped++;return;}
+        const values=listKeys.has(key)?splitValues(proposed):[proposed];
+        const matched=[...target.options].filter(option=>values.includes(option.value));
+        if(!matched.length||matched.length!==new Set(values).size){skipped++;return;}
+        matched.forEach(option=>{option.selected=true;});
+      }else{
+        if(String(target.value||"").trim()){skipped++;return;}
+        const option=[...target.options].find(item=>item.value===proposed||item.textContent?.trim()===proposed);
+        if(!option){skipped++;return;}
+        target.value=option.value;
+      }
+      dispatchChange(target);
+      applied++;
+      return;
+    }
     if(String(target.value||"").trim()){skipped++;return;}
     target.value=proposed;
-    target.dispatchEvent(new Event("input",{bubbles:true}));
-    target.dispatchEvent(new Event("change",{bubbles:true}));
+    dispatchChange(target);
     applied++;
   });
   setJbaeStatus(applied
     ?"Se aplicaron "+applied+" campo(s) que estaban vacíos. "+skipped+" campo(s) se conservaron sin cambios. Revisá todo antes de guardar."
-    :"No se aplicó ningún campo: no había campos vacíos disponibles. Los datos manuales se conservaron.");
+    :"No se aplicó ningún campo: no había campos vacíos compatibles. Los datos manuales se conservaron.");
 }
 function readTemplateControlValue(field){
   if(!field)return undefined;
