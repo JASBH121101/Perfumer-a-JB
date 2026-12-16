@@ -4,10 +4,12 @@
 
 ## Estado operativo vigente — actualización 16-dic-2026
 
-- **main:** `092a38b6889f58a192fca1b7f3f2575bfc27e9cd` (integró los PR #384 y #385).
+- **Base funcional tras PR #385:** `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`. Después se integraron los checkpoints y regresiones mediante PR #382, #386 y #387; el HEAD actual se consulta en la rama `main`.
 - **PR #381:** MERGED. **PR #384:** MERGED en `99121b7565d44f5bd7b47109e6caf990a7586557`.
 - **PR #385:** MERGED en `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`.
-- **PR #382:** este checkpoint documental; se actualiza con los cambios reales y se fusionará si pasa la revisión de base.
+- **PR #386:** MERGED en `1f3015703a25d1582e9b2363086011d243a36b79` (expectativas de tests y workflow full-suite).
+- **PR #387:** MERGED en `a2a308fc04b38cad515040417de2397af825de0a` (regresiones del release actual).
+- **PR #382:** MERGED en `7ec72d15ea2c75a3e7c465e7dbecfb64d50bb654` (checkpoint actualizado).
 - **JB Expert QA / JBAE Worker PR #326:** MERGED en [JB-Expert-QA](https://github.com/JASBH121101/JB-Expert-QA/pull/326), commit `6653e856d3f7df7f274f86316d2d3534dc346b88`. Matriz completa: 30/30 SUCCESS; Worker bundle: 9/9 PASS.
 - **JBAE Admin:** el asistente ya normaliza concentración, público, familia, perfiles, notas, ocasiones, temporadas, intensidad, proyección, estela y longevidad cuando el proveedor entrega esos datos. Genera descripción comercial basada solo en atributos recuperados; conserva la revisión manual y no toca precio/inventario/publicación.
 - **Carousel Intelligence:** carrusel lineal por fragancia, copy sincronizado con el producto y sus ocasiones guardadas, rotación 6,5 s, pausa/controles, filtro de disponibilidad con «Todas». El carrusel consume la ficha estructurada; no ejecuta investigación externa por sí mismo.
