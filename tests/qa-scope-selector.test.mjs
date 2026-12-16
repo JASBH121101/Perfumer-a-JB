@@ -20,6 +20,7 @@ const availableTests = [
   "tests/product-image-studio-admin.test.mjs",
   "tests/admin-engine.test.mjs",
   "tests/nexora-perfumery-engine.test.mjs",
+  "tests/commercial-description.test.mjs",
   "tests/admin-form.test.mjs",
   "tests/admin-form-containment.test.mjs",
   "tests/admin-compact-ergonomics.test.mjs",
@@ -599,4 +600,17 @@ test("El archivo de configuración de JB Expert QA exige certificación integral
   assert.equal(result.runProjectAudit, true);
   assert.equal(result.runDependencies, true);
   assert.ok(Object.values(result.audits).every(Boolean));
+});
+
+
+test("El generador comercial ejecuta pruebas del registro y auditoría funcional Admin", () => {
+  const result = classifyChangedFiles(["public/assets/commercial-description.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/commercial-description.test.mjs"));
+  assert.ok(result.tests.includes("tests/admin-product-form-ergonomics.test.mjs"));
+  assert.equal(result.admin, true);
+  assert.equal(result.audits.adminMobileFunctional, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runScopeGuard, false);
 });
