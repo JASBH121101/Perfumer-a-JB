@@ -17,7 +17,7 @@ function stepBlock(name) {
 test("Main pushes use the same changed-file QA scope as pull requests", () => {
   assert.ok(workflow.includes("BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}"));
   assert.ok(workflow.includes("HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}"));
-  assert.ok(workflow.includes("run: node scripts/select-qa-scope.mjs"));
+  assert.ok(workflow.includes("run: node scripts/qa-scope-cli.mjs"));
   assert.ok(selector.includes('execFileSync("git", ["diff", "--name-only", base, head]'));
   assert.match(workflow, /if: steps\.qa_scope\.outputs\.run_admin_mobile_functional == 'true'/u);
   assert.doesNotMatch(workflow, /run_admin_mobile_functional[\s\S]{0,180}github\.ref == 'refs\/heads\/main'/u);
