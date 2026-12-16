@@ -529,7 +529,7 @@ test("product detail error state provides an accessible route back to the catalo
 
 
 test("catalogue renders independent commercial facets with accessible selection state", () => {
-  assert.match(html, /id="collection-filter" aria-label="Filtrar por inspiración"/u);
+  assert.match(html, /id="inspiration-filter" aria-label="Filtrar por inspiración"/u);
   assert.match(html, /aria-label="Filtrar por clasificación"/u);
   assert.match(html, /filter-control-label">Inspiraciones</u);
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
@@ -555,7 +555,7 @@ test("catalogue renders curated collections separately and does not repeat categ
 });
 
 test("MAISON JB search and catalog toolbar use a cache-versioned dark field and compact gold collection underline", () => {
-  assert.ok(html.includes('id="collection-filter" aria-label="Filtrar por inspiración"'));
+  assert.ok(html.includes('id="inspiration-filter" aria-label="Filtrar por inspiración"'));
   assert.ok(html.includes('id="family-filter" aria-label="Filtrar por clasificación"'));
   assert.ok(html.includes("catalog-editorial-controls.css?v=20261214-editorial-filters-v1"));
   assert.ok(html.includes("&editorial-collection-filters=20261214-v1"));
