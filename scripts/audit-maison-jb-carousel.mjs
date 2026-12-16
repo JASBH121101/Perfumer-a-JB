@@ -22,6 +22,7 @@ const viewports = [
   { name: "wide-1920", width: 1920, height: 1080 },
   { name: "tablet-768", width: 768, height: 1024 },
   { name: "mobile-390", width: 390, height: 844 },
+  { name: "mobile-360", width: 360, height: 800 },
   { name: "mobile-short-667", width: 390, height: 667 },
 ];
 const browser = await chromium.launch({ headless: true });
@@ -178,6 +179,19 @@ try {
         const occasionSlides = [...(occasion?.querySelectorAll(".maison-occasion-slide") || [])];
         const activeOccasionSlide = occasionSlides.find(slide => !slide.hidden);
         const occasionCopy = occasion?.innerText || "";
+        const availabilitySelect = document.querySelector("#availability-filter");
+        const availabilityOption = availabilitySelect?.selectedOptions?.[0];
+        const availabilityStyle = availabilitySelect ? getComputedStyle(availabilitySelect) : null;
+        const availabilityRect = availabilitySelect?.getBoundingClientRect();
+        const occasionIntro = occasion?.querySelector(".maison-occasion-intro");
+        const occasionIntroStyle = occasionIntro ? getComputedStyle(occasionIntro) : null;
+        const occasionSlideRect = activeOccasionSlide?.getBoundingClientRect();
+        const occasionImage = activeOccasionSlide?.querySelector(".maison-occasion-slide__image");
+        const occasionImageRect = occasionImage?.getBoundingClientRect();
+        const occasionTitleStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__title")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__title")) : null;
+        const occasionDescriptionStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__description")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__description")) : null;
         return {
           heroMode: hero?.dataset.heroMode || "",
           heroVisible: Boolean(hero && hero.getClientRects().length && getComputedStyle(hero).display !== "none"),
@@ -206,6 +220,16 @@ try {
             activeOccasionSlide.querySelector(".maison-occasion-slide__image").naturalWidth > 0),
           dailyNoInternalCopy: !/Ocasión registrada en Admin|No se infieren demanda|cobertura olfativa registrada/u.test(occasionCopy),
           activeDailyProductTitle: activeOccasionSlide?.querySelector(".maison-occasion-slide__title")?.textContent?.trim() || "",
+          availabilitySelectedLabel: availabilityOption?.textContent?.trim() || "",
+          availabilitySelectedValue: availabilitySelect?.value ?? "missing",
+          availabilitySelectWidth: availabilityRect?.width || 0,
+          availabilitySelectColor: availabilityStyle?.color || "",
+          availabilitySelectOpacity: Number(availabilityStyle?.opacity || 0),
+          occasionIntroFontSize: Number.parseFloat(occasionIntroStyle?.fontSize || "0"),
+          occasionSlideHeight: occasionSlideRect?.height || 0,
+          occasionImageHeight: occasionImageRect?.height || 0,
+          occasionTitleFontSize: Number.parseFloat(occasionTitleStyle?.fontSize || "0"),
+          occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
         };
       });
 
@@ -227,6 +251,14 @@ try {
         dailyCommercialExplanationVisible: initial.dailyCommercialExplanation,
         dailyProductImageLoaded: initial.dailySlideHasLoadedImage,
         noInternalRankingCopyInPublicCarousel: initial.dailyNoInternalCopy,
+        availabilityDefaultVisible: initial.availabilitySelectedLabel === "Todas" &&
+          initial.availabilitySelectedValue === "" && initial.availabilitySelectWidth >= 56 &&
+          initial.availabilitySelectColor !== "rgba(0, 0, 0, 0)" && initial.availabilitySelectOpacity > 0,
+        mobileOccasionCarouselCompact: initial.viewportWidth > 650 ||
+          (initial.occasionSlideHeight <= 290 && initial.occasionImageHeight <= 230),
+        mobileTypographyBalanced: initial.viewportWidth > 650 ||
+          (initial.occasionIntroFontSize <= 12 && initial.occasionTitleFontSize <= 23 &&
+            initial.occasionDescriptionFontSize <= 11),
       };
       if (viewport.name === "mobile-390") {
         await page.waitForFunction(previousTitle => {
