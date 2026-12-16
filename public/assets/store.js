@@ -555,39 +555,35 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
 let dailyOccasionAutoplayTimer = null;
 let dailyOccasionVisibilityHandler = null;
 
-function buildDailyOccasionCopy(product) {
+function buildOccasionProductCopy(product, occasionLabel) {
   const attributes = product?.attributes && typeof product.attributes === "object" ? product.attributes : {};
   const aromaticProfiles = catalogTagValues(attributes.aromaticProfiles, 3);
   const family = String(attributes.olfactoryFamily || aromaticProfiles.join(", ") || "").trim();
-  const topNotes = catalogTagValues(attributes.topNotes, 2);
-  const notePhrase = topNotes.length ? " con notas de " + topNotes.join(" y ") : "";
-  const profileKey = catalogTagKey(family);
+  const character = String(attributes.characterTraits || "").trim();
+  const topNotes = catalogTagValues(attributes.topNotes, 3);
+  const heartNotes = catalogTagValues(attributes.heartNotes, 3);
+  const baseNotes = catalogTagValues(attributes.baseNotes, 3);
+  const recordedOccasions = catalogTagValues(attributes.timesOfDay, 4);
+  const occasions = recordedOccasions.length ? recordedOccasions : [String(occasionLabel || "").trim()].filter(Boolean);
 
-  if (/(fresc|citr|acuatic|acuat|aromatic)/u.test(profileKey)) {
-    return "Su perfil " + family.toLocaleLowerCase("es") + notePhrase +
-      " aporta una sensación fresca y ligera, ideal para acompañarte durante el día.";
+  const sentences = [];
+  const descriptors = [];
+  if (family) descriptors.push("perfil " + family.toLocaleLowerCase("es"));
+  if (character) descriptors.push("carácter " + character.toLocaleLowerCase("es"));
+  if (descriptors.length) sentences.push("Una fragancia de " + descriptors.join(" y ") + ".");
+  if (topNotes.length || heartNotes.length || baseNotes.length) {
+    const stages = [];
+    if (topNotes.length) stages.push("abre con " + topNotes.join(" y "));
+    if (heartNotes.length) stages.push("continúa con " + heartNotes.join(" y "));
+    if (baseNotes.length) stages.push("y deja un fondo de " + baseNotes.join(" y "));
+    sentences.push("Su composición " + stages.join(", ") + ".");
   }
-  if (/(frut|flor)/u.test(profileKey)) {
-    return "Su perfil " + family.toLocaleLowerCase("es") + notePhrase +
-      " ofrece un carácter luminoso y versátil, ideal para acompañar tu rutina diaria.";
+  if (occasions.length) {
+    sentences.push("Recomendada para " + occasions.join(", ").toLocaleLowerCase("es") + ".");
   }
-  if (/(dulc|gourmand|ambar)/u.test(profileKey)) {
-    return "Su perfil " + family.toLocaleLowerCase("es") + notePhrase +
-      " aporta un carácter cálido y envolvente para quienes buscan personalidad en su día a día.";
-  }
-  if (/(amader|espec|cuero|almizcl)/u.test(profileKey)) {
-    return "Su perfil " + family.toLocaleLowerCase("es") + notePhrase +
-      " aporta una presencia distintiva, ideal para darle carácter a tu rutina diaria.";
-  }
-  if (family) {
-    return "Su perfil " + family.toLocaleLowerCase("es") + notePhrase +
-      " ofrece una identidad aromática propia para acompañarte durante el día.";
-  }
-  if (topNotes.length) {
-    return "Sus notas de " + topNotes.join(" y ") +
-      " definen su carácter aromático y lo convierten en una opción para tu rutina diaria.";
-  }
-  return "Una fragancia seleccionada para acompañarte con estilo en tu rutina diaria.";
+  return sentences.length
+    ? sentences.join(" ")
+    : "Fragancia seleccionada para " + String(occasionLabel || "esta ocasión").toLocaleLowerCase("es") + ".";
 }
 
 function renderOccasionDiscoverySections(products) {
@@ -681,6 +677,7 @@ function renderOccasionDiscoverySections(products) {
 
   let activeGroupIndex = Math.max(0, groups.findIndex(group => catalogTagKey(group.label) === "diario"));
   let activeSlideIndex = 0;
+  let activeGroup = null;
   let slides = [];
   let dots = [];
 
@@ -692,6 +689,10 @@ function renderOccasionDiscoverySections(products) {
   const activateSlide = nextIndex => {
     if (!slides.length) return;
     activeSlideIndex = (nextIndex + slides.length) % slides.length;
+    const activeProduct = activeGroup?.products?.[activeSlideIndex];
+    introduction.textContent = activeProduct
+      ? buildOccasionProductCopy(activeProduct, activeGroup.label)
+      : describeOccasion(activeGroup?.label || "");
     slides.forEach((slide, index) => {
       slide.hidden = index !== activeSlideIndex;
       slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
@@ -711,6 +712,7 @@ function renderOccasionDiscoverySections(products) {
     activeSlideIndex = 0;
     stopAutoplay();
     const group = groups[activeGroupIndex];
+    activeGroup = group;
     occasionTitle.textContent = group.label;
     introduction.textContent = describeOccasion(group.label);
     [...occasionTabs.children].forEach((tab, tabIndex) => {
