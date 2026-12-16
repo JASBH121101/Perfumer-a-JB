@@ -1,15 +1,15 @@
 const defaultTagValues = (value, limit = 3) => {
   const source = Array.isArray(value) ? value : [value];
-  return source.flatMap(item => String(item ?? "").split(/[,;|\\n]+/u))
-    .map(item => item.replace(/\\s+/gu, " ").trim())
+  return source.flatMap(item => String(item ?? "").split(/[,;|\n]+/u))
+    .map(item => item.replace(/\s+/gu, " ").trim())
     .filter(Boolean)
     .slice(0, limit);
 };
 
 const cleanCopyValue = value => String(value ?? "")
-  .replace(/\\s+/gu, " ")
+  .replace(/\s+/gu, " ")
   .trim()
-  .replace(/^[\\s.,;:!?…]+|[\\s.,;:!?…]+$/gu, "")
+  .replace(/^[\s.,;:!?…]+|[\s.,;:!?…]+$/gu, "")
   .trim();
 
 const lowerInitial = value => {
