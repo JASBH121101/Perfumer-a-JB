@@ -38,6 +38,8 @@ test("Occasion discovery is a single section after the full product grid and rea
   assert.ok(discovery < house);
   assert.doesNotMatch(html, /aromatic-discovery-sections|commercial-line-sections/u);
   assert.match(store, /buildOccasionDiscoveryGroups\(/u);
+  assert.match(store, /card\.dataset\.recommendationReason = recommendation\.reason/u);
+  assert.match(store, /aromatic-discovery__selection-note/u);
   assert.match(store, /renderOccasionDiscoverySections\(currentCatalogProducts\)/u);
   assert.match(store, /renderOccasionDiscoverySections\(\[\]\)/u);
   assert.doesNotMatch(store, /appendGroupBlock\("Familias olfativas"/u);
