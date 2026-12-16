@@ -496,34 +496,37 @@
 }
 
 
-/* MAISON JB — Desktop fit: preserve the complete master SVG, including its tagline. */
+/* MAISON JB — Desktop fit: the static lockup stays fully inside its compact hero.
+   The product carousel has its own sizing and is intentionally not affected. */
 @media (min-width:651px){
-  .hero.hero-image.hero-brand{
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]){
     display:grid;
+    grid-template-rows:minmax(0,1fr);
     place-items:center;
-    height:auto;
+    height:clamp(280px,25vw,370px);
     min-height:0;
-    max-height:none;
+    max-height:370px;
     aspect-ratio:auto;
-    padding:clamp(18px,2.2vw,30px) 20px;
-    overflow:visible;
+    padding:20px 24px 12px;
+    overflow:hidden;
     background:#5A0D1C;
   }
-  .hero.hero-image.hero-brand .maison-hero-static{
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .maison-hero-static{
     display:grid;
     place-items:center;
     width:100%;
-    height:auto;
+    height:100%;
     min-height:0;
+    min-width:0;
   }
-  .hero.hero-image.hero-brand .hero-image-art{
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art{
     position:relative;
     inset:auto;
     display:block;
-    width:clamp(320px,46vw,760px);
-    height:auto;
-    max-width:100%;
-    max-height:none;
+    width:auto;
+    height:100%;
+    max-width:min(100%,684px);
+    max-height:100%;
     margin:0 auto;
     object-fit:contain;
     object-position:center;
