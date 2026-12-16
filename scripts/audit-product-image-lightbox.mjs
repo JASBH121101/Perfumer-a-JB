@@ -298,6 +298,89 @@ try {
   };
 
   await openViewer();
+
+  const gestureResults = await viewer.locator(".product-image-lightbox__image").evaluate(image => {
+    image.setPointerCapture = () => {};
+    const emit = (type, pointerId, x, y) => image.dispatchEvent(new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      pointerId,
+      pointerType: "touch",
+      isPrimary: pointerId === 1,
+      clientX: x,
+      clientY: y,
+    }));
+    const scale = () => {
+      const match = image.style.transform.match(/scale\\(([-+0-9.]+)\\)/u);
+      return match ? Number(match[1]) : 1;
+    };
+    const tap = (id, x, y) => {
+      emit("pointerdown", id, x, y);
+      emit("pointerup", id, x, y);
+    };
+    const bounds = image.getBoundingClientRect();
+    const centerX = bounds.left + bounds.width / 2;
+    const centerY = bounds.top + bounds.height / 2;
+
+    tap(1, centerX, centerY);
+    tap(1, centerX, centerY);
+    const doubleTapZoomIn = scale();
+
+    tap(1, centerX, centerY);
+    tap(1, centerX, centerY);
+    const doubleTapZoomOut = scale();
+
+    emit("pointerdown", 11, centerX - 30, centerY);
+    emit("pointerdown", 12, centerX + 30, centerY);
+    emit("pointermove", 12, centerX + 75, centerY);
+    const pinchZoom = scale();
+    emit("pointerup", 12, centerX + 75, centerY);
+    emit("pointerup", 11, centerX - 30, centerY);
+
+    const panStart = scale();
+    emit("pointerdown", 21, centerX, centerY);
+    emit("pointermove", 21, centerX + 42, centerY + 8);
+    emit("pointerup", 21, centerX + 42, centerY + 8);
+    const panEnd = scale();
+
+    image.dispatchEvent(new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      deltaY: -100,
+      clientX: centerX,
+      clientY: centerY,
+    }));
+    const wheelZoom = scale();
+
+    return { doubleTapZoomIn, doubleTapZoomOut, pinchZoom, panStart, panEnd, wheelZoom };
+  });
+  verify(
+    Math.abs(gestureResults.doubleTapZoomIn - 2.5) < 0.01,
+    "Double tap on the product image zooms in to 2.5×",
+    gestureResults,
+  );
+  verify(
+    Math.abs(gestureResults.doubleTapZoomOut - 1) < 0.01,
+    "A second double tap while zoomed restores the image to 1×",
+    gestureResults,
+  );
+  verify(
+    gestureResults.pinchZoom > 1,
+    "Two-pointer pinch gesture increases the image zoom",
+    gestureResults,
+  );
+  verify(
+    gestureResults.panStart > 1 && Math.abs(gestureResults.panEnd - gestureResults.panStart) < 0.01,
+    "Dragging while zoomed pans the image without changing zoom level",
+    gestureResults,
+  );
+  verify(
+    gestureResults.wheelZoom > gestureResults.panEnd,
+    "Mouse wheel zoom increases the image scale on desktop",
+    gestureResults,
+  );
+  report.measurements.gestures = gestureResults;
+
   await page.keyboard.press("Escape");
   await waitForRestoration("Escape closes the viewer");
 
