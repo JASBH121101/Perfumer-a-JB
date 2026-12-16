@@ -43,7 +43,7 @@ test("occasion discovery uses only explicit Admin tags and ranks by recorded olf
   const groups = buildOccasionDiscoveryGroups(products);
   assert.deepEqual(groups.map(group => group.label), ["Diario"]);
   assert.deepEqual(groups[0].products.map(product => product.id), ["daily-rich", "daily-sparse"]);
-  assert.equal(groups[0].selectionMode, "olfactory-coverage");
+  assert.equal(groups[0].selectionMode, "occasion-intelligent");
   assert.match(groups[0].selectionReason, /Ocasión registrada en Admin/u);
 });
 
@@ -67,3 +67,21 @@ test("occasion discovery supports multiple explicit occasions without duplicates
   assert.deepEqual(groups.map(group => group.label).sort(), ["Diario", "Oficina"]);
   assert.ok(groups.every(group => group.products.length === 2));
 });
+
+test("occasion ranking prioritizes verified availability and explains each product without inventing demand", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const common = { timesOfDay: ["Diario"], olfactoryFamily: "Cítrica", topNotes: ["Bergamota"] };
+  const products = [
+    { id: "out", availability: "out_of_stock", attributes: { ...common } },
+    { id: "order", availability: "on_order", attributes: { ...common } },
+    { id: "available", availability: "available", attributes: { ...common } },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products);
+  assert.deepEqual(groups[0].products.map(product => product.id), ["available", "order", "out"]);
+  assert.match(groups[0].selectionReason, /disponibilidad registrada/u);
+  assert.doesNotMatch(groups[0].selectionReason, /demanda real|temporada actual/u);
+  assert.match(groups[0].recommendations[0].reason, /disponibilidad confirmada/u);
+  assert.match(groups[0].recommendations[1].reason, /bajo pedido/u);
+  assert.match(groups[0].recommendations[2].reason, /agotado/u);
+});
+\n
