@@ -46,6 +46,7 @@ test("Occasion discovery is a single section after the full product grid and rea
   assert.match(css, /\.aromatic-discovery__track\{[\s\S]*?grid-auto-flow:column[\s\S]*?grid-template-columns:none/u);
   assert.match(css, /height:auto !important;[\s\S]*?min-height:174px/u);
   assert.match(css, /overflow:visible !important/u);
+  assert.match(css, /aromatic-discovery__selection-note/u);
 });
 
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {
