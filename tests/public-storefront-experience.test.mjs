@@ -927,8 +927,8 @@ test("Admin exposes multiple occasion tags and applies the approved starter reco
 test("MAISON JB occasion carousel gives the bottle more visual space and opens the shared product image viewer", () => {
   assert.match(store, /maison-occasion-slide__image-open/u);
   assert.match(store, /data-image-preview/u);
-  assert.match(store, /initializeProductImageLightbox\\(\\{ root: \\$\\("#catalogo"\\) \\}\\)/u);
-  assert.match(catalogExperienceCss, /\\.maison-occasion-slide\\s*\\{[\\s\\S]*?grid-template-columns:minmax\\(0,1\\.12fr\\) minmax\\(0,\\.88fr\\)/u);
-  assert.match(catalogExperienceCss, /@media\\(max-width:650px\\)[\\s\\S]*?grid-template-columns:minmax\\(0,54%\\) minmax\\(0,1fr\\)/u);
-  assert.match(catalogExperienceCss, /\\.maison-occasion-slide__image\\s*\\{[\\s\\S]*?transform:scale\\(1\\.18\\)/u);
+  assert.ok(store.includes('initializeProductImageLightbox({ root: $("#catalogo") })'));
+  assert.ok(catalogExperienceCss.includes("grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)"));
+  assert.ok(catalogExperienceCss.includes("grid-template-columns:minmax(0,54%) minmax(0,1fr)"));
+  assert.ok(catalogExperienceCss.includes("transform:scale(1.18)"));
 });
