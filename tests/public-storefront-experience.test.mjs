@@ -113,13 +113,13 @@ test("brand Hero stays static while one data-driven occasion section sits betwee
 });
 
 test("public occasion discovery switches between every recorded occasion and provides zoomable product photography", () => {
-  assert.match(store, /buildOccasionDiscoveryGroups\\(Array\\.isArray\\(products\\) \\? products : \\[\\],/u);
+  assert.match(store, /buildOccasionDiscoveryGroups\(Array\.isArray\(products\) \? products : \[\],/u);
   assert.match(store, /className = "maison-occasion-tabs"/u);
-  assert.match(store, /function renderGroup\\(index\\)/u);
+  assert.match(store, /function renderGroup\(index\)/u);
   assert.match(store, /className = "maison-occasion-slide"/u);
-  assert.match(store, /dataset\\.imagePreview = cover/u);
+  assert.match(store, /dataset\.imagePreview = cover/u);
   assert.match(store, /aria-label", "Ampliar fotografía de "/u);
-  assert.match(store, /window\\.setInterval\\(\\(\\) => activateSlide\\(activeSlideIndex \\+ 1\\), 6500\\)/u);
+  assert.match(store, /window\.setInterval\(\(\) => activateSlide\(activeSlideIndex \+ 1\), 6500\)/u);
   assert.match(store, /prefers-reduced-motion/u);
   assert.match(html, /dynamic-occasion-zoom-v1/u);
 });
@@ -917,10 +917,10 @@ test("MAISON JB mobile Admin product rows keep product identity, price, status a
 
 
 test("Admin exposes multiple occasion tags and applies the approved starter recommendations", () => {
-  assert.match(admin, /Ocasiones recomendadas/u);
-  assert.match(admin, /name="attribute:timesOfDay"/u);
-  assert.match(admin, /Good Girl Clásico|good girl clasico/iu);
-  assert.match(admin, /Born in Roma|born in roma/iu);
+  assert.match(adminHtml, /Ocasiones recomendadas/u);
+  assert.match(adminHtml, /name="attribute:timesOfDay"/u);
+  assert.match(adminHtml, /Good Girl Clásico|good girl clasico/iu);
+  assert.match(adminHtml, /Born in Roma|born in roma/iu);
 });
 
 
