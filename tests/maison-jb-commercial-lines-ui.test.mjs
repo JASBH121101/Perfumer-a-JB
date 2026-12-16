@@ -34,7 +34,7 @@ test("storefront uses filters for commercial line navigation instead of a second
   assert.doesNotMatch(store, /COMMERCIAL_LINE_RENDER_ORDER|renderCommercialLineSections/u);
 });
 
-test("occasion discovery sits after the entire catalogue and selects only explicit occasion-tagged products", () => {
+test("occasion discovery is positioned between toolbar and full catalogue and uses tagged products", () => {
   const html = read("public/index.html");
   const store = read("public/assets/store.js");
   const toolbar = html.indexOf('class="catalog-tools"');
@@ -44,7 +44,8 @@ test("occasion discovery sits after the entire catalogue and selects only explic
   assert.ok(occasions > toolbar && occasions < inventory && occasions < house);
   assert.match(store, /buildOccasionDiscoveryGroups/u);
   assert.match(store, /group\.products/u);
-  assert.match(store, /selectionMode/u);
+  assert.match(store, /occasionDescriptions = new Map/u);
+  assert.match(store, /className = "maison-occasion-tabs"/u);
   assert.doesNotMatch(store, /Familias olfativas/u);
 });
 
