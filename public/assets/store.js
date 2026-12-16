@@ -834,7 +834,7 @@ function renderProductTypeNavigation(types) {
   nav.replaceChildren(fragment);
   return selectionCleared;
 }
-function renderClassificationNavigation(classifications) {function renderClassificationNavigation(classifications) {
+function renderClassificationNavigation(classifications) {
   const nav = $("#classification-navigation");
   if (!nav) return false;
   const items = Array.isArray(classifications) ? classifications.filter(item => item && typeof item.id === "string" && item.id.startsWith("classification:") && typeof item.label === "string" && item.label.trim() && Number(item.count) > 0) : [];
