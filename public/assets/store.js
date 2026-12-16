@@ -620,7 +620,7 @@ function renderCategories(categories) {
   const wrapper = $("#category-filter-wrap");
   if (!select) return;
   const current = state.category;
-  const visible = categories.length > 1;
+  const visible = categories.length > 0;
   if (wrapper) wrapper.hidden = !visible;
   else select.hidden = !visible;
   if (!visible) {
@@ -748,12 +748,12 @@ function renderProductTypeNavigation(types) {
   const next = items.some(item => item.id === state.productType) ? state.productType : "";
   const selectionCleared = next !== state.productType;
   state.productType = next;
-  nav.hidden = items.length === 0;
+  nav.hidden = items.length < 2;
   const fragment = document.createDocumentFragment();
-  if (items.length) {
+  if (items.length >= 2) {
     const heading = document.createElement("span");
     heading.className = "catalog-facet-label";
-    heading.textContent = "Tipo de producto";
+    heading.textContent = "Categoría";
     fragment.append(heading);
   }
   for (const item of items) {
@@ -786,7 +786,7 @@ function renderClassificationNavigation(classifications) {
   const selectionCleared = next !== state.classification;
   state.classification = next; nav.hidden = items.length === 0;
   const fragment = document.createDocumentFragment();
-  if (items.length) { const heading = document.createElement("span"); heading.className = "catalog-facet-label"; heading.textContent = "Clasificación"; fragment.append(heading); }
+  if (items.length) { const heading = document.createElement("span"); heading.className = "catalog-facet-label"; heading.textContent = "Edición"; fragment.append(heading); }
   for (const item of items) {
     const button = document.createElement("button"); const selected = item.id === state.classification;
     button.type = "button"; button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
@@ -814,7 +814,28 @@ function renderFamilyNavigation(families) {
   const selectionCleared = next !== state.family;
   state.family = next; nav.hidden = visible.length === 0;
   const fragment = document.createDocumentFragment();
-  if (visible.length) { const heading = document.createElement("span"); heading.className = "catalog-facet-label"; heading.textContent = "Familia comercial"; fragment.append(heading); }
+  if (visible.length) {
+    const heading = document.createElement("span");
+    heading.className = "catalog-facet-label";
+    heading.textContent = "Colección";
+    fragment.append(heading);
+    const allButton = document.createElement("button");
+    allButton.type = "button";
+    allButton.className = "catalog-filter-chip" + (!state.family ? " is-active" : "");
+    allButton.dataset.family = "";
+    allButton.setAttribute("aria-pressed", !state.family ? "true" : "false");
+    allButton.textContent = "Todas";
+    allButton.addEventListener("click", () => {
+      state.family = "";
+      state.category = "";
+      state.segment = "";
+      if (!state.collection.startsWith("curated:")) state.collection = "";
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(allButton);
+  }
   for (const item of visible) {
     const button = document.createElement("button"); const selected = item.id === state.family;
     button.type = "button"; button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
