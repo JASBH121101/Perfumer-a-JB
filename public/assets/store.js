@@ -725,7 +725,6 @@ function renderOccasionDiscoverySections(products) {
       slide.hidden = index !== activeSlideIndex;
       slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
     });
-    const active = sequence[activeSlideIndex];
     position.textContent = String(activeSlideIndex + 1).padStart(2, "0") +
       " / " + String(slides.length).padStart(2, "0");
     position.setAttribute("aria-label", "Fragancia " + (activeSlideIndex + 1) + " de " + slides.length);
