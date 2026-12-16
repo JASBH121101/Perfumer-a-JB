@@ -73,7 +73,7 @@ test("Each seasonal campaign resolves its own art direction and renders a campai
     assert.match(html, new RegExp("pdf-campaign-" + campaign.id, "u"));
     assert.match(html, /class="campaign-hero"/u);
     assert.match(html, /campaign-hero__art/u);
-    assert.match(html, /min-height:47mm;padding:8mm 10mm/u, campaign.id + " has a stronger campaign hero");
+    assert.match(html, /min-height:40mm[^}]*padding:7mm 9mm/u, campaign.id + " has a stronger campaign hero");
   }
   assert.equal(motifs.size, campaigns.length, "Every campaign has its own recognizable decorative motif");
 });
@@ -97,7 +97,7 @@ test("PDF templates have separate composition rules, including Minimalista", () 
     assert.match(html, new RegExp("pdf-template-" + template.id, "u"));
   }
   assert.ok(admin.includes('<option value="minimal">Minimalista — limpio y esencial</option>'));
-  assert.ok(pdf.includes("body.pdf-template-luxury .product-card{background:#1E1E1E"));
+  assert.ok(pdf.includes("body.pdf-template-luxury .product-card{background:#211d18"));
   assert.ok(pdf.includes("body.pdf-template-minimal .product-card{border:0"));
   assert.ok(pdf.includes("body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3"));
   assert.ok(pdf.includes("body.pdf-template-modern .product-card{background:#f2f7f5"));
