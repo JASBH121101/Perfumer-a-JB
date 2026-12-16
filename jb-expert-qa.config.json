@@ -25,5 +25,21 @@
     "maxFileBytes": 1000000,
     "maxTotalBytes": 12000000,
     "maxDepth": 18
+  },
+  "fileSizeBaseline": {
+    "public/admin/index.html": 1597,
+    "public/assets/admin-mobile-pwa.css": 4138,
+    "public/assets/admin-public-orders.js": 931,
+    "public/assets/admin-v2.js": 5464,
+    "public/assets/maison-jb-phase4-mobile-storefront.css": 1132,
+    "public/assets/product-image-studio.js": 1094,
+    "public/assets/store.js": 1590,
+    "public/assets/styles.css": 1959,
+    "scripts/audit-admin-mobile-functional.mjs": 2056,
+    "scripts/audit-catalog-product-navigation.mjs": 790,
+    "scripts/audit-public-commercial-flow.mjs": 972,
+    "scripts/performance-preview-server.mjs": 2404,
+    "src/application/catalog-application.mjs": 1335,
+    "src/worker/index.mjs": 2270
   }
 }
