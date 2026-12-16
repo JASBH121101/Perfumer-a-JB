@@ -16,7 +16,7 @@ const [adminHtml, css, worker, adminScript, storefrontHtml, accountUi, accountCs
 
 test("Admin loads the refreshed Dark Luxury stylesheet and rotates the installed PWA shell", () => {
   assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v100/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v101/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 

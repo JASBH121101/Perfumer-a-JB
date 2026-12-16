@@ -56,6 +56,29 @@ test("admin form exposes active categories, enabled currencies and photo policy"
   assert.deepEqual(form.acceptedImageTypes, []);
 });
 
+test("perfume template declares estimated longevity and persists only allowed values", () => {
+  const context = { catalogCategories: categories, currencies };
+  const form = getAdminProductFormDefinition({
+    categoryId: "perfumes", catalogCategories: categories, currencies,
+  });
+  const duration = form.fields.find(field => field.key === "longevity");
+  assert.ok(duration, "The product form contract must expose estimated longevity");
+  assert.equal(duration.type, "select");
+  assert.deepEqual(duration.options, ["4–6 horas", "6–8 horas", "8–10 horas", "10+ horas", "Por confirmar"]);
+
+  const prepared = prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, longevity: "6–8 horas" },
+  }, context);
+  assert.equal(prepared.attributes.longevity, "6–8 horas");
+
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, longevity: "un valor no permitido" },
+  }, context), /longevity is not an allowed option/u);
+});
+
+
 test("admin product preparation validates template, category, status and multi-currency prices", () => {
   const prepared = prepareAdminProduct({ ...perfume, purchaseCostCurrencyCode: "NIO" }, {
     products: [], catalogCategories: categories, currencies, primaryCurrency: "NIO",

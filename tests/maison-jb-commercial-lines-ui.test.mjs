@@ -9,7 +9,7 @@ test("Admin retains explicit aromatic-profile controls and product detail retain
   const admin = read("public/assets/admin-v2.js");
   const storefront = read("public/assets/store.js");
   const detail = read("public/assets/product-detail-page.mjs");
-  assert.match(adminHtml, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1[^"]*aromatic-profiles=20261214-v4&visual-picker=20261214-v1/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1[^"]*aromatic-profiles=20261214-v4&visual-picker=20261214-v1/u);
   assert.match(admin, /aromaticProfiles/u);
   assert.match(admin, /aromatic-profile-picker/u);
   assert.match(admin, /type="checkbox" name="attribute:aromaticProfiles"/u);
@@ -24,26 +24,32 @@ test("Admin retains explicit aromatic-profile controls and product detail retain
 test("storefront uses filters for commercial line navigation instead of a second commercial-line product block", () => {
   const html = read("public/index.html");
   const store = read("public/assets/store.js");
-  assert.ok(html.includes('id="product-type-navigation"'));
-  assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="category-filter-wrap"'));
+  assert.ok(html.includes('id="inspiration-filter-wrap"'));
   assert.ok(html.includes('id="family-navigation"'));
+  assert.ok(html.includes('id="availability-filter-wrap"'));
   assert.ok(html.includes('id="occasion-discovery-sections"'));
   assert.equal(html.includes('id="commercial-line-sections"'), false);
   assert.match(store, /renderProducts\(currentCatalogProducts\)/u);
   assert.doesNotMatch(store, /COMMERCIAL_LINE_RENDER_ORDER|renderCommercialLineSections/u);
 });
 
-test("occasion discovery sits after the entire catalogue and selects only explicit occasion-tagged products", () => {
+test("occasion discovery is positioned between toolbar and full catalogue and uses tagged plus curated products", () => {
   const html = read("public/index.html");
   const store = read("public/assets/store.js");
+  const intelligence = read("public/assets/hero-carousel-intelligence.mjs");
+  const toolbar = html.indexOf('class="catalog-tools"');
   const inventory = html.indexOf('id="product-grid"');
-  const pagination = html.indexOf('class="pagination"');
   const occasions = html.indexOf('id="occasion-discovery-sections"');
   const house = html.indexOf('id="la-casa"');
-  assert.ok(occasions > inventory && occasions > pagination && occasions < house);
+  assert.ok(occasions > toolbar && occasions < inventory && occasions < house);
   assert.match(store, /buildOccasionDiscoveryGroups/u);
   assert.match(store, /group\.products/u);
-  assert.match(store, /selectionMode/u);
+  assert.match(store, /occasionDescriptions = new Map/u);
+  assert.match(store, /className = "maison-occasion-tabs"/u);
+  assert.match(intelligence, /CURATED_STARTER_OCCASIONS/u);
+  assert.match(intelligence, /Object\.prototype\.hasOwnProperty\.call\(attributes, "timesOfDay"\)/u);
+  assert.match(intelligence, /group\.products\.length >= minimumProducts/u);
   assert.doesNotMatch(store, /Familias olfativas/u);
 });
 

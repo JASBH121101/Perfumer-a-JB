@@ -6,6 +6,8 @@ import { getCatalogCategoryLabel } from "../public/assets/catalog-options.js";
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const catalogExperienceCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
+const occasionCarouselCss = readFileSync(new URL("../public/assets/catalog-occasion-carousel.css", import.meta.url), "utf8");
 const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
 const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
@@ -111,17 +113,16 @@ test("brand Hero stays static while one data-driven occasion section sits betwee
   assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
 });
 
-test("public occasion discovery displays only Diario and rotates editorial product slides automatically", () => {
+test("public occasion discovery switches between every recorded occasion and provides zoomable product photography", () => {
   assert.match(store, /buildOccasionDiscoveryGroups\(Array\.isArray\(products\) \? products : \[\],/u);
-  assert.match(store, /minimumProducts:\s*1/u);
-  assert.match(store, /catalogTagKey\(group\.label\) === "diario"/u);
-  assert.match(store, /function buildDailyOccasionCopy\(product\)/u);
-  assert.match(store, /className = "maison-occasion-carousel"/u);
+  assert.match(store, /className = "maison-occasion-tabs"/u);
+  assert.match(store, /const renderGroup = index =>/u);
   assert.match(store, /className = "maison-occasion-slide"/u);
-  assert.match(store, /VER FRAGANCIA/u);
-  assert.match(store, /window\.setInterval\(\(\) => activateSlide\(activeIndex \+ 1\), 6500\)/u);
-  assert.match(store, /prefers-reduced-motion: reduce/u);
-  assert.doesNotMatch(store, /selectionReason|selectionMode|Ocasión registrada en Admin|No se infieren demanda|aromatic-discovery__selection-note/u);
+  assert.match(store, /dataset\.imagePreview = cover/u);
+  assert.match(store, /aria-label", "Ampliar fotografía de "/u);
+  assert.match(store, /window\.setInterval\(\(\) => activateSlide\(activeSlideIndex \+ 1\), 6500\)/u);
+  assert.match(store, /prefers-reduced-motion/u);
+  assert.match(html, /dynamic-occasion-zoom-v1/u);
 });
 
 test("floating advisor action opens an integrated advisor view without occupying hero space", () => {
@@ -278,7 +279,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261215-viewer-lifecycle-cache-v1"));
+  assert.ok(html.includes("store.js?v=20261216-dynamic-occasion-zoom-v1"));
   assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261212-phase2-accessibility-polish-v2"));
   assert.ok(html.includes("shopify-catalog.css?v=20261214-two-photo-roles-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -475,7 +476,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261215-viewer-lifecycle-cache-v1"));
+  assert.ok(html.includes("store.js?v=20261216-dynamic-occasion-zoom-v1"));
 });
 
 
@@ -841,7 +842,7 @@ test("Admin product list uses compact secondary actions and category rows expose
   assert.match(adminJs, /productCount=data\.products\.filter/u);
   assert.match(adminJs, /role="switch"/u);
   assert.match(adminJs, /aria-checked=/u);
-  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261216-mobile-row-alignment-v1/u);
+  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261216-multi-occasion-picker-v1/u);
   assert.match(adminCompactCss, /\.products-compact-table/u);
   assert.match(adminCompactCss, /\.category-status-switch/u);
 });
@@ -899,7 +900,7 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
   assert.match(compactFilterCss, /@media \(max-width: 650px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
   assert.match(compactFilterCss, /grid-column: auto !important;/u);
   assert.match(compactFilterCss, /\.search-wrap\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1\s*!important;/u);
-  assert.match(html, /catalog-mobile-compact-filters\.css\?v=20261216-origin-grid-v3/u);
+  assert.match(html, /catalog-mobile-compact-filters\.css\?v=20261216-equal-height-filters-v2/u);
   assert.match(compactFilterCss, /filter-select-wrap select\s*\{[\s\S]*?height: 36px;[\s\S]*?min-height: 36px;/u);
   assert.match(compactFilterCss, /@media \(max-width: 380px\)[\s\S]*?height: 36px;[\s\S]*?min-height: 36px;/u);
   assert.match(compactFilterCss, /\.family-filter-wrap/u);
@@ -908,9 +909,28 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
 
 
 test("MAISON JB mobile Admin product rows keep product identity, price, status and actions in separate responsive areas", () => {
-  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261216-mobile-row-alignment-v1/u);
+  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261216-multi-occasion-picker-v1/u);
   assert.match(adminCompactCss, /grid-template-areas:[\s\S]*?"product price"[\s\S]*?"product status"[\s\S]*?"stock stock"[\s\S]*?"actions actions"/u);
   assert.match(adminCompactCss, /\.product-list-copy strong,[\s\S]*?\.product-list-copy small\s*\{[\s\S]*?position: static !important;[\s\S]*?transform: none !important;/u);
   assert.match(adminCompactCss, /td\[data-label="Producto"\]::before,[\s\S]*?td\[data-label="Precio"\]::before\s*\{[\s\S]*?content: none !important;/u);
   assert.match(adminCompactCss, /\.table-actions\s*\{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/u);
+});
+
+
+test("Admin exposes multiple occasion tags and applies the approved starter recommendations", () => {
+  assert.match(adminJs, /Ocasiones recomendadas/u);
+  assert.match(adminJs, /timesOfDay/u);
+  assert.match(adminJs, /Good Girl Clásico|good girl clasico/iu);
+  assert.match(adminJs, /Born in Roma|born in roma/iu);
+});
+
+
+test("MAISON JB occasion carousel gives the bottle more visual space and opens the shared product image viewer", () => {
+  assert.match(store, /maison-occasion-slide__image-open/u);
+  assert.match(store, /dataset\.imagePreview = cover/u);
+  assert.ok(store.includes('initializeProductImageLightbox({ root: $("#catalogo") })'));
+  assert.match(html, /<section class="catalog-section" id="catalogo">[\s\S]*?id="occasion-discovery-sections"/u);
+  assert.ok(occasionCarouselCss.includes("grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)"));
+  assert.ok(occasionCarouselCss.includes("grid-template-columns:minmax(0,54%) minmax(0,1fr)"));
+  assert.ok(occasionCarouselCss.includes("transform:scale(1.18)"));
 });

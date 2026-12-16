@@ -144,7 +144,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
           TARGET_URL: ${{ inputs.target_url || '' }}
-          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' || github.ref == 'refs/heads/feat/admin-perfume-registration-ux-20261215' || github.event.pull_request.head.ref == 'feat/admin-perfume-registration-ux-20261215' }}
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' || github.ref == 'refs/heads/feat/admin-perfume-registration-ux-20261215' || github.event.pull_request.head.ref == 'feat/admin-perfume-registration-ux-20261215' || github.ref == 'refs/heads/feat/maison-occasion-zoom-ux' || github.event.pull_request.head.ref == 'feat/maison-occasion-zoom-ux' }}
         run: node scripts/qa-scope-cli.mjs
 
       - name: Bloquear cambios sin mapa de impacto QA
@@ -178,7 +178,7 @@ jobs:
       - name: Obtener JB Expert QA (fuente pública fijada)
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         env:
-          ENGINE_SHA: d2282a46d88a394ea1aba7ef18fb1bfa21732d55
+          ENGINE_SHA: 09a72c14aea3c3fa3f0fc587a64d0ed4dba6b81a
         run: |
           set -euo pipefail
           engine_dir="$RUNNER_TEMP/jb-expert-qa"
@@ -221,6 +221,8 @@ jobs:
 
       - name: Ejecutar JB Expert QA — auditoría del proyecto
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_project_audit == 'true'
+        # Keep the score result for the final gate; its early failure must not skip independent browser audits.
+        continue-on-error: true
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
@@ -586,6 +588,33 @@ jobs:
             --format=json \
             --output=.jb-expert-qa/reports/browser-audit.json
 
+      - name: Aplicar veredicto final de JB Expert QA — cobertura y score estático
+        if: always() && steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_project_audit == 'true'
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const path = ".jb-expert-qa/reports/project-audit.json";
+          let report;
+          try {
+            report = JSON.parse(await readFile(path, "utf8"));
+          } catch (error) {
+            console.error("No existe un informe estático válido:", error.message);
+            process.exit(1);
+          }
+          const complete = report.analysisScope?.complete === true;
+          const passed = report.scoring?.passed === true;
+          const score = report.scoring?.score ?? "sin score";
+          const minimum = report.scoring?.minimumScore ?? "sin mínimo";
+          console.log("Cobertura estática completa:", complete);
+          console.log("Puntuación:", score, "/", minimum);
+          if (!complete || !passed) {
+            console.error("JB Expert QA no está certificado: la cobertura debe ser completa y el score debe alcanzar el umbral configurado.");
+            process.exit(1);
+          }
+          console.log("JB Expert QA: auditoría estática y cobertura aprobadas.");
+          NODE
+
       # The production Admin is protected by Cloudflare Access; audit it on the isolated synthetic PR preview instead.
       # Commercial PDF catalog tests remain; CI intentionally generates no A4 preview/evidence artifacts.
 
@@ -643,7 +672,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
           TARGET_URL: ${{ inputs.target_url || '' }}
-          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' }}
+          FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' || github.ref == 'refs/heads/feat/maison-occasion-zoom-ux' || github.event.pull_request.head.ref == 'feat/maison-occasion-zoom-ux' }}
         run: node scripts/qa-scope-cli.mjs
 
       - name: Detectar manifiesto de dependencias

@@ -43,6 +43,7 @@ export function initializeProductImageLightbox({
   let offsetX = 0;
   let offsetY = 0;
   let pointers = new Map();
+  let pointerMoved = new Set();
   let pinchStart = null;
   let lastTapAt = 0;
   let lastTapPoint = null;
@@ -99,6 +100,7 @@ export function initializeProductImageLightbox({
     offsetX = 0;
     offsetY = 0;
     pointers.clear();
+    pointerMoved.clear();
     pinchStart = null;
     lastTapAt = 0;
     lastTapPoint = null;
@@ -310,6 +312,7 @@ export function initializeProductImageLightbox({
     if (view.hidden || !image.src || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
     image.setPointerCapture?.(event.pointerId);
     pointers.set(event.pointerId, pointFromEvent(event));
+    pointerMoved.delete(event.pointerId);
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinchStart = { distance: Math.max(1, distance(a, b)), scale, midpoint: midpoint(a, b) };
@@ -319,6 +322,7 @@ export function initializeProductImageLightbox({
     if (view.hidden || !pointers.has(event.pointerId)) return;
     const previous = pointers.get(event.pointerId);
     const current = pointFromEvent(event);
+    if (distance(previous, current) > 8) pointerMoved.add(event.pointerId);
     pointers.set(event.pointerId, current);
     if (pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
@@ -335,8 +339,9 @@ export function initializeProductImageLightbox({
   };
   const onPointerUp = event => {
     const point = pointFromEvent(event);
-    const wasTap = pointers.size === 1 && scale === 1;
+    const wasTap = pointers.size === 1 && !pointerMoved.has(event.pointerId);
     pointers.delete(event.pointerId);
+    pointerMoved.delete(event.pointerId);
     if (pointers.size < 2) pinchStart = null;
     if (wasTap && event.type === "pointerup") {
       const now = Date.now();

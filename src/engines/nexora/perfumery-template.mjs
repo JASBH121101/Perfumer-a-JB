@@ -5,7 +5,7 @@ const f = (key, sourceKey, es, en, type, extra = {}) => ({
 
 const template = {
   id: "nexora-perfumery",
-  version: 10,
+  version: 11,
   categories: [
     {
       id: "perfumes", name: { es: "Perfumes", en: "Perfumes" },
@@ -31,6 +31,7 @@ const template = {
           f("projectionLevel", "projection_level", "Proyección", "Projection", "select", { options: ["Cercana", "Moderada", "Alta", "Muy alta"] }),
           f("sillageLevel", "sillage_level", "Estela", "Sillage", "select", { options: ["Baja", "Moderada", "Alta", "Muy alta"] }),
           f("timesOfDay", "times_of_day", "Ocasión / momento", "Occasion / time of day", "text", { searchable: true }),
+          f("longevity", "longevity", "Duración estimada", "Estimated longevity", "select", { options: ["4–6 horas", "6–8 horas", "8–10 horas", "10+ horas", "Por confirmar"], searchable: true }),
           f("climateTags", "climate_tags", "Clima recomendado", "Recommended climate", "text"),
           f("olfactoryNotes", "olfactory_notes", "Notas olfativas antiguas", "Legacy fragrance notes", "textarea", { showPublic: false }),
         ],

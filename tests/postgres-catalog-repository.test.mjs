@@ -198,7 +198,7 @@ test("Postgres product writes a single atomic batch and bound parameters", async
     id: "p-1", name: "Citrus Woods", slug: "citrus-woods", categoryId: "perfumes",
     catalogCategoryId: "category-perfumes", commercialLineId: "maison-jb-signature",
     productType: "perfume", status: "published",
-    attributes: { brand: "Casa Aroma" }, images: [], tags: [],
+    attributes: { brand: "Casa Aroma", longevity: "6–8 horas" }, images: [], tags: [],
     prices: { USD: 45, NIO: 1650 }, price: { currency: "USD", amount: 45 },
     purchaseCost: 10, purchaseCostCurrencyCode: "USD", stockQuantity: 5,
     createdAt: "2026-11-14T20:00:00.000Z", sortOrder: 0,
@@ -212,7 +212,7 @@ test("Postgres product writes a single atomic batch and bound parameters", async
   assert.equal(database.batches[0][0].values[0], "p-1");
   assert.equal(database.batches[0][0].values[7], "maison-jb-signature");
   assert.equal(database.batches[0][0].values[8], "perfume");
-  assert.deepEqual(JSON.parse(database.batches[0][0].values[13]), { brand: "Casa Aroma" });
+  assert.deepEqual(JSON.parse(database.batches[0][0].values[13]), { brand: "Casa Aroma", longevity: "6–8 horas" });
   assert.equal(database.batches[0][0].values[16], 1000);
   assert.equal(database.batches[0][0].values[17], "USD");
   assert.equal(database.batches[0][0].values[18], 5);

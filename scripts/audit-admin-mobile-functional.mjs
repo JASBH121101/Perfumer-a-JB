@@ -341,7 +341,8 @@ try{
   await page.locator('#product-form [name="attribute:topNotes"]').fill("Cítricos");
   await page.locator('#product-form [name="attribute:heartNotes"]').fill("Especias");
   await page.locator('#product-form [name="attribute:baseNotes"]').fill("Maderas");
-  await page.locator('#product-form [name="attribute:timesOfDay"]').fill("Día y oficina");
+  await page.locator('#product-form input[name="attribute:timesOfDay"][value="Diario"]').check();
+  await page.locator('#product-form input[name="attribute:timesOfDay"][value="Oficina / Trabajo"]').check();
   await page.locator('#product-form [name="attribute:longevity"]').selectOption("6–8 horas");
   await page.locator('#product-form [data-bottle-size="50"]').click();
   assert.equal(await page.locator('#product-form [name="attribute:volumeMl"]').inputValue(),"50","Bottle size shortcuts must update the editable volume field");
@@ -350,7 +351,7 @@ try{
   await page.locator("[data-product-wizard-next]").waitFor({state:"visible"});
   await page.locator("#product-form .admin-description-template").click();
   const generatedDescription=await page.locator('#product-form [name="description"]').inputValue();
-  for(const phrase of ["Notas de salida: Cítricos","Notas de corazón: Especias","Notas de fondo: Maderas","Ocasión: Día y oficina","Duración estimada: 6–8 horas"]) {
+  for(const phrase of ["Notas de salida: Cítricos","Notas de corazón: Especias","Notas de fondo: Maderas","Ocasión: Diario, Oficina / Trabajo","Duración estimada: 6–8 horas"]) {
     assert.ok(generatedDescription.includes(phrase),"Generated commercial description must include "+phrase);
   }
   await page.locator("[data-product-wizard-next]").click();

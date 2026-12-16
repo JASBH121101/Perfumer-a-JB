@@ -57,15 +57,30 @@ function occasionLabels(value) {
     .filter(Boolean))];
 }
 
+const CURATED_STARTER_OCCASIONS = Object.freeze({
+  "good girl clasico": Object.freeze(["Cita romántica", "Salida nocturna", "Formal / Ocasión especial"]),
+  "born in roma": Object.freeze(["Salida nocturna", "Fiesta / Eventos", "Cita romántica"]),
+});
+
+function resolveProductOccasions(product, attributes) {
+  // A saved empty array is an explicit owner decision to show no occasion tags.
+  // Curated starter assignments apply only when the product has no saved field.
+  if (Object.prototype.hasOwnProperty.call(attributes, "timesOfDay")) {
+    return occasionLabels(attributes.timesOfDay);
+  }
+  const name = occasionKey(product?.name);
+  return [...(CURATED_STARTER_OCCASIONS[name] || [])];
+}
+
 function occasionKey(value) {
   return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "")
     .toLocaleLowerCase("es").replace(/[^a-z0-9]+/gu, " ").trim();
 }
 
 /**
- * Selects only products with explicit Admin-recorded timesOfDay tags.
- * Each occasion is then ranked by recorded olfactory-data coverage. No occasions,
- * performance, demand or seasonal claims are inferred.
+ * Selects products with explicit Admin occasion tags, plus the two curated starter
+ * assignments approved for the current catalogue. Explicit Admin tags take precedence.
+ * Ranking uses recorded olfactory data and availability; it does not infer demand.
  */
 export function buildOccasionDiscoveryGroups(products = [], {
   minimumProducts = 2,
@@ -84,7 +99,7 @@ export function buildOccasionDiscoveryGroups(products = [], {
     if (!product || typeof product !== "object") continue;
     const attributes = product.attributes && typeof product.attributes === "object"
       ? product.attributes : {};
-    for (const label of occasionLabels(attributes.timesOfDay)) {
+    for (const label of resolveProductOccasions(product, attributes)) {
       const key = occasionKey(label);
       if (!key) continue;
       if (!grouped.has(key)) grouped.set(key, { label, products: [], identities: new Set() });

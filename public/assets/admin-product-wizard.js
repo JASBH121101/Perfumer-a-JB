@@ -164,8 +164,15 @@ function enhanceDescriptionTemplate(){
   button.textContent="Autocompletar plantilla";
   button.addEventListener("click",()=>{
     const getValue=key=>{
-      const node=form.querySelector('[name="attribute:'+key+'"]');
-      if(node instanceof HTMLSelectElement)return node.selectedOptions?.[0]?.textContent?.trim()||"";
+      const fields=[...form.querySelectorAll('[name="attribute:'+key+'"]')];
+      const checkboxFields=fields.filter(node=>node instanceof HTMLInputElement&&node.type==="checkbox");
+      if(checkboxFields.length)return checkboxFields.filter(node=>node.checked).map(node=>node.value).join(", ");
+      const node=fields[0];
+      if(node instanceof HTMLSelectElement){
+        return node.multiple
+          ? [...node.selectedOptions].map(option=>option.textContent?.trim()||option.value).filter(Boolean).join(", ")
+          : node.selectedOptions?.[0]?.textContent?.trim()||"";
+      }
       return String(node?.value||"").trim();
     };
     const lines=[];
@@ -222,7 +229,6 @@ if(secondaryHome){
 
 /* Fast multi-select chips for usage moments and recommended climate. */
 const chipChoices={
-  timesOfDay:["Día","Noche","Oficina","Citas","Diario","Eventos"],
   climateTags:["Calor","Clima fresco","Frío","Templado","Húmedo"]
 };
 function syncChipState(input,container){
@@ -236,11 +242,11 @@ function enhanceUsageFields(){
   if(!host)return;
   for(const [key,choices] of Object.entries(chipChoices)){
     const input=host.querySelector('[name="attribute:'+key+'"]');
-    if(!(input instanceof HTMLInputElement)||input.dataset.quickChipsReady==="true")continue;
+    if(!(input instanceof HTMLInputElement)||input.type!=="text"||input.dataset.quickChipsReady==="true")continue;
     input.dataset.quickChipsReady="true";
     const chips=document.createElement("div");
     chips.className="admin-quick-chips";
-    chips.setAttribute("aria-label",key==="timesOfDay"?"Momentos de uso":"Clima recomendado");
+    chips.setAttribute("aria-label","Clima recomendado");
     for(const value of choices){
       const button=document.createElement("button");
       button.type="button";

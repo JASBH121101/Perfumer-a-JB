@@ -16,7 +16,7 @@ const perfume = {
 
 test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
   const result = getNexoraPerfumeryTemplate();
-  assert.equal(result.version, 10);
+  assert.equal(result.version, 11);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.type === "text" && item.searchable));
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "aromaticProfiles" && item.type === "multiselect" && item.minSelections === 2 && item.maxSelections === 4));

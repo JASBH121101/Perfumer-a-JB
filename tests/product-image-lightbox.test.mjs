@@ -261,6 +261,36 @@ test("rejects unsafe or malformed image URLs", () => {
   assert.equal(viewer.view.hidden, true);
 });
 
+test("a double tap toggles product image zoom between 1× and 2.5×", () => {
+  const { viewer } = setup();
+  assert.equal(viewer.open("https://assets.example.test/divine.webp", "Divine"), true);
+  const image = viewer.image;
+  const tap = () => {
+    image.dispatch("pointerdown", {
+      type: "pointerdown",
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 160,
+      clientY: 220,
+    });
+    image.dispatch("pointerup", {
+      type: "pointerup",
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 160,
+      clientY: 220,
+    });
+  };
+
+  tap();
+  tap();
+  assert.match(image.style.transform, /scale\(2\.5\)/u, "a second tap inside the double-tap window zooms to 2.5×");
+
+  tap();
+  tap();
+  assert.match(image.style.transform, /scale\(1\)/u, "a second double tap restores the image to 1×");
+});
+
 test("supports pointer zoom, pan and gesture reset for touchscreens", () => {
   const { viewer, flushAnimationFrames } = setup();
   assert.equal(viewer.open("https://assets.example.test/divine.webp", "Divine"), true);

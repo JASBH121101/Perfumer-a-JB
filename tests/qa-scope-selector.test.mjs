@@ -222,20 +222,22 @@ test("El dominio de configuración storefront cierra sus dependencias de ajustes
   assert.equal(result.inventory, false);
 });
 
-test("El runtime público selecciona regresión de catálogo/pedido, no Admin", () => {
+test("El runtime público selecciona regresión de catálogo y asesoría, además del visor compartido, sin Admin", () => {
   const result = classifyChangedFiles(["public/assets/store.js"], { availableTests });
   assert.equal(result.full, false);
-  assert.deepEqual(result.tests, [
-    "tests/fragrance-advisor.test.mjs",
-    "tests/hero-carousel-intelligence.test.mjs",
-    "tests/public-advisor-focus-audit.test.mjs",
-    "tests/public-storefront-experience.test.mjs",
-  ]);
+  assert.ok(result.tests.includes("tests/fragrance-advisor.test.mjs"));
+  assert.ok(result.tests.includes("tests/hero-carousel-intelligence.test.mjs"));
+  assert.ok(result.tests.includes("tests/public-advisor-focus-audit.test.mjs"));
+  assert.ok(result.tests.includes("tests/public-storefront-experience.test.mjs"));
+  assert.ok(result.tests.includes("tests/product-image-lightbox.test.mjs"));
+  assert.ok(result.tests.includes("tests/product-image-lightbox-audit.test.mjs"));
+  assert.ok(result.tests.includes("tests/catalog-sharing.test.mjs"));
   assert.ok(!result.tests.some((path) => path.startsWith("tests/admin-")));
   assert.equal(result.audits.publicCommercialFlow, false);
   assert.equal(result.audits.catalogNavigation, false);
   assert.equal(result.audits.storefrontVisual, true);
   assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.equal(result.audits.productImageViewer, true);
   assert.equal(result.runPreview, true);
   assert.equal(result.runBrowser, false);
   assert.equal(result.audits.performance, false);
@@ -521,6 +523,8 @@ test("El workflow tiene auditorías condicionadas por impacto y conserva la entr
   assert.match(workflow, /run_full_qa/u);
   assert.match(workflow, /github\.event\.pull_request\.head\.ref == 'feat\/admin-perfume-registration-ux-20261215'/u);
   assert.match(workflow, /github\.ref == 'refs\/heads\/feat\/admin-perfume-registration-ux-20261215'/u);
+  assert.equal(workflow.split("github.event.pull_request.head.ref == 'feat/maison-occasion-zoom-ux'").length - 1, 2);
+  assert.equal(workflow.split("github.ref == 'refs/heads/feat/maison-occasion-zoom-ux'").length - 1, 2);
   assert.match(workflow, /run_scope_guard/u);
   assert.match(workflow, /run_preview/u);
   assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_admin == 'true'/u);

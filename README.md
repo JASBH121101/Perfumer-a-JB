@@ -1,16 +1,95 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
-**Estado vigente:** [CHECKPOINT-2026-12-15.md](docs/CHECKPOINT-2026-12-15.md)  
-**Mantenimiento QA:** [PR #368 — retirar artefactos PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/pull/368) · Draft · pendiente de CI/merge.  
-**Última actualización:** 15-dic-2026 21:10 UTC.
+## Checkpoint de QA — cierre de validación PR #381 · 16-dic-2026
 
-El checkpoint enlazado es la fuente de verdad para fusiones, despliegues, certificación, pendientes y artefactos de GitHub Actions. El resto de este README conserva notas históricas de implementación; sus estados de PR, SHA y CI anteriores pueden estar desactualizados y no deben usarse como estado actual.
+**PR:** [#381 — recomendaciones por ocasión, zoom y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
+**Rama:** `feat/maison-occasion-zoom-ux` → `main`  
+**SHA funcional validado:** `a3a43d6392dc1f98c145f182151ca1d2156d1588`  
+**Estado:** CI y QA automatizado del alcance aprobados · PR abierta · sin merge · sin despliegue.
 
-## Alcance del producto
+### Evidencia verificada sobre el SHA funcional
 
-MAISON JB conserva el catálogo PDF comercial para compartir por WhatsApp y Facebook. Lo que se retira en PR #368 es exclusivamente la generación de previews/evidencias visuales PDF A4 dentro de GitHub Actions, junto con su almacenamiento como artefactos de QA.
+- **JB Expert QA — run [#49894896726](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49894896726): SUCCESS.**
+  - Cobertura estática completa: `analysisScope.complete = true`.
+  - Score estático: **96/100**, con umbral configurado de **80/100**.
+  - Auditoría estática y visual: **41 pasos SUCCESS, 0 FAIL y 3 SKIPPED**.
+  - Pasaron contratos/migraciones, bundle del Worker sin despliegue, auditoría estática, comparación de rendimiento/accesibilidad, auditorías responsive del catálogo y Admin, matriz responsive de los ocho módulos Admin, PWA/offline, configuración sintética, navegación/historial, visor, campañas, flujo comercial WhatsApp/PDF y foco del asesor.
+- **Product Image Cutout, Framing and Catalog Tests — run [#49894896743](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49894896743): SUCCESS.** Suite: **177 PASS, 0 FAIL**.
+- **Production API smoke test — run [#49894896754](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49894896754): SUCCESS.** Se validaron rutas públicas, CORS, conexión de base de datos, lectura del catálogo y autorización de rutas privadas.
+- Las pruebas específicas confirman el campo `longevity` en la plantilla de perfumes versión 11, persistencia de valores permitidos y rechazo de valores no permitidos.
+- Las pruebas de ocasiones confirman selección múltiple, prioridad de etiquetas guardadas en Admin, respeto de una selección vacía, recomendaciones iniciales y navegación del carrusel.
+- Las pruebas del visor confirman doble toque 1×/2.5×, distinción entre toque y arrastre, pinch, pan y zoom con rueda en la auditoría de navegador.
 
-Para el estado técnico actual, conexiones JBAE, fallos de CI y secuencia de trabajo, consulta el [checkpoint vigente](docs/CHECKPOINT-2026-12-15.md).
+### Pasos omitidos y límites de esta evidencia
+
+- **SKIPPED:** bloqueo de mapa de impacto, auditoría agregada general responsive/accesibilidad y publicación de galería visual opcional. Las auditorías específicas responsive/accesibilidad de catálogo y Admin sí terminaron SUCCESS. Un paso omitido no se contabiliza como PASS.
+- La evidencia visual procede de Chromium y automatización del workflow; no hay una inspección manual documentada en teléfonos y equipos físicos.
+- Se observaron avisos de deprecación de `punycode` y de acciones configuradas para Node 20 ejecutadas bajo Node 24. No provocaron fallos en esta ejecución.
+
+### Decisión de release
+
+**QA automatizado del alcance de PR #381: PASS.** Esto no certifica por sí solo el motor JB Expert QA completo ni todo el ecosistema Perfumería JB. Mantener PR sin merge y sin despliegue hasta completar la comprobación manual pendiente y obtener aprobación expresa para la liberación.
+
+---
+
+
+
+**Estado vigente:** [PR #381 — recomendaciones por ocasión, zoom de fotografía y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
+**Rama:** `feat/maison-occasion-zoom-ux` → `main`  
+**Última revisión del PR:** 16-dic-2026 15:08 UTC  
+**Estado de release:** abierto · mergeable según GitHub · **sin merge · sin despliegue · NO CERTIFICADO**.
+
+> Este bloque sustituye como fuente de verdad a los estados históricos que aparecen más abajo. Las cifras y resultados antiguos corresponden a otros HEAD/PR y no certifican el PR #381.
+
+## Checkpoint actual — PR #381
+
+### Resumen de estado
+
+| Área | Estado | Evidencia / pendiente |
+|---|---|---|
+| Recomendaciones por ocasión | **Implementado en la rama** | Navegación por ocasiones y carrusel dinámico; falta ejecutar pruebas y comprobarlo visualmente. |
+| Asignaciones iniciales | **Implementadas en la rama** | Good Girl Clásico: cita romántica, salida nocturna y formal. Born in Roma: salida nocturna, fiesta/eventos y cita romántica. |
+| Prioridad de Admin | **Implementada en la rama** | Las etiquetas explícitas guardadas en Admin prevalecen sobre las asignaciones iniciales. Falta probar persistencia real del formulario. |
+| Selector múltiple de ocasiones | **Implementado en la rama** | Checkboxes para elegir varias ocasiones; falta validar edición, guardado y recarga del producto. |
+| Zoom de fotografía del carrusel | **Integración de código identificada** | El carrusel está dentro de `#catalogo`, raíz donde se inicializa el visor compartido. Falta probar toque, pinch/drag, doble toque, rueda, cierre y restauración de scroll en navegador real. |
+| Tamaño de fotografía | **CSS implementado** | Se amplió la columna de imagen manteniendo proporción; falta inspección visual en móvil y escritorio. |
+| Filtros móviles | **CSS implementado** | Cuatro filtros con altura/alineación compacta; falta verificación en tamaños reales, incluidos 320–380 px. |
+| Pruebas automatizadas nuevas | **Añadidas, no ejecutadas** | Hay asserts para recomendaciones, Admin, carrusel y estilos; no existe evidencia de que la suite haya terminado PASS sobre el HEAD actual. |
+| CI / JB Expert QA | **PENDIENTE** | No hay ejecución de workflow ni estado de checks registrado para el HEAD revisado. |
+| Revisión visual móvil/PC | **PENDIENTE** | No se ha documentado una sesión visual reproducible ni capturas de evidencia. |
+| Merge y despliegue | **BLOQUEADOS** | No fusionar ni desplegar hasta completar certificación y recibir aprobación expresa. |
+
+### Cambios que contiene la rama
+
+- Recomendaciones editoriales organizadas por ocasión, con selector de ocasión y carrusel.
+- Asignaciones de inicio para Good Girl Clásico y Born in Roma; no son una clasificación definitiva ni sustituyen la futura mejora de los motores inteligentes.
+- Campo de Admin «Ocasiones recomendadas» como selección múltiple.
+- Activación del visor compartido desde las fotografías de las recomendaciones.
+- Mayor espacio visual para las fotografías del carrusel.
+- Ajustes compactos y alineados para los filtros móviles.
+- Pruebas contractuales añadidas/ajustadas para estas capacidades.
+
+### Lo que NO está incluido en este PR
+
+- No se ha mejorado todavía el motor inteligente de asesoría ni el motor de registro/clasificación automática de productos.
+- Las asignaciones de Good Girl y Born in Roma son datos iniciales curados; no representan inteligencia automática avanzada.
+- No se afirma que las recomendaciones estén calibradas con demanda, temporada o comportamiento de clientes.
+- No se han validado visualmente todos los dispositivos ni se ha certificado el comportamiento real de gestos de zoom.
+
+### Plan de certificación pendiente
+
+1. **Integridad y alcance:** revisar el diff completo de los 27 archivos y confirmar que no se sobrescribieron versiones de caché, estilos o funcionalidades previas.
+2. **Pruebas unitarias/contractuales:** ejecutar `npm test` (script: `node --test tests/*.test.mjs`) en entorno compatible con Node `>=24`; guardar salida y resultado.
+3. **Pruebas específicas:** verificar las asignaciones de ocasión, prioridad de etiquetas Admin, selector múltiple, navegación/carrusel y activación del visor.
+4. **Integración del visor:** probar desde una tarjeta del carrusel el toque para ampliar, pinch/zoom y desplazamiento táctil, doble toque, rueda/zoom con cursor en escritorio, Escape/cierre y restauración del scroll.
+5. **Responsive visual:** inspeccionar 320, 360, 390/ Android y escritorio; revisar desbordes, recortes, proporción de botella, legibilidad y alineación de filtros.
+6. **Regresión:** comprobar catálogo, filtros, navegación de ficha, Admin, persistencia de producto y consola sin errores.
+7. **CI:** ejecutar los workflows requeridos y revisar que todos terminen en SUCCESS sobre el SHA exacto candidato a certificar. Un test local aislado o CI parcial no equivale a certificación integral.
+8. **Cierre:** registrar SHA, ejecuciones, evidencias PASS/FAIL/PENDING; solo entonces solicitar aprobación para merge y despliegue. Después del merge, ejecutar QA post-merge y verificar producción.
+
+### Criterio de aprobación
+
+**No declarar CERTIFICADO** hasta disponer de pruebas ejecutadas y aprobadas, revisión visual documentada en móvil y escritorio, regresión de las integraciones afectadas y checks requeridos en SUCCESS sobre el mismo HEAD. Si una prueba falla, registrar el fallo y corregirlo; no reducir aserciones ni ocultar fallos para obtener un verde artificial.
 
 ---
 
@@ -523,3 +602,66 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 - #305 y #264 están **cerrados sin merge**, con comentarios que documentan por qué su valor se consolidó o ya estaba superado.
 - #375 sigue **abierto y mergeable**. A la hora de este checkpoint, todavía no se ha fusionado ni desplegado a producción.
 - El merge y el despliegue deben realizarse sobre el HEAD certificado; después corresponde verificar Pages, Worker/API, catálogo público, Admin/PWA y preservar el hero MAISON JB.
+
+## Checkpoint PR #381 — MAISON JB / ocasiones y zoom — 16-12-2026
+
+### Corrección aplicada
+- Se corrigió el parser de escala del auditor de imágenes. La expresión regular anterior estaba sobre-escapada y devolvía escala 1 aunque el visor hubiera aplicado el zoom real.
+- Se añadió una prueba unitaria para el doble toque: alterna entre 1× y 2.5× y vuelve a 1×.
+- No se desactivó ni se rebajó ninguna comprobación del visor.
+
+### Evidencia verificada sobre el HEAD funcional `9d4e70fc9849b587188da1943c1ea5db5c25e524`
+- **Product Image Cutout, Framing and Catalog Tests — run #49885349765:** PASS, 177 pruebas, 0 fallos.
+- **Production API Smoke Test — run #49885349978:** PASS.
+- **JB Expert QA — run #49885350050:** 39 pasos PASS; el único paso fallido fue el veredicto final del score estático.
+- **Visor de imágenes:** PASS, 21/21 comprobaciones. Doble toque 2.5×, segundo doble toque 1×, pinch 1.75×, paneo sin alterar la escala, rueda de ratón, Escape, cierre y Back de Android; sin fallos de limpieza de imagen, scroll o foco.
+- **Catálogo público:** auditoría responsive/accesibilidad PASS, 6/6 combinaciones de viewport, 2 temas, 0 viewports fallidos.
+- **Admin simulado:** auditoría responsive/accesibilidad PASS, 6/6 combinaciones, 0 viewports fallidos.
+- **Admin móvil:** auditoría funcional PASS; 74 comprobaciones.
+- **Matriz responsive Admin:** PASS; 74 comprobaciones.
+- **Navegación fija Admin:** PASS; 42 comprobaciones.
+- **PWA y fallback offline:** PASS; 13 comprobaciones.
+- **Configuración sintética de catálogo:** PASS; 25 comprobaciones.
+- **Navegación del catálogo:** PASS; 48 comprobaciones.
+- **Flujo comercial público:** PASS; 67 comprobaciones.
+- También pasaron las comprobaciones de campañas/plantillas, hero, asesor, catálogo, historial y pedido WhatsApp/PDF.
+- La medición contra producción fue solo GET y confirmó cero escrituras API.
+
+### Bloqueo real de certificación integral
+- **Score JB Expert QA: 74/80.** El mínimo configurado sigue siendo 80. No se modificó el umbral ni se silenciaron hallazgos.
+- El análisis ejecutó 35 reglas, sin errores de reglas, con análisis completo de 417 archivos y 71 hallazgos.
+- El score bajo se explica por deuda existente en la base: 14 alertas medias de tamaño de archivos que ya superaban 700 líneas en `main`; una detección HTTP alta sobre el namespace XML de SVG `http://www.w3.org/2000/svg` en `scripts/audit-maison-jb-carousel.mjs` (no es un endpoint ni tráfico de red); y dos alertas de índice FK en migraciones que ya tienen índice implícito por `UNIQUE(order_id)` y `PRIMARY KEY(user_id)`, respectivamente.
+- Las dos migraciones y el script señalado no forman parte de los cambios de PR #381. No se añadieron índices duplicados ni se cambió el código para complacer falsos positivos.
+
+### Estado
+- **PR #381 permanece abierta y sin merge.**
+- **No se desplegó a producción.**
+- Las pruebas funcionales y visuales de esta rama pasaron; la certificación integral del ecosistema sigue **FAIL/PENDING** por el score estático 74/80. Hace falta una remediación separada de la deuda heredada y/o corregir los falsos positivos del analizador, manteniendo el mínimo de 80.
+- Evidencia: [JB Expert QA run #49885350050](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49885350050), [Product Image suite #49885349765](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49885349765), [API smoke #49885349978](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49885349978).
+
+
+## Seguimiento de certificación — PR #381 y duración de fragancia — 16-12-2026
+
+### Corrección de `longevity`
+- El formulario ya no depende de un campo dinámico que la plantilla NEXORA desconoce: `longevity` ahora está declarado en la plantilla oficial de Perfumes, versión **11**.
+- Opciones permitidas: `4–6 horas`, `6–8 horas`, `8–10 horas`, `10+ horas` y `Por confirmar`.
+- `prepareAdminProduct` valida la selección con el contrato de la plantilla; una opción inválida sigue siendo rechazada.
+- Se añadió regresión para que el contrato del formulario exponga el campo y para que el registro conserve una duración válida.
+- Se añadió comprobación de persistencia: `longevity` debe llegar a `attributes_json` al guardar el producto.
+- No requiere migración SQL: los atributos del producto ya se guardan como JSON y se leen desde el mismo objeto.
+
+### Remediación de JB Expert QA
+- Issue [#324](https://github.com/JASBH121101/JB-Expert-QA/issues/324) y PR [#325](https://github.com/JASBH121101/JB-Expert-QA/pull/325), ahora **Ready for review**.
+- Commit certificado del motor: `09a72c14aea3c3fa3f0fc587a64d0ed4dba6b81a`.
+- Evidencia en el motor: Block 7 PASS, 31/31 pruebas; score **83/80**; cobertura completa; 0 críticos. Security QA 16/16; regresión Linux/Windows con Node 22/24; Core Node 22/24 y matriz JB Engines Certification en SUCCESS.
+- Se mantiene el mínimo 80, los pesos y penalizaciones. El baseline solo reconoce deuda heredada exacta; el crecimiento y archivos grandes nuevos siguen penalizados.
+
+### Integración con esta PR
+- El workflow de Perfumería JB queda fijado al commit certificado del motor `09a72c14aea3c3fa3f0fc587a64d0ed4dba6b81a`, en lugar del motor anterior `294d0f0027890a72fd1afb8107186bd16d2d4a27`.
+- En el HEAD de código `b4e231d958cdea793b9660cb3947b63e34d64692`, la suite de imágenes y el smoke test de API dieron SUCCESS; la auditoría JB Expert QA estaba en cola cuando se preparó este checkpoint.
+- Al cambiar el pin del motor se vuelve a ejecutar la auditoría integral sobre el motor corregido. El veredicto final de PR #381 queda pendiente de ese run.
+
+### Estado de integración
+- PR [#381](https://github.com/JASBH121101/Perfumer-a-JB/pull/381): abierta, sin merge.
+- PR [#325](https://github.com/JASBH121101/JB-Expert-QA/pull/325): abierta, lista para revisión, sin merge.
+- No se ejecutó despliegue a producción ni se aplicaron migraciones a Neon.

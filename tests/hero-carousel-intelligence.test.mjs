@@ -95,3 +95,30 @@ test("availability-only occasion ranking explains missing olfactory evidence acc
   assert.match(groups[0].recommendations[0].reason, /Sin datos olfativos registrados; disponibilidad confirmada/u);
   assert.match(groups[0].selectionReason, /disponibilidad registrada/u);
 });
+
+test("curated starter occasions classify Good Girl Clásico and Born in Roma without overriding explicit Admin tags", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const products = [
+    { id: "good-girl", name: "Good Girl Clásico", attributes: {} },
+    { id: "born", name: "Born in Roma", attributes: {} },
+    { id: "manual", name: "Manual", attributes: { timesOfDay: ["Oficina / Trabajo"] } },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 1, maxGroups: 12 });
+  const labelsFor = id => groups.filter(group => group.products.some(product => product.id === id)).map(group => group.label).sort();
+  assert.deepEqual(labelsFor("good-girl"), ["Cita romántica", "Formal / Ocasión especial", "Salida nocturna"]);
+  assert.deepEqual(labelsFor("born"), ["Cita romántica", "Fiesta / Eventos", "Salida nocturna"]);
+  assert.deepEqual(labelsFor("manual"), ["Oficina / Trabajo"]);
+});
+
+
+test("an explicitly empty Admin occasion list disables curated starter recommendations", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const products = [
+    { id: "good-girl-empty", name: "Good Girl Clásico", attributes: { timesOfDay: [] } },
+    { id: "born-default", name: "Born in Roma", attributes: {} },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 1, maxGroups: 12 });
+  const labelsFor = id => groups.filter(group => group.products.some(product => product.id === id)).map(group => group.label).sort();
+  assert.deepEqual(labelsFor("good-girl-empty"), []);
+  assert.deepEqual(labelsFor("born-default"), ["Cita romántica", "Fiesta / Eventos", "Salida nocturna"]);
+});

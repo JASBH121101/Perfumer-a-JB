@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const audit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const productWizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const publicOrdersModule = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
 const deliverySettingsModule = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
@@ -270,4 +271,13 @@ test("Mobile product wizard audit targets the footer action outside the active s
   assert.ok(audit.includes('await page.locator("[data-product-wizard-next]").waitFor({state:"visible"});'));
   assert.ok(audit.includes('await page.locator("[data-product-wizard-step=\\"1\\"] [data-product-wizard-next]").waitFor') === false);
   assert.match(adminHtml, /class="form-actions product-form-actions product-wizard-actions"[\s\S]*?data-product-wizard-next hidden/u);
+});
+
+test("Admin product wizard serializes occasion checkbox groups and does not attach legacy text chips to them", () => {
+  assert.match(productWizard, /checkboxFields\.filter\(node=>node\.checked\)\.map\(node=>node\.value\)\.join\(", "\)/u);
+  assert.match(productWizard, /input\.type!=="text"/u);
+  assert.doesNotMatch(productWizard, /timesOfDay:\["Día","Noche","Oficina","Citas","Diario","Eventos"\]/u);
+  assert.match(audit, /input\[name="attribute:timesOfDay"\]\[value="Diario"\]'/u);
+  assert.match(audit, /input\[name="attribute:timesOfDay"\]\[value="Oficina \/ Trabajo"\]'/u);
+  assert.ok(audit.includes("Ocasión: Diario, Oficina / Trabajo"));
 });

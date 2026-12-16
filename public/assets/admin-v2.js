@@ -2485,6 +2485,22 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
     && values[definition.requiredWhen.field]===definition.requiredWhen.value;
   const required=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
   const requiredMark=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
+  if(key==="timesOfDay"&&type==="multiselect"){
+    const selectedValues=Array.isArray(value)?value.map(String):String(value||"").split(/[,;|\\n]+/u).map(item=>item.trim()).filter(Boolean);
+    const productName=String(values.name||"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLowerCase().replace(/[^a-z0-9]+/gu," ").trim();
+    const starterDefaults=productName==="good girl clasico"
+      ?["Cita romántica","Salida nocturna","Formal / Ocasión especial"]
+      :productName==="born in roma"
+        ?["Salida nocturna","Fiesta / Eventos","Cita romántica"]
+        :[];
+    const hasSavedSelection=Array.isArray(value)||String(value??"").trim()!=="";
+    const selected=hasSavedSelection?selectedValues:starterDefaults;
+    const optionsMarkup=(options||[]).map(option=>{
+      const checked=selected.includes(String(option))?" checked":"";
+      return '<label class="occasion-picker__option"><input type="checkbox" name="attribute:timesOfDay" value="'+escapeHtml(option)+'"'+checked+'><span>'+escapeHtml(option)+'</span></label>';
+    }).join("");
+    return '<fieldset class="occasion-picker field-wide"><legend>'+escapeHtml(label)+'</legend><div class="occasion-picker__options">'+optionsMarkup+'</div><small class="muted">Podés elegir varias ocasiones. Las recomendaciones del catálogo se actualizan con estas etiquetas.</small></fieldset>';
+  }
   if(key==="aromaticProfiles"&&type==="multiselect"){
     const selectedValues=Array.isArray(value)?value.map(String):[];
     const minimum=Number(definition?.minSelections??2);
@@ -2540,6 +2556,19 @@ function resolveTemplateFieldTuples(categoryId){
     ]))
     : [];
   const fields=storedFields.length?storedFields:[...(templateFields[categoryId]||[]).map(field=>[...field])];
+  if(["perfumes","body-mist"].includes(categoryId)){
+    const occasionOptions=["Diario","Oficina / Trabajo","Salida nocturna","Fiesta / Eventos","Cita romántica","Formal / Ocasión especial","Casual / Fin de semana","Gimnasio / Actividad deportiva"];
+    const occasionField=fields.find(([key])=>key==="timesOfDay");
+    if(occasionField){
+      occasionField[1]="Ocasiones recomendadas";
+      occasionField[2]="multiselect";
+      occasionField[3]=occasionOptions;
+      occasionField[4]=false;
+      occasionField[5]={maxSelections:occasionOptions.length};
+    }else{
+      fields.push(["timesOfDay","Ocasiones recomendadas","multiselect",occasionOptions,false,{maxSelections:occasionOptions.length}]);
+    }
+  }
   if(categoryId==="perfumes"){
     const commercialFamilyField=fields.find(([key])=>key==="commercialFamily");
     if(commercialFamilyField)commercialFamilyField[1]="Categoría / estilo";
@@ -2752,9 +2781,9 @@ function applyJbaePreview(){
 }
 function readTemplateControlValue(field){
   if(!field)return undefined;
-  if(field.name==="attribute:aromaticProfiles"&&field.type==="checkbox"){
-    const picker=field.closest(".aromatic-profile-picker");
-    return [...(picker?.querySelectorAll('input[name="attribute:aromaticProfiles"]:checked')||[])].map(item=>item.value);
+  if(["attribute:aromaticProfiles","attribute:timesOfDay"].includes(field.name)&&field.type==="checkbox"){
+    const picker=field.closest(field.name==="attribute:timesOfDay"?".occasion-picker":".aromatic-profile-picker");
+    return [...(picker?.querySelectorAll('input[name="'+field.name+'"]:checked')||[])].map(item=>item.value);
   }
   if(field.type==="checkbox")return Boolean(field.checked);
   if(field instanceof HTMLSelectElement&&field.multiple)return [...field.selectedOptions].map(option=>option.value);
@@ -5131,6 +5160,8 @@ $("#product-form").addEventListener("submit",async event=>{
   for(const [fieldKey,,fieldType] of resolveTemplateFieldTuples(submittedTemplateId)){
     const control=form.elements["attribute:"+fieldKey];
     const value=fieldType==="boolean" ? Boolean(control?.checked)
+      : fieldType==="multiselect" && fieldKey==="timesOfDay"
+        ? [...form.querySelectorAll('input[name="attribute:timesOfDay"]:checked')].map(option=>option.value)
       : fieldType==="multiselect" && fieldKey==="aromaticProfiles"
         ? [...form.querySelectorAll('input[name="attribute:aromaticProfiles"]:checked')].map(option=>option.value)
         : fieldType==="multiselect" && control instanceof HTMLSelectElement

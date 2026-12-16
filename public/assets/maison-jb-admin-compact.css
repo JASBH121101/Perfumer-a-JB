@@ -366,3 +366,47 @@
     font-size: 11px;
   }
 }
+
+
+/* MAISON JB — compact multi-occasion picker in the product editor. */
+.occasion-picker{
+  display:grid;
+  gap:9px;
+  min-width:0;
+  margin:0;
+  padding:12px;
+  border:1px solid rgba(168,137,58,.35);
+  border-radius:10px;
+  background:rgba(30,30,30,.55);
+}
+.occasion-picker legend{
+  padding:0 5px;
+  color:#D4AF37;
+  font-size:12px;
+  font-weight:750;
+}
+.occasion-picker__options{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+}
+.occasion-picker__option{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  min-height:38px;
+  padding:7px 9px;
+  border:1px solid #493740;
+  border-radius:7px;
+  background:#1E1E1E;
+  color:#F3EEE9;
+  font-size:11px;
+  line-height:1.25;
+}
+.occasion-picker__option input{flex:0 0 auto;accent-color:#D4AF37}
+.occasion-picker__option span{min-width:0}
+.occasion-picker>small{font-size:11px;line-height:1.4}
+@media(max-width:480px){
+  .occasion-picker__options{grid-template-columns:minmax(0,1fr)}
+}
