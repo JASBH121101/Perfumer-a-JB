@@ -1,5 +1,22 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
+> **Checkpoint vigente (16-dic-2026):** [Auditoría de motores, MAISON JB Intelligence Layer, mejoras aprobadas y certificación pendiente](docs/CHECKPOINT-2026-12-16-INTELLIGENCE.md). Este documento es la fuente actual para JBAE, Carousel Intelligence y el mapa de impacto de QA. Los estados históricos que siguen más abajo no deben usarse como estado actual.
+
+## Estado operativo vigente
+
+- PR #381 está **MERGED** y su deployment de producción fue verificado como **SUCCESS** en SHA `4423e96af4a0bdef8bbb7ccde8056db2c9c2104a`.
+- El workflow post-merge JB Expert QA run [#49900375231](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49900375231) sigue en **FAIL** por el guard del mapa de impacto. Incidencia abierta; no ocultar ni rebajar el guard.
+- El smoke test API [#49900375134](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49900375134) terminó **SUCCESS**. Esto no sustituye la ejecución completa de QA.
+- JBAE hoy ofrece búsqueda manual, preview y aplicación manual solo a campos vacíos; no es todavía autorrelleno autónomo y no genera descripción comercial.
+- La integración inicial consulta un snapshot de datos local; la investigación web oficial en vivo y la biblioteca persistente compartida aún no están implementadas.
+- Carousel Intelligence hoy agrupa por ocasiones mediante tabs y rota slides dentro del grupo; el carrusel lineal por fragancia con texto sincronizado está pendiente.
+- Las ramas de motores existen, pero al corte de esta auditoría apuntan al mismo SHA de main y aún no contienen los cambios nuevos.
+- No hay autorización para fusionar o desplegar las próximas mejoras sin revisión y aprobación específica.
+
+---
+
+## Historial previo (no usar como estado actual)
+
 ## Checkpoint de QA — cierre de validación PR #381 · 16-dic-2026
 
 **PR:** [#381 — recomendaciones por ocasión, zoom y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
