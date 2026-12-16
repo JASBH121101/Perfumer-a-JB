@@ -35,7 +35,22 @@ function setWizardStep(step,{focus=false}={}){
   }
 }
 function firstInvalidWithin(root){
-  return [...(root?.querySelectorAll("input,select,textarea")||[])].find(control=>control.willValidate&&!control.validity.valid);
+  const controls=[...(root?.querySelectorAll("input,select,textarea")||[])];
+  return controls.find(control=>{
+    if(control.disabled||control.type==="hidden"||control.closest("[hidden]"))return false;
+    if(control.required){
+      if(control.type==="checkbox")return !control.checked;
+      if(control.type==="radio")return !root.querySelector('input[type="radio"][name="'+CSS.escape(control.name)+'"]:checked');
+      if(control.type==="file")return !control.files?.length;
+      return String(control.value??"").trim()==="";
+    }
+    return control.willValidate&&!control.validity.valid;
+  });
+}
+function requiredFieldLabel(control){
+  const label=control?.labels?.[0]||control?.closest("label");
+  const text=String(label?.textContent||"").replace(/\*/gu," ").replace(/\s+/gu," ").trim();
+  return text||control?.getAttribute("aria-label")||control?.name||"Campo obligatorio";
 }
 function syncResponsiveMode(){
   if(!editor)return;
@@ -53,11 +68,36 @@ function syncResponsiveMode(){
   }
 }
 previousButton?.addEventListener("click",()=>setWizardStep(currentStep-1,{focus:true}));
-nextButton?.addEventListener("click",()=>{
-  const invalid=firstInvalidWithin(wizardSteps[currentStep-1]);
-  if(invalid){invalid.reportValidity();return;}
+function clearRequiredFieldFeedback(control){
+  if(control?.hasAttribute?.("aria-invalid"))control.removeAttribute("aria-invalid");
+  if(firstInvalidWithin(wizardSteps[currentStep-1]))return;
+  if(wizardStatus)wizardStatus.textContent="Paso "+currentStep+" de 3 · "+stepNames[currentStep-1];
+  const editorMessage=document.querySelector("#editor-message");
+  if(editorMessage&&editorMessage.textContent.startsWith("Falta completar:"))editorMessage.textContent="";
+}
+form?.addEventListener("input",event=>clearRequiredFieldFeedback(event.target));
+form?.addEventListener("change",event=>clearRequiredFieldFeedback(event.target));
+form?.addEventListener("click",event=>{
+  const target=event.target?.nodeType===1?event.target:event.target?.parentElement;
+  const next=target?.closest?.("[data-product-wizard-next]");
+  if(!next||!form.contains(next))return;
+  event.preventDefault();
+  const activeStep=wizardSteps[currentStep-1]||wizardSteps[0];
+  const invalid=firstInvalidWithin(activeStep);
+  if(invalid){
+    const label=requiredFieldLabel(invalid);
+    if(wizardStatus)wizardStatus.textContent="Paso "+currentStep+" de 3 · Falta: "+label;
+    const editorMessage=document.querySelector("#editor-message");
+    if(editorMessage)editorMessage.textContent="Falta completar: "+label+".";
+    invalid.setAttribute("aria-invalid","true");
+    invalid.reportValidity?.();
+    invalid.focus?.({preventScroll:true});
+    return;
+  }
+  const editorMessage=document.querySelector("#editor-message");
+  if(editorMessage)editorMessage.textContent="";
   setWizardStep(currentStep+1,{focus:true});
-});
+},true);
 saveButton?.addEventListener("click",event=>{
   if(!mobileWizard.matches)return;
   const invalid=firstInvalidWithin(form);
@@ -80,6 +120,88 @@ if(editor){
 if(typeof mobileWizard.addEventListener==="function")mobileWizard.addEventListener("change",syncResponsiveMode);
 else mobileWizard.addListener?.(syncResponsiveMode);
 syncResponsiveMode();
+
+/* Fast perfume size presets; the numeric field remains editable for custom volumes. */
+function enhanceBottleSizeField(){
+  const host=document.querySelector("#attribute-fields");
+  const input=host?.querySelector('[name="attribute:volumeMl"]');
+  if(!(input instanceof HTMLInputElement)||input.dataset.quickSizesReady==="true")return;
+  input.dataset.quickSizesReady="true";
+  const chips=document.createElement("div");
+  chips.className="admin-quick-chips admin-bottle-size-chips";
+  chips.setAttribute("aria-label","Tamaños rápidos de botella");
+  for(const value of ["30","50","100"]){
+    const button=document.createElement("button");
+    button.type="button";button.className="admin-quick-chip";button.dataset.bottleSize=value;
+    button.textContent=value+" ml";
+    button.setAttribute("aria-pressed",String(input.value===value));
+    button.addEventListener("click",()=>{
+      input.value=value;
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+      input.dispatchEvent(new Event("change",{bubbles:true}));
+      chips.querySelectorAll("button[data-bottle-size]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+    });
+    chips.append(button);
+  }
+  const custom=document.createElement("button");
+  custom.type="button";custom.className="admin-quick-chip";custom.textContent="Otro tamaño";
+  custom.addEventListener("click",()=>{
+    chips.querySelectorAll("button[data-bottle-size]").forEach(item=>item.setAttribute("aria-pressed","false"));
+    input.focus({preventScroll:true});
+    input.select?.();
+  });
+  chips.append(custom);
+  input.insertAdjacentElement("afterend",chips);
+}
+
+/* Build editable commercial copy only from facts already entered by the operator. */
+function enhanceDescriptionTemplate(){
+  const textarea=form?.querySelector('[name="description"]');
+  if(!(textarea instanceof HTMLTextAreaElement)||textarea.dataset.templateButtonReady==="true")return;
+  textarea.dataset.templateButtonReady="true";
+  const button=document.createElement("button");
+  button.type="button";button.className="admin-quick-chip admin-description-template";
+  button.textContent="Autocompletar plantilla";
+  button.addEventListener("click",()=>{
+    const getValue=key=>{
+      const node=form.querySelector('[name="attribute:'+key+'"]');
+      if(node instanceof HTMLSelectElement)return node.selectedOptions?.[0]?.textContent?.trim()||"";
+      return String(node?.value||"").trim();
+    };
+    const lines=[];
+    const add=(label,value)=>{if(value)lines.push(label+": "+value);};
+    add("Concentración",getValue("concentration"));
+    add("Contenido",getValue("volumeMl")?getValue("volumeMl")+" ml":"");
+    add("Categoría / estilo",getValue("commercialFamily"));
+    add("Familia olfativa",getValue("olfactoryFamily"));
+    add("Notas de salida",getValue("topNotes"));
+    add("Notas de corazón",getValue("heartNotes"));
+    add("Notas de fondo",getValue("baseNotes"));
+    add("Ocasión",getValue("timesOfDay"));
+    add("Duración estimada",getValue("longevity"));
+    const status=document.querySelector("#editor-message");
+    if(!lines.length){
+      if(status)status.textContent="Completá primero algunos detalles y notas en el paso 2 para generar una descripción.";
+      return;
+    }
+    const generated=lines.join("\n");
+    const current=textarea.value.trim();
+    if(!current)textarea.value=generated;
+    else if(!current.includes(generated))textarea.value=current+"\n\n"+generated;
+    textarea.dispatchEvent(new Event("input",{bubbles:true}));
+    if(status)status.textContent="Plantilla agregada. Revisá y editá la descripción antes de guardar.";
+  });
+  textarea.closest("label")?.insertAdjacentElement("afterend",button);
+}
+const registrationHost=document.querySelector("#attribute-fields");
+if(registrationHost){
+  const registrationObserver=new MutationObserver(()=>{
+    enhanceBottleSizeField();
+    enhanceDescriptionTemplate();
+  });
+  registrationObserver.observe(registrationHost,{childList:true,subtree:true});
+}
+enhanceDescriptionTemplate();
 
 /* Quick access to the existing product-creation workflow. */
 document.querySelector("#admin-quick-new-product")?.addEventListener("click",()=>{

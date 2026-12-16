@@ -46,9 +46,11 @@ test("Mobile dashboard offers four primary actions and folds secondary informati
 });
 
 test("Mobile wizard validates each step and reveals the first invalid field before saving", () => {
-  assert.match(wizard, /firstInvalidWithin\(wizardSteps\[currentStep-1\]\)/u);
+  assert.match(wizard, /firstInvalidWithin\(activeStep\)/u);
   assert.match(wizard, /firstInvalidWithin\(form\)/u);
-  assert.match(wizard, /invalid\.reportValidity\(\)/u);
+  assert.match(wizard, /invalid\.reportValidity\?\.\(\)/u);
+  assert.match(wizard, /invalid\.setAttribute\("aria-invalid","true"\)/u);
+  assert.match(wizard, /form\?\.addEventListener\("click"/u);
   assert.match(wizard, /data-product-wizard-step/u);
   assert.match(wizard, /admin-quick-new-product/u);
 });

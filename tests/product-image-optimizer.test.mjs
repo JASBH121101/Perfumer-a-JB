@@ -114,11 +114,60 @@ test("validates image type and size before decoding", async () => {
     /JPG, PNG, WebP o AVIF/u,
   );
   await assert.rejects(
-    () => optimizeProductImage(sourceFile({size:5*1024*1024+1})),
-    /5 MB/u,
+    () => optimizeProductImage(sourceFile({size:12*1024*1024+1})),
+    /12 MB/u,
   );
+  assert.equal(PRODUCT_IMAGE_OPTIMIZATION.maxInputBytes,12*1024*1024);
+  assert.equal(PRODUCT_IMAGE_OPTIMIZATION.maxUploadBytes,5*1024*1024);
   assert.equal(PRODUCT_IMAGE_OPTIMIZATION.maxDimension,2200);
   assert.equal(PRODUCT_IMAGE_OPTIMIZATION.webpQuality,0.90);
+});
+
+test("compresses a 6MB mobile photograph below the 5MB upload limit without changing aspect ratio", async () => {
+  const source=sourceFile({size:6*1024*1024,name:"perfume-mobile.jpg"});
+  const bitmap=fakeBitmap(3000,4000);
+  const attempts=[];
+  const FileConstructor=class {
+    constructor(parts,name,options){
+      this.name=name;this.type=options.type;this.lastModified=options.lastModified;
+      this.size=parts.reduce((total,item)=>total+(item.size||0),0);
+    }
+  };
+  const result=await optimizeProductImage(source,{
+    createBitmap:async()=>bitmap,
+    FileConstructor,
+    canvasFactory(width,height){
+      return {
+        getContext(){return {drawImage(){},imageSmoothingEnabled:false,imageSmoothingQuality:"low"};},
+        toBlob(callback,type,quality){
+          attempts.push({width,height,quality});
+          const size=Math.round(width*height*quality*1.75);
+          callback(new Blob([new Uint8Array(size)],{type}));
+        }
+      };
+    }
+  });
+  assert.equal(result.optimized,true);
+  assert.equal(result.file.type,"image/webp");
+  assert.ok(result.outputSize<=5*1024*1024);
+  assert.equal(result.width/ result.height,3000/4000);
+  assert.equal(result.file.name,"perfume-mobile.webp");
+  assert.ok(attempts.some(item=>item.quality<0.90),"The optimizer should lower quality only as needed to meet the upload cap");
+  assert.equal(bitmap.closed,true);
+});
+
+test("rejects an oversized source when this browser cannot compress it below the upload cap", async () => {
+  const source=sourceFile({size:11*1024*1024});
+  const bitmap=fakeBitmap(1600,2000);
+  await assert.rejects(
+    ()=>optimizeProductImage(source,{
+      createBitmap:async()=>bitmap,
+      FileConstructor:class { constructor(){this.size=6*1024*1024;this.type="image/webp";} },
+      canvasFactory(width,height){return {getContext(){return {drawImage(){}};},toBlob(callback,type){callback(new Blob([new Uint8Array(6*1024*1024)],{type}));}};}
+    }),
+    /5 MB/u
+  );
+  assert.equal(bitmap.closed,true);
 });
 
 test("returns the source unchanged when the browser has no image decoder", async () => {
@@ -137,6 +186,7 @@ test("admin upload uses the optimizer before sending the image to R2", async () 
   assert.ok(source.includes('import("./product-image-optimizer.js")'));
   assert.ok(source.includes("const optimized=item.studioApplied")); 
   assert.ok(source.includes("(item.optimizedFile || await optimizeProductImageFile(file))"));
-  assert.ok(source.includes("const optimized = await optimizeProductImageFile(item.file);"), "the preparation step optimizes the selected item before preview");
+  assert.ok(source.includes("const optimized=await optimizeProductImageFile(item.file);"), "the preparation step optimizes the selected item before preview");
+  assert.ok(source.includes("optimized.file.size>5*1024*1024"), "The browser must not submit a photo that remains over the 5MB upload cap");
   assert.ok(source.includes('form.append("file", optimized.file, optimized.file.name)'));
 });

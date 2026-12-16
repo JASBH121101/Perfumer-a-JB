@@ -63,7 +63,17 @@ function allowedOrigins(env = {}) {
 }
 function isAllowedOrigin(request, env = {}) {
   const origin = request.headers.get("Origin");
-  return Boolean(origin) && (origin === new URL(request.url).origin || allowedOrigins(env).has(origin));
+  if (!origin) return false;
+  if (origin === new URL(request.url).origin || allowedOrigins(env).has(origin)) return true;
+  // Only HTTPS preview hosts with exactly one generated label are trusted.
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "https:" &&
+      parsed.origin === origin &&
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.perfumeria-jb\.pages\.dev$/u.test(parsed.hostname);
+  } catch {
+    return false;
+  }
 }
 function corsHeaders(request, env = {}) {
   const origin = request.headers.get("Origin");
@@ -113,8 +123,7 @@ function json(data, status = 200, extraHeaders = {}) {
 }
 
 function assertOrigin(request, url, env = {}) {
-  const origin = request.headers.get("Origin");
-  if (!origin || (origin !== url.origin && !allowedOrigins(env).has(origin))) {
+  if (!isAllowedOrigin(request, env)) {
     throw new HttpError(403, "origin_rejected", "Request origin is not allowed");
   }
 }

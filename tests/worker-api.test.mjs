@@ -270,6 +270,38 @@ test("GitHub Pages origin CORS preflight is restricted to the allowlist",async()
   });
   const blockedResponse=await worker.fetch(blocked,{ALLOWED_ORIGINS:allowed});
   assert.equal(blockedResponse.status,403);
+
+  const previewOrigin="https://f2556af6.perfumeria-jb.pages.dev";
+  const previewPreflight=new Request(origin+"/api/admin/sales/orders/test/payments",{
+    method:"OPTIONS",
+    headers:{Origin:previewOrigin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type"},
+  });
+  const previewPreflightResponse=await worker.fetch(previewPreflight,{});
+  assert.equal(previewPreflightResponse.status,204);
+  assert.equal(previewPreflightResponse.headers.get("Access-Control-Allow-Origin"),previewOrigin);
+
+  const previewLogin=new Request(origin+"/api/auth/login",{
+    method:"POST",
+    headers:{Origin:previewOrigin,"Content-Type":"application/json"},
+    body:JSON.stringify({username:"missing-owner",password:TEST_INPUT}),
+  });
+  const previewLoginResponse=await worker.fetch(previewLogin,authEnv(new FakeDatabase()));
+  assert.equal(previewLoginResponse.status,401,"A preview request must reach authentication, not fail the origin guard");
+  assert.equal(previewLoginResponse.headers.get("Access-Control-Allow-Origin"),previewOrigin);
+
+  for(const rejectedOrigin of [
+    "https://perfumeria-jb.pages.dev.evil.example",
+    "https://nested.f2556af6.perfumeria-jb.pages.dev",
+    "http://f2556af6.perfumeria-jb.pages.dev",
+    "https://-bad.perfumeria-jb.pages.dev",
+  ]){
+    const rejectedPreflight=new Request(origin+"/api/auth/setup",{
+      method:"OPTIONS",
+      headers:{Origin:rejectedOrigin,"Access-Control-Request-Method":"POST"},
+    });
+    const rejectedResponse=await worker.fetch(rejectedPreflight,{});
+    assert.equal(rejectedResponse.status,403,rejectedOrigin+" must remain blocked");
+  }
 });
 
 test("JB Security Guard blocks owner login when the per-IP Worker limit is exceeded", async () => {
