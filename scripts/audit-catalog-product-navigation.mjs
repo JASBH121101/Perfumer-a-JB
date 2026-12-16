@@ -332,7 +332,7 @@ try {
 
   // Exercise the real photo viewer with a local SVG fixture; no product data is mutated.
   const imageViewer = page.locator("#product-image-viewer-catalogo");
-  await page.locator("#product-grid > .product-card .product-image-open").first.click();
+  await page.locator("#product-grid > .product-card .product-image-open").first().click();
   await page.waitForFunction(() => {
     const viewer = document.querySelector("#product-image-viewer-catalogo");
     return viewer && !viewer.hidden && Boolean(viewer.querySelector(".product-image-lightbox__image")?.src);
@@ -347,7 +347,7 @@ try {
   check(await imageViewer.isHidden(), "Photo viewer close button restores the catalog");
 
   // Exercise product details, local cart add/remove and the order view without sending an order.
-  await page.locator("#product-grid > .product-card .product-open").first.click();
+  await page.locator("#product-grid > .product-card .product-open").first().click();
   await page.waitForFunction(() =>
     document.querySelector("#product-page")?.hidden === false &&
     document.querySelector("#product-page-title")?.textContent?.trim() === "Amber Night",
