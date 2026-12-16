@@ -553,8 +553,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (path === "public/assets/store.js") {
         areas.add("public-advisor-carousel-runtime");
         addTests(TEST_GROUPS.carousel, TEST_GROUPS.advisorUi);
-        // The storefront runtime delegates image-preview triggers to the shared
-        // lightbox, so storefront rendering changes must exercise that viewer too.
+        // Storefront changes must also exercise the shared image viewer.
         addTests(TEST_GROUPS.productImageViewer);
         addAudit("storefrontVisual", "publicAdvisorFocus", "productImageViewer");
         continue;
