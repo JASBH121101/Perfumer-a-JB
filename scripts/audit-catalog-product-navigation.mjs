@@ -293,7 +293,18 @@ try {
   );
   report.measurements.compactMobileProductCard = compactCardGeometry;
 
-  // Select a real family facet before measuring its active-state appearance.
+  // Verify each taxonomy selector updates only its own route dimension.
+  await page.locator("#inspiration-filter").selectOption("classification:inspiracion");
+  await page.waitForFunction(() => new URL(location.href).searchParams.get("clasificacion") === "classification:inspiracion", null, { timeout: 5000 });
+  await page.locator("#inspiration-filter").selectOption("");
+  await page.waitForFunction(() => !new URL(location.href).searchParams.has("clasificacion"), null, { timeout: 5000 });
+  const categoryOptions = await page.locator("#category-filter option").evaluateAll(options => options.map(option => ({ value: option.value, label: option.textContent })));
+  check(categoryOptions.some(option => option.value === "category:perfumes") && categoryOptions.some(option => option.value === "productType:body-mist"), "Category dropdown exposes active admin categories and available product types", { categoryOptions });
+  await page.locator("#category-filter").selectOption("category:perfumes");
+  await page.waitForFunction(() => new URL(location.href).searchParams.get("categoria") === "perfumes", null, { timeout: 5000 });
+  await page.locator("#category-filter").selectOption("");
+  await page.waitForFunction(() => !new URL(location.href).searchParams.has("categoria"), null, { timeout: 5000 });
+  // Select a commercial classification independently before responsive measurements.
   await page.locator("#family-filter").selectOption(family.id);
   await page.waitForFunction(() => new URL(location.href).searchParams.get("familia") === "family:arabe", null, { timeout: 5000 });
 
@@ -313,8 +324,7 @@ try {
         const node = document.querySelector(selector);
         return Boolean(node && !node.hidden && getComputedStyle(node).display !== "none");
       };
-      const chips = [...document.querySelectorAll(".catalog-filter-chip")];
-      const familySelect = document.querySelector("#family-filter");
+            const familySelect = document.querySelector("#family-filter");
       const familyWrapper = document.querySelector("#family-navigation");
       const familyStyle = familyWrapper ? getComputedStyle(familyWrapper) : null;
       const familySelectRect = familySelect?.getBoundingClientRect();
@@ -380,7 +390,7 @@ try {
     if (viewport.width <= 650) {
       check(
         geometry.toolsColumns.trim().split(/\\s+/u).length === 2 && geometry.inspirationVisible && geometry.classificationVisible,
-        "Mobile filters stack cleanly and keep the product type group visible at " + viewport.name,
+        "Mobile filters use two columns and keep inspiration and commercial classification separate at " + viewport.name,
         geometry,
       );
     }
