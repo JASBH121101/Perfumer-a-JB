@@ -16,7 +16,7 @@ import {
   buildShopifyProductShareUrl,
   hasShopifyCatalogRouteChanged,
   readShopifyCatalogRoute,
-} from "./shopify-catalog.mjs?v=20261210-dynamic-filters-v2";
+} from "./shopify-catalog.mjs?v=20261216-independent-facets-v1";
 const $ = selector => document.querySelector(selector);
 
 const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
@@ -793,7 +793,46 @@ function renderProductTypes(productTypes, visibility = "auto") {
   return selectionCleared;
 }
 
-function renderDepartmentNavigation(departments) {
+function renderClassificationNavigation(classifications) {
+  const nav = $("#classification-navigation");
+  if (!nav) return false;
+  const items = Array.isArray(classifications) ? classifications.filter(item => item && typeof item.id === "string" && item.id.startsWith("classification:") && typeof item.label === "string" && item.label.trim() && Number(item.count) > 0) : [];
+  const next = items.some(item => item.id === state.classification) ? state.classification : "";
+  const selectionCleared = next !== state.classification;
+  state.classification = next; nav.hidden = items.length === 0;
+  const fragment = document.createDocumentFragment();
+  if (items.length) { const heading = document.createElement("span"); heading.className = "catalog-facet-label"; heading.textContent = "Clasificación"; fragment.append(heading); }
+  for (const item of items) {
+    const button = document.createElement("button"); const selected = item.id === state.classification;
+    button.type = "button"; button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
+    button.dataset.classification = item.id; button.setAttribute("aria-pressed", selected ? "true" : "false"); button.textContent = item.label;
+    button.addEventListener("click", () => { state.classification = selected ? "" : item.id; state.page = 1; syncCatalogUrl({ push: true }); void loadCatalogImmediately(); });
+    fragment.append(button);
+  }
+  nav.replaceChildren(fragment); return selectionCleared;
+}
+
+function renderFamilyNavigation(families) {
+  const nav = $("#family-navigation");
+  if (!nav) return false;
+  const items = Array.isArray(families) ? families.filter(item => item && typeof item.id === "string" && item.id.startsWith("family:") && typeof item.label === "string" && item.label.trim() && Number(item.count) > 0) : [];
+  const visible = items.length > 1 ? items : [];
+  const next = visible.some(item => item.id === state.family) ? state.family : "";
+  const selectionCleared = next !== state.family;
+  state.family = next; nav.hidden = visible.length === 0;
+  const fragment = document.createDocumentFragment();
+  if (visible.length) { const heading = document.createElement("span"); heading.className = "catalog-facet-label"; heading.textContent = "Familia olfativa"; fragment.append(heading); }
+  for (const item of visible) {
+    const button = document.createElement("button"); const selected = item.id === state.family;
+    button.type = "button"; button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
+    button.dataset.family = item.id; button.setAttribute("aria-pressed", selected ? "true" : "false"); button.textContent = item.label;
+    button.addEventListener("click", () => { state.family = selected ? "" : item.id; state.page = 1; syncCatalogUrl({ push: true }); void loadCatalogImmediately(); });
+    fragment.append(button);
+  }
+  nav.replaceChildren(fragment); return selectionCleared;
+}
+
+function renderDepartmentNavigation(departments) {function renderDepartmentNavigation(departments) {
   const nav = $("#department-navigation");
   if (!nav) return;
   const items = Array.isArray(departments)
@@ -924,6 +963,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   if (state.category) params.set("category", state.category);
   if (state.segment) params.set("segment", state.segment);
   if (state.productType) params.set("productType", state.productType);
+  if (state.classification) params.set("classification", state.classification);
+  if (state.family) params.set("family", state.family);
   if (state.department) params.set("department", state.department);
   if (state.collection.startsWith("curated:")) params.set("collection", state.collection);
   if (state.availability) params.set("availability", state.availability);
@@ -937,7 +978,9 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
       ? data.catalogFacetVisibility : "auto";
     const segmentSelectionCleared = renderSegments(data.segments || [], facetVisibility);
     const productTypeSelectionCleared = renderProductTypes(data.productTypes || [], facetVisibility);
-    if (segmentSelectionCleared || productTypeSelectionCleared) {
+    const classificationSelectionCleared = renderClassificationNavigation(data.classifications || []);
+    const familySelectionCleared = renderFamilyNavigation(data.families || []);
+    if (segmentSelectionCleared || productTypeSelectionCleared || classificationSelectionCleared || familySelectionCleared) {
       state.page = 1;
       syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
       void loadCatalog({ preserveHistoryScroll });
@@ -987,6 +1030,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     renderDepartmentNavigation([]);
     renderSegments([]);
     renderProductTypes([]);
+    renderClassificationNavigation([]);
+    renderFamilyNavigation([]);
     renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
