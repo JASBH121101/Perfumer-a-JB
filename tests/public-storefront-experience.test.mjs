@@ -472,7 +472,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(html, /class="catalog-heading-actions" data-mobile-catalog-actions role="group"/u);
   assert.doesNotMatch(html, /<p class="eyebrow">SELECCIÓN JB<\/p><h2>El catálogo<\/h2>/u);
   assert.match(html, /id="availability-filter"/u);
-  assert.match(html, /<option value="">Todas<\/option>/u);
+  assert.match(html, /<option value="" selected>Todas<\/option>/u);
   assert.match(html, /<option value="available">Disponible<\/option>/u);
   assert.match(html, /<option value="on_order">Bajo pedido<\/option>/u);
   assert.match(css, /\.catalog-section-heading[^]*?text-align:center/u);
@@ -722,7 +722,7 @@ test("same-origin geolocation is enabled only for the public storefront root, no
 
 test("availability filter is compact, flush-aligned and does not retain a touch focus ring", () => {
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
-  assert.match(html, /<option value="">Todas<\/option>/u);
+  assert.match(html, /<option value="" selected>Todas<\/option>/u);
   assert.match(store, /\$\("#availability-filter"\)\?\.addEventListener\("change"/u);
   assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]\.includes\(event\.target\.value\) \? event\.target\.value : ""/u);
   const compact = darkLuxuryCss.slice(darkLuxuryCss.lastIndexOf("/* MAISON JB — compact availability control"));

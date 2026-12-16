@@ -1,0 +1,257 @@
+/* MAISON JB — visual density rules for the public mobile-first storefront.
+   Keep the approved Dark Luxury palette; balance typography and product content. */
+
+#occasion-discovery-sections {
+  margin-block: 18px 26px;
+}
+.maison-occasion-block {
+  gap: 10px;
+}
+.maison-occasion-heading {
+  gap: 4px;
+}
+.maison-occasion-heading .eyebrow {
+  font-size: 9px;
+  letter-spacing: .17em;
+}
+.maison-occasion-heading > h2 {
+  font-size: clamp(23px, 3vw, 32px);
+  line-height: 1.08;
+}
+.maison-occasion-intro {
+  max-width: 58ch;
+  font-size: 12px;
+  line-height: 1.42;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.maison-occasion-slide {
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  min-height: 320px;
+}
+.maison-occasion-slide__media {
+  min-height: 0;
+  padding: 12px;
+}
+.maison-occasion-slide__image-open {
+  min-height: 0;
+  height: 100%;
+}
+.maison-occasion-slide__image {
+  width: 100%;
+  height: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  transform: none;
+}
+.maison-occasion-slide__image-open:hover .maison-occasion-slide__image {
+  transform: none;
+}
+.maison-occasion-slide__copy {
+  min-width: 0;
+  padding: 20px 22px 54px 12px;
+  gap: 0;
+}
+.maison-occasion-slide__eyebrow {
+  margin-bottom: 7px;
+  font-size: 9px;
+  letter-spacing: .15em;
+}
+.maison-occasion-slide__title {
+  font-size: clamp(22px, 2.6vw, 32px);
+  line-height: 1.08;
+}
+.maison-occasion-slide__brand {
+  margin-top: 6px;
+  font-size: 10px;
+}
+.maison-occasion-slide__occasion {
+  margin-top: 9px;
+  font-size: 9px;
+  line-height: 1.35;
+  letter-spacing: .1em;
+}
+.maison-occasion-slide__description {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.42;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.maison-occasion-slide__profile {
+  margin-top: 7px;
+  font-size: 9px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.maison-occasion-slide__actions {
+  gap: 9px;
+  margin-top: 10px;
+}
+.maison-occasion-slide__price {
+  font-size: 13px;
+}
+.maison-occasion-slide__cta {
+  min-height: 36px;
+  padding-inline: 12px;
+  font-size: 10px;
+}
+.maison-occasion-carousel__controls {
+  right: 10px;
+  bottom: 8px;
+  gap: 6px;
+}
+.maison-occasion-carousel__arrow {
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+}
+.maison-occasion-carousel__pause {
+  min-height: 30px;
+  padding-inline: 8px;
+  font-size: 9px;
+}
+
+/* Keep the four filters aligned while guaranteeing room for the selected value. */
+@media (max-width: 650px) {
+  #occasion-discovery-sections {
+    margin-block: 16px 22px;
+  }
+  .maison-occasion-block {
+    gap: 8px;
+  }
+  .maison-occasion-heading > h2 {
+    font-size: clamp(22px, 5.8vw, 27px);
+  }
+  .maison-occasion-intro {
+    max-width: 100%;
+    font-size: 11px;
+    line-height: 1.4;
+    -webkit-line-clamp: 2;
+  }
+  .maison-occasion-slide {
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    min-height: 260px;
+  }
+  .maison-occasion-slide__media {
+    min-height: 0;
+    padding: 8px 5px;
+  }
+  .maison-occasion-slide__image {
+    max-height: 220px;
+    transform: none;
+  }
+  .maison-occasion-slide__copy {
+    align-self: stretch;
+    justify-content: center;
+    padding: 12px 10px 43px 7px;
+  }
+  .maison-occasion-slide__eyebrow {
+    margin-bottom: 5px;
+    font-size: 8px;
+    letter-spacing: .1em;
+  }
+  .maison-occasion-slide__title {
+    font-size: clamp(18px, 5vw, 22px);
+    line-height: 1.06;
+  }
+  .maison-occasion-slide__brand {
+    margin-top: 5px;
+    font-size: 9px;
+  }
+  .maison-occasion-slide__occasion {
+    margin-top: 7px;
+    font-size: 8px;
+    line-height: 1.3;
+  }
+  .maison-occasion-slide__description {
+    margin-top: 6px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    -webkit-line-clamp: 3;
+  }
+  .maison-occasion-slide__profile {
+    margin-top: 5px;
+    font-size: 8px;
+    line-height: 1.3;
+    -webkit-line-clamp: 2;
+  }
+  .maison-occasion-slide__actions {
+    gap: 7px;
+    margin-top: 7px;
+  }
+  .maison-occasion-slide__price {
+    font-size: 11px;
+  }
+  .maison-occasion-slide__cta {
+    min-height: 32px;
+    padding-inline: 8px;
+    font-size: 8px;
+    letter-spacing: .04em;
+  }
+  .maison-occasion-carousel__controls {
+    right: 7px;
+    bottom: 6px;
+    gap: 5px;
+  }
+  .maison-occasion-carousel__arrow {
+    width: 26px;
+    height: 26px;
+    font-size: 16px;
+  }
+  .maison-occasion-carousel__pause {
+    min-height: 26px;
+    padding-inline: 6px;
+    font-size: 8px;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .availability-filter-wrap {
+    grid-template-columns: max-content minmax(72px, 1fr);
+    gap: 4px;
+    min-width: 0;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter {
+    width: 100%;
+    min-width: 72px;
+    padding-inline: 2px 15px;
+    color: #F3EEE9 !important;
+    -webkit-text-fill-color: #F3EEE9;
+    opacity: 1;
+    text-indent: 0;
+    text-align: left;
+    font-size: 10px;
+    color-scheme: dark;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter option {
+    color: #F3EEE9;
+    background: #1E1E1E;
+  }
+}
+@media (max-width: 380px) {
+  .maison-occasion-slide {
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    min-height: 270px;
+  }
+  .maison-occasion-slide__copy {
+    padding-inline: 6px 8px;
+  }
+  .maison-occasion-slide__description {
+    font-size: 10px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter {
+    min-width: 60px;
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maison-occasion-slide { animation: none; }
+  .maison-occasion-slide__image,
+  .maison-occasion-slide__cta { transition: none; }
+}

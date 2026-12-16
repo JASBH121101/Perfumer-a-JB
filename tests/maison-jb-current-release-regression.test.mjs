@@ -8,8 +8,8 @@ const admin = await readFile(new URL("../public/admin/index.html", import.meta.u
 test("MAISON JB availability filter defaults to the inclusive Todas option", () => {
   const selector = storefront.match(/<select id="availability-filter"[\s\S]*?<\/select>/u)?.[0] || "";
   assert.ok(selector, "Availability selector must exist");
-  assert.match(selector, /<option value="">Todas<\/option>/u);
-  assert.ok(selector.indexOf('<option value="">Todas</option>') < selector.indexOf('<option value="available">'));
+  assert.match(selector, /<option value="" selected>Todas<\/option>/u);
+  assert.ok(selector.indexOf('<option value="" selected>Todas</option>') < selector.indexOf('<option value="available">'));
 });
 
 test("MAISON JB Admin loads the current evidence-aware JBAE assistant asset", () => {
