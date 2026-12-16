@@ -73,6 +73,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-facet-track{
 }
 body[data-storefront-template][data-storefront-campaign] .catalog-facet-track::-webkit-scrollbar{display:none}
 body[data-storefront-template][data-storefront-campaign] .catalog-facet-track .catalog-facet-navigation{
+  position:relative;
   display:flex;
   flex:0 0 auto;
   align-items:center;
@@ -87,6 +88,8 @@ body[data-storefront-template][data-storefront-campaign] .catalog-facet-track .c
 body[data-storefront-template][data-storefront-campaign] .catalog-facet-track .catalog-facet-navigation[hidden]{display:none!important}
 body[data-storefront-template][data-storefront-campaign] .catalog-facet-track .catalog-facet-label{
   position:absolute!important;
+  left:0!important;
+  top:0!important;
   width:1px!important;
   height:1px!important;
   padding:0!important;
