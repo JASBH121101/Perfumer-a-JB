@@ -359,3 +359,11 @@ test("product editor keeps availability visible and explains original-image size
   assert.match(adminMarkup, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1/u);
   assert.match(adminMarkup, /admin-product-wizard\.js\?v=20261216-occasion-multiselect-v1/u);
 });
+
+
+test("occasion checkbox groups survive Admin field rerenders and preserve an explicitly empty selection", () => {
+  assert.ok(source.includes('if(["attribute:aromaticProfiles","attribute:timesOfDay"].includes(field.name)&&field.type==="checkbox")'));
+  assert.ok(source.includes('field.closest(field.name==="attribute:timesOfDay"?".occasion-picker":".aromatic-profile-picker")'));
+  assert.ok(source.includes('const hasSavedSelection=Array.isArray(value)||String(value??"").trim()!==""'));
+  assert.ok(source.includes("const selected=hasSavedSelection?selectedValues:starterDefaults"));
+});
