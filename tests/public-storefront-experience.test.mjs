@@ -609,7 +609,7 @@ test("MAISON JB Block B defines consistent filter surfaces, touch targets and re
     assert.ok(navigationAudit.includes('name: "' + viewport + '"'), "Missing responsive audit viewport " + viewport);
   }
   assert.match(navigationAudit, /Catalog filter layout has no horizontal overflow/u);
-  assert.ok(navigationAudit.includes("Selected collection tab uses a transparent editorial surface, gold underline and warm-white contrast"));
+  assert.ok(navigationAudit.includes("Selected commercial-family facet uses the MAISON JB burgundy surface, gold border and warm-white contrast"));
 });
 
 test("MAISON JB search field preserves WCAG AA placeholder contrast in both themes", () => {
