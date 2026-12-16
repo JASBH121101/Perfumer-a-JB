@@ -421,6 +421,33 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "public/assets/campaign-templates.js") {
+        areas.add("catalog-pdf-campaigns");
+        addTests(TEST_GROUPS.pdf, "tests/campaign-templates.test.mjs");
+        continue;
+      }
+
+      if (path === "public/assets/customer-account-ui.mjs" || path === "public/assets/customer-account.css") {
+        areas.add("customer-account-modal");
+        addTests(TEST_GROUPS.customerAccountModal);
+        addAudit("storefrontLayout");
+        continue;
+      }
+
+      if (["public/assets/logo-jb-mark.svg", "public/assets/pwa-admin-icon.svg", "public/assets/pwa-admin-maskable.svg"].includes(path)) {
+        areas.add("admin-pwa-assets");
+        addTests("tests/admin-pwa.test.mjs", "tests/accessibility-color-contrast.test.mjs");
+        addAudit("adminPwa");
+        continue;
+      }
+
+      if (path === "public/assets/shopify-catalog.css") {
+        areas.add("catalog-navigation-styles");
+        addTests(TEST_GROUPS.catalogNavigation, "tests/public-storefront-experience.test.mjs", "tests/catalog-accessibility.test.mjs");
+        addAudit("storefrontLayout", "catalogNavigation");
+        continue;
+      }
+
       if (path === "public/assets/catalog-sharing.css") {
         areas.add("product-image-viewer-styles");
         addTests(TEST_GROUPS.productImageViewer);

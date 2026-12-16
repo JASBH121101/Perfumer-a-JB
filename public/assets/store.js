@@ -301,15 +301,14 @@ if (catalogueLayoutRoot && typeof MutationObserver !== "undefined") {
 }
 scheduleAdvisorFabObstructionCheck();
 function renderMaisonHeroCarousel() {
-  const hero = $("#inicio");
-  const staticContent = hero?.querySelector("[data-hero-static]");
-  const carousel = hero?.querySelector("[data-hero-carousel]");
-  if (carousel) {
-    carousel.hidden = true;
-    carousel.replaceChildren();
-  }
-  if (staticContent) staticContent.hidden = false;
-  if (hero) hero.dataset.heroMode = "static";
+  const hero=$("#inicio");
+  const staticContent=hero?.querySelector("[data-hero-static]");
+  const carousel=hero?.querySelector("[data-hero-carousel]");
+  if (!hero || !staticContent || !carousel) return;
+  carousel.hidden=true;
+  carousel.replaceChildren();
+  staticContent.hidden=false;
+  hero.dataset.heroMode="static";
 }
 function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);

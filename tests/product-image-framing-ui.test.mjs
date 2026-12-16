@@ -195,7 +195,7 @@ test("public storefront invalidates cached CSS, app entrypoint and gesture light
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.ok(storeHtml.includes("catalog-sharing.css?v=20261211-public-stock-v1&lightbox-gestures=20261214-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261215-viewer-lifecycle-cache-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v3&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1&mobile-catalog-actions=20261214-v3&pagination=20261214-v1&wheel-zoom-anchor=20261214-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261215-viewer-lifecycle-cache-v1&brand-hero=20261216-v1&commercial-lines=20261214-v1&family-groups=20261214-v1&aromatic-profiles=20261214-v3&safe-cards=20261214-v1&storefront-dom=20261214-v1&lightbox-gestures=20261214-v1&mobile-catalog-actions=20261214-v3&pagination=20261214-v1&wheel-zoom-anchor=20261214-v1"));
   assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261215-page-lifecycle-reset-v1"));
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1"));
 });

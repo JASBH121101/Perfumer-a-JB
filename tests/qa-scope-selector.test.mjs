@@ -68,6 +68,7 @@ const availableTests = [
   "tests/shopify-catalog-navigation.test.mjs",
   "tests/storefront-keyboard-account.test.mjs",
   "tests/catalog-pdf.test.mjs",
+  "tests/campaign-templates.test.mjs",
   "tests/product-photo-presentation.test.mjs",
   "tests/worker-api.test.mjs",
   "tests/worker-api-hardening.test.mjs",
@@ -504,4 +505,29 @@ test("El workflow tiene auditorías condicionadas por impacto y conserva la entr
   assert.match(workflow, /run_preview/u);
   assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_admin == 'true'/u);
   assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_storefront == 'true'/u);
+});
+
+
+test("Campaign, customer modal, Admin identity and catalog CSS assets have explicit QA impact", () => {
+  const result = classifyChangedFiles([
+    "public/assets/campaign-templates.js",
+    "public/assets/customer-account-ui.mjs",
+    "public/assets/customer-account.css",
+    "public/assets/logo-jb-mark.svg",
+    "public/assets/pwa-admin-icon.svg",
+    "public/assets/pwa-admin-maskable.svg",
+    "public/assets/shopify-catalog.css",
+  ], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/catalog-pdf.test.mjs"));
+  assert.ok(result.tests.includes("tests/campaign-templates.test.mjs"));
+  assert.ok(result.tests.includes("tests/customer-account-ui.test.mjs"));
+  assert.ok(result.tests.includes("tests/storefront-modal-scroll-lock.test.mjs"));
+  assert.ok(result.tests.includes("tests/admin-pwa.test.mjs"));
+  assert.ok(result.tests.includes("tests/shopify-catalog-navigation.test.mjs"));
+  assert.equal(result.audits.adminPwa, true);
+  assert.equal(result.audits.storefrontLayout, true);
+  assert.equal(result.audits.catalogNavigation, true);
+  assert.equal(result.runScopeGuard, false);
 });
