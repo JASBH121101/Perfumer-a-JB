@@ -6,6 +6,7 @@ const audit = readFileSync(new URL("../scripts/audit-maison-jb-carousel.mjs", im
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
+const mobileCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 
 test("static hero browser audit runs only against an isolated local preview with the product carousel disabled", () => {
   assert.match(audit, /restricted to the isolated localhost preview/u);
@@ -20,12 +21,22 @@ test("static hero browser audit runs only against an isolated local preview with
 });
 
 test("static hero audit verifies the original brand cover, loaded image, geometry and overflow at PC, tablet and mobile widths", () => {
-  for (const viewport of ["desktop-1366", "wide-1920", "tablet-768", "mobile-390"]) assert.ok(audit.includes(viewport));
+  for (const viewport of ["desktop-1366", "wide-1920", "tablet-768", "mobile-390", "mobile-short-667"]) assert.ok(audit.includes(viewport));
   for (const check of [
     "staticCoverVisible", "carouselHidden", "renderedProductSlides", "brandImageLoaded",
     "imageCentered", "imageWithinHero", "heroBeforeCatalog", "noPageHorizontalOverflow",
   ]) assert.ok(audit.includes(check));
   assert.match(audit, /\.hero-image-art/u);
+});
+
+
+test("the effective mobile hero stylesheet caps the complete brand logo against short and tall viewport heights", () => {
+  assert.match(mobileCss, /calc\(34vh\s*\*\s*1\.382\)/u);
+  assert.match(mobileCss, /max-height:\s*34vh/u);
+  assert.match(mobileCss, /calc\(34svh\s*\*\s*1\.382\)/u);
+  assert.match(mobileCss, /max-height:\s*34svh/u);
+  assert.match(audit, /mobileBrandHeroUsesCompactHeight/u);
+  assert.match(audit, /imageHeight\s*<=\s*initial\.viewportHeight\s*\*\s*0\.36/u);
 });
 
 test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {
