@@ -116,12 +116,16 @@ export function buildOccasionDiscoveryGroups(products = [], {
           reason: [item.reason, signal?.reason].filter(Boolean).join("; "),
         };
       });
-      const hasReliableSignals = recommendations.some(item =>
-        item.recordedFields > 0 || item.availabilityKnown
-      );
+      const hasOlfactorySignals = recommendations.some(item => item.recordedFields > 0);
+      const hasAvailabilitySignals = recommendations.some(item => item.availabilityKnown);
+      const hasReliableSignals = hasOlfactorySignals || hasAvailabilitySignals;
       if (hasReliableSignals) {
         recommendations.sort((a, b) => b.score - a.score || a.index - b.index);
       }
+      const rankingBasis = [
+        hasOlfactorySignals ? "cobertura olfativa registrada" : "",
+        hasAvailabilitySignals ? "disponibilidad registrada" : "",
+      ].filter(Boolean).join(" y ");
       return Object.freeze({
         label: group.label,
         products: Object.freeze(recommendations.map(item => item.product)),
@@ -129,7 +133,7 @@ export function buildOccasionDiscoveryGroups(products = [], {
           Object.freeze({ productId: String(product?.id ?? ""), score, reason }))),
         selectionMode: hasReliableSignals ? "occasion-intelligent" : "catalog-order",
         selectionReason: hasReliableSignals
-          ? "Ocasión registrada en Admin; orden sugerido por cobertura olfativa y disponibilidad registrada. No se infieren demanda ni temporada."
+          ? "Ocasión registrada en Admin; orden sugerido por " + rankingBasis + ". No se infieren demanda ni temporada."
           : "Ocasión registrada en Admin; se conserva el orden del catálogo porque no hay señales olfativas ni de disponibilidad suficientes.",
       });
     })
