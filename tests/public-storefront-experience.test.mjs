@@ -834,7 +834,7 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /state\.family = String\(event\.target\.value \|\| ""\)/u);
-  assert.match(store, /state\.collection = String\(event\.target\.value \|\| ""\)/u);
+  assert.match(store, /state\.classification = String\(event\.target\.value \|\| ""\)/u);
   assert.match(compactFilterCss, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/u);
   assert.match(compactFilterCss, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
   assert.match(compactFilterCss, /\.search-wrap\{grid-column:1\/-1\}/u);
