@@ -133,7 +133,7 @@ test("linear carousel emits each fragrance once and carries all assigned occasio
   const products = [
     shared,
     { id: "daily", name: "Diario", attributes: { timesOfDay: ["Diario"], olfactoryFamily: "Cítrica" } },
-    { id: "office", name: "Oficina", attributes: { timesOfDay: ["Oficina"], olfactoryFamily: "Aromática" } },
+    { id: "office", name: "Oficina", attributes: { timesOfDay: ["Oficina / Trabajo"], olfactoryFamily: "Aromática" } },
   ];
   const sequence = buildOccasionCarouselSequence(products);
   assert.deepEqual(sequence.map(item => item.product.id), ["shared", "daily", "office"]);
@@ -151,4 +151,16 @@ test("linear carousel respects explicit empty Admin occasions and uses only appr
   const sequence = buildOccasionCarouselSequence(products);
   assert.deepEqual(sequence.map(item => item.product.id), ["curated"]);
   assert.deepEqual(sequence[0].occasions, ["Cita romántica", "Fiesta / Eventos", "Salida nocturna"]);
+});
+
+
+test("linear carousel ignores occasion tags outside the Admin public taxonomy", () => {
+  const products = [
+    { id: "daily", name: "Diario", attributes: { timesOfDay: ["Diario"] } },
+    { id: "office", name: "Oficina", attributes: { timesOfDay: ["Oficina / Trabajo"] } },
+    { id: "university", name: "Universidad", attributes: { timesOfDay: ["Universidad"] } },
+  ];
+  const sequence = buildOccasionCarouselSequence(products);
+  assert.deepEqual(sequence.map(item => item.product.id), ["daily", "office"]);
+  assert.ok(sequence.every(item => item.occasions.every(label => label !== "Universidad")));
 });
