@@ -22,7 +22,7 @@ test("PWA shell refreshes the expense and saved-photo review modules", () => {
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v101/u);
   assert.ok(serviceWorker.includes('"/assets/product-image-background-removal.js"'));
   assert.ok(serviceWorker.includes('await cache.delete("/assets/admin-v2.js")'));
-  assert.match(html, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5/u);
+  assert.match(html, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5/u);
 });
 
 
