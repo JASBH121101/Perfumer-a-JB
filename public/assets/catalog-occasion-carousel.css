@@ -1,0 +1,128 @@
+/* MAISON JB — compact occasion switcher and full-size, zoomable recommendation photography. */
+.maison-occasion-tabs{
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  max-width:100%;
+  margin-top:5px;
+  padding:2px 1px 7px;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+.maison-occasion-tab{
+  flex:0 0 auto;
+  min-height:34px;
+  padding:0 12px;
+  border:1px solid rgba(212,175,55,.38);
+  border-radius:999px;
+  background:#1E1E1E;
+  color:#D5C9CC;
+  font-size:11px;
+  font-weight:650;
+  cursor:pointer;
+}
+.maison-occasion-tab[aria-pressed="true"]{
+  border-color:#D4AF37;
+  background:rgba(90,13,28,.72);
+  color:#E6C96F;
+}
+.maison-occasion-carousel__slides{display:grid;min-width:0}
+.maison-occasion-slide{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
+.maison-occasion-slide__media{padding:clamp(10px,2vw,24px)}
+.maison-occasion-slide__image-open{
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:220px;
+  padding:0;
+  border:0;
+  background:transparent;
+  cursor:zoom-in;
+}
+.maison-occasion-slide__image-open:focus-visible{
+  outline:2px solid #E6C96F;
+  outline-offset:3px;
+}
+.maison-occasion-slide__image{width:100%;max-width:100%;transform:scale(1.06);transition:transform .2s ease}
+.maison-occasion-slide__image-open:hover .maison-occasion-slide__image{transform:scale(1.1)}
+@media(max-width:650px){
+  .maison-occasion-tabs{gap:6px;margin-top:2px}
+  .maison-occasion-tab{min-height:32px;padding-inline:10px;font-size:10px}
+  .maison-occasion-slide{grid-template-columns:minmax(0,48%) minmax(0,1fr);min-height:250px}
+  .maison-occasion-slide__media{min-height:250px;padding:7px 4px}
+  .maison-occasion-slide__image-open{min-height:236px}
+  .maison-occasion-slide__image{max-height:236px;transform:scale(1.08)}
+  .maison-occasion-slide__copy{padding:15px 10px 65px 10px}
+}
+@media(max-width:360px){
+  .maison-occasion-slide{grid-template-columns:minmax(0,46%) minmax(0,1fr)}
+  .maison-occasion-slide__media{padding-inline:3px}
+  .maison-occasion-slide__image-open{min-height:220px}
+  .maison-occasion-slide__image{max-height:220px}
+}
+@media(prefers-reduced-motion:reduce){
+  .maison-occasion-slide__image{transition:none}
+}
+
+
+/* MAISON JB — occasion carousel: larger bottle presentation, same shared zoom viewer. */
+.maison-occasion-slide{
+  grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);
+  min-height:clamp(340px,36vw,450px);
+}
+.maison-occasion-slide__media{
+  overflow:hidden;
+  padding:clamp(8px,1.4vw,18px);
+}
+.maison-occasion-slide__image-open{
+  overflow:hidden;
+  min-height:0;
+}
+.maison-occasion-slide__image{
+  max-height:clamp(300px,34vw,420px);
+  transform:scale(1.13);
+  transition:transform .22s ease;
+}
+.maison-occasion-slide__image-open:hover .maison-occasion-slide__image{
+  transform:scale(1.17);
+}
+@media(max-width:650px){
+  .maison-occasion-slide{
+    grid-template-columns:minmax(0,54%) minmax(0,1fr);
+    min-height:300px;
+  }
+  .maison-occasion-slide__media{
+    min-height:280px;
+    padding:3px 1px;
+  }
+  .maison-occasion-slide__image-open{
+    min-height:276px;
+  }
+  .maison-occasion-slide__image{
+    width:100%;
+    height:276px;
+    max-height:276px;
+    transform:scale(1.18);
+  }
+  .maison-occasion-slide__image-open:hover .maison-occasion-slide__image{
+    transform:scale(1.2);
+  }
+  .maison-occasion-slide__copy{
+    padding:14px 9px 62px;
+  }
+}
+@media(max-width:380px){
+  .maison-occasion-slide{
+    grid-template-columns:minmax(0,52%) minmax(0,1fr);
+  }
+  .maison-occasion-slide__image{
+    transform:scale(1.14);
+  }
+}
+
