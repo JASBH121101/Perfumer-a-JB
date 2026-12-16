@@ -45,6 +45,8 @@ const availableTests = [
   "tests/public-storefront-experience.test.mjs",
   "tests/storefront-settings.test.mjs",
   "tests/hero-carousel-intelligence.test.mjs",
+  "tests/site-engine.test.mjs",
+  "tests/storefront-department-navigation.test.mjs",
   "tests/catalog-commercial-grouping.test.mjs",
   "tests/catalog-sensory-experience.test.mjs",
   "tests/public-storefront-experience.test.mjs",
@@ -530,4 +532,20 @@ test("Campaign, customer modal, Admin identity and catalog CSS assets have expli
   assert.equal(result.audits.storefrontLayout, true);
   assert.equal(result.audits.catalogNavigation, true);
   assert.equal(result.runScopeGuard, false);
+});
+
+test("Los filtros independientes del catálogo seleccionan sus contratos de Site Engine, rutas y PostgreSQL", () => {
+  const result = classifyChangedFiles([
+    "public/assets/shopify-catalog.mjs",
+    "src/application/catalog-application.mjs",
+    "src/engines/site-engine.mjs",
+    "src/platform/postgres-catalog-operations.mjs",
+  ], { availableTests });
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/site-engine.test.mjs"));
+  assert.ok(result.tests.includes("tests/shopify-catalog-navigation.test.mjs"));
+  assert.ok(result.tests.includes("tests/postgres-catalog-repository.test.mjs"));
+  assert.ok(result.tests.includes("tests/storefront-department-navigation.test.mjs"));
+  assert.equal(result.audits.catalogNavigation, true);
+  assert.equal(result.runWorker, false);
 });
