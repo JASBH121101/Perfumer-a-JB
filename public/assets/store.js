@@ -1,4 +1,4 @@
-import { buildOccasionDiscoveryGroups } from "./hero-carousel-intelligence.mjs?v=20261216-occasion-selection-v1";
+import { buildOccasionDiscoveryGroups } from "./hero-carousel-intelligence.mjs?v=20261216-occasion-selection-v2";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
@@ -587,9 +587,20 @@ function renderOccasionDiscoverySections(products) {
     track.setAttribute("aria-label", "Para cada ocasión · " + group.label);
     track.setAttribute("aria-description", group.selectionReason);
 
-    groupSection.append(groupHeading, track);
+    const selectionNote = document.createElement("p");
+    selectionNote.className = "aromatic-discovery__selection-note";
+    selectionNote.textContent = group.selectionReason;
+
+    groupSection.append(groupHeading, selectionNote, track);
     block.append(groupSection);
     renderProducts(group.products, track);
+    const cards = track.querySelectorAll(".product-card");
+    cards.forEach((card, index) => {
+      const recommendation = group.recommendations?.[index];
+      if (!recommendation?.reason) return;
+      card.dataset.recommendationReason = recommendation.reason;
+      card.setAttribute("aria-description", recommendation.reason);
+    });
   }
 
   container.append(block);
