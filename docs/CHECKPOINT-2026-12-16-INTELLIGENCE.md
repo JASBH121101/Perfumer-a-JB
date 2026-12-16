@@ -1,7 +1,7 @@
 # CHECKPOINT — Motores MAISON JB + Intelligence Layer
 **Actualización:** 16-dic-2026  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
-**main actual:** `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`  
+**Base funcional tras PR #385:** `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`; los commits documentales y de regresión #382/#386/#387 se integraron después.  
 **Estado:** dos PR de frontend fusionados; ampliación del Worker JBAE en certificación.
 
 ## Estado actual implementado
