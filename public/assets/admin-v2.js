@@ -1,5 +1,5 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
-import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261215-source-rights-v2";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261216-field-evidence-commercial-copy-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -234,7 +234,7 @@ const API_ROOT = apiBaseUrl
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const API_SETUP_MESSAGE = "La API segura de Neon/R2 no está configurada para este entorno. No ingresés tu contraseña hasta que el servicio de API esté conectado."
 const AROMATIC_PROFILE_OPTIONS = Object.freeze([
-  "Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado",
+  "Cítrico", "Dulce", "Gourmand", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado",
   "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado",
 ]);
 const templateFields = {
@@ -2693,28 +2693,77 @@ function renderJbaePreview(match){
   const labels={
     inspiredBy:"Perfume de referencia",
     inspiredBrand:"Marca original",
+    concentration:"Concentración",
+    audience:"Público objetivo",
     olfactoryFamily:"Familia olfativa",
+    aromaticProfiles:"Etiquetas principales",
     topNotes:"Notas de salida",
     heartNotes:"Notas de corazón",
     baseNotes:"Notas de fondo",
+    characterTraits:"Carácter del aroma",
+    projectionLevel:"Proyección",
+    longevity:"Duración estimada (fuente externa)",
+    timesOfDay:"Ocasiones recomendadas",
+    climateTags:"Estaciones recomendadas",
+    description:"Descripción comercial sugerida",
   };
+  const evidenceKeys={
+    inspiredBy:"identity",inspiredBrand:"house",concentration:"concentration",
+    audience:"audience",olfactoryFamily:"family",aromaticProfiles:"accords",
+    topNotes:"topNotes",heartNotes:"heartNotes",baseNotes:"baseNotes",
+    characterTraits:"character",projectionLevel:"projection",longevity:"longevity",
+    timesOfDay:"occasions",climateTags:"seasons",
+  };
+  const textareas=new Set(["topNotes","heartNotes","baseNotes","aromaticProfiles","timesOfDay","description"]);
   host.replaceChildren();
   for(const [key,label] of Object.entries(labels)){
-    if(!patch[key])continue;
+    if(patch[key]===undefined||patch[key]===null||patch[key]==="")continue;
     const wrapper=document.createElement("label");
     wrapper.className="jbae-preview-field";
     const caption=document.createElement("span");
     caption.textContent=label;
-    const control=document.createElement(["topNotes","heartNotes","baseNotes"].includes(key)?"textarea":"input");
+    const control=document.createElement(textareas.has(key)?"textarea":"input");
     if(control instanceof HTMLInputElement)control.type="text";
-    control.value=patch[key];
+    const value=Array.isArray(patch[key])?patch[key].join("\n"):String(patch[key]);
+    control.value=value;
     control.dataset.jbaeField=key;
-    if(control instanceof HTMLTextAreaElement)control.rows=Math.max(2,Math.min(5,patch[key].split("\n").length));
+    if(control instanceof HTMLTextAreaElement)control.rows=Math.max(2,Math.min(7,value.split("\n").length));
     wrapper.append(caption,control);
+    const fieldEvidence=match.fieldEvidence?.[evidenceKeys[key]];
+    if(fieldEvidence){
+      const detail=document.createElement("small");
+      const sourceName=fieldEvidence.source?.name||"Fuente no identificada";
+      detail.textContent="Evidencia: "+String(fieldEvidence.status||"unconfirmed").replace(/_/gu," ")+" · "+sourceName;
+      wrapper.append(detail);
+      const sourceUrl=fieldEvidence.source?.url;
+      if(sourceUrl){
+        try{
+          const target=new URL(sourceUrl);
+          if(target.protocol==="https:"){
+            const link=document.createElement("a");
+            link.href=target.href;link.target="_blank";link.rel="noopener noreferrer";
+            link.textContent="Ver fuente del campo";
+            wrapper.append(link);
+          }
+        }catch{}
+      }
+    }
+    if(key==="description"){
+      const note=document.createElement("small");
+      note.textContent="Borrador generado a partir de los datos disponibles. Revisalo antes de publicar; no añade afirmaciones de duración, intensidad o estela.";
+      wrapper.append(note);
+    }
     host.append(wrapper);
   }
-  const sourceParts=[match.evidenceStatus.replace(/_/gu," "),match.source.name,match.source.attribution,match.source.license?"Licencia: "+match.source.license:""].filter(Boolean);
-  evidence.textContent="Estado: "+sourceParts.join(" · ")+". Este resultado es una propuesta, no una verificación independiente."+(match.source.notice?" "+match.source.notice:"");
+  const sourceParts=[
+    match.evidenceStatus.replace(/_/gu," "),
+    match.source.name,
+    match.source.attribution,
+    match.source.license?"Licencia: "+match.source.license:"",
+  ].filter(Boolean);
+  evidence.textContent="Estado general: "+sourceParts.join(" · ")+
+    ". Los valores externos siguen sin confirmación independiente. Intensidad y estela quedan pendientes cuando no existe evidencia compatible."+
+    (match.source.notice?" "+match.source.notice:"");
   const appendEvidenceLink=(rawUrl,label)=>{
     if(!rawUrl)return;
     try{
@@ -2726,7 +2775,7 @@ function renderJbaePreview(match){
       evidence.append(" ",link);
     }catch{}
   };
-  appendEvidenceLink(match.source.url,"Consultar fuente");
+  appendEvidenceLink(match.source.url,"Consultar fuente principal");
   appendEvidenceLink(match.source.licenseUrl,"Consultar licencia");
   preview.hidden=false;
 }
@@ -2766,18 +2815,39 @@ function applyJbaePreview(){
   let applied=0,skipped=0;
   preview.querySelectorAll("[data-jbae-field]").forEach(previewField=>{
     const key=previewField.dataset.jbaeField;
-    const target=form?.elements["attribute:"+key];
     const proposed=String(previewField.value||"").trim();
-    if(!target||!proposed){skipped++;return;}
+    if(!proposed){skipped++;return;}
+
+    if(key==="timesOfDay"||key==="aromaticProfiles"){
+      const options=[...form.querySelectorAll('[name="attribute:'+key+'"]')];
+      if(!options.length||options.some(option=>option.checked)){skipped++;return;}
+      const wanted=new Set(proposed.split(/\r\n?|\n|[,;|]+/u).map(item=>item.trim()).filter(Boolean));
+      const matched=options.filter(option=>wanted.has(option.value));
+      if(!matched.length){skipped++;return;}
+      options.forEach(option=>{option.checked=wanted.has(option.value);});
+      options[0].dispatchEvent(new Event("input",{bubbles:true}));
+      options[0].dispatchEvent(new Event("change",{bubbles:true}));
+      applied++;
+      if(matched.length<wanted.size)skipped++;
+      return;
+    }
+
+    const target=key==="description"
+      ?form?.elements.description
+      :form?.elements["attribute:"+key];
+    if(!target){skipped++;return;}
     if(String(target.value||"").trim()){skipped++;return;}
+    if(target instanceof HTMLSelectElement&&![...target.options].some(option=>option.value===proposed)){
+      skipped++;return;
+    }
     target.value=proposed;
     target.dispatchEvent(new Event("input",{bubbles:true}));
     target.dispatchEvent(new Event("change",{bubbles:true}));
     applied++;
   });
   setJbaeStatus(applied
-    ?"Se aplicaron "+applied+" campo(s) que estaban vacíos. "+skipped+" campo(s) se conservaron sin cambios. Revisá todo antes de guardar."
-    :"No se aplicó ningún campo: no había campos vacíos disponibles. Los datos manuales se conservaron.");
+    ?"Se aplicaron "+applied+" campo(s) vacíos, incluida la descripción comercial cuando correspondía. "+skipped+" campo(s) se conservaron sin cambios. Revisá todo antes de guardar."
+    :"No se aplicó ningún campo: no había campos vacíos compatibles. Los datos manuales se conservaron.");
 }
 function readTemplateControlValue(field){
   if(!field)return undefined;
