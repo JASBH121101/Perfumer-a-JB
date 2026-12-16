@@ -43,7 +43,7 @@ test("Quick catalogue filters expose only all, Arabic, designer and tag-backed l
   assert.match(adminHtml, /Usá «Edición Limitada» para incluir el producto en ese filtro público/u);
 });
 
-test("Occasion discovery is a dynamic multi-occasion carousel between filters and the full catalogue", () => {
+test("Occasion discovery is a single product-aware linear carousel between filters and the full catalogue", () => {
   const discovery = html.indexOf('id="occasion-discovery-sections"');
   const searchAndFilters = html.indexOf('class="catalog-tools"');
   const inventory = html.indexOf('id="product-grid"');
@@ -52,19 +52,32 @@ test("Occasion discovery is a dynamic multi-occasion carousel between filters an
   assert.ok(discovery < inventory);
   assert.ok(discovery < house);
   assert.doesNotMatch(html, /aromatic-discovery-sections|commercial-line-sections/u);
-  assert.match(store, /buildOccasionDiscoveryGroups\(/u);
-  assert.match(store, /minimumProducts:\s*1/u);
-  assert.match(store, /occasionDescriptions = new Map/u);
-  assert.match(store, /className = "maison-occasion-tabs"/u);
-  assert.match(store, /className = "maison-occasion-carousel"/u);
-  assert.match(store, /className = "maison-occasion-slide"/u);
-  assert.match(store, /imageOpen\.dataset\.imagePreview = cover/u);
-  assert.match(store, /dailyOccasionAutoplayTimer = window\.setInterval\(\(\) => activateSlide\(activeSlideIndex \+ 1\), 6500\)/u);
-  assert.match(store, /prefers-reduced-motion: reduce/u);
-  assert.match(store, /occasionDescriptions = new Map/u);
-  assert.match(css, /\.maison-occasion-slide\s*\{[\s\S]*?grid-template-columns:minmax\(0,\.92fr\) minmax\(0,1\.08fr\)/u);
-  assert.match(css, /\.maison-occasion-carousel__controls/u);
-  assert.match(css, /prefers-reduced-motion:reduce[\s\S]*?maison-occasion-slide/u);
+  assert.ok(store.includes("buildOccasionCarouselSequence(Array.isArray(products) ? products : [],"));
+  assert.ok(store.includes("function buildOccasionProductCopy(product, occasions = [])"));
+  assert.ok(store.includes('className = "maison-occasion-carousel"'));
+  assert.ok(store.includes('className = "maison-occasion-slide"'));
+  assert.ok(store.includes('className = "maison-occasion-slide__occasion"'));
+  assert.ok(store.includes("imageOpen.dataset.imagePreview = cover"));
+  assert.ok(store.includes("() => activateSlide(activeSlideIndex + 1)"));
+  assert.ok(store.includes("6500"));
+  assert.ok(store.includes('pause.textContent = manuallyPaused ? "Reanudar" : "Pausar"'));
+  assert.ok(store.includes("new IntersectionObserver"));
+  assert.ok(store.includes('window.matchMedia?.("(prefers-reduced-motion: reduce)")'));
+  assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionDescriptions|renderGroup|buildDailyOccasionCopy/u);
+  assert.match(css, /\\.maison-occasion-carousel__controls/u);
+  assert.match(css, /\\.maison-occasion-carousel__position/u);
+  assert.match(css, /\\.maison-occasion-carousel__pause/u);
+  assert.match(css, /\\.maison-occasion-slide__occasion/u);
+  assert.match(css, /prefers-reduced-motion:reduce[\\s\\S]*?maison-occasion-slide/u);
+  assert.doesNotMatch(occasionCss, /maison-occasion-tabs|maison-occasion-tab/u);
+  assert.match(occasionCss, /\\.maison-occasion-slide__image-open\\s*\\{/u);
+  const profileStart = css.indexOf(".maison-occasion-slide__profile {");
+  const profileEnd = css.indexOf(".maison-occasion-slide__occasion {", profileStart);
+  const profileStyle = css.slice(profileStart, profileEnd);
+  assert.match(profileStyle, /border-radius:0/u);
+  assert.doesNotMatch(profileStyle, /border-radius:999px/u);
+  assert.ok(html.includes('<option value="">Todas</option>'));
+  assert.ok(html.includes("linear-fragrance-carousel-v1"));
 });
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {
   const cardStart = store.indexOf("function renderProducts(");
