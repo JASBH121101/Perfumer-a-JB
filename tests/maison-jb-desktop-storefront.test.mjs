@@ -13,7 +13,7 @@ const editorialControls = read("../public/assets/catalog-editorial-controls.css"
 test("desktop brand hero starts the page without a separate top navigation bar", () => {
   assert.match(desktop, /#site-header\.maison-header\s*\{\s*display:\s*none\s*!important/u);
   assert.match(desktop, /#inicio\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\)\s*\{[^}]*height:\s*clamp\(280px,\s*25vw,\s*370px\)/su);
-  assert.match(html, /compact-static-hero=20261216-v3/u);
+  assert.match(html, /compact-static-hero=20261216-v4/u);
 });
 
 test("desktop keeps order and navigation reachable below the hero", () => {
@@ -63,11 +63,11 @@ test("desktop hero preserves the complete SVG logo without cover-cropping or tag
   assert.ok(desktop.includes("aspect-ratio:auto;"));
   assert.ok(desktop.includes("overflow:hidden;"));
   assert.ok(desktop.includes('#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {'));
-  assert.ok(desktop.includes("width: auto;"));
-  assert.ok(desktop.includes("height: 100%;"));
-  assert.ok(desktop.includes("max-width: min(100%, 684px);"));
+  assert.ok(desktop.includes("width:min(100%,clamp(320px,calc(28vw - 20px),467px));"));
+  assert.ok(desktop.includes("height:auto;"));
+  assert.ok(desktop.includes("max-height:none;"));
   assert.ok(desktop.includes("object-fit: contain;"));
-  assert.match(html, /compact-static-hero=20261216-v3/u);
+  assert.match(html, /compact-static-hero=20261216-v4/u);
 });
 
 test("desktop catalog toolbar keeps collection tabs and availability in one compact editorial row", () => {
@@ -98,14 +98,14 @@ test("desktop hero gives the master logo clear space above the crown", () => {
   assert.match(desktop, /padding: 20px 24px 12px/u);
   assert.ok(desktop.includes("grid-template-rows: minmax(0, 1fr);"));
   assert.ok(desktop.includes('#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {'));
-  assert.ok(desktop.includes("width: auto;"));
-  assert.ok(desktop.includes("height: 100%;"));
-  assert.ok(desktop.includes("max-width: min(100%, 684px);"));
+  assert.ok(desktop.includes("width:min(100%,clamp(320px,calc(28vw - 20px),467px));"));
+  assert.ok(desktop.includes("height:auto;"));
+  assert.ok(desktop.includes("max-height:none;"));
   assert.ok(desktop.includes('#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .maison-hero-static{'));
   assert.ok(desktop.includes('#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art{'));
   assert.ok(desktop.includes("width:auto;"));
   assert.ok(desktop.includes("height:100%;"));
-  assert.match(html, /compact-static-hero=20261216-v3/u);
+  assert.match(html, /compact-static-hero=20261216-v4/u);
 });
 
 
