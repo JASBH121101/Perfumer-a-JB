@@ -121,7 +121,7 @@ test("new active catalog categories appear in Tipo and map to the right product 
   const options = getTemplateCategories(currentCategories);
   assert.deepEqual(options.map(item => item.catalogCategoryId), ["cat-body", "cat-perfume-fragancia"]);
   const custom = options.find(item => item.catalogCategoryId === "cat-perfume-fragancia");
-  assert.equal(custom.name, "Fragancias");
+  assert.equal(custom.name, "Fragancia");
   assert.equal(custom.templateId, "perfumes");
   assert.equal(custom.active, true);
 });
