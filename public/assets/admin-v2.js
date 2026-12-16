@@ -2486,7 +2486,7 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
   const required=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
   const requiredMark=isInspirationField||familyRequired||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
   if(key==="timesOfDay"&&type==="multiselect"){
-    const selectedValues=Array.isArray(value)?value.map(String):[];
+    const selectedValues=Array.isArray(value)?value.map(String):String(value||"").split(/[,;|\\n]+/u).map(item=>item.trim()).filter(Boolean);
     const productName=String(values.name||"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLowerCase().replace(/[^a-z0-9]+/gu," ").trim();
     const starterDefaults=productName==="good girl clasico"
       ?["Cita romántica","Salida nocturna","Formal / Ocasión especial"]
