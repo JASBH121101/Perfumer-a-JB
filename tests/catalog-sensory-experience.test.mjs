@@ -109,5 +109,5 @@ test("La Casa introduces MAISON JB and explains the three WhatsApp ordering step
 
 test("The public store cache key is refreshed for the sensory catalogue experience", () => {
   assert.match(html, /sensory-catalog=20261214-v1/u);
-  assert.match(html, /catalog-experience\.css\?v=20261216-occasion-photo-scale-v2/u);
+  assert.match(html, /catalog-experience\.css\?v=20261216-linear-fragrance-copy-v1/u);
 });
