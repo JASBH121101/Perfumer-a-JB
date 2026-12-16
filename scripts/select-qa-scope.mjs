@@ -253,6 +253,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
 
       if (
         path === ".github/workflows/jb-expert-qa.yml" ||
+        path === ".github/workflows/project-tests.yml" ||
         path === "scripts/select-qa-scope.mjs" ||
         path === "scripts/qa-scope-cli.mjs" ||
         path === "tests/qa-scope-selector.test.mjs"
