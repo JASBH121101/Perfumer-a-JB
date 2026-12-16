@@ -242,8 +242,76 @@ try {
     "Department navigation returns when a second published department becomes available",
   );
 
-  // Select a real family facet before measuring its active-state appearance.
-  await page.locator('#family-navigation button[data-family="' + family.id + '"]').click();
+  // Measure the real product card before changing facets; use synthetic catalogue data only.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const compactCardGeometry = await page.evaluate(() => {
+    const card = document.querySelector("#product-grid > .product-card");
+    const media = card?.querySelector(":scope > .product-visual");
+    const kind = card?.querySelector(".product-kind");
+    const familyLabel = card?.querySelector(".product-sensory-family");
+    const availability = card?.querySelector(":scope > .product-availability");
+    const bottom = card?.querySelector(".product-bottom");
+    const cardRect = card?.getBoundingClientRect();
+    const mediaRect = media?.getBoundingClientRect();
+    const familyStyle = familyLabel ? getComputedStyle(familyLabel) : null;
+    return {
+      cardCount: document.querySelectorAll("#product-grid > .product-card").length,
+      cardHeight: cardRect?.height ?? 0,
+      imageWidth: mediaRect?.width ?? 0,
+      imageHeight: mediaRect?.height ?? 0,
+      imageRatio: mediaRect?.height ? mediaRect.width / mediaRect.height : 0,
+      computedAspectRatio: media ? getComputedStyle(media).aspectRatio : "missing",
+      computedHeight: media ? getComputedStyle(media).height : "missing",
+      inlineHeight: media?.style.height || "",
+      offsetWidth: media?.offsetWidth ?? 0,
+      offsetHeight: media?.offsetHeight ?? 0,
+      transform: media ? getComputedStyle(media).transform : "missing",
+      kindDisplay: kind ? getComputedStyle(kind).display : "missing",
+      familyDisplay: familyStyle?.display ?? "missing",
+      familyBorderWidth: familyStyle?.borderTopWidth ?? "missing",
+      availabilityPosition: availability ? getComputedStyle(availability).position : "missing",
+      availabilityTop: availability && cardRect ? availability.getBoundingClientRect().top - cardRect.top : -1,
+      bottomDirection: bottom ? getComputedStyle(bottom).flexDirection : "missing",
+      bottomLinkBorder: bottom?.querySelector(".text-link")
+        ? getComputedStyle(bottom.querySelector(".text-link")).borderTopWidth : "missing",
+    };
+  });
+  check(
+    compactCardGeometry.cardCount > 0 &&
+    Math.abs(compactCardGeometry.imageRatio - 1) <= 0.03 &&
+    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 145 &&
+    compactCardGeometry.kindDisplay === "none" &&
+    compactCardGeometry.familyDisplay !== "none" &&
+    compactCardGeometry.familyBorderWidth === "0px" &&
+    compactCardGeometry.availabilityPosition === "absolute" &&
+    compactCardGeometry.availabilityTop >= 0 &&
+    compactCardGeometry.availabilityTop <= 10 &&
+    compactCardGeometry.bottomDirection === "row" &&
+    compactCardGeometry.bottomLinkBorder === "0px",
+    "Mobile product cards use a compact square-photo layout with a photo-corner availability badge",
+    compactCardGeometry,
+  );
+  report.measurements.compactMobileProductCard = compactCardGeometry;
+
+  // Verify each taxonomy selector updates only its own route dimension.
+  await page.locator("#inspiration-filter").selectOption("classification:inspiracion");
+  await page.waitForFunction(() => new URL(location.href).searchParams.get("clasificacion") === "classification:inspiracion", null, { timeout: 5000 });
+  await page.locator("#inspiration-filter").selectOption("");
+  await page.waitForFunction(() => !new URL(location.href).searchParams.has("clasificacion"), null, { timeout: 5000 });
+  const categoryOptions = await page.locator("#category-filter option").evaluateAll(options => options.map(option => ({ value: option.value, label: option.textContent })));
+  check(categoryOptions.some(option => option.value === "category:perfumes") && categoryOptions.some(option => option.value === "productType:body-mist"), "Category dropdown exposes active admin categories and available product types", { categoryOptions });
+  await page.locator("#category-filter").selectOption("category:perfumes");
+  await page.waitForFunction(() => {
+    const url = new URL(location.href);
+    return url.searchParams.get("categoria") === "perfumes" || url.searchParams.get("category") === "perfumes" || url.searchParams.get("coleccion") === "category:perfumes";
+  }, null, { timeout: 5000 });
+  await page.locator("#category-filter").selectOption("");
+  await page.waitForFunction(() => {
+    const url = new URL(location.href);
+    return !url.searchParams.has("categoria") && !url.searchParams.has("category") && url.searchParams.get("coleccion") !== "category:perfumes";
+  }, null, { timeout: 5000 });
+  // Select a commercial classification independently before responsive measurements.
+  await page.locator("#family-filter").selectOption(family.id);
   await page.waitForFunction(() => new URL(location.href).searchParams.get("familia") === "family:arabe", null, { timeout: 5000 });
 
   const responsiveFilterMatrix = [];
@@ -262,12 +330,11 @@ try {
         const node = document.querySelector(selector);
         return Boolean(node && !node.hidden && getComputedStyle(node).display !== "none");
       };
-      const chips = [...document.querySelectorAll(".catalog-filter-chip")];
-      const activeChip = document.querySelector('#family-navigation .catalog-filter-chip[aria-pressed="true"]');
-      const activeStyle = activeChip ? getComputedStyle(activeChip) : null;
-      const activeIndicator = activeChip ? getComputedStyle(activeChip, "::after") : null;
-      const firstChip = chips[0];
-      const firstChipRect = firstChip?.getBoundingClientRect();
+            const familySelect = document.querySelector("#family-filter");
+      const familyWrapper = document.querySelector("#family-navigation");
+      const familyStyle = familyWrapper ? getComputedStyle(familyWrapper) : null;
+      const familySelectRect = familySelect?.getBoundingClientRect();
+      const inspirationVisible = visible("#inspiration-filter-wrap");
       const group = document.querySelector(".catalog-filter-groups");
       const groupStyle = group ? getComputedStyle(group) : null;
       const tools = document.querySelector(".catalog-tools");
@@ -295,18 +362,17 @@ try {
         searchWidth: document.querySelector("#search")?.getBoundingClientRect().width ?? 0,
         categoryVisible: visible("#category-filter-wrap"),
         availabilityVisible: visible("#availability-filter-wrap"),
-        productTypeVisible: visible("#product-type-navigation"),
-        classificationVisible: visible("#classification-navigation"),
-        chipCount: chips.length,
-        chipHeight: firstChipRect?.height ?? 0,
-        activeBackground: activeStyle?.backgroundColor ?? "",
-        activeColor: activeStyle?.color ?? "",
-        activeBorderColor: activeStyle?.borderTopColor ?? "",
-        activeUnderlineContent: activeIndicator?.content ?? "none",
-        activeUnderlineColor: activeIndicator?.backgroundColor ?? "",
-        activeUnderlineHeight: Number.parseFloat(activeIndicator?.height ?? "0") || 0,
+        inspirationVisible,
+        classificationVisible: visible("#family-navigation"),
+        inspirationHeight: document.querySelector("#inspiration-filter")?.getBoundingClientRect().height ?? 0,
+        categoryHeight: document.querySelector("#category-filter")?.getBoundingClientRect().height ?? 0,
+        classificationHeight: familySelectRect?.height ?? 0,
+        availabilityHeight: document.querySelector("#availability-filter")?.getBoundingClientRect().height ?? 0,
+        familyValue: familySelect?.value ?? "",
+        familyWrapperBackground: familyStyle?.backgroundColor ?? "",
+        familyWrapperBorder: familyStyle?.borderTopColor ?? "",
         groupColumns: groupStyle?.gridTemplateColumns ?? "",
-        toolsDirection: tools ? getComputedStyle(tools).flexDirection : "",
+        toolsColumns: tools ? getComputedStyle(tools).gridTemplateColumns : "",
       };
     });
     check(
@@ -317,21 +383,20 @@ try {
       geometry,
     );
     check(
-      geometry.chipCount > 0 && geometry.chipHeight >= 44,
-      "Filter chips retain touch-sized dimensions at " + viewport.name,
+      geometry.inspirationHeight >= 36 && geometry.categoryHeight >= 36 && geometry.classificationHeight >= 36 && geometry.availabilityHeight >= 36,
+      "All four dropdowns retain usable touch dimensions at " + viewport.name,
       geometry,
     );
     check(
-      geometry.activeBackground === "rgb(90, 13, 28)" &&
-      geometry.activeColor === "rgb(243, 238, 233)" &&
-      geometry.activeBorderColor === "rgb(212, 175, 55)",
-      "Selected commercial-family facet uses the MAISON JB burgundy surface, gold border and warm-white contrast at " + viewport.name,
+      geometry.classificationVisible && geometry.familyWrapperBackground === "rgb(30, 30, 30)" &&
+      geometry.familyWrapperBorder === "rgb(73, 55, 64)",
+      "Commercial classification dropdown remains a distinct MAISON JB control at " + viewport.name,
       geometry,
     );
     if (viewport.width <= 650) {
       check(
-        geometry.toolsDirection === "column" && geometry.productTypeVisible,
-        "Mobile filters stack cleanly and keep the product type group visible at " + viewport.name,
+        geometry.toolsColumns.trim().split(" ").filter(Boolean).length === 2 && geometry.inspirationVisible && geometry.classificationVisible,
+        "Mobile filters use two columns and keep inspiration and commercial classification separate at " + viewport.name,
         geometry,
       );
     }
@@ -343,7 +408,7 @@ try {
 
   await page.locator("#search").fill("ambar");
   await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "ambar", null, { timeout: 5000 });
-  await page.waitForFunction(() => Boolean(document.querySelector('#family-navigation button[aria-pressed="true"][data-family="family:arabe"]')), null, { timeout: 10000 });
+  await page.waitForFunction(() => Boolean(document.querySelector("#family-filter")?.value === "family:arabe"), null, { timeout: 10000 });
   await page.waitForFunction(() => {
     const url = new URL(location.href);
     return url.searchParams.get("q") === "ambar" && url.searchParams.get("familia") === "family:arabe";
@@ -457,7 +522,7 @@ try {
 
   const restoredCatalog = await page.evaluate(() => ({
     query: document.querySelector("#search")?.value,
-    family: document.querySelector('#family-navigation button[aria-pressed="true"]')?.dataset.family ?? "",
+    family: document.querySelector("#family-filter")?.value ?? "",
     label: document.querySelector("#page-label")?.textContent,
     scrollY: window.scrollY,
     url: location.href,
@@ -476,7 +541,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 1 de 2"), null, { timeout: 10000 });
   const previousCatalogUrl = new URL(page.url());
   const previousSearch = await page.locator("#search").inputValue();
-  const previousFamily = await page.locator('#family-navigation button[aria-pressed="true"]').getAttribute("data-family");
+  const previousFamily = await page.locator("#family-filter").inputValue();
   check(
     previousCatalogUrl.searchParams.get("q") === "ambar" &&
     previousCatalogUrl.searchParams.get("familia") === "family:arabe" &&

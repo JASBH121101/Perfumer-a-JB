@@ -17,7 +17,10 @@ const CATALOG_CATEGORY_LABELS = Object.freeze({
   decants: "Decants",
   "muestra fraccionada": "Decant",
   "muestras fraccionadas": "Decants",
-  "perfume/fragrance": "Perfume / Fragancia",
+  "perfume/fragrance": "Fragancias",
+  "perfume/fragancia": "Fragancias",
+  "fragancia perfume": "Fragancia",
+  "perfume fragancia": "Fragancia",
   fragrance: "Fragancia",
   fragrances: "Fragancias",
 });

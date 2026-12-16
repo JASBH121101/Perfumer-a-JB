@@ -74,16 +74,16 @@ test("route parser rejects invalid page values and bounds product slugs", () => 
   assert.throws(() => buildShopifyProductShareUrl("https://perfumeria-jb.pages.dev/", ""), /slug/u);
 });
 
-test("collection navigation and product sharing are connected to the storefront", async () => {
+test("inspiration filtering and product sharing are connected to the storefront", async () => {
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
   const historyNavigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
   const productDetail = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
-  assert.ok(html.includes('id="collection-navigation"'));
+  assert.ok(html.includes('id="inspiration-filter-wrap"'));
   assert.ok(html.includes("shopify-catalog.css?v=20261214-two-photo-roles-v1"));
-  assert.match(store, /renderCollectionNavigation(data.collections || [])/u);
+  assert.match(store, /renderInspirations(data.classifications || [])/u);
   assert.match(store, /history.pushState/u);
   assert.match(store, /jbProductPage: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);

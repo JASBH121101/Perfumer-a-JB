@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { getCatalogCategoryLabel } from "../public/assets/catalog-options.js";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
+const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const compactFilterCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
+const compactCardsCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
 const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
@@ -23,13 +27,19 @@ const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-p
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
 const editorialControlsCss = readFileSync(new URL("../public/assets/catalog-editorial-controls.css", import.meta.url), "utf8");
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+const catalogNavigationAudit = readFileSync(new URL("../scripts/audit-catalog-product-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 const storefrontBrand = readFileSync(new URL("../public/assets/storefront-brand.mjs", import.meta.url), "utf8");
-const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const adminJs = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
 const adminMobileUxCss = readFileSync(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
+
+test("public catalogue shortens redundant perfume and fragrance labels without changing the admin category value", () => {
+  assert.equal(getCatalogCategoryLabel("Fragancia perfume"), "Fragancia");
+  assert.equal(getCatalogCategoryLabel("Perfume / Fragancia"), "Fragancias");
+  assert.equal(getCatalogCategoryLabel("Perfume / Fragrance"), "Fragancias");
+  assert.equal(getCatalogCategoryLabel("Perfumes"), "Perfumes");
+});
 
 test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
   assert.doesNotMatch(html, /catalog-pdf-download|Generar catálogo PDF/u);
@@ -67,14 +77,15 @@ test("public page proceeds from the hero directly to the catalogue", () => {
 });
 
 test("catalogue exposes data-driven product-template, classification and commercial-family selectors", () => {
-  assert.ok(html.includes('id="product-type-navigation"'));
-  assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="inspiration-filter"'));
+  assert.ok(html.includes('id="family-filter"'));
   assert.ok(html.includes('id="family-navigation"'));
   assert.ok(html.includes('id="category-filter-wrap"'));
   assert.ok(html.includes('id="availability-filter-wrap"'));
   assert.match(store, /function renderProductTypeNavigation\(types\)/u);
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /item\.id === "family:arabe" \? "Árabe" : item\.label/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
   assert.match(store, /params\.set\("family", state\.family\)/u);
@@ -527,33 +538,33 @@ test("product detail error state provides an accessible route back to the catalo
 
 
 test("catalogue renders independent commercial facets with accessible selection state", () => {
-  assert.match(html, /id="product-type-navigation" class="catalog-facet-navigation/u);
-  assert.match(html, /aria-label="Filtrar por edición"/u);
-  assert.match(html, /aria-label="Filtrar por colección"/u);
+  assert.match(html, /id="inspiration-filter" aria-label="Filtrar por inspiración"/u);
+  assert.match(html, /aria-label="Filtrar por clasificación"/u);
+  assert.match(html, /filter-control-label">Inspiraciones</u);
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
   assert.match(html, /placeholder="Buscar fragancia, nota o inspiración\.\.\."/u);
   assert.match(html, /catalog-editorial-controls\.css\?v=20261214-editorial-filters-v1/u);
   assert.match(store, /function renderProductTypeNavigation\(types\)/u);
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
-  assert.match(store, /heading\.textContent = "Colección"/u);
-  assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
+  assert.match(store, /select\.replaceChildren\(fragment\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
   assert.match(store, /params\.set\("family", state\.family\)/u);
   assert.match(worker, /family: url\.searchParams\.get\("family"\) \|\| url\.searchParams\.get\("familia"\) \|\| ""/u);
 });
 
-test("catalogue renders curated collections separately and does not repeat categories or classifications", () => {
-  assert.match(store, /item\.id\.startsWith\("curated:"\)/u);
-  assert.match(store, /Commercial classification\/family and product type are rendered as independent facets/u);
+test("catalogue keeps active categories and inspiration classifications in separate controls", () => {
+  assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
   assert.match(html, /id="category-filter-wrap"/u);
-  assert.match(html, /id="collection-navigation"/u);
-  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
+  assert.match(html, /id="inspiration-filter-wrap"/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
 });
 
 test("MAISON JB search and catalog toolbar use a cache-versioned dark field and compact gold collection underline", () => {
-  assert.ok(html.includes('id="product-type-navigation" class="catalog-facet-navigation product-type-navigation" aria-label="Filtrar por categoría" hidden'));
+  assert.ok(html.includes('id="inspiration-filter" aria-label="Filtrar por inspiración"'));
+  assert.ok(html.includes('id="family-filter" aria-label="Filtrar por clasificación"'));
   assert.ok(html.includes("catalog-editorial-controls.css?v=20261214-editorial-filters-v1"));
   assert.ok(html.includes("&editorial-collection-filters=20261214-v1"));
   assert.match(editorialControlsCss, /#search,[\s\S]*?background:#1E1E1E!important;[\s\S]*?color:#F3EEE9!important/u);
@@ -594,10 +605,10 @@ test("MAISON JB about section and SEO copy describe the current fragrance busine
 
 
 
-test("catalogue avoids duplicate Todos actions when department and collection navigation are both visible", () => {
-  assert.ok(store.includes('const departmentNav = $("#department-navigation");'));
-  assert.ok(store.includes('if (departmentNav?.hidden !== false) addLink("Todos", "", !activeCollection);'));
-  assert.match(store, /nav\.hidden = items\.length < 2/u);
+test("inspiration selector exposes only live inspiration/original facets", () => {
+  assert.match(store, /function renderInspirations\(classifications\)/u);
+  assert.match(store, /if \(wrapper\) wrapper\.hidden = items\.length === 0/u);
+  assert.match(store, /fragment\.append\(createCategoryOption\("", "Todas"\)\)/u);
 });
 
 
@@ -614,7 +625,7 @@ test("MAISON JB Block B defines consistent filter surfaces, touch targets and re
     assert.ok(navigationAudit.includes('name: "' + viewport + '"'), "Missing responsive audit viewport " + viewport);
   }
   assert.match(navigationAudit, /Catalog filter layout has no horizontal overflow/u);
-  assert.ok(navigationAudit.includes("Selected commercial-family facet uses the MAISON JB burgundy surface, gold border and warm-white contrast"));
+  assert.ok(navigationAudit.includes("Commercial classification dropdown remains a distinct MAISON JB control"));
 });
 
 test("MAISON JB search field preserves WCAG AA placeholder contrast in both themes", () => {
@@ -751,13 +762,39 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
 });
 
 
+test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
+  assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-compact-cards-v5/u);
+  assert.match(html, /compact-cards=20261216-v2/u);
+  assert.match(store, /availabilityLabel\.setAttribute\("aria-label", "Disponibilidad: " \+ availability\.label\)/u);
+  assert.match(store, /article\.append\(visual, openProduct, availabilityLabel\)/u);
+  assert.match(compactCardsCss, /@media \(max-width: 650px\)/u);
+  assert.match(compactCardsCss, /height: calc\(50vw - 20px\) !important;[\s\S]*?max-height: none !important;[\s\S]*?align-self: start/u);
+  assert.match(compactCardsCss, /\.product-kind\s*\{\s*display: none !important;/u);
+  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?border: 0;[\s\S]*?white-space: nowrap/u);
+  assert.match(compactCardsCss, /\.product-availability\s*\{[\s\S]*?position: absolute;[\s\S]*?top: 7px;[\s\S]*?right: 7px/u);
+  assert.match(compactCardsCss, /\.product-key-notes,[\s\S]*?\.product-card-specs,[\s\S]*?\.product-card-stock\s*\{\s*display: none !important;/u);
+  assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
+  assert.match(compactCardsCss, /\.product-bottom \.text-link\s*\{[\s\S]*?min-height: 30px;[\s\S]*?border: 0;/u);
+  assert.doesNotMatch(compactCardsCss, /#product-grid\s*\{\s*display:\s*none/u);
+});
+
+test("Chromium measures compact mobile card height, square image, quiet family line and photo-corner availability", () => {
+  assert.match(catalogNavigationAudit, /compactCardGeometry/u);
+  assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 145/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.kindDisplay === "none"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyBorderWidth === "0px"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "absolute"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.bottomDirection === "row"/u);
+});
+
 test("Admin product list uses compact secondary actions and category rows expose product counts with accessible switches", () => {
   assert.match(adminJs, /product-row-actions/);
   assert.match(adminJs, /product-row-edit/);
   assert.match(adminJs, /productCount=data\.products\.filter/u);
   assert.match(adminJs, /role="switch"/u);
   assert.match(adminJs, /aria-checked=/u);
-  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261215-compact-rows-v1/u);
+  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261216-mobile-row-alignment-v1/u);
   assert.match(adminCompactCss, /\.products-compact-table/u);
   assert.match(adminCompactCss, /\.category-status-switch/u);
 });
@@ -790,26 +827,34 @@ test("MAISON JB preserves the intended storefront order: Hero, search and filter
   assert.match(discoveryCss, /grid-auto-flow:column[\s\S]*?overflow-x:auto[\s\S]*?scroll-snap-type:x mandatory/u);
 });
 
-test("MAISON JB mobile filters use two compact selectors and one horizontal boutique chip rail", () => {
-  const toolsStart = html.indexOf('<div class="catalog-tools">');
-  const toolsEnd = html.indexOf('</div>', toolsStart);
-  const tools = html.slice(toolsStart, toolsEnd);
-  assert.ok(tools.includes('id="category-filter-wrap"'));
-  assert.ok(tools.includes('id="availability-filter-wrap"'));
-  assert.ok(html.includes('class="catalog-facet-track"'));
-  assert.ok(html.indexOf('id="product-type-navigation"') > html.indexOf('class="catalog-facet-track"'));
-  assert.ok(html.indexOf('id="classification-navigation"') > html.indexOf('class="catalog-facet-track"'));
-  assert.ok(html.indexOf('id="family-navigation"') > html.indexOf('class="catalog-facet-track"'));
-  assert.match(store, /const visible = categories\.length > 0/u);
-  assert.match(store, /heading\.textContent = "Categoría"/u);
-  assert.match(store, /heading\.textContent = "Edición"/u);
-  assert.match(store, /heading\.textContent = "Colección"/u);
-  assert.match(store, /allButton\.textContent = "Todas"/u);
-  assert.match(compactFilterCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
-  assert.match(compactFilterCss, /\.search-wrap\{\s*grid-column:1\/-1/u);
-  assert.match(compactFilterCss, /\.catalog-facet-track\{[\s\S]*?overflow-x:auto/u);
-  assert.match(compactFilterCss, /\.catalog-facet-navigation\{\s*position:relative/u);
-  assert.match(compactFilterCss, /\.catalog-facet-label\{\s*position:absolute!important;\s*left:0!important;\s*top:0!important/u);
-  assert.match(compactFilterCss, /\.catalog-filter-chip\{[\s\S]*?min-height:44px;[\s\S]*?height:44px;[\s\S]*?border-radius:999px/u);
-  assert.match(compactFilterCss, /\.filter-select-wrap\[hidden\]\{display:none!important\}/u);
+test("MAISON JB mobile catalogue uses independent inspiration, category, classification and availability dropdowns", () => {
+  assert.match(html, /id="inspiration-filter" aria-label="Filtrar por inspiración"/u);
+  assert.match(html, /id="category-filter" aria-label="Filtrar por categoría"/u);
+  assert.match(html, /id="family-filter" aria-label="Filtrar por clasificación"/u);
+  assert.match(html, /id="availability-filter" aria-label="Disponibilidad"/u);
+  assert.match(html, /filter-control-label">Inspiraciones</u);
+  assert.match(html, /filter-control-label">Categoría</u);
+  assert.match(html, /filter-control-label">Clasificación</u);
+  assert.match(store, /function renderCategories\(categories, productTypes = \[\]\)/u);
+  assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
+  assert.match(store, /addGroup\("Tipo de producto", activeTypes/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
+  assert.match(store, /state\.family = String\(event\.target\.value \|\| ""\)/u);
+  assert.match(store, /state\.classification = String\(event\.target\.value \|\| ""\)/u);
+  assert.match(compactFilterCss, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/u);
+  assert.match(compactFilterCss, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(compactFilterCss, /\.search-wrap\{grid-column:1\/-1\}/u);
+  assert.match(compactFilterCss, /\.family-filter-wrap/u);
+  assert.match(compactFilterCss, /\.inspiration-filter-wrap/u);
+});
+
+
+test("MAISON JB mobile Admin product rows keep product identity, price, status and actions in separate responsive areas", () => {
+  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261216-mobile-row-alignment-v1/u);
+  assert.match(adminCompactCss, /grid-template-areas:[\s\S]*?"product price"[\s\S]*?"product status"[\s\S]*?"stock stock"[\s\S]*?"actions actions"/u);
+  assert.match(adminCompactCss, /\.product-list-copy strong,[\s\S]*?\.product-list-copy small\s*\{[\s\S]*?position: static !important;[\s\S]*?transform: none !important;/u);
+  assert.match(adminCompactCss, /td\[data-label="Producto"\]::before,[\s\S]*?td\[data-label="Precio"\]::before\s*\{[\s\S]*?content: none !important;/u);
+  assert.match(adminCompactCss, /\.table-actions\s*\{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/u);
 });

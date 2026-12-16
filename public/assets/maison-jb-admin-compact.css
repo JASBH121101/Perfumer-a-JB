@@ -209,3 +209,160 @@
     min-width: 82px;
   }
 }
+
+
+/* MAISON JB — final mobile product-row alignment: prevent identity, price and status collisions. */
+@media (max-width: 767px) {
+  .products-compact-table tr {
+    display: grid;
+    grid-template-areas:
+      "product price"
+      "product status"
+      "stock stock"
+      "actions actions";
+    grid-template-columns: minmax(0, 1fr) minmax(104px, auto);
+    grid-template-rows: minmax(56px, auto) minmax(28px, auto) auto auto;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+  .products-compact-table td[data-label="Producto"] {
+    grid-area: product;
+    display: flex;
+    justify-content: flex-start;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .products-compact-table td[data-label="Producto"]::before,
+  .products-compact-table td[data-label="Precio"]::before {
+    display: none !important;
+    content: none !important;
+  }
+  .products-compact-table td[data-label="Producto"] .product-list-identity {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+  .products-compact-table td[data-label="Producto"] .product-list-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: start;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .products-compact-table td[data-label="Producto"] .product-list-copy strong,
+  .products-compact-table td[data-label="Producto"] .product-list-copy small {
+    position: static !important;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    transform: none !important;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+  .products-compact-table td[data-label="Producto"] .product-list-copy strong {
+    font-size: 12px;
+    font-weight: 750;
+  }
+  .products-compact-table td[data-label="Producto"] .product-list-copy small {
+    font-size: 10px;
+    opacity: .68;
+  }
+  .products-compact-table td[data-label="Precio"] {
+    grid-area: price;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .products-compact-table td[data-label="Estado"] {
+    grid-area: status;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .products-compact-table td[data-label="Estado"] .pill-status {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .products-compact-table td[data-label="Stock"] {
+    grid-area: stock;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+    gap: 8px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(212,175,55,.14);
+  }
+  .products-compact-table td[data-label="Acciones"] {
+    grid-area: actions;
+    display: flex;
+    justify-content: stretch;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding-top: 7px;
+    border-top: 1px solid rgba(212,175,55,.14);
+  }
+  .products-compact-table td[data-label="Acciones"] .table-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+  .products-compact-table td[data-label="Acciones"] .table-actions > * {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    margin: 0;
+  }
+  .products-compact-table td[data-label="Acciones"] .product-row-actions summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 6px 10px;
+    text-align: center;
+  }
+}
+@media (max-width: 370px) {
+  .products-compact-table tr {
+    grid-template-columns: minmax(0, 1fr) minmax(88px, auto);
+    gap: 5px 7px;
+    padding: 8px;
+  }
+  .products-compact-table td[data-label="Producto"] .product-list-thumbnail {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+  .products-compact-table td[data-label="Producto"] .product-list-copy strong {
+    font-size: 11px;
+  }
+  .products-compact-table td[data-label="Precio"] {
+    font-size: 11px;
+  }
+}
