@@ -38,11 +38,11 @@ test("Availability selector keeps its label fixed and its options concise", () =
 
 test("Mobile independent filters keep their labels beside equal-height selects", () => {
   const mobileBlock = compactFiltersCss.slice(compactFiltersCss.indexOf("/* Equal-height horizontal controls:"));
-  assert.match(mobileBlock, /grid-template-columns:max-content minmax\\(0,1fr\\)/u);
-  assert.match(mobileBlock, /height:44px;[\\s\\S]*?min-height:44px;[\\s\\S]*?max-height:44px/u);
-  assert.match(mobileBlock, /height:36px;[\\s\\S]*?min-height:36px;[\\s\\S]*?max-height:36px/u);
+  assert.match(mobileBlock, /grid-template-columns:max-content minmax\(0,1fr\)/u);
+  assert.match(mobileBlock, /height:44px;[\s\S]*?min-height:44px;[\s\S]*?max-height:44px/u);
+  assert.match(mobileBlock, /height:36px;[\s\S]*?min-height:36px;[\s\S]*?max-height:36px/u);
   assert.match(mobileBlock, /white-space:nowrap/u);
-  assert.match(mobileBlock, /@media\\(max-width:380px\\)/u);
+  assert.match(mobileBlock, /@media\(max-width:380px\)/u);
   assert.doesNotMatch(mobileBlock, /height:74px|min-height:74px/u);
 });
 
