@@ -502,11 +502,23 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 - El auditor ahora captura `window.scrollY` inmediatamente antes de abrir el visor y compara el cierre contra ese valor real. No se altera el comportamiento de producción para acomodar una expectativa global anterior.
 - [ ] Confirmar el siguiente run completo, incluido el E2E comercial.
 
-## Consolidación PR #264 / #305 en PR #375 — 16 de diciembre de 2026
+## Consolidación selectiva PR #305 + PR #264 → PR #375 — 16 de diciembre de 2026
 
-- El catálogo público trata **tipo de producto**, **clasificación comercial** y **familia comercial** como dimensiones independientes. El tipo se resuelve desde la plantilla (`template_category_id`); la clasificación desde `attributes.classification`; la familia desde `attributes.commercialFamily`.
-- Las facetas se calculan sobre inventario publicado y categorías activas, se filtran en PostgreSQL y Site Engine, y se conservan en las rutas compartibles y el historial del navegador.
-- Los perfiles olfativos de las fichas (cítrica, amaderada, gourmand, etc.) siguen siendo información sensorial y no se reutilizan como familia comercial (Árabe, Diseñador, Nicho).
-- La preparación de transparencia de fotografías ya guardadas conserva el objeto original en R2. El derivado WebP/PNG tiene clave separada, solo se guarda tras aprobación manual y puede descartarse sin eliminar la fuente. La propuesta automática es heurística y requiere revisión visual.
-- La cobertura incluye operaciones R2 para cargar/retirar variantes, contratos de aprobación visual, filtros independientes y mapa explícito de impacto QA.
-- Todo permanece en el PR #375. Los PR #264 y #305 siguen abiertos hasta la certificación integral. No se han fusionado ni desplegado estos cambios.
+### Decisión por calidad
+- **PR #305:** la experiencia de preparar y revisar transparencias de fotografías existentes, preservar el original y almacenar un derivado hermano WebP/PNG ya estaba adaptada en #375. No se duplicó ese flujo. Se integró únicamente la mejora de limpieza transaccional que faltaba: eliminar el derivado creado en la sesión ante un rechazo explícito del guardado (4xx), y conservar los objetos subidos ante un resultado ambiguo de red/servidor para no dejar un producto guardado apuntando a una foto borrada.
+- La limpieza del editor ahora espera la respuesta del Worker, informa fallos de limpieza y solo elimina la variante temporal creada por esa sesión. El Worker sigue escribiendo/borrando la clave derivada; nunca reemplaza el original. Se agregó invalidación de caché PWA para el Admin.
+- La cobertura nueva prueba rechazos por original inexistente, variante duplicada y MIME no permitido sin escrituras; además prueba limpieza ante rechazo de guardado y preservación de media ante resultado ambiguo.
+- **PR #264:** no se portó código. #375 ya implementa facetas independientes de tipo de producto, clasificación comercial y familia comercial, con filtros en PostgreSQL/Site Engine y persistencia en URLs/historial. La versión antigua de #264 rechaza `out_of_stock`, mientras #375 ya lo soporta; copiarla habría reducido la calidad.
+- No se duplicaron funcionalidades existentes ni se sustituyó código actual por implementaciones inferiores.
+
+### Evidencia de validación en el HEAD `b0a47b8f99ad1d1f9345b01bb353ff6804dace9d`
+- JB Expert QA — PR run #5283: **SUCCESS**. Suite seleccionada por mapa de impacto: **629 PASS / 0 FAIL**.
+- Product Image Cutout, Framing and Catalog Tests — run #2220: **167 PASS / 0 FAIL**.
+- Production API smoke test (CORS + Access) — run #2761: **SUCCESS**.
+- Auditoría funcional móvil Admin: **74 comprobaciones PASS / 0 FAIL**. Catálogo responsive/accesibilidad, hero estático, matriz responsive de ocho módulos, PWA, navegación/historial y foco del asesor: PASS.
+- Algunas auditorías opcionales quedaron `skipped` porque no pertenecían al mapa de impacto seleccionado. El paso global `JB Expert QA project-cli` no se ejecutó en este evento de PR; por ello este resultado certifica el alcance seleccionado de #375, no la certificación completa de todos los motores y niveles del ecosistema.
+
+### Estado
+- #375 sigue abierto y mergeable. No se ha fusionado ni desplegado.
+- #305 y #264 se cierran como PR secundarios sustituidos: #305 por el flujo superior ya consolidado más la limpieza segura; #264 porque su valor ya está cubierto por la implementación más completa de #375.
+- El merge y despliegue quedan condicionados a completar la certificación integral de motor/ecosistema y la verificación posterior al despliegue.
