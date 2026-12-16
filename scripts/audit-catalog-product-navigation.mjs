@@ -242,6 +242,10 @@ try {
     "Department navigation returns when a second published department becomes available",
   );
 
+  // Select a real family facet before measuring its active-state appearance.
+  await page.locator('#family-navigation button[data-family="' + family.id + '"]').click();
+  await page.waitForFunction(() => new URL(location.href).searchParams.get("familia") === "family:arabe", null, { timeout: 5000 });
+
   const responsiveFilterMatrix = [];
   for (const viewport of [
     { name: "mobile-360", width: 360, height: 800 },
@@ -323,9 +327,7 @@ try {
 
   await page.locator("#search").fill("ambar");
   await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "ambar", null, { timeout: 5000 });
-  await page.waitForFunction(() => Boolean(document.querySelector('#family-navigation button[data-family="family:arabe"]')), null, { timeout: 10000 });
-  await page.waitForTimeout(300);
-  await page.locator('#family-navigation button[data-family="'+family.id+'"]').click();
+  await page.waitForFunction(() => Boolean(document.querySelector('#family-navigation button[aria-pressed="true"][data-family="family:arabe"]')), null, { timeout: 10000 });
   await page.waitForFunction(() => {
     const url = new URL(location.href);
     return url.searchParams.get("q") === "ambar" && url.searchParams.get("familia") === "family:arabe";
