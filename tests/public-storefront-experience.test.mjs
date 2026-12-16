@@ -109,7 +109,7 @@ test("brand Hero stays static while one data-driven occasion section sits betwee
   assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
   assert.doesNotMatch(store, /hero\.dataset\.heroMode="carousel"/u);
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
-  assert.match(store, /buildOccasionDiscoveryGroups/u);
+  assert.match(store, /buildOccasionCarouselSequence/u);
   assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
 });
 
@@ -127,7 +127,7 @@ test("public occasion discovery uses one linear fragrance feed with synchronized
   assert.ok(store.includes("6500"));
   assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionTitle|renderGroup|buildOccasionDiscoveryGroups/u);
   assert.doesNotMatch(occasionCarouselCss, /maison-occasion-tabs|maison-occasion-tab/u);
-  assert.match(occasionCarouselCss, /linear-fragrance-carousel-v1/u);
+  assert.ok(html.includes("catalog-occasion-carousel.css?v=20261216-linear-fragrance-carousel-v1"));
   assert.match(html, /linear-fragrance-carousel-v1/u);
 });
  
