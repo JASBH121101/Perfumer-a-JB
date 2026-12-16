@@ -694,4 +694,3 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
   };
 }
 
-function getChangedFiles() {
