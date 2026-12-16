@@ -1,4 +1,5 @@
 import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261216-linear-fragrance-sequence-v1";
+import { buildOccasionProductCopy as buildOccasionProductCopyText } from "./catalog-occasion-copy.mjs?v=20261216-copy-punctuation-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261216-public-category-labels-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
@@ -557,36 +558,7 @@ let dailyOccasionVisibilityHandler = null;
 let dailyOccasionIntersectionObserver = null;
 
 function buildOccasionProductCopy(product, occasions = []) {
-  const attributes = product?.attributes && typeof product.attributes === "object" ? product.attributes : {};
-  const aromaticProfiles = catalogTagValues(attributes.aromaticProfiles, 3);
-  const family = String(attributes.olfactoryFamily || aromaticProfiles.join(", ") || "").trim();
-  const character = String(attributes.characterTraits || "").trim();
-  const topNotes = catalogTagValues(attributes.topNotes, 3);
-  const heartNotes = catalogTagValues(attributes.heartNotes, 3);
-  const baseNotes = catalogTagValues(attributes.baseNotes, 3);
-  const sentences = [];
-
-  if (family && character) {
-    sentences.push("Una fragancia de perfil " + family.toLocaleLowerCase("es") +
-      " y carácter " + character.toLocaleLowerCase("es") + ".");
-  } else if (family) {
-    sentences.push("Una fragancia de perfil " + family.toLocaleLowerCase("es") + ".");
-  } else if (character) {
-    sentences.push("Una fragancia de carácter " + character.toLocaleLowerCase("es") + ".");
-  }
-
-  const noteStages = [];
-  if (topNotes.length) noteStages.push("abre con " + topNotes.join(" y "));
-  if (heartNotes.length) noteStages.push("continúa con " + heartNotes.join(" y "));
-  if (baseNotes.length) noteStages.push("y deja un fondo de " + baseNotes.join(" y "));
-  if (noteStages.length) sentences.push("Su composición " + noteStages.join(", ") + ".");
-
-  if (occasions.length) {
-    sentences.push("Recomendada para " + occasions.join(", ").toLocaleLowerCase("es") + ".");
-  }
-  return sentences.length
-    ? sentences.join(" ")
-    : "Una selección MAISON JB para descubrir una fragancia con identidad propia.";
+  return buildOccasionProductCopyText(product, occasions, catalogTagValues);
 }
 
 function renderOccasionDiscoverySections(products) {
