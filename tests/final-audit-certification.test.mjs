@@ -14,7 +14,7 @@ const [css, storefrontHtml, storeScript, productDetailPageScript, adminHtml, wor
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261216-dynamic-occasion-zoom-v1[^"]*brand-hero=20261216-v1[^"]*independent-facets=20261216-v12/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261216-linear-fragrance-carousel-v1[^"]*brand-hero=20261216-v1[^"]*independent-facets=20261216-v12/u);
   assert.match(storefrontHtml, /maison-jb-dark-luxury\.css\?v=20261212-phase2-accessibility-polish-v2/u);
   assert.match(storefrontHtml, /storefront-modal-scroll-lock\.css\?v=20261211-keyboard-viewport-v1/u);
 });
