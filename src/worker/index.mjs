@@ -1482,6 +1482,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       },
     }, 201);
   }
+  // Approved cutouts are immutable sibling objects; the original storage key is never overwritten.
   const photoTransparentMatch = pathname.match(/^\/api\/admin\/photos\/(.+)\/transparent$/u);
   if (photoTransparentMatch && request.method === "POST") {
     assertOrigin(request, url, env);
