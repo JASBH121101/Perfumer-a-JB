@@ -31,3 +31,14 @@ test("customer account translates customer-visible delivery statuses", async () 
   assert.equal(customerDeliveryStatusLabel("dispatched"), "En camino");
   assert.equal(customerDeliveryStatusLabel("attempt_failed"), "Intento de entrega no completado");
 });
+
+
+test("customer account delegates page locking and exact scroll restoration to the shared modal controller", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../public/assets/customer-account.css", import.meta.url), "utf8");
+  assert.match(source, /import \{ showStorefrontModal \} from "\.\/storefront-modal-scroll-lock\.mjs/u);
+  assert.match(source, /showStorefrontModal\(dialog\)/u);
+  assert.doesNotMatch(source, /lockStorefrontScroll|unlockStorefrontScroll|customer-account-modal-open/u);
+  assert.doesNotMatch(styles, /customer-account-modal-open/u);
+});
