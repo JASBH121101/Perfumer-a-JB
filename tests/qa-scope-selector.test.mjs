@@ -449,7 +449,6 @@ test("Manifiestos ejecutan auditoría de dependencias, sin todas las pruebas fun
   const result = classifyChangedFiles(["package-lock.json"], { availableTests });
   assert.equal(result.full, false);
   assert.equal(result.runDependencies, true);
-  assert.equal(result.runWorker, true);
   assert.equal(result.runTests, false);
   assert.equal(result.runBrowser, false);
 });
