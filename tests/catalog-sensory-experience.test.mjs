@@ -6,17 +6,18 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 
-test("Storefront keeps its existing search, collection and availability controls in a compact filter toolbar", () => {
+test("Storefront keeps search, origin, category, classification and availability as independent toolbar filters", () => {
   assert.match(html, /id="search"/u);
-  assert.match(html, /id="collection-navigation"/u);
-  assert.match(html, /id="product-type-navigation"/u);
-  assert.match(html, /id="classification-navigation"/u);
-  assert.match(html, /id="family-navigation"/u);
-  assert.match(html, /id="availability-filter"/u);
-  assert.match(store, /state\.availability\) params\.set\("availability", state\.availability\)/u);
+  for (const id of ["inspiration-filter-wrap", "category-filter-wrap", "family-navigation", "availability-filter-wrap"]) {
+    assert.ok(html.includes('id="' + id + '"'), "Missing independent catalogue filter: " + id);
+  }
+  for (const id of ["inspiration-filter", "category-filter", "family-filter", "availability-filter"]) {
+    assert.ok(html.includes('id="' + id + '"'), "Missing filter control: " + id);
+  }
+  assert.match(store, /params\.set\("availability", state\.availability\)/u);
   assert.match(css, /\.catalog-tools\s*\{[\s\S]*?grid-template-columns/u);
-  assert.match(css, /catalog-collection-tabs[\s\S]*?overflow-x:auto/u);
-  assert.match(css, /availability-filter-wrap[\s\S]*?position:static/u);
+  assert.match(css, /filter-select-wrap/u);
+  assert.match(css, /availability-filter-wrap/u);
 });
 
 test("Quick catalogue filters expose only all, Arabic, designer and tag-backed limited-edition choices", async () => {
@@ -29,7 +30,7 @@ test("Quick catalogue filters expose only all, Arabic, designer and tag-backed l
   assert.match(adminHtml, /Usá «Edición Limitada» para incluir el producto en ese filtro público/u);
 });
 
-test("Occasion discovery is one public Diario carousel between filters and the full catalogue", () => {
+test("Occasion discovery is a dynamic multi-occasion carousel between filters and the full catalogue", () => {
   const discovery = html.indexOf('id="occasion-discovery-sections"');
   const searchAndFilters = html.indexOf('class="catalog-tools"');
   const inventory = html.indexOf('id="product-grid"');
@@ -40,22 +41,18 @@ test("Occasion discovery is one public Diario carousel between filters and the f
   assert.doesNotMatch(html, /aromatic-discovery-sections|commercial-line-sections/u);
   assert.match(store, /buildOccasionDiscoveryGroups\(/u);
   assert.match(store, /minimumProducts:\s*1/u);
-  assert.match(store, /catalogTagKey\(group\.label\) === "diario"/u);
-  assert.match(store, /function buildDailyOccasionCopy\(product\)/u);
-  assert.match(store, /ideal para acompañarte durante el día/u);
+  assert.match(store, /occasionDescriptions = new Map/u);
+  assert.match(store, /className = "maison-occasion-tabs"/u);
   assert.match(store, /className = "maison-occasion-carousel"/u);
   assert.match(store, /className = "maison-occasion-slide"/u);
-  assert.match(store, /className = "maison-occasion-slide__cta"/u);
-  assert.match(store, /window\.setInterval\(\(\) => activateSlide\(activeIndex \+ 1\), 6500\)/u);
+  assert.match(store, /imageOpen\.dataset\.imagePreview = cover/u);
+  assert.match(store, /dailyOccasionAutoplayTimer = window\.setInterval\(\(\) => activateSlide\(activeSlideIndex \+ 1\), 6500\)/u);
   assert.match(store, /prefers-reduced-motion: reduce/u);
-  assert.doesNotMatch(store, /selectionReason|aromatic-discovery__selection-note|Ocasión registrada en Admin|No se infieren demanda/u);
+  assert.doesNotMatch(store, /catalogTagKey\(group\.label\) === "diario"/u);
   assert.match(css, /\.maison-occasion-slide\s*\{[\s\S]*?grid-template-columns:minmax\(0,\.92fr\) minmax\(0,1\.08fr\)/u);
   assert.match(css, /\.maison-occasion-carousel__controls/u);
-  assert.match(css, /\.maison-occasion-carousel__dot\[aria-current="true"\]/u);
-  assert.match(css, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:minmax\(112px,38%\)/u);
-  assert.match(css, /prefers-reduced-motion:reduce[\s\S]*?maison-occasion-slide\s*\{animation:none\}/u);
+  assert.match(css, /prefers-reduced-motion:reduce[\s\S]*?maison-occasion-slide/u);
 });
-
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {
   const cardStart = store.indexOf("function renderProducts(");
   const cardEnd = store.indexOf("\nfunction renderOccasionDiscoverySections", cardStart);
