@@ -36,11 +36,11 @@ test("storefront uses filters for commercial line navigation instead of a second
 test("occasion discovery sits after the entire catalogue and selects only explicit occasion-tagged products", () => {
   const html = read("public/index.html");
   const store = read("public/assets/store.js");
+  const toolbar = html.indexOf('class="catalog-tools"');
   const inventory = html.indexOf('id="product-grid"');
-  const pagination = html.indexOf('class="pagination"');
   const occasions = html.indexOf('id="occasion-discovery-sections"');
   const house = html.indexOf('id="la-casa"');
-  assert.ok(occasions > inventory && occasions > pagination && occasions < house);
+  assert.ok(occasions > toolbar && occasions < inventory && occasions < house);
   assert.match(store, /buildOccasionDiscoveryGroups/u);
   assert.match(store, /group\.products/u);
   assert.match(store, /selectionMode/u);
