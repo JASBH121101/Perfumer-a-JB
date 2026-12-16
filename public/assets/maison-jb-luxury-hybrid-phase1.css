@@ -37,7 +37,22 @@ body[data-storefront-template][data-storefront-campaign] .maison-header{
 .maison-mobile-menu{display:none;position:relative}
 .maison-mobile-menu summary{display:grid;place-items:center;width:38px;height:40px;border:1px solid rgba(168,137,58,.55);color:#D4AF37;cursor:pointer;font-size:18px;list-style:none}
 .maison-mobile-menu summary::-webkit-details-marker{display:none}
-.maison-mobile-menu nav{position:absolute;inset-block-start:calc(100% + 14px);inset-inline-end:0;display:grid;min-width:210px;padding:14px 18px;border:1px solid #493740;background:#1E1E1E;box-shadow:0 18px 38px rgba(0,0,0,.38)}
+.maison-mobile-menu nav{
+  position:absolute;
+  inset-block-start:calc(100% + 14px);
+  inset-inline-end:0;
+  display:grid;
+  box-sizing:border-box;
+  width:min(260px,calc(100vw - 32px));
+  min-width:min(210px,calc(100vw - 32px));
+  max-width:calc(100vw - 32px);
+  padding:14px 18px;
+  border:1px solid #493740;
+  background:#1E1E1E;
+  box-shadow:0 18px 38px rgba(0,0,0,.38);
+}
+.maison-mobile-menu:not([open]) > nav{display:none!important}
+.maison-mobile-menu[open] > nav{display:grid}
 .maison-mobile-menu nav a{padding:12px 2px;border-bottom:1px solid rgba(73,55,64,.75)}
 .maison-mobile-menu nav a:last-child{border-bottom:0}
 .maison-mobile-account-slot{padding:2px 0 12px;border-bottom:1px solid rgba(73,55,64,.75)}
