@@ -188,31 +188,36 @@ export function buildJbaeCommercialDescription(match) {
   ].filter(([, values]) => values.length);
   const occasions = cleanList(match.timesOfDay, 8, 100);
   const profiles = cleanList(match.aromaticProfiles, 4, 40);
+  const inspiration = [cleanText(match.name, 160), cleanText(match.brand, 120)].filter(Boolean);
   const parts = [];
 
-  const inspiration = [cleanText(match.name, 160), cleanText(match.brand, 120)].filter(Boolean);
-  if (family || profiles.length || character) {
-    const profile = family || profiles.join(", ");
-    const description = profile ? "de perfil " + profile.toLocaleLowerCase("es-NI") : "con una personalidad definida";
-    parts.push("Descubrí una fragancia " + description +
-      (character ? " y carácter " + character.toLocaleLowerCase("es-NI") : "") + ".");
-  } else if (inspiration.length) {
-    parts.push("Una propuesta de fragancia inspirada en " + inspiration.join(" de ") + ".");
+  if (inspiration.length) {
+    parts.push("Inspirada en " + inspiration.join(" de ") + ", esta fragancia");
+  } else {
+    parts.push("Esta fragancia");
   }
 
+  if (family) {
+    parts[0] += " destaca por su familia olfativa: " + family + ".";
+  } else if (profiles.length) {
+    parts[0] += " reúne un perfil " + profiles.join(", ").toLocaleLowerCase("es-NI") + ".";
+  } else if (character) {
+    parts[0] += " se distingue por un carácter " + character.toLocaleLowerCase("es-NI") + ".";
+  } else {
+    parts[0] += " es una propuesta para descubrir.";
+  }
+
+  if (character && (family || profiles.length)) {
+    parts.push("Su carácter se describe como " + character.toLocaleLowerCase("es-NI") + ".");
+  }
   if (notes.length) {
     const phrase = notes.map(([stage, values]) =>
-      "notas de " + stage + " de " + values.join(" y ")
+      "el " + stage + " reúne " + values.join(" y ")
     );
-    parts.push("Su composición revela " + phrase.join(", ") + ".");
+    parts.push("En su recorrido, " + phrase.join("; ") + ".");
   }
   if (occasions.length) {
     parts.push("Una opción para acompañar " + occasions.join(", ").toLocaleLowerCase("es-NI") + ".");
-  }
-  if (!parts.length) return "";
-  if (inspiration.length && (family || profiles.length || notes.length)) {
-    parts.unshift("Inspirada en " + inspiration.join(" de ") + ",");
-    parts[0] = parts[0].replace(/,$/u, ", esta fragancia");
   }
   return parts.join(" ").replace(/\s+/gu, " ").trim().slice(0, 1400);
 }
