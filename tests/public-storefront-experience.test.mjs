@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
+const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const compactFilterCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
 const compactCardsCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
@@ -840,4 +842,13 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
   assert.match(compactFilterCss, /\.search-wrap\{grid-column:1\/-1\}/u);
   assert.match(compactFilterCss, /\.family-filter-wrap/u);
   assert.match(compactFilterCss, /\.inspiration-filter-wrap/u);
+});
+
+
+test("MAISON JB mobile Admin product rows keep product identity, price, status and actions in separate responsive areas", () => {
+  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261216-mobile-row-alignment-v1/u);
+  assert.match(adminCompactCss, /grid-template-areas:[\s\S]*?"product price"[\s\S]*?"product status"[\s\S]*?"stock stock"[\s\S]*?"actions actions"/u);
+  assert.match(adminCompactCss, /\.product-list-copy strong,[\s\S]*?\.product-list-copy small\s*\{[\s\S]*?position: static !important;[\s\S]*?transform: none !important;/u);
+  assert.match(adminCompactCss, /td\[data-label="Producto"\]::before,[\s\S]*?td\[data-label="Precio"\]::before\s*\{[\s\S]*?content: none !important;/u);
+  assert.match(adminCompactCss, /\.table-actions\s*\{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/u);
 });
