@@ -85,6 +85,10 @@ test("catalogue exposes data-driven product-template, classification and commerc
   assert.match(store, /function renderProductTypeNavigation\(types\)/u);
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /classification:inspiracion" \\? "Inspiración"/u);
+  assert.match(store, /classification:original" \\? "Original"/u);
+  assert.match(store, /family:arabe" \\? "Árabe"/u);
+  assert.match(store, /family:disenador" \\? "Diseñador"/u);
   assert.match(store, /item\.id === "family:arabe" \? "Árabe" : item\.label/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
@@ -547,6 +551,10 @@ test("catalogue renders independent commercial facets with accessible selection 
   assert.match(store, /function renderProductTypeNavigation\(types\)/u);
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /classification:inspiracion" \\? "Inspiración"/u);
+  assert.match(store, /classification:original" \\? "Original"/u);
+  assert.match(store, /family:arabe" \\? "Árabe"/u);
+  assert.match(store, /family:disenador" \\? "Diseñador"/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /classification:inspiracion" \\? "Inspiración"/u);
   assert.match(store, /classification:original" \\? "Original"/u);
@@ -770,7 +778,7 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
 
 
 test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
-  assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-compact-cards-v5/u);
+  assert.match(html, /catalog-mobile-compact-cards\\.css\\?v=20261216-availability-profile-v1/u);
   assert.match(html, /card-status-profile=20261216-v1/u);
   assert.match(store, /availabilityLabel\.setAttribute\("aria-label", "Disponibilidad: " \+ availability\.label\)/u);
   assert.match(store, /article\.append\(visual, openProduct, availabilityLabel\)/u);
@@ -853,6 +861,10 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
   assert.doesNotMatch(categoryBlock, /optgroup|Categorías activas|Tipo de producto/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /classification:inspiracion" \\? "Inspiración"/u);
+  assert.match(store, /classification:original" \\? "Original"/u);
+  assert.match(store, /family:arabe" \\? "Árabe"/u);
+  assert.match(store, /family:disenador" \\? "Diseñador"/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /state\.family = String\(event\.target\.value \|\| ""\)/u);
   assert.match(store, /state\.classification = String\(event\.target\.value \|\| ""\)/u);
