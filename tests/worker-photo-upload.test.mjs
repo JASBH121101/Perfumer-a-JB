@@ -231,7 +231,7 @@ test("existing-photo transparency rejects missing originals, duplicate variants 
     httpMetadata: { contentType: "image/jpeg" },
     customMetadata: { variant: "original" },
   });
-  const transparentKey = sourceKey.replace(/\\.[^.]+$/u, ".transparent.png");
+  const transparentKey = sourceKey.replace(/\.[^.]+$/u, ".transparent.png");
   await env.PHOTOS.put(transparentKey, transparentPng, {
     httpMetadata: { contentType: "image/png" },
     customMetadata: { variant: "transparent", sourceKey },
