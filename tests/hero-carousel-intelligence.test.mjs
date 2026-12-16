@@ -109,3 +109,16 @@ test("curated starter occasions classify Good Girl Clásico and Born in Roma wit
   assert.deepEqual(labelsFor("born"), ["Cita romántica", "Fiesta / Eventos", "Salida nocturna"]);
   assert.deepEqual(labelsFor("manual"), ["Oficina / Trabajo"]);
 });
+
+
+test("an explicitly empty Admin occasion list disables curated starter recommendations", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const products = [
+    { id: "good-girl-empty", name: "Good Girl Clásico", attributes: { timesOfDay: [] } },
+    { id: "born-default", name: "Born in Roma", attributes: {} },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 1, maxGroups: 12 });
+  const labelsFor = id => groups.filter(group => group.products.some(product => product.id === id)).map(group => group.label).sort();
+  assert.deepEqual(labelsFor("good-girl-empty"), []);
+  assert.deepEqual(labelsFor("born-default"), ["Cita romántica", "Fiesta / Eventos", "Salida nocturna"]);
+});
