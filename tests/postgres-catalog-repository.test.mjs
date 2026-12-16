@@ -730,3 +730,45 @@ test("Postgres repository creates custom templates but protects system templates
     /System product templates are read-only/u,
   );
 });
+
+test("Postgres public catalog keeps product type, classification and commercial family independent", async () => {
+  const database = new FakePostgresDatabase();
+  const originalAll = database.all.bind(database);
+  let pageQueryValues = [];
+  const aggregateQueries = [];
+  database.all = (sql, values) => {
+    if (sql.includes("WITH page_ids AS")) pageQueryValues = [...values];
+    if (sql.includes("AS product_type") && sql.includes("COUNT(DISTINCT p.id)")) {
+      aggregateQueries.push(sql); return [{ product_type: "perfumes", count: 2 }];
+    }
+    if (sql.includes("AS commercial_family") && sql.includes("AS classification")) {
+      aggregateQueries.push(sql);
+      return [{ classification: "Inspiración", commercial_family: "Árabe", count: 1 }, { classification: "Original", commercial_family: "Diseñador", count: 1 }];
+    }
+    if (sql.includes("AS commercial_family") && sql.includes("COUNT(DISTINCT p.id)")) {
+      aggregateQueries.push(sql); return [{ commercial_family: "Árabe", count: 1 }, { commercial_family: "Diseñador", count: 1 }];
+    }
+    if (sql.includes("AS classification") && sql.includes("COUNT(DISTINCT p.id)")) {
+      aggregateQueries.push(sql); return [{ classification: "Inspiración", count: 1 }, { classification: "Original", count: 1 }];
+    }
+    return originalAll(sql, values);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const page = await repository.getPublicCatalogPage({
+    filters: { productType: "perfumes", classification: "classification:original", family: "family:disenador" },
+    pageSize: 12,
+  });
+  assert.deepEqual(page.productTypes.map(item => item.id), ["perfumes"]);
+  assert.deepEqual(page.classifications.map(item => item.id), ["classification:inspiracion", "classification:original"]);
+  assert.deepEqual(page.families.map(item => item.id), ["family:arabe", "family:disenador"]);
+  assert.equal(page.selectedProductType, "perfumes");
+  assert.equal(page.selectedClassification, "classification:original");
+  assert.equal(page.selectedFamily, "family:disenador");
+  assert.ok(database.publicCatalogPageQuery.includes("p.template_category_id = ?"));
+  assert.ok(database.publicCatalogPageQuery.includes("classification"));
+  assert.ok(database.publicCatalogPageQuery.includes("commercialFamily"));
+  assert.ok(pageQueryValues.includes("perfumes"));
+  assert.ok(pageQueryValues.includes("classification:original"));
+  assert.ok(pageQueryValues.includes("family:disenador"));
+  assert.ok(aggregateQueries.length >= 3);
+});
