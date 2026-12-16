@@ -43,3 +43,10 @@ test("the store delegates occasion descriptions to the punctuation-safe copy bui
   assert.match(store, /catalog-occasion-copy\.mjs\?v=20261216-copy-punctuation-v1/u);
   assert.match(store, /return buildOccasionProductCopyText\(product, occasions, catalogTagValues\)/u);
 });
+
+test("the public storefront cache key refreshes after copy-runtime changes", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes("./assets/store.js?"), "The public storefront must load the versioned store.js asset");
+  assert.ok(html.includes("occasion-copy=20261216-v1"), "The occasion-copy runtime must bust stale browser caches");
+});
