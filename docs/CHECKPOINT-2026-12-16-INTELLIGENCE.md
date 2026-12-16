@@ -23,7 +23,7 @@
 - La descripción comercial se construye con los datos recuperados; no inventa rendimiento, precio, stock ni disponibilidad.
 - Los campos manuales y operativos (precio, costo, inventario, publicación) no se sobrescriben.
 - Carousel Intelligence consume las ocasiones y atributos de la ficha. No hace una segunda investigación ni crea afirmaciones olfativas.
-- El Worker privado aún no se considera desplegado en producción; no cambiar el Service Binding de producción hasta terminar la certificación y el smoke test de staging.
+- El Worker nuevo no está demostrado como desplegado. Cloudflare muestra una versión anterior y solo binding entrante desde `perfumeria-jb-stage`; no hay binding de producción observado. No cambiar producción hasta desplegar el bundle nuevo en staging, verificar búsqueda real y completar smoke test.
 
 ### Evidencia disponible
 
