@@ -95,3 +95,17 @@ test("availability-only occasion ranking explains missing olfactory evidence acc
   assert.match(groups[0].recommendations[0].reason, /Sin datos olfativos registrados; disponibilidad confirmada/u);
   assert.match(groups[0].selectionReason, /disponibilidad registrada/u);
 });
+
+test("curated starter occasions classify Good Girl Clásico and Born in Roma without overriding explicit Admin tags", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const products = [
+    { id: "good-girl", name: "Good Girl Clásico", attributes: {} },
+    { id: "born", name: "Born in Roma", attributes: {} },
+    { id: "manual", name: "Manual", attributes: { timesOfDay: ["Oficina / Trabajo"] } },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 1, maxGroups: 12 });
+  const labelsFor = id => groups.filter(group => group.products.some(product => product.id === id)).map(group => group.label);
+  assert.deepEqual(labelsFor("good-girl"), ["Cita romántica", "Salida nocturna", "Formal / Ocasión especial"]);
+  assert.deepEqual(labelsFor("born"), ["Salida nocturna", "Fiesta / Eventos", "Cita romántica"]);
+  assert.deepEqual(labelsFor("manual"), ["Oficina / Trabajo"]);
+});
