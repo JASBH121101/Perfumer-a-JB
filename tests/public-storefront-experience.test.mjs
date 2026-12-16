@@ -558,7 +558,7 @@ test("catalogue renders independent commercial facets with accessible selection 
 });
 
 test("catalogue keeps active categories and inspiration classifications in separate controls", () => {
-  const categoryBlock = store.slice(store.indexOf("function renderCategories"), store.indexOf("\\nfunction renderInspirations"));
+  const categoryBlock = store.slice(store.indexOf("function renderCategories"), store.indexOf("\nfunction renderInspirations"));
   assert.match(categoryBlock, /activeCategories/u);
   assert.doesNotMatch(categoryBlock, /optgroup|Categorías activas|Tipo de producto/u);
   assert.match(html, /id="category-filter-wrap"/u);
@@ -771,7 +771,7 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
 
 test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
   assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-compact-cards-v5/u);
-  assert.match(html, /compact-cards=20261216-v2/u);
+  assert.match(html, /card-status-profile=20261216-v1/u);
   assert.match(store, /availabilityLabel\.setAttribute\("aria-label", "Disponibilidad: " \+ availability\.label\)/u);
   assert.match(store, /article\.append\(visual, openProduct, availabilityLabel\)/u);
   assert.match(compactCardsCss, /@media \(max-width: 650px\)/u);
@@ -848,7 +848,7 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
   assert.match(html, /filter-control-label">Categoría</u);
   assert.match(html, /filter-control-label">Clasificación</u);
   assert.match(store, /function renderCategories\(categories\)/u);
-  const categoryBlock = store.slice(store.indexOf("function renderCategories"), store.indexOf("\\nfunction renderInspirations"));
+  const categoryBlock = store.slice(store.indexOf("function renderCategories"), store.indexOf("\nfunction renderInspirations"));
   assert.match(categoryBlock, /activeCategories/u);
   assert.doesNotMatch(categoryBlock, /optgroup|Categorías activas|Tipo de producto/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
