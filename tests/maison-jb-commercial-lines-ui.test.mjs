@@ -9,7 +9,7 @@ test("Admin retains explicit aromatic-profile controls and product detail retain
   const admin = read("public/assets/admin-v2.js");
   const storefront = read("public/assets/store.js");
   const detail = read("public/assets/product-detail-page.mjs");
-  assert.match(adminHtml, /admin-v2\.js\?v=20261214-phase3-commercial-lines-v1[^"]*aromatic-profiles=20261214-v4&visual-picker=20261214-v1/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1[^"]*aromatic-profiles=20261214-v4&visual-picker=20261214-v1/u);
   assert.match(admin, /aromaticProfiles/u);
   assert.match(admin, /aromatic-profile-picker/u);
   assert.match(admin, /type="checkbox" name="attribute:aromaticProfiles"/u);
