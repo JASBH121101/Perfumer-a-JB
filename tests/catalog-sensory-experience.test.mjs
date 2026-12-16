@@ -48,7 +48,7 @@ test("Occasion discovery is a dynamic multi-occasion carousel between filters an
   assert.match(store, /imageOpen\.dataset\.imagePreview = cover/u);
   assert.match(store, /dailyOccasionAutoplayTimer = window\.setInterval\(\(\) => activateSlide\(activeSlideIndex \+ 1\), 6500\)/u);
   assert.match(store, /prefers-reduced-motion: reduce/u);
-  assert.doesNotMatch(store, /catalogTagKey\(group\.label\) === "diario"/u);
+  assert.match(store, /occasionDescriptions = new Map/u);
   assert.match(css, /\.maison-occasion-slide\s*\{[\s\S]*?grid-template-columns:minmax\(0,\.92fr\) minmax\(0,1\.08fr\)/u);
   assert.match(css, /\.maison-occasion-carousel__controls/u);
   assert.match(css, /prefers-reduced-motion:reduce[\s\S]*?maison-occasion-slide/u);
