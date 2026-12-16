@@ -61,7 +61,9 @@ test("public category labels translate built-in English names", () => {
   assert.equal(getCatalogCategoryLabel("Bruma corporal"), "Body mist");
   assert.equal(getCatalogCategoryLabel("Estuches"), "Sets");
   assert.equal(getCatalogCategoryLabel("Muestras fraccionadas"), "Decants");
-  assert.equal(getCatalogCategoryLabel("Perfume/Fragancia"), "Perfume/Fragancia");
+  assert.equal(getCatalogCategoryLabel("Perfume/Fragancia"), "Fragancias");
+  assert.equal(getCatalogCategoryLabel("Perfume / Fragancia"), "Fragancias");
+  assert.equal(getCatalogCategoryLabel("Fragancia perfume"), "Fragancias");
   assert.equal(getCatalogCategoryLabel("Colección de temporada"), "Colección de temporada");
 });
 
@@ -117,7 +119,7 @@ test("new active catalog categories appear in Tipo and map to the right product 
   const options = getTemplateCategories(currentCategories);
   assert.deepEqual(options.map(item => item.catalogCategoryId), ["cat-body", "cat-perfume-fragancia"]);
   const custom = options.find(item => item.catalogCategoryId === "cat-perfume-fragancia");
-  assert.equal(custom.name, "Perfume/Fragancia");
+  assert.equal(custom.name, "Fragancias");
   assert.equal(custom.templateId, "perfumes");
   assert.equal(custom.active, true);
 });
