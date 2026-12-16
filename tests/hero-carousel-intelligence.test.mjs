@@ -31,7 +31,6 @@ test("intelligent ranking never invents olfactory data for an empty catalogue pr
   assert.match(result.products[0].reason, /Sin datos olfativos/u);
 });
 
-
 test("occasion discovery uses only explicit Admin tags and ranks by recorded olfactory coverage", async () => {
   const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
   const products = [
@@ -84,7 +83,6 @@ test("occasion ranking prioritizes verified availability and explains each produ
   assert.match(groups[0].recommendations[1].reason, /bajo pedido/u);
   assert.match(groups[0].recommendations[2].reason, /agotado/u);
 });
-\n
 
 test("availability-only occasion ranking explains missing olfactory evidence accurately", async () => {
   const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
@@ -97,4 +95,3 @@ test("availability-only occasion ranking explains missing olfactory evidence acc
   assert.match(groups[0].recommendations[0].reason, /Sin datos olfativos registrados; disponibilidad confirmada/u);
   assert.match(groups[0].selectionReason, /disponibilidad registrada/u);
 });
-\n
