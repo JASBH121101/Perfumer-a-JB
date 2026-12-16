@@ -93,11 +93,17 @@ test("brand Hero stays static while one data-driven occasion section sits betwee
   assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
 });
 
-test("occasion discovery classifies by recorded tags and ranks by olfactory evidence without inference", () => {
+test("public occasion discovery displays only Diario and rotates editorial product slides automatically", () => {
   assert.match(store, /buildOccasionDiscoveryGroups\(Array\.isArray\(products\) \? products : \[\],/u);
-  assert.match(store, /selectionMode/u);
-  assert.doesNotMatch(store, /rankOlfactoryCarouselProducts\s*\(/u);
-  assert.doesNotMatch(store, /window\.setInterval\(/u);
+  assert.match(store, /minimumProducts:\s*1/u);
+  assert.match(store, /catalogTagKey\(group\.label\) === "diario"/u);
+  assert.match(store, /function buildDailyOccasionCopy\(product\)/u);
+  assert.match(store, /className = "maison-occasion-carousel"/u);
+  assert.match(store, /className = "maison-occasion-slide"/u);
+  assert.match(store, /VER FRAGANCIA/u);
+  assert.match(store, /window\.setInterval\(\(\) => activateSlide\(activeIndex \+ 1\), 6500\)/u);
+  assert.match(store, /prefers-reduced-motion: reduce/u);
+  assert.doesNotMatch(store, /selectionReason|selectionMode|Ocasión registrada en Admin|No se infieren demanda|aromatic-discovery__selection-note/u);
 });
 
 test("floating advisor action opens an integrated advisor view without occupying hero space", () => {
@@ -522,15 +528,15 @@ test("product detail error state provides an accessible route back to the catalo
 
 test("catalogue renders independent commercial facets with accessible selection state", () => {
   assert.match(html, /id="product-type-navigation" class="catalog-facet-navigation/u);
-  assert.match(html, /aria-label="Filtrar por clasificación comercial"/u);
-  assert.match(html, /aria-label="Filtrar por familia comercial"/u);
+  assert.match(html, /aria-label="Filtrar por edición"/u);
+  assert.match(html, /aria-label="Filtrar por colección"/u);
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
   assert.match(html, /placeholder="Buscar fragancia, nota o inspiración\.\.\."/u);
   assert.match(html, /catalog-editorial-controls\.css\?v=20261214-editorial-filters-v1/u);
   assert.match(store, /function renderProductTypeNavigation\(types\)/u);
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
-  assert.match(store, /heading\.textContent = "Familia comercial"/u);
+  assert.match(store, /heading\.textContent = "Colección"/u);
   assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
@@ -547,7 +553,7 @@ test("catalogue renders curated collections separately and does not repeat categ
 });
 
 test("MAISON JB search and catalog toolbar use a cache-versioned dark field and compact gold collection underline", () => {
-  assert.ok(html.includes('id="product-type-navigation" class="catalog-facet-navigation product-type-navigation" aria-label="Filtrar por tipo de producto" hidden'));
+  assert.ok(html.includes('id="product-type-navigation" class="catalog-facet-navigation product-type-navigation" aria-label="Filtrar por categoría" hidden'));
   assert.ok(html.includes("catalog-editorial-controls.css?v=20261214-editorial-filters-v1"));
   assert.ok(html.includes("&editorial-collection-filters=20261214-v1"));
   assert.match(editorialControlsCss, /#search,[\s\S]*?background:#1E1E1E!important;[\s\S]*?color:#F3EEE9!important/u);
