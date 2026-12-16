@@ -501,3 +501,12 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 - El nuevo fallo se redujo a una expectativa incorrecta del test: esperaba volver al scroll inicial del recorrido (`620px`), pero el componente guarda y restaura el scroll exacto existente cuando se abre el visor (en esta ejecución, `1964px`).
 - El auditor ahora captura `window.scrollY` inmediatamente antes de abrir el visor y compara el cierre contra ese valor real. No se altera el comportamiento de producción para acomodar una expectativa global anterior.
 - [ ] Confirmar el siguiente run completo, incluido el E2E comercial.
+
+## Consolidación PR #264 / #305 en PR #375 — 16 de diciembre de 2026
+
+- El catálogo público trata **tipo de producto**, **clasificación comercial** y **familia comercial** como dimensiones independientes. El tipo se resuelve desde la plantilla (`template_category_id`); la clasificación desde `attributes.classification`; la familia desde `attributes.commercialFamily`.
+- Las facetas se calculan sobre inventario publicado y categorías activas, se filtran en PostgreSQL y Site Engine, y se conservan en las rutas compartibles y el historial del navegador.
+- Los perfiles olfativos de las fichas (cítrica, amaderada, gourmand, etc.) siguen siendo información sensorial y no se reutilizan como familia comercial (Árabe, Diseñador, Nicho).
+- La preparación de transparencia de fotografías ya guardadas conserva el objeto original en R2. El derivado WebP/PNG tiene clave separada, solo se guarda tras aprobación manual y puede descartarse sin eliminar la fuente. La propuesta automática es heurística y requiere revisión visual.
+- La cobertura incluye operaciones R2 para cargar/retirar variantes, contratos de aprobación visual, filtros independientes y mapa explícito de impacto QA.
+- Todo permanece en el PR #375. Los PR #264 y #305 siguen abiertos hasta la certificación integral. No se han fusionado ni desplegado estos cambios.
