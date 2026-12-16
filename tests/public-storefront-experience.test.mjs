@@ -546,8 +546,7 @@ test("catalogue renders independent commercial facets with accessible selection 
   assert.match(worker, /family: url\.searchParams\.get\("family"\) \|\| url\.searchParams\.get\("familia"\) \|\| ""/u);
 });
 
-test("catalogue renders curated collections separately and does not repeat categories or classifications", () => {
-  assert.match(store, /item\.id\.startsWith\("curated:"\)/u);
+test("catalogue keeps active categories and inspiration classifications in separate controls", () => {
   assert.match(store, /addGroup\("Categorías activas", activeCategories/u);
   assert.match(html, /id="category-filter-wrap"/u);
   assert.match(html, /id="inspiration-filter-wrap"/u);
@@ -597,7 +596,7 @@ test("MAISON JB about section and SEO copy describe the current fragrance busine
 
 
 
-test("catalogue avoids duplicate Todos actions when department and collection navigation are both visible", () => {
+test("inspiration selector exposes only live inspiration/original facets", () => {
   assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /if \(wrapper\) wrapper\.hidden = items\.length === 0/u);
   assert.match(store, /fragment\.append\(createCategoryOption\("", "Todas"\)\)/u);
