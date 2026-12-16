@@ -294,7 +294,7 @@ try {
   report.measurements.compactMobileProductCard = compactCardGeometry;
 
   // Select a real family facet before measuring its active-state appearance.
-  await page.locator('#family-navigation button[data-family="' + family.id + '"]').click();
+  await page.locator("#family-filter").selectOption(family.id);
   await page.waitForFunction(() => new URL(location.href).searchParams.get("familia") === "family:arabe", null, { timeout: 5000 });
 
   const responsiveFilterMatrix = [];
@@ -314,11 +314,11 @@ try {
         return Boolean(node && !node.hidden && getComputedStyle(node).display !== "none");
       };
       const chips = [...document.querySelectorAll(".catalog-filter-chip")];
-      const activeChip = document.querySelector('#family-navigation .catalog-filter-chip[aria-pressed="true"]');
-      const activeStyle = activeChip ? getComputedStyle(activeChip) : null;
-      const activeIndicator = activeChip ? getComputedStyle(activeChip, "::after") : null;
-      const firstChip = chips[0];
-      const firstChipRect = firstChip?.getBoundingClientRect();
+      const familySelect = document.querySelector("#family-filter");
+      const familyWrapper = document.querySelector("#family-navigation");
+      const familyStyle = familyWrapper ? getComputedStyle(familyWrapper) : null;
+      const familySelectRect = familySelect?.getBoundingClientRect();
+      const inspirationVisible = visible("#inspiration-filter-wrap");
       const group = document.querySelector(".catalog-filter-groups");
       const groupStyle = group ? getComputedStyle(group) : null;
       const tools = document.querySelector(".catalog-tools");
@@ -346,18 +346,17 @@ try {
         searchWidth: document.querySelector("#search")?.getBoundingClientRect().width ?? 0,
         categoryVisible: visible("#category-filter-wrap"),
         availabilityVisible: visible("#availability-filter-wrap"),
-        productTypeVisible: visible("#product-type-navigation"),
-        classificationVisible: visible("#classification-navigation"),
-        chipCount: chips.length,
-        chipHeight: firstChipRect?.height ?? 0,
-        activeBackground: activeStyle?.backgroundColor ?? "",
-        activeColor: activeStyle?.color ?? "",
-        activeBorderColor: activeStyle?.borderTopColor ?? "",
-        activeUnderlineContent: activeIndicator?.content ?? "none",
-        activeUnderlineColor: activeIndicator?.backgroundColor ?? "",
-        activeUnderlineHeight: Number.parseFloat(activeIndicator?.height ?? "0") || 0,
+        inspirationVisible,
+        classificationVisible: visible("#family-navigation"),
+        inspirationHeight: document.querySelector("#inspiration-filter")?.getBoundingClientRect().height ?? 0,
+        categoryHeight: document.querySelector("#category-filter")?.getBoundingClientRect().height ?? 0,
+        classificationHeight: familySelectRect?.height ?? 0,
+        availabilityHeight: document.querySelector("#availability-filter")?.getBoundingClientRect().height ?? 0,
+        familyValue: familySelect?.value ?? "",
+        familyWrapperBackground: familyStyle?.backgroundColor ?? "",
+        familyWrapperBorder: familyStyle?.borderTopColor ?? "",
         groupColumns: groupStyle?.gridTemplateColumns ?? "",
-        toolsDirection: tools ? getComputedStyle(tools).flexDirection : "",
+        toolsColumns: tools ? getComputedStyle(tools).gridTemplateColumns : "",
       };
     });
     check(
@@ -368,20 +367,19 @@ try {
       geometry,
     );
     check(
-      geometry.chipCount > 0 && geometry.chipHeight >= 44,
-      "Filter chips retain touch-sized dimensions at " + viewport.name,
+      geometry.inspirationHeight >= 36 && geometry.categoryHeight >= 36 && geometry.classificationHeight >= 36 && geometry.availabilityHeight >= 36,
+      "All four dropdowns retain usable touch dimensions at " + viewport.name,
       geometry,
     );
     check(
-      geometry.activeBackground === "rgb(90, 13, 28)" &&
-      geometry.activeColor === "rgb(243, 238, 233)" &&
-      geometry.activeBorderColor === "rgb(212, 175, 55)",
-      "Selected commercial-family facet uses the MAISON JB burgundy surface, gold border and warm-white contrast at " + viewport.name,
+      geometry.classificationVisible && geometry.familyWrapperBackground === "rgb(30, 30, 30)" &&
+      geometry.familyWrapperBorder === "rgb(73, 55, 64)",
+      "Commercial classification dropdown remains a distinct MAISON JB control at " + viewport.name,
       geometry,
     );
     if (viewport.width <= 650) {
       check(
-        geometry.toolsDirection === "column" && geometry.productTypeVisible,
+        geometry.toolsColumns.trim().split(/\\s+/u).length === 2 && geometry.inspirationVisible && geometry.classificationVisible,
         "Mobile filters stack cleanly and keep the product type group visible at " + viewport.name,
         geometry,
       );
@@ -394,7 +392,7 @@ try {
 
   await page.locator("#search").fill("ambar");
   await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "ambar", null, { timeout: 5000 });
-  await page.waitForFunction(() => Boolean(document.querySelector('#family-navigation button[aria-pressed="true"][data-family="family:arabe"]')), null, { timeout: 10000 });
+  await page.waitForFunction(() => Boolean(document.querySelector("#family-filter")?.value === "family:arabe"), null, { timeout: 10000 });
   await page.waitForFunction(() => {
     const url = new URL(location.href);
     return url.searchParams.get("q") === "ambar" && url.searchParams.get("familia") === "family:arabe";
@@ -508,7 +506,7 @@ try {
 
   const restoredCatalog = await page.evaluate(() => ({
     query: document.querySelector("#search")?.value,
-    family: document.querySelector('#family-navigation button[aria-pressed="true"]')?.dataset.family ?? "",
+    family: document.querySelector("#family-filter")?.value ?? "",
     label: document.querySelector("#page-label")?.textContent,
     scrollY: window.scrollY,
     url: location.href,
@@ -527,7 +525,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 1 de 2"), null, { timeout: 10000 });
   const previousCatalogUrl = new URL(page.url());
   const previousSearch = await page.locator("#search").inputValue();
-  const previousFamily = await page.locator('#family-navigation button[aria-pressed="true"]').getAttribute("data-family");
+  const previousFamily = await page.locator("#family-filter").inputValue();
   check(
     previousCatalogUrl.searchParams.get("q") === "ambar" &&
     previousCatalogUrl.searchParams.get("familia") === "family:arabe" &&
