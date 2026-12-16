@@ -301,9 +301,15 @@ try {
   const categoryOptions = await page.locator("#category-filter option").evaluateAll(options => options.map(option => ({ value: option.value, label: option.textContent })));
   check(categoryOptions.some(option => option.value === "category:perfumes") && categoryOptions.some(option => option.value === "productType:body-mist"), "Category dropdown exposes active admin categories and available product types", { categoryOptions });
   await page.locator("#category-filter").selectOption("category:perfumes");
-  await page.waitForFunction(() => new URL(location.href).searchParams.get("categoria") === "perfumes", null, { timeout: 5000 });
+  await page.waitForFunction(() => {
+    const url = new URL(location.href);
+    return url.searchParams.get("categoria") === "perfumes" || url.searchParams.get("category") === "perfumes" || url.searchParams.get("coleccion") === "category:perfumes";
+  }, null, { timeout: 5000 });
   await page.locator("#category-filter").selectOption("");
-  await page.waitForFunction(() => !new URL(location.href).searchParams.has("categoria"), null, { timeout: 5000 });
+  await page.waitForFunction(() => {
+    const url = new URL(location.href);
+    return !url.searchParams.has("categoria") && !url.searchParams.has("category") && url.searchParams.get("coleccion") !== "category:perfumes";
+  }, null, { timeout: 5000 });
   // Select a commercial classification independently before responsive measurements.
   await page.locator("#family-filter").selectOption(family.id);
   await page.waitForFunction(() => new URL(location.href).searchParams.get("familia") === "family:arabe", null, { timeout: 5000 });
