@@ -649,3 +649,30 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 - **No se desplegó a producción.**
 - Las pruebas funcionales y visuales de esta rama pasaron; la certificación integral del ecosistema sigue **FAIL/PENDING** por el score estático 74/80. Hace falta una remediación separada de la deuda heredada y/o corregir los falsos positivos del analizador, manteniendo el mínimo de 80.
 - Evidencia: [JB Expert QA run #49885350050](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49885350050), [Product Image suite #49885349765](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49885349765), [API smoke #49885349978](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49885349978).
+
+
+## Seguimiento de certificación — PR #381 y duración de fragancia — 16-12-2026
+
+### Corrección de `longevity`
+- El formulario ya no depende de un campo dinámico que la plantilla NEXORA desconoce: `longevity` ahora está declarado en la plantilla oficial de Perfumes, versión **11**.
+- Opciones permitidas: `4–6 horas`, `6–8 horas`, `8–10 horas`, `10+ horas` y `Por confirmar`.
+- `prepareAdminProduct` valida la selección con el contrato de la plantilla; una opción inválida sigue siendo rechazada.
+- Se añadió regresión para que el contrato del formulario exponga el campo y para que el registro conserve una duración válida.
+- Se añadió comprobación de persistencia: `longevity` debe llegar a `attributes_json` al guardar el producto.
+- No requiere migración SQL: los atributos del producto ya se guardan como JSON y se leen desde el mismo objeto.
+
+### Remediación de JB Expert QA
+- Issue [#324](https://github.com/JASBH121101/JB-Expert-QA/issues/324) y PR [#325](https://github.com/JASBH121101/JB-Expert-QA/pull/325), ahora **Ready for review**.
+- Commit certificado del motor: `09a72c14aea3c3fa3f0fc587a64d0ed4dba6b81a`.
+- Evidencia en el motor: Block 7 PASS, 31/31 pruebas; score **83/80**; cobertura completa; 0 críticos. Security QA 16/16; regresión Linux/Windows con Node 22/24; Core Node 22/24 y matriz JB Engines Certification en SUCCESS.
+- Se mantiene el mínimo 80, los pesos y penalizaciones. El baseline solo reconoce deuda heredada exacta; el crecimiento y archivos grandes nuevos siguen penalizados.
+
+### Integración con esta PR
+- El workflow de Perfumería JB queda fijado al commit certificado del motor `09a72c14aea3c3fa3f0fc587a64d0ed4dba6b81a`, en lugar del motor anterior `294d0f0027890a72fd1afb8107186bd16d2d4a27`.
+- En el HEAD de código `b4e231d958cdea793b9660cb3947b63e34d64692`, la suite de imágenes y el smoke test de API dieron SUCCESS; la auditoría JB Expert QA estaba en cola cuando se preparó este checkpoint.
+- Al cambiar el pin del motor se vuelve a ejecutar la auditoría integral sobre el motor corregido. El veredicto final de PR #381 queda pendiente de ese run.
+
+### Estado de integración
+- PR [#381](https://github.com/JASBH121101/Perfumer-a-JB/pull/381): abierta, sin merge.
+- PR [#325](https://github.com/JASBH121101/JB-Expert-QA/pull/325): abierta, lista para revisión, sin merge.
+- No se ejecutó despliegue a producción ni se aplicaron migraciones a Neon.
