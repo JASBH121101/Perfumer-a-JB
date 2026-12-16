@@ -786,7 +786,10 @@ test("MAISON JB image zoom hit area is isolated and the tablet menu stays out of
   const imageHitAreaRuleStart = aromaticVisualCss.indexOf(".product-visual[data-aromatic-scene] .product-image-open{");
   const imageHitAreaRuleEnd = aromaticVisualCss.indexOf("}", imageHitAreaRuleStart);
   const imageHitAreaRule = aromaticVisualCss.slice(imageHitAreaRuleStart, imageHitAreaRuleEnd);
-  assert.match(imageHitAreaRule, /position:absolute;[\\s\\S]*inset:0;[\\s\\S]*width:100%;[\\s\\S]*height:100%;/u);
+  assert.ok(imageHitAreaRule.includes("position:absolute;"));
+  assert.ok(imageHitAreaRule.includes("inset:0;"));
+  assert.ok(imageHitAreaRule.includes("width:100%;"));
+  assert.ok(imageHitAreaRule.includes("height:100%;"));
   assert.doesNotMatch(aromaticVisualCss, /product-visual\\[data-aromatic-scene\\]\\s+\\.product-image-open,\\s*\\.detail-gallery-main/u);
   assert.ok(hybridNavigationCss.includes(".maison-mobile-menu:not([open]) > nav{display:none!important}"));
   assert.ok(hybridNavigationCss.includes("width:min(260px,calc(100vw - 32px))"));
