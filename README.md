@@ -323,17 +323,16 @@ Las tres superficies públicas (asesor, pedido y visor de imagen) ya son vistas 
 
 **Pruebas pendientes:** teclado Android, visual viewport, scroll táctil, foco/teclado, Escape donde corresponda, navegación Atrás, restauración de posición, ausencia de bloqueo residual y formularios completos. No eliminar acciones existentes ni sustituirlas por enlaces sin funcionalidad.
 
-### Bloque C — Motor inteligente del carrusel
-- [x] Sección de descubrimiento por familias olfativas y ocasiones ubicada después del buscador/filtros y antes del catálogo completo; solo agrupa productos publicados/devueltos por el catálogo con datos registrados y al menos dos productos por etiqueta.
-- [x] Tarjetas horizontales compactas para esas filas en móvil; la segunda tarjeta entra mediante desplazamiento horizontal, no queda cortada por el viewport.
-**Primera etapa implementada; segunda etapa pendiente.**
-- [x] Manual, automático e inteligente configurables; intervalo de 5–60 segundos.
-- [x] Rotación con pausa por pestaña oculta, hover/foco y respeto a movimiento reducido.
-- [x] Ranking determinista de productos seleccionados por el propietario, basado en cobertura de familia, perfiles aromáticos, notas de salida/corazón/fondo y acordes registrados.
-- [x] Explicación del orden y fallback al orden manual cuando la cobertura es insuficiente.
-- [x] Pruebas unitarias para estabilidad de empates, suficiencia de datos y ausencia de invención.
-- [ ] Segunda etapa: considerar ocasiones de uso y, solo con datos verificables, disponibilidad, demanda e información de temporada.
-- [ ] Separar explícitamente datos registrados, reglas derivadas y decisiones del administrador; mostrar motivo de cada recomendación.
+### Bloque C — Descubrimiento y selección inteligente por ocasión
+- [x] Una sola sección «Para cada ocasión», ubicada después del catálogo completo y antes de La Casa.
+- [x] Retirados los bloques redundantes de familias olfativas y líneas comerciales; los filtros de tipo, clasificación y familia siguen disponibles para explorar el catálogo.
+- [x] La sección agrupa únicamente productos publicados/devueltos por el catálogo con etiquetas de ocasión (`timesOfDay`) registradas explícitamente en Admin y al menos dos productos por ocasión.
+- [x] Ranking determinista por cobertura olfativa registrada y disponibilidad real (`available`, `on_order`, `out_of_stock`), con desempate estable.
+- [x] Cada recomendación expone su motivo y la sección explica los criterios; cuando no hay señales fiables se conserva el orden del catálogo.
+- [x] Demanda y temporada quedan fuera del ranking hasta que existan métricas verificables y trazables. No se infieren ocasiones, notas ni rendimiento.
+- [x] Tarjetas horizontales compactas y accesibles en móvil, con altura flexible, contenido legible y fotografía sin deformación ni recorte.
+- [x] Pruebas unitarias para ocasiones explícitas, múltiples etiquetas, disponibilidad, motivos, fallback y ausencia de invención.
+- [x] La selección solo ordena productos ya publicados/devueltos; no modifica stock, precio, publicación, pedidos ni decisiones del propietario.
 
 No duplicar el motor existente ni llamar «IA generativa» al ranking determinista. La recomendación nunca puede alterar stock, precio, publicación, pedido o selección del propietario.
 
