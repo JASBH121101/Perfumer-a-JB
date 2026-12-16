@@ -625,10 +625,7 @@ function renderOccasionDiscoverySections(products) {
   eyebrow.textContent = "ENCONTRÁ TU MOMENTO";
   const title = document.createElement("h2");
   title.textContent = "Para cada ocasión";
-  const introduction = document.createElement("p");
-  introduction.className = "maison-occasion-intro";
-  introduction.setAttribute("aria-live", "off");
-  heading.append(eyebrow, title, introduction);
+  heading.append(eyebrow, title);
   block.append(heading);
 
   const carousel = document.createElement("div");
@@ -674,6 +671,7 @@ function renderOccasionDiscoverySections(products) {
   let activeSlideIndex = 0;
   let slides = [];
   let manuallyPaused = false;
+  let expandedDescriptionIndex = null;
   let pointerInside = false;
   let focusInside = false;
   let inViewport = typeof IntersectionObserver !== "function";
@@ -697,21 +695,36 @@ function renderOccasionDiscoverySections(products) {
     stopAutoplay();
     refreshPauseControl();
     if (reducedMotion() || document.hidden || !inViewport || pointerInside ||
-        focusInside || manuallyPaused || slides.length < 2) return;
+        focusInside || manuallyPaused || expandedDescriptionIndex !== null || slides.length < 2) return;
     dailyOccasionAutoplayTimer = window.setInterval(
       () => activateSlide(activeSlideIndex + 1),
       6500
     );
   };
+  const collapseExpandedDescription = () => {
+    if (expandedDescriptionIndex === null) return;
+    const expandedSlide = slides[expandedDescriptionIndex];
+    const description = expandedSlide?.querySelector(".maison-occasion-slide__description");
+    const toggle = expandedSlide?.querySelector(".maison-occasion-slide__description-toggle");
+    expandedSlide?.classList.remove("is-description-expanded");
+    description?.classList.remove("is-expanded");
+    if (toggle) {
+      toggle.textContent = "Ver más";
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    expandedDescriptionIndex = null;
+  };
   const activateSlide = nextIndex => {
     if (!slides.length) return;
-    activeSlideIndex = (nextIndex + slides.length) % slides.length;
+    const nextSlideIndex = (nextIndex + slides.length) % slides.length;
+    if (expandedDescriptionIndex !== null && expandedDescriptionIndex !== nextSlideIndex) {
+      collapseExpandedDescription();
+    }
+    activeSlideIndex = nextSlideIndex;
     slides.forEach((slide, index) => {
       slide.hidden = index !== activeSlideIndex;
       slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
     });
-    const active = sequence[activeSlideIndex];
-    introduction.textContent = buildOccasionProductCopy(active.product, active.occasions);
     position.textContent = String(activeSlideIndex + 1).padStart(2, "0") +
       " / " + String(slides.length).padStart(2, "0");
     position.setAttribute("aria-label", "Fragancia " + (activeSlideIndex + 1) + " de " + slides.length);
@@ -773,6 +786,28 @@ function renderOccasionDiscoverySections(products) {
     const description = document.createElement("p");
     description.className = "maison-occasion-slide__description";
     description.textContent = buildOccasionProductCopy(product, entry.occasions);
+    const descriptionToggle = document.createElement("button");
+    descriptionToggle.type = "button";
+    descriptionToggle.className = "maison-occasion-slide__description-toggle";
+    descriptionToggle.textContent = "Ver más";
+    descriptionToggle.setAttribute("aria-expanded", "false");
+    descriptionToggle.hidden = description.textContent.length < 150;
+    descriptionToggle.addEventListener("click", () => {
+      const willExpand = expandedDescriptionIndex !== slideIndex;
+      if (willExpand) collapseExpandedDescription();
+      if (willExpand) {
+        expandedDescriptionIndex = slideIndex;
+        slide.classList.add("is-description-expanded");
+        description.classList.add("is-expanded");
+      } else {
+        slide.classList.remove("is-description-expanded");
+        description.classList.remove("is-expanded");
+        expandedDescriptionIndex = null;
+      }
+      descriptionToggle.textContent = willExpand ? "Ver menos" : "Ver más";
+      descriptionToggle.setAttribute("aria-expanded", willExpand ? "true" : "false");
+      startAutoplay();
+    });
     const occasion = document.createElement("p");
     occasion.className = "maison-occasion-slide__occasion";
     occasion.textContent = entry.occasions.length
@@ -780,7 +815,7 @@ function renderOccasionDiscoverySections(products) {
       : "SELECCIÓN EDITORIAL MAISON JB";
     copy.append(copyEyebrow, productName);
     if (brandName) copy.append(brand);
-    copy.append(occasion, description);
+    copy.append(occasion, description, descriptionToggle);
     if (family) {
       const profile = document.createElement("span");
       profile.className = "maison-occasion-slide__profile";

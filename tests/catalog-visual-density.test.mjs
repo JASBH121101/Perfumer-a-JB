@@ -5,6 +5,8 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const densityCss = await readFile(new URL("../public/assets/catalog-visual-density.css", import.meta.url), "utf8");
 const carouselCss = await readFile(new URL("../public/assets/catalog-occasion-carousel.css", import.meta.url), "utf8");
+const polishCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-polish.css", import.meta.url), "utf8");
+const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
 test("availability filter visibly defaults to Todas and preserves every stock state", () => {
   const selector = html.match(/<select id="availability-filter"[\s\S]*?<\/select>/u)?.[0] || "";
@@ -33,4 +35,25 @@ test("storefront typography stays compact and readable at mobile widths", () => 
   assert.match(densityCss, /\.maison-occasion-slide__title\s*\{[\s\S]*?font-size:\s*clamp\(18px/u);
   assert.match(densityCss, /\.maison-occasion-slide__description\s*\{[\s\S]*?font-size:\s*10\.5px/u);
   assert.match(densityCss, /-webkit-line-clamp:\s*2/u);
+});
+
+test("occasion copy appears only once and expands fully on demand", () => {
+  assert.match(html, /maison-jb-copy-advisor-polish\.css\?v=20261216-full-copy-advisor-mobile-v1/u);
+  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent/u);
+  assert.match(store, /maison-occasion-slide__description-toggle/u);
+  assert.match(store, /descriptionToggle\.textContent = "Ver más"/u);
+  assert.match(store, /descriptionToggle\.textContent = willExpand \? "Ver menos" : "Ver más"/u);
+  assert.match(store, /expandedDescriptionIndex !== null/u);
+  assert.match(polishCss, /\.maison-occasion-slide__description\.is-expanded\s*\{[\s\S]*?display:\s*block/u);
+  assert.match(polishCss, /\.maison-occasion-slide\.is-description-expanded/u);
+});
+
+test("mobile advisor textarea uses readable dark-mode contrast and compact floating action", () => {
+  assert.match(html, /class="advisor-fab-label"/u);
+  assert.match(html, /aria-label="Abrir asesor MAISON JB"/u);
+  assert.match(polishCss, /#advisor-dialog \.advisor-form textarea\s*\{[\s\S]*?background:\s*#171417 !important/u);
+  assert.match(polishCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
+  assert.match(polishCss, /textarea::placeholder\s*\{[\s\S]*?color:\s*#AFA3A8/u);
+  assert.match(polishCss, /#advisor-fab \{[\s\S]*?min-height:\s*40px/u);
+  assert.match(polishCss, /content:\s*"Asesor"/u);
 });

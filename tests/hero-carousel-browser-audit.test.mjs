@@ -62,12 +62,24 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
     "availabilitySelectedLabel",
     "occasionSlideHeight",
     "occasionDescriptionFontSize",
+    "duplicateOccasionIntroVisible",
+    "descriptionToggleVisible",
+    "mobileAdvisorContrast",
+    "mobileAdvisorFabCompact",
+    "dailyDescriptionExpandsFully",
+    "dailyAutoplayPausesWhileReading",
     "mobile-360",
   ]) assert.ok(audit.includes(check), "Missing responsive visual assertion: " + check);
   assert.match(audit, /selectedOptions\?\.\[0\]/u);
   assert.match(audit, /availabilitySelectedLabel === "Todas"/u);
   assert.match(audit, /occasionSlideHeight <= 290/u);
   assert.match(audit, /occasionDescriptionFontSize <= 11/u);
+  assert.match(audit, /duplicateIntroRemoved: !initial\.duplicateOccasionIntroVisible/u);
+  assert.match(audit, /advisorInputBackground === "rgb\(23, 20, 23\)"/u);
+  assert.match(audit, /advisorFabWidth <= 130/u);
+  assert.match(audit, /descriptionToggle\.click\(\)/u);
+  assert.match(audit, /page\.locator\("#availability-filter"\)\.focus\(\)/u);
+  assert.match(audit, /page\.mouse\.move\(5, 5\)/u);
 });
 
 test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {
