@@ -651,7 +651,7 @@ test("MAISON JB dark search field uses a distinct bronze surface with readable t
   assert.ok(compactFilterCss.includes("color: #FFFFFF !important;"));
   assert.ok(compactFilterCss.includes("background: #1E1E1E !important;"));
   assert.ok(compactFilterCss.includes("min-height: 48px;"));
-});;
+});
 
 
 test("adding a product keeps its detail page mounted behind the integrated order view", () => {
@@ -783,8 +783,11 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
 
 
 test("MAISON JB image zoom hit area is isolated and the tablet menu stays out of layout when closed", () => {
-  assert.ok(aromaticVisualCss.includes(".product-visual[data-aromatic-scene] .product-image-open{\\n  position:absolute;\\n  inset:0;"));
-  assert.ok(!aromaticVisualCss.includes(".product-visual[data-aromatic-scene] .product-image-open,\\n.detail-gallery-main[data-aromatic-scene] img{position:relative;z-index:1}"));
+  const imageHitAreaRuleStart = aromaticVisualCss.indexOf(".product-visual[data-aromatic-scene] .product-image-open{");
+  const imageHitAreaRuleEnd = aromaticVisualCss.indexOf("}", imageHitAreaRuleStart);
+  const imageHitAreaRule = aromaticVisualCss.slice(imageHitAreaRuleStart, imageHitAreaRuleEnd);
+  assert.match(imageHitAreaRule, /position:absolute;[\\s\\S]*inset:0;[\\s\\S]*width:100%;[\\s\\S]*height:100%;/u);
+  assert.doesNotMatch(aromaticVisualCss, /product-visual\\[data-aromatic-scene\\]\\s+\\.product-image-open,\\s*\\.detail-gallery-main/u);
   assert.ok(hybridNavigationCss.includes(".maison-mobile-menu:not([open]) > nav{display:none!important}"));
   assert.ok(hybridNavigationCss.includes("width:min(260px,calc(100vw - 32px))"));
   assert.match(catalogNavigationAudit, /imageOpenPosition === "absolute"/u);
