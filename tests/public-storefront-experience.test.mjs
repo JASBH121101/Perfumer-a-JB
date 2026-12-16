@@ -808,6 +808,8 @@ test("MAISON JB mobile filters use two compact selectors and one horizontal bout
   assert.match(compactFilterCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
   assert.match(compactFilterCss, /\.search-wrap\{\s*grid-column:1\/-1/u);
   assert.match(compactFilterCss, /\.catalog-facet-track\{[\s\S]*?overflow-x:auto/u);
+  assert.match(compactFilterCss, /\.catalog-facet-navigation\{\s*position:relative/u);
+  assert.match(compactFilterCss, /\.catalog-facet-label\{\s*position:absolute!important;\s*left:0!important;\s*top:0!important/u);
   assert.match(compactFilterCss, /\.catalog-filter-chip\{[\s\S]*?min-height:38px;[\s\S]*?border-radius:999px/u);
   assert.match(compactFilterCss, /\.filter-select-wrap\[hidden\]\{display:none!important\}/u);
 });
