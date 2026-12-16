@@ -29,24 +29,31 @@ test("Quick catalogue filters expose only all, Arabic, designer and tag-backed l
   assert.match(adminHtml, /Usá «Edición Limitada» para incluir el producto en ese filtro público/u);
 });
 
-test("Occasion discovery is a single section after the full product grid and reads only registered occasions", () => {
+test("Occasion discovery is one public Diario carousel between filters and the full catalogue", () => {
   const discovery = html.indexOf('id="occasion-discovery-sections"');
+  const searchAndFilters = html.indexOf('class="catalog-tools"');
   const inventory = html.indexOf('id="product-grid"');
-  const pagination = html.indexOf('class="pagination"');
   const house = html.indexOf('id="la-casa"');
-  assert.ok(discovery > inventory && discovery > pagination);
+  assert.ok(discovery > searchAndFilters);
+  assert.ok(discovery < inventory);
   assert.ok(discovery < house);
   assert.doesNotMatch(html, /aromatic-discovery-sections|commercial-line-sections/u);
   assert.match(store, /buildOccasionDiscoveryGroups\(/u);
-  assert.match(store, /card\.dataset\.recommendationReason = recommendation\.reason/u);
-  assert.match(store, /aromatic-discovery__selection-note/u);
-  assert.match(store, /renderOccasionDiscoverySections\(currentCatalogProducts\)/u);
-  assert.match(store, /renderOccasionDiscoverySections\(\[\]\)/u);
-  assert.doesNotMatch(store, /appendGroupBlock\("Familias olfativas"/u);
-  assert.match(css, /\.aromatic-discovery__track\{[\s\S]*?grid-auto-flow:column[\s\S]*?grid-template-columns:none/u);
-  assert.match(css, /height:auto !important;[\s\S]*?min-height:174px/u);
-  assert.match(css, /overflow:visible !important/u);
-  assert.match(css, /aromatic-discovery__selection-note/u);
+  assert.match(store, /minimumProducts:\s*1/u);
+  assert.match(store, /catalogTagKey\(group\.label\) === "diario"/u);
+  assert.match(store, /function buildDailyOccasionCopy\(product\)/u);
+  assert.match(store, /ideal para acompañarte durante el día/u);
+  assert.match(store, /className = "maison-occasion-carousel"/u);
+  assert.match(store, /className = "maison-occasion-slide"/u);
+  assert.match(store, /className = "maison-occasion-slide__cta"/u);
+  assert.match(store, /window\.setInterval\(\(\) => activateSlide\(activeIndex \+ 1\), 6500\)/u);
+  assert.match(store, /prefers-reduced-motion: reduce/u);
+  assert.doesNotMatch(store, /selectionReason|aromatic-discovery__selection-note|Ocasión registrada en Admin|No se infieren demanda/u);
+  assert.match(css, /\.maison-occasion-slide\s*\{[\s\S]*?grid-template-columns:minmax\(0,\.92fr\) minmax\(0,1\.08fr\)/u);
+  assert.match(css, /\.maison-occasion-carousel__controls/u);
+  assert.match(css, /\.maison-occasion-carousel__dot\[aria-current="true"\]/u);
+  assert.match(css, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:minmax\(112px,38%\)/u);
+  assert.match(css, /prefers-reduced-motion:reduce[\s\S]*?maison-occasion-slide\s*\{animation:none\}/u);
 });
 
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {

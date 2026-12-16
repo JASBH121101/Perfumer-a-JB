@@ -39,6 +39,18 @@ test("the effective mobile hero stylesheet caps the complete brand logo against 
   assert.match(audit, /imageHeight\s*<=\s*initial\.viewportHeight\s*\*\s*0\.36/u);
 });
 
+test("the same isolated Chromium audit verifies the public Diario carousel copy, selection and autoplay", () => {
+  for (const fixture of ["daily-yara-candy", "daily-fresh", "university-only"]) assert.ok(audit.includes(fixture));
+  for (const check of [
+    "dailyCarouselVisible", "onlyDailyOccasionSelected", "dailyCarouselHasTwoProductSlides",
+    "dailyCommercialExplanationVisible", "dailyProductImageLoaded",
+    "noInternalRankingCopyInPublicCarousel", "dailyCarouselAutoplayAdvances",
+  ]) assert.ok(audit.includes(check));
+  assert.match(audit, /synthetic-daily-\*\.svg/u);
+  assert.match(audit, /6500|9000/u);
+  assert.match(audit, /reducedMotion: "no-preference"/u);
+});
+
 test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {
   assert.doesNotMatch(audit, /\[data-hero-next\]|\[data-hero-previous\]|\[data-hero-dot\]/u);
   assert.doesNotMatch(audit, /data-hero-product|productCtaOpenedDetail/u);

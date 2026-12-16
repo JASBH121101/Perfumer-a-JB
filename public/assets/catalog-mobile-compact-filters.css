@@ -1,0 +1,126 @@
+/* MAISON JB — boutique mobile filter hierarchy: two compact selects and one swipeable chip rail. */
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  gap:8px;
+  margin:12px 0 10px;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .search-wrap{
+  grid-column:1/-1;
+  min-width:0;
+  min-height:46px;
+  height:46px;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .category-filter-wrap,
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap{
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:2px 7px;
+  border:1px solid #493740;
+  border-radius:8px;
+  background:#1E1E1E;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap[hidden]{display:none!important}
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label{
+  flex:0 0 auto;
+  color:#D4AF37;
+  font-size:10px;
+  font-weight:650;
+  line-height:1.15;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-tools #category-filter,
+body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter{
+  box-sizing:border-box;
+  flex:1 1 0%;
+  width:0;
+  min-width:0;
+  height:36px;
+  min-height:36px;
+  margin:0;
+  padding:0 20px 0 4px;
+  border:0!important;
+  border-radius:5px;
+  background:transparent!important;
+  color:#F3EEE9!important;
+  box-shadow:none;
+  font-size:11px;
+  line-height:1.2;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-tools #category-filter option,
+body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter option{
+  background:#1E1E1E;
+  color:#F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-facet-track{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  width:100%;
+  min-width:0;
+  margin:0 0 12px;
+  padding:1px 0 6px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-facet-track::-webkit-scrollbar{display:none}
+body[data-storefront-template][data-storefront-campaign] .catalog-facet-track .catalog-facet-navigation{
+  position:relative;
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  gap:6px;
+  width:max-content;
+  min-width:max-content;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-facet-track .catalog-facet-navigation[hidden]{display:none!important}
+body[data-storefront-template][data-storefront-campaign] .catalog-facet-track .catalog-facet-label{
+  position:absolute!important;
+  left:0!important;
+  top:0!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-facet-track .catalog-filter-chip{
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  width:auto!important;
+  min-width:max-content;
+  min-height:44px;
+  height:44px;
+  padding:0 13px;
+  border-radius:999px;
+  white-space:nowrap;
+  font-size:11px;
+  line-height:1;
+}
+@media(max-width:380px){
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label{font-size:9px}
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .category-filter-wrap,
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap{gap:3px;padding-inline:5px}
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools #category-filter,
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter{font-size:10px;padding-right:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-storefront-template][data-storefront-campaign] .catalog-facet-track{scroll-behavior:auto}
+}
