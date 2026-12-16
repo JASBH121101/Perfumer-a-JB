@@ -57,6 +57,18 @@ function occasionLabels(value) {
     .filter(Boolean))];
 }
 
+const CURATED_STARTER_OCCASIONS = Object.freeze({
+  "good girl clasico": Object.freeze(["Cita romántica", "Salida nocturna", "Formal / Ocasión especial"]),
+  "born in roma": Object.freeze(["Salida nocturna", "Fiesta / Eventos", "Cita romántica"]),
+});
+
+function resolveProductOccasions(product, attributes) {
+  const explicit = occasionLabels(attributes.timesOfDay);
+  if (explicit.length) return explicit;
+  const name = occasionKey(product?.name);
+  return [...(CURATED_STARTER_OCCASIONS[name] || [])];
+}
+
 function occasionKey(value) {
   return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "")
     .toLocaleLowerCase("es").replace(/[^a-z0-9]+/gu, " ").trim();
@@ -84,7 +96,7 @@ export function buildOccasionDiscoveryGroups(products = [], {
     if (!product || typeof product !== "object") continue;
     const attributes = product.attributes && typeof product.attributes === "object"
       ? product.attributes : {};
-    for (const label of occasionLabels(attributes.timesOfDay)) {
+    for (const label of resolveProductOccasions(product, attributes)) {
       const key = occasionKey(label);
       if (!key) continue;
       if (!grouped.has(key)) grouped.set(key, { label, products: [], identities: new Set() });
