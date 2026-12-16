@@ -6,6 +6,8 @@ import { classifyChangedFiles } from "../scripts/select-qa-scope.mjs";
 const availableTests = [
   "tests/accessibility-color-contrast.test.mjs",
   "tests/catalog-sharing.test.mjs",
+  "tests/catalog-visual-density.test.mjs",
+  "tests/hero-carousel-browser-audit.test.mjs",
   "tests/customer-account-ui.test.mjs",
   "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
