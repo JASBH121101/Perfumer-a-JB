@@ -469,6 +469,7 @@ export function buildCatalogPdfHtml({
     ".product-visual{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden;background:#f4f0e9}" +
     ".product-image{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;object-fit:contain;object-position:center}" +
     ".product-image.is-subject-framed{padding:0!important;border:0!important}" +
+    ".product-image:not(.is-subject-framed){object-position:center top;transform:scale(1.22);transform-origin:center 4%}" +
     ".product-placeholder{display:grid;width:100%;height:40mm;min-height:40mm;place-items:center;background:#f4f0e9}" +
     "@media screen and (max-width:600px){.product-card{grid-template-columns:minmax(108px,36%) minmax(0,1fr);gap:8px;padding:7px}.product-visual,.product-image,.product-placeholder{height:40mm;min-height:40mm}}" +
     "@media print{.product-card{grid-template-columns:minmax(50mm,34%) minmax(0,1fr);gap:9px;padding:6px 7px;break-inside:avoid;page-break-inside:avoid}.product-visual,.product-placeholder{height:40mm;min-height:40mm}.product-image{height:100%;min-height:0}.product-copy{min-width:0}.product-notes{font-size:7.3pt;line-height:1.16}}" +

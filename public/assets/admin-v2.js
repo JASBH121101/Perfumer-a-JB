@@ -199,7 +199,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261210-maison-jb-brand-v1").catch(error => {
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261216-photo-fill-campaign-art-v1").catch(error => {
     catalogPdfModulePromise = null;
     throw error;
   });
