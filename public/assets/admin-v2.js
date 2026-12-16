@@ -633,11 +633,23 @@ async function uploadExistingTransparentVariant(item){
   const response=await fetch(endpoint.href,{method:"POST",body:form,credentials:"include",headers:token?{Authorization:"Bearer "+token}:{}});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result?.image?.transparentPath){
-    throw new Error(result.message||"No se pudo guardar la variante transparente de la fotografía existente.");
+    const error=new Error(result.message||"No se pudo guardar la variante transparente de la fotografía existente.");
+    error.status=response.status;
+    throw error;
   }
   item.image={...item.image,...result.image};
   item.transparentUploadedThisSession=true;
   return item.image;
+}
+async function discardExistingTransparentVariant(item){
+  if(!item?.transparentUploadedThisSession||!item.image?.key)return {success:true,skipped:true};
+  const result=await api("/api/admin/photos/"+encodeURIComponent(item.image.key)+"/transparent",{method:"DELETE"});
+  if(!result?.success)throw new Error("No se pudo limpiar la variante transparente no guardada.");
+  delete item.image.transparentKey;
+  delete item.image.transparentPath;
+  delete item.image.transparentContentType;
+  item.transparentUploadedThisSession=false;
+  return result;
 }
 function productImageReviewMarkup(items){
   const list=Array.isArray(items)?items:[];
@@ -993,10 +1005,9 @@ function renderImagePreview(){
   });
   updateImageUploadSummary();
 }
-function deleteNewSessionImage(item){
+async function deleteNewSessionImage(item){
   if(item.kind==="existing"&&item.transparentUploadedThisSession&&item.image?.key){
-    void api("/api/admin/photos/"+encodeURIComponent(item.image.key)+"/transparent",{method:"DELETE"}).catch(()=>null);
-    item.transparentUploadedThisSession=false;
+    await discardExistingTransparentVariant(item);
     return;
   }
   if(item.uploadedThisSession&&item.image?.key){
@@ -1004,7 +1015,9 @@ function deleteNewSessionImage(item){
     if(item.image.originalKey)params.set("originalKey",item.image.originalKey);
     if(item.image.transparentKey)params.set("transparentKey",item.image.transparentKey);
     const suffix=params.size?"?"+params.toString():"";
-    void api("/api/admin/photos/"+encodeURIComponent(item.image.key)+suffix,{method:"DELETE"}).catch(()=>null);
+    const result=await api("/api/admin/photos/"+encodeURIComponent(item.image.key)+suffix,{method:"DELETE"});
+    if(!result?.success)throw new Error("No se pudo eliminar la fotografía temporal del almacenamiento.");
+    item.uploadedThisSession=false;
   }
 }
 function removeImageItem(id){
@@ -1015,8 +1028,11 @@ function removeImageItem(id){
   try{item.xhr?.abort();}catch{}
   const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
   previewUrls.forEach(url=>URL.revokeObjectURL(url));
-  deleteNewSessionImage(item);
   renderImagePreview();
+  void deleteNewSessionImage(item).catch(error=>{
+    console.warn("Could not clean up a removed product photo:",error);
+    message("#editor-message","La fotografía se retiró del editor, pero no se pudo limpiar del almacenamiento. "+(error?.message||""),true);
+  });
 }
 function moveImageItem(id,offset){
   const from=editingImages.findIndex(item=>item.id===id),to=from+offset;
@@ -1099,8 +1115,9 @@ async function discardNewProductImages(){
     try{item.xhr?.abort();}catch{}
     const previewUrls=new Set([item.previewUrl,item.transparentPreviewUrl,item.studioPreviewUrl,item.studioSourcePreviewUrl,item.studioAppliedPreviewUrl].filter(Boolean));
     previewUrls.forEach(url=>URL.revokeObjectURL(url));
-    deleteNewSessionImage(item);
   }
+  const cleanupResults=await Promise.allSettled(items.map(deleteNewSessionImage));
+  const cleanupFailures=cleanupResults.filter(result=>result.status==="rejected").length;
   for(const job of imageUploadQueue.splice(0)){
     job.item.uploadState="cancelled";
     job.item.uploadPromise=null;
@@ -1109,6 +1126,9 @@ async function discardNewProductImages(){
   const imageInput=$("#product-images");
   if(imageInput)imageInput.value="";
   renderImagePreview();
+  if(cleanupFailures){
+    message("#admin-message",cleanupFailures+" fotografía(s) temporal(es) no se pudieron limpiar del almacenamiento.",true);
+  }
 }
 async function prepareNewProductImage(item) {
   try {
@@ -5212,7 +5232,22 @@ $("#product-form").addEventListener("submit",async event=>{
       message("#admin-message","Producto guardado, pero no se pudo actualizar la lista. Recargá la página para ver los cambios. "+refreshError.message,true);
     }
   }catch(error){
-    message("#editor-message",error.message,true);
+    const status=Number(error?.status);
+    let feedback=error?.message||"No se pudo guardar el producto.";
+    if(Number.isInteger(status)&&status>=400&&status<500){
+      const cleanup=await Promise.allSettled(editingImages.map(discardExistingTransparentVariant));
+      const cleanupFailures=cleanup.filter(result=>result.status==="rejected").length;
+      if(cleanupFailures)feedback+=" No se pudieron limpiar "+cleanupFailures+" variante(s) transparente(s) temporal(es); revisá el almacenamiento.";
+    }else if(editingImages.some(item=>item.transparentUploadedThisSession||item.uploadedThisSession)){
+      // The server may have committed the product even if its response was lost.
+      // Preserve uploaded objects rather than deleting media that may now be referenced.
+      editingImages.forEach(item=>{
+        item.transparentUploadedThisSession=false;
+        item.uploadedThisSession=false;
+      });
+      feedback+=" Se conservaron las fotografías porque no se pudo confirmar si el producto llegó a guardarse; verificá el registro antes de repetir la operación.";
+    }
+    message("#editor-message",feedback,true);
   }
   finally{
     form.removeAttribute("aria-busy");
