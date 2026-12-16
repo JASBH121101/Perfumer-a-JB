@@ -2741,6 +2741,22 @@ function renderJbaePreview(match){
   appendEvidenceLink(match.source.licenseUrl,"Consultar licencia");
   preview.hidden=false;
 }
+function buildJbaeSearchVariants(query) {
+  const variants=[
+    query,
+    query.replace(/&/gu,"and"),
+    query.replace(/\\band\\b/giu,"&"),
+    query.replace(/[^\\p{L}\\p{N}]+/gu," "),
+  ];
+  const seen=new Set();
+  return variants.map(value=>String(value||"").replace(/\\s+/gu," ").trim()).filter(value=>{
+    if(value.length<2)return false;
+    const key=value.normalize("NFD").replace(/[\\u0300-\\u036f]/gu,"").toLocaleLowerCase("es-NI");
+    if(seen.has(key))return false;
+    seen.add(key);
+    return true;
+  }).slice(0,4);
+}
 async function searchJbaeFragrances(){
   const query=$("#attribute-fields [data-jbae-query]");
   const brand=$("#attribute-fields [data-jbae-brand]");
@@ -2749,17 +2765,35 @@ async function searchJbaeFragrances(){
   if(searchText.length<2){setJbaeStatus("Escribí al menos dos caracteres del perfume original.",true);query?.focus();return;}
   const sequence=++jbaeSearchSequence;
   if(button){button.disabled=true;button.textContent="Buscando…";}
-  setJbaeStatus("Consultando JBAE. Los datos no se aplican automáticamente.");
+  const variants=buildJbaeSearchVariants(searchText);
+  const brandText=String(brand?.value||"").trim();
+  setJbaeStatus("Consultando JBAE. Se probarán variantes del nombre si la coincidencia exacta no aparece.");
   try{
-    const result=await api("/api/admin/advisor/fragrance-search",{method:"POST",body:JSON.stringify({
-      query:searchText,
-      ...(String(brand?.value||"").trim()?{brand:String(brand.value).trim()}:{}),
-    })});
+    let matches=[];
+    let attribution="";
+    let attempted=0;
+    for(const candidateQuery of variants){
+      attempted++;
+      const result=await api("/api/admin/advisor/fragrance-search",{method:"POST",body:JSON.stringify({
+        query:candidateQuery,
+        ...(brandText?{brand:brandText}:{}),
+      })});
+      if(sequence!==jbaeSearchSequence)return;
+      if(result?.engine!=="JBAE"||!Array.isArray(result.matches))throw new Error("Respuesta JBAE no reconocida. No se aplicó ningún dato.");
+      const normalized=result.matches.map((item,index)=>normalizeJbaeFragranceMatch(item,index)).filter(Boolean);
+      if(normalized.length){
+        matches=normalized.slice(0,6);
+        attribution=String(result.attribution||"");
+        break;
+      }
+    }
     if(sequence!==jbaeSearchSequence)return;
-    if(result?.engine!=="JBAE"||!Array.isArray(result.matches))throw new Error("Respuesta JBAE no reconocida. No se aplicó ningún dato.");
-    const matches=result.matches.map((item,index)=>normalizeJbaeFragranceMatch(item,index)).filter(Boolean).slice(0,6);
     renderJbaeMatches(matches);
-    if(result.attribution&&matches.length)setJbaeStatus(matches.length+" coincidencia(s). "+String(result.attribution)+". Seleccioná una para revisar.");
+    if(matches.length){
+      setJbaeStatus(matches.length+" coincidencia(s) encontradas tras "+attempted+" variante(s). "+attribution+" Seleccioná una para revisar su evidencia y campos.");
+    }else{
+      setJbaeStatus("No se encontraron coincidencias tras probar "+attempted+" variantes del nombre. Revisá también la marca o el fabricante; no se modificó ningún campo.");
+    }
   }catch(error){
     if(sequence!==jbaeSearchSequence)return;
     renderJbaeMatches([]);
