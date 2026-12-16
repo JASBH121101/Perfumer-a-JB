@@ -12,8 +12,10 @@ test("static hero browser audit runs only against an isolated local preview with
   assert.ok(audit.includes("window.PERFUMERIA_CONFIG = Object.freeze"));
   assert.ok(audit.includes("apiBaseUrl: window.location.origin + '/api/'"));
   assert.match(audit, /heroCarousel: \{ enabled: false, productIds: \[\]/u);
-  assert.match(audit, /route\.fetch\(\)/u);
-  assert.match(audit, /data\.heroProducts = \[\]/u);
+  assert.match(audit, /route\.fulfill\(\{/u);
+  assert.match(audit, /heroProducts: \[\]/u);
+  assert.match(audit, /heroCarousel: \{ enabled: false/u);
+  assert.match(audit, /mode: "isolated synthetic GET-only preview with product hero disabled"/u);
 });
 
 test("static hero audit verifies the original brand cover, loaded image, geometry and overflow at PC, tablet and mobile widths", () => {
