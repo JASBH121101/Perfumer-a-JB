@@ -215,6 +215,47 @@ test("saved product photo accepts a reviewed transparent WebP variant without re
   assert.equal(deletes.length, 1);
 });
 
+test("existing-photo transparency rejects missing originals, duplicate variants and unsupported MIME without writes", async () => {
+  const { env, writes } = await createUploadContext();
+  const sourceKey = "products/12345678-1234-4234-8234-123456789abc.jpg";
+  const sourceBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  const transparentPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const missing = await worker.fetch(
+    existingPhotoVariantRequest(sourceKey, photoForm(transparentPng, "image/png", "transparent.png")),
+    env,
+  );
+  assert.equal(missing.status, 404);
+  assert.equal(writes.length, 0);
+
+  await env.PHOTOS.put(sourceKey, sourceBytes, {
+    httpMetadata: { contentType: "image/jpeg" },
+    customMetadata: { variant: "original" },
+  });
+  const transparentKey = sourceKey.replace(/\\.[^.]+$/u, ".transparent.png");
+  await env.PHOTOS.put(transparentKey, transparentPng, {
+    httpMetadata: { contentType: "image/png" },
+    customMetadata: { variant: "transparent", sourceKey },
+  });
+  const writesBeforeRejectedRequests = writes.length;
+
+  const duplicate = await worker.fetch(
+    existingPhotoVariantRequest(sourceKey, photoForm(transparentPng, "image/png", "duplicate.png")),
+    env,
+  );
+  assert.equal(duplicate.status, 409);
+  assert.equal(writes.length, writesBeforeRejectedRequests);
+
+  await env.PHOTOS.delete(transparentKey);
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  const unsupported = await worker.fetch(
+    existingPhotoVariantRequest(sourceKey, photoForm(jpeg, "image/jpeg", "not-transparent.jpg")),
+    env,
+  );
+  assert.equal(unsupported.status, 415);
+  assert.equal(writes.length, writesBeforeRejectedRequests);
+  assert.deepEqual((await env.PHOTOS.get(sourceKey)).bytes, sourceBytes);
+});
+
 test("authenticated photo upload rejects MIME spoofing before any R2 write", async () => {
   const { env, writes } = await createUploadContext();
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
