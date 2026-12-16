@@ -24,9 +24,10 @@ test("Admin retains explicit aromatic-profile controls and product detail retain
 test("storefront uses filters for commercial line navigation instead of a second commercial-line product block", () => {
   const html = read("public/index.html");
   const store = read("public/assets/store.js");
-  assert.ok(html.includes('id="product-type-navigation"'));
-  assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="category-filter-wrap"'));
+  assert.ok(html.includes('id="inspiration-filter-wrap"'));
   assert.ok(html.includes('id="family-navigation"'));
+  assert.ok(html.includes('id="availability-filter-wrap"'));
   assert.ok(html.includes('id="occasion-discovery-sections"'));
   assert.equal(html.includes('id="commercial-line-sections"'), false);
   assert.match(store, /renderProducts\(currentCatalogProducts\)/u);
