@@ -17,7 +17,7 @@ if (target.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(target.h
 }
 
 const category = { id: "qa-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0 };
-const family = { id: "family:arabe", label: "Árabes", count: 1 };
+const family = { id: "family:arabe", label: "Árabe", count: 1 };
 const products = [
   {
     id: "qa-amber", slug: "amber-night", sku: "QA-AMBER", name: "Amber Night",
@@ -27,7 +27,7 @@ const products = [
     prices: [{ amount: 800, currency: "NIO" }], images: [],
     attributes: {
       classification: "Inspiración", inspiredBy: "Amber Oud Gold Edition", inspiredBrand: "Orientica",
-      concentration: "EDP", volumeMl: 100, audience: "Unisex", olfactoryFamily: "Amaderada",
+      concentration: "EDP", volumeMl: 100, audience: "Unisex", olfactoryFamily: "Aromática, amaderada, especiada y cálida",
       topNotes: "Bergamota y cítricos", heartNotes: "Rosa y jazmín", baseNotes: "Ámbar y vainilla",
     },
     tags: ["QA", "Unisex"],
@@ -249,11 +249,16 @@ try {
     const media = card?.querySelector(":scope > .product-visual");
     const kind = card?.querySelector(".product-kind");
     const familyLabel = card?.querySelector(".product-sensory-family");
-    const availability = card?.querySelector(":scope > .product-availability");
+    const availability = card?.querySelector(".product-info > .product-availability");
+    const info = card?.querySelector(".product-info");
     const bottom = card?.querySelector(".product-bottom");
     const cardRect = card?.getBoundingClientRect();
     const mediaRect = media?.getBoundingClientRect();
     const familyStyle = familyLabel ? getComputedStyle(familyLabel) : null;
+    const familyRect = familyLabel?.getBoundingClientRect();
+    const familyLineHeight = familyStyle ? Number.parseFloat(familyStyle.lineHeight) : 0;
+    const familyLineCount = familyRect && familyLineHeight > 0 ? Math.round(familyRect.height / familyLineHeight) : 0;
+    const availabilityRect = availability?.getBoundingClientRect();
     return {
       cardCount: document.querySelectorAll("#product-grid > .product-card").length,
       cardHeight: cardRect?.height ?? 0,
@@ -270,7 +275,11 @@ try {
       familyDisplay: familyStyle?.display ?? "missing",
       familyBorderWidth: familyStyle?.borderTopWidth ?? "missing",
       availabilityPosition: availability ? getComputedStyle(availability).position : "missing",
-      availabilityTop: availability && cardRect ? availability.getBoundingClientRect().top - cardRect.top : -1,
+      availabilityInsideInfo: Boolean(info && availability && info.contains(availability)),
+      availabilityBelowImage: Boolean(mediaRect && availabilityRect && availabilityRect.top >= mediaRect.bottom - 1),
+      familyWhiteSpace: familyStyle?.whiteSpace ?? "missing",
+      familyLineCount,
+      availabilityTop: availability && cardRect ? availabilityRect.top - cardRect.top : -1,
       bottomDirection: bottom ? getComputedStyle(bottom).flexDirection : "missing",
       bottomLinkBorder: bottom?.querySelector(".text-link")
         ? getComputedStyle(bottom.querySelector(".text-link")).borderTopWidth : "missing",
@@ -279,16 +288,18 @@ try {
   check(
     compactCardGeometry.cardCount > 0 &&
     Math.abs(compactCardGeometry.imageRatio - 1) <= 0.03 &&
-    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 145 &&
+    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 190 &&
     compactCardGeometry.kindDisplay === "none" &&
     compactCardGeometry.familyDisplay !== "none" &&
     compactCardGeometry.familyBorderWidth === "0px" &&
-    compactCardGeometry.availabilityPosition === "absolute" &&
-    compactCardGeometry.availabilityTop >= 0 &&
-    compactCardGeometry.availabilityTop <= 10 &&
+    compactCardGeometry.availabilityPosition === "static" &&
+    compactCardGeometry.availabilityInsideInfo &&
+    compactCardGeometry.availabilityBelowImage &&
+    compactCardGeometry.familyWhiteSpace === "normal" &&
+    compactCardGeometry.familyLineCount >= 2 &&
     compactCardGeometry.bottomDirection === "row" &&
     compactCardGeometry.bottomLinkBorder === "0px",
-    "Mobile product cards use a compact square-photo layout with a photo-corner availability badge",
+    "Mobile product cards keep the bottle unobstructed and display the full olfactory profile",
     compactCardGeometry,
   );
   report.measurements.compactMobileProductCard = compactCardGeometry;
@@ -299,7 +310,7 @@ try {
   await page.locator("#inspiration-filter").selectOption("");
   await page.waitForFunction(() => !new URL(location.href).searchParams.has("clasificacion"), null, { timeout: 5000 });
   const categoryOptions = await page.locator("#category-filter option").evaluateAll(options => options.map(option => ({ value: option.value, label: option.textContent })));
-  check(categoryOptions.some(option => option.value === "category:perfumes") && categoryOptions.some(option => option.value === "productType:body-mist"), "Category dropdown exposes active admin categories and available product types", { categoryOptions });
+  check(categoryOptions.some(option => option.value === "category:perfumes") && !categoryOptions.some(option => option.value.startsWith("productType:")) && !categoryOptions.some(option => option.label === "Todas las categorías"), "Category dropdown contains only active Admin categories without duplicate product-type groups", { categoryOptions });
   await page.locator("#category-filter").selectOption("category:perfumes");
   await page.waitForFunction(() => {
     const url = new URL(location.href);
@@ -373,6 +384,19 @@ try {
         familyWrapperBorder: familyStyle?.borderTopColor ?? "",
         groupColumns: groupStyle?.gridTemplateColumns ?? "",
         toolsColumns: tools ? getComputedStyle(tools).gridTemplateColumns : "",
+        visibleFilterRows: (() => {
+          const selectors = ["#inspiration-filter-wrap", "#category-filter-wrap", "#family-navigation", "#availability-filter-wrap"];
+          const rects = selectors.map(selector => document.querySelector(selector))
+            .filter(node => node && !node.hidden && getComputedStyle(node).display !== "none")
+            .map(node => node.getBoundingClientRect());
+          const rows = [];
+          for (const rect of rects) {
+            let row = rows.find(item => Math.abs(item.top - rect.top) <= 3);
+            if (!row) { row = { top: rect.top, count: 0 }; rows.push(row); }
+            row.count += 1;
+          }
+          return { count: rects.length, rowCount: rows.length, sizes: rows.map(row => row.count).sort((a, b) => b - a) };
+        })(),
       };
     });
     check(
@@ -395,7 +419,7 @@ try {
     );
     if (viewport.width <= 650) {
       check(
-        geometry.toolsColumns.trim().split(" ").filter(Boolean).length === 2 && geometry.inspirationVisible && geometry.classificationVisible,
+        geometry.toolsColumns.trim().split(" ").filter(Boolean).length === 2 && geometry.inspirationVisible && geometry.classificationVisible && geometry.visibleFilterRows.count === 4 && geometry.visibleFilterRows.rowCount === 2 && geometry.visibleFilterRows.sizes[0] === 2 && geometry.visibleFilterRows.sizes[1] === 2,
         "Mobile filters use two columns and keep inspiration and commercial classification separate at " + viewport.name,
         geometry,
       );
