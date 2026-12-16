@@ -65,16 +65,21 @@ test("public page proceeds from the hero directly to the catalogue", () => {
   assert.equal(html.includes('href="#asesor"'), false);
 });
 
-test("catalogue exposes data-driven fragrance type and category selectors", () => {
-  assert.ok(html.includes('id="segment-filter-wrap"'));
-  assert.ok(html.includes('id="segment-filter"'));
+test("catalogue exposes data-driven product-template, classification and commercial-family selectors", () => {
+  assert.ok(html.includes('id="product-type-navigation"'));
+  assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="family-navigation"'));
   assert.ok(html.includes('id="category-filter-wrap"'));
-  assert.match(store, /function renderSegments\(segments, visibility = "auto"\)/u);
-  assert.match(store, /const minimumOptions = visibility === "show" \? 1 : visibility === "hide" \? Number\.MAX_SAFE_INTEGER : 2/u);
-  assert.match(store, /categories\.length > 1/u);
-  assert.match(store, /params\.set\("segment", state\.segment\)/u);
-  assert.match(store, /data\.segments \|\| \[\]/u);
-  assert.match(worker, /segment: url\.searchParams\.get\("segment"\) \|\| ""/u);
+  assert.ok(html.includes('id="availability-filter-wrap"'));
+  assert.match(store, /function renderProductTypeNavigation\(types\)/u);
+  assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(store, /params\.set\("classification", state\.classification\)/u);
+  assert.match(store, /params\.set\("family", state\.family\)/u);
+  assert.match(worker, /productType: url\.searchParams\.get\("productType"\) \|\| url\.searchParams\.get\("tipo"\) \|\| ""/u);
+  assert.match(worker, /classification: url\.searchParams\.get\("classification"\) \|\| url\.searchParams\.get\("clasificacion"\) \|\| ""/u);
+  assert.match(worker, /family: url\.searchParams\.get\("family"\) \|\| url\.searchParams\.get\("familia"\) \|\| ""/u);
 });
 
 
@@ -516,37 +521,34 @@ test("product detail error state provides an accessible route back to the catalo
 });
 
 
-test("catalogue renders commercial families as accessible editorial collection tabs beside search and availability", () => {
-  assert.match(html, /id="segment-filter-wrap" class="catalog-collection-filter" aria-label="Colección" hidden/u);
-  assert.match(html, /id="segment-filter-label" class="catalog-collection-filter__label">Colección/u);
-  assert.match(html, /id="segment-filter" class="catalog-collection-tabs" role="group" aria-label="Filtrar por colección"/u);
+test("catalogue renders independent commercial facets with accessible selection state", () => {
+  assert.match(html, /id="product-type-navigation" class="catalog-facet-navigation/u);
+  assert.match(html, /aria-label="Filtrar por clasificación comercial"/u);
+  assert.match(html, /aria-label="Filtrar por familia comercial"/u);
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
   assert.match(html, /placeholder="Buscar fragancia, nota o inspiración\.\.\."/u);
   assert.match(html, /catalog-editorial-controls\.css\?v=20261214-editorial-filters-v1/u);
-  assert.match(store, /function renderProductTypes\(productTypes, visibility = "auto"\)/u);
-  assert.match(store, /function renderSegments\(segments, visibility = "auto"\)/u);
-  assert.match(store, /"Todas",\s*"segment",/u);
-  assert.match(store, /if \(id === "family:arabe"\) return "Línea Árabe"/u);
-  assert.match(store, /if \(id === "family:disenador"\) return "Diseñador"/u);
-  assert.match(store, /minimumOptions,\s*false,/u);
-  assert.match(store, /showCounts && Number\.isFinite\(count\)/u);
-  assert.match(store, /secondaryFilters\.hidden = visibleOptions\.length < minimumOptions/u);
-  assert.match(store, /button\.dataset\[dataAttribute\] = value/u);
+  assert.match(store, /function renderProductTypeNavigation\(types\)/u);
+  assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /heading\.textContent = "Familia comercial"/u);
   assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
-  assert.match(worker, /productType: url\.searchParams\.get\("productType"\) \|\| ""/u);
+  assert.match(store, /params\.set\("classification", state\.classification\)/u);
+  assert.match(store, /params\.set\("family", state\.family\)/u);
+  assert.match(worker, /family: url\.searchParams\.get\("family"\) \|\| url\.searchParams\.get\("familia"\) \|\| ""/u);
 });
 
 test("catalogue renders curated collections separately and does not repeat categories or classifications", () => {
   assert.match(store, /item\.id\.startsWith\("curated:"\)/u);
-  assert.match(store, /Category and family tabs are shown in the compact catalog toolbar above/u);
+  assert.match(store, /Commercial classification\/family and product type are rendered as independent facets/u);
   assert.match(html, /id="category-filter-wrap"/u);
   assert.match(html, /id="collection-navigation"/u);
   assert.match(store, /function renderCollectionNavigation\(collections\)/u);
 });
 
 test("MAISON JB search and catalog toolbar use a cache-versioned dark field and compact gold collection underline", () => {
-  assert.ok(html.includes('id="catalog-secondary-filters" class="catalog-filter-groups" role="group" aria-label="Filtros adicionales del catálogo" hidden'));
+  assert.ok(html.includes('id="product-type-navigation" class="catalog-facet-navigation product-type-navigation" aria-label="Filtrar por tipo de producto" hidden'));
   assert.ok(html.includes("catalog-editorial-controls.css?v=20261214-editorial-filters-v1"));
   assert.ok(html.includes("&editorial-collection-filters=20261214-v1"));
   assert.match(editorialControlsCss, /#search,[\s\S]*?background:#1E1E1E!important;[\s\S]*?color:#F3EEE9!important/u);
