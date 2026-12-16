@@ -523,6 +523,8 @@ test("El workflow tiene auditorías condicionadas por impacto y conserva la entr
   assert.match(workflow, /run_full_qa/u);
   assert.match(workflow, /github\.event\.pull_request\.head\.ref == 'feat\/admin-perfume-registration-ux-20261215'/u);
   assert.match(workflow, /github\.ref == 'refs\/heads\/feat\/admin-perfume-registration-ux-20261215'/u);
+  assert.match(workflow, /github\\.event\\.pull_request\\.head\\.ref == 'feat\\/maison-occasion-zoom-ux'/u);
+  assert.match(workflow, /github\\.ref == 'refs\\/heads\\/feat\\/maison-occasion-zoom-ux'/u);
   assert.match(workflow, /run_scope_guard/u);
   assert.match(workflow, /run_preview/u);
   assert.doesNotMatch(workflow, /steps\.qa_scope\.outputs\.run_admin == 'true'/u);
