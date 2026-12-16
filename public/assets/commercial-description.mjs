@@ -6,17 +6,17 @@ const NOTE_FIELDS = Object.freeze([
 
 function text(value, limit = 240) {
   if (typeof value !== "string" && typeof value !== "number") return "";
-  return String(value).replace(/\\s+/gu, " ").trim().slice(0, limit);
+  return String(value).replace(/\s+/gu, " ").trim().slice(0, limit);
 }
 
 function list(value) {
   const values = Array.isArray(value)
     ? value
-    : typeof value === "string" ? value.split(/[,;|·\\r\\n]+/u) : [];
+    : typeof value === "string" ? value.split(/[,;|·\r\n]+/u) : [];
   const seen = new Set();
   return values.map(item => text(item, 80)).filter(item => {
     if (!item) return false;
-    const key = item.normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es-NI");
+    const key = item.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es-NI");
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -92,6 +92,6 @@ export function buildCommercialFragranceDescription(attributes = {}, { productNa
   if (!paragraphs.length && !details.length) return "";
   return [
     ...paragraphs,
-    details.length ? "Perfil de la fragancia\\n" + details.join("\\n") : "",
-  ].filter(Boolean).join("\\n\\n");
+    details.length ? "Perfil de la fragancia\n" + details.join("\n") : "",
+  ].filter(Boolean).join("\n\n");
 }
