@@ -7,6 +7,7 @@ const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const compactFilterCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
+const compactCardsCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
 const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
@@ -750,6 +751,21 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
   assert.match(mobileStorefrontCss, /rgba\(17,17,20,\.22\)/u);
 });
 
+
+test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
+  assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-compact-cards-v1/u);
+  assert.match(store, /availabilityLabel\.setAttribute\("aria-label", "Disponibilidad: " \+ availability\.label\)/u);
+  assert.match(store, /article\.append\(visual, openProduct, availabilityLabel\)/u);
+  assert.match(compactCardsCss, /@media \(max-width: 650px\)/u);
+  assert.match(compactCardsCss, /aspect-ratio: 1 \/ 1/u);
+  assert.match(compactCardsCss, /\.product-kind\s*\{\s*display: none !important;/u);
+  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?border: 0;[\s\S]*?white-space: nowrap/u);
+  assert.match(compactCardsCss, /\.product-availability\s*\{[\s\S]*?position: absolute;[\s\S]*?top: 7px;[\s\S]*?right: 7px/u);
+  assert.match(compactCardsCss, /\.product-key-notes,[\s\S]*?\.product-card-specs,[\s\S]*?\.product-card-stock\s*\{\s*display: none !important;/u);
+  assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
+  assert.match(compactCardsCss, /\.product-bottom \.text-link\s*\{[\s\S]*?min-height: 30px;[\s\S]*?border: 0;/u);
+  assert.doesNotMatch(compactCardsCss, /#product-grid[^{}]*\{\s*display:\s*none/u);
+});
 
 test("Admin product list uses compact secondary actions and category rows expose product counts with accessible switches", () => {
   assert.match(adminJs, /product-row-actions/);
