@@ -505,20 +505,22 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 ## Consolidación selectiva PR #305 + PR #264 → PR #375 — 16 de diciembre de 2026
 
 ### Decisión por calidad
-- **PR #305:** la experiencia de preparar y revisar transparencias de fotografías existentes, preservar el original y almacenar un derivado hermano WebP/PNG ya estaba adaptada en #375. No se duplicó ese flujo. Se integró únicamente la mejora de limpieza transaccional que faltaba: eliminar el derivado creado en la sesión ante un rechazo explícito del guardado (4xx), y conservar los objetos subidos ante un resultado ambiguo de red/servidor para no dejar un producto guardado apuntando a una foto borrada.
-- La limpieza del editor ahora espera la respuesta del Worker, informa fallos de limpieza y solo elimina la variante temporal creada por esa sesión. El Worker sigue escribiendo/borrando la clave derivada; nunca reemplaza el original. Se agregó invalidación de caché PWA para el Admin.
-- La cobertura nueva prueba rechazos por original inexistente, variante duplicada y MIME no permitido sin escrituras; además prueba limpieza ante rechazo de guardado y preservación de media ante resultado ambiguo.
-- **PR #264:** no se portó código. #375 ya implementa facetas independientes de tipo de producto, clasificación comercial y familia comercial, con filtros en PostgreSQL/Site Engine y persistencia en URLs/historial. La versión antigua de #264 rechaza `out_of_stock`, mientras #375 ya lo soporta; copiarla habría reducido la calidad.
-- No se duplicaron funcionalidades existentes ni se sustituyó código actual por implementaciones inferiores.
+- **PR #305:** el flujo de preparar/revisar transparencias de fotografías existentes, conservar el original y almacenar el derivado hermano ya estaba integrado en la arquitectura actual de #375. No se duplicó. Se añadió el incremento real de calidad que faltaba: limpieza esperada de derivados creados por la sesión ante rechazo explícito del guardado (4xx), y preservación de medios ante resultado ambiguo de red/servidor para evitar borrar una foto que un producto ya guardado pudiera referenciar.
+- La limpieza del editor espera la respuesta del Worker, informa fallos y solo elimina el derivado temporal de esa sesión. El original R2 nunca se sobrescribe. Se actualizó la versión de caché PWA del Admin y se añadieron pruebas para original inexistente, variante duplicada, MIME no permitido, limpieza y preservación ante resultado ambiguo.
+- **PR #264:** no se portó código. #375 ya dispone de facetas independientes de tipo de producto, clasificación comercial y familia comercial, consultas PostgreSQL/Site Engine y persistencia en URL/historial. La rama antigua de #264 rechaza `out_of_stock`, mientras #375 lo admite; traerla habría degradado la funcionalidad.
+- Durante la certificación integral se hicieron dos refactorizaciones de calidad necesarias para respetar el límite del motor JB Expert QA (700 líneas): se eliminó el doble bloqueo de scroll de la cuenta de cliente y se separó el selector QA puro de su adaptador CLI. Se mantuvo el umbral original; no se bajaron exigencias ni se silenciaron hallazgos.
 
-### Evidencia de validación en el HEAD `b0a47b8f99ad1d1f9345b01bb353ff6804dace9d`
-- JB Expert QA — PR run #5283: **SUCCESS**. Suite seleccionada por mapa de impacto: **629 PASS / 0 FAIL**.
-- Product Image Cutout, Framing and Catalog Tests — run #2220: **167 PASS / 0 FAIL**.
-- Production API smoke test (CORS + Access) — run #2761: **SUCCESS**.
-- Auditoría funcional móvil Admin: **74 comprobaciones PASS / 0 FAIL**. Catálogo responsive/accesibilidad, hero estático, matriz responsive de ocho módulos, PWA, navegación/historial y foco del asesor: PASS.
-- Algunas auditorías opcionales quedaron `skipped` porque no pertenecían al mapa de impacto seleccionado. El paso global `JB Expert QA project-cli` no se ejecutó en este evento de PR; por ello este resultado certifica el alcance seleccionado de #375, no la certificación completa de todos los motores y niveles del ecosistema.
+### Certificación integral final
+- **HEAD certificado:** `6d8cad8241d8ad7101ad543c9478ea6c4b8e6201`.
+- **JB Expert QA — PR run #5310:** SUCCESS. Suite completa: **1,346 PASS / 0 FAIL**. El `project-cli` ejecutó 35 reglas, sin errores de reglas, y aprobó **80/100** con mínimo configurado **80**. Especialistas: calidad de código 35, seguridad 100, dependencias 100, base de datos 90 e idioma 100. Sin bloqueo crítico, error de ejecución ni especialista sin ponderación.
+- **Product Image Cutout, Framing and Catalog Tests — run #2229:** SUCCESS, **167 PASS / 0 FAIL**.
+- **Production API smoke test (CORS + Access) — run #2770:** SUCCESS.
+- El workflow integral completó en PASS la comparación Chromium de rendimiento/accesibilidad, medición de producción solo GET, preview aislada, centrado del hero, render de escenarios visuales, responsive/accesibilidad del catálogo, hero estático, Admin simulado, matriz responsive de ocho módulos Admin, navegación fija, PWA offline, configuración sintética, recorrido móvil Admin, matriz de campañas, funciones del catálogo, navegación/historial, visor, foco del asesor, flujo WhatsApp/PDF y auditoría responsive/accesibilidad final.
+- Evidencia de recorridos funcionales: Admin móvil **74/74**, matriz responsive de ocho módulos **74/74**, navegación fija Admin **42/42**, PWA **13/13**, configuración de catálogo **25/25**, navegación del catálogo **37/37**. La auditoría browser Chromium cubrió 6 viewports y 2 temas sin viewports fallidos; los hallazgos informativos no bloquearon la certificación.
+- La medición pública de producción fue de solo lectura; no ejecutó escrituras de pedidos, productos, clientes, pagos, Neon ni R2.
+- Artefacto de evidencias: `perfumeria-jb-qa-reports`, run #5310 (85,403,615 bytes; disponible por 24 horas desde su publicación).
 
-### Estado
-- #375 sigue abierto y mergeable. No se ha fusionado ni desplegado.
-- #305 y #264 se cierran como PR secundarios sustituidos: #305 por el flujo superior ya consolidado más la limpieza segura; #264 porque su valor ya está cubierto por la implementación más completa de #375.
-- El merge y despliegue quedan condicionados a completar la certificación integral de motor/ecosistema y la verificación posterior al despliegue.
+### Estado de integración y despliegue
+- #305 y #264 están **cerrados sin merge**, con comentarios que documentan por qué su valor se consolidó o ya estaba superado.
+- #375 sigue **abierto y mergeable**. A la hora de este checkpoint, todavía no se ha fusionado ni desplegado a producción.
+- El merge y el despliegue deben realizarse sobre el HEAD certificado; después corresponde verificar Pages, Worker/API, catálogo público, Admin/PWA y preservar el hero MAISON JB.
