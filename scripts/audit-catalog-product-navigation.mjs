@@ -395,7 +395,7 @@ try {
     );
     if (viewport.width <= 650) {
       check(
-        geometry.toolsColumns.trim().split(/\\s+/u).length === 2 && geometry.inspirationVisible && geometry.classificationVisible,
+        geometry.toolsColumns.trim().split(" ").filter(Boolean).length === 2 && geometry.inspirationVisible && geometry.classificationVisible,
         "Mobile filters use two columns and keep inspiration and commercial classification separate at " + viewport.name,
         geometry,
       );
