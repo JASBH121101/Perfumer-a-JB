@@ -872,7 +872,7 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
   assert.match(compactFilterCss, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/u);
   assert.match(compactFilterCss, /@media \(max-width: 650px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
   assert.match(compactFilterCss, /grid-column: auto !important;/u);
-  assert.match(compactFilterCss, /\.search-wrap\{grid-column:1\/-1\}/u);
+  assert.match(compactFilterCss, /\.search-wrap\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1\s*!important;/u);
   assert.match(compactFilterCss, /\.family-filter-wrap/u);
   assert.match(compactFilterCss, /\.inspiration-filter-wrap/u);
 });
