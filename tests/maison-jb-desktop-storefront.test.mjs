@@ -62,7 +62,11 @@ test("desktop hero preserves the complete SVG logo without cover-cropping or tag
   assert.ok(desktop.includes('#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) {'));
   assert.ok(desktop.includes("aspect-ratio:auto;"));
   assert.ok(desktop.includes("overflow:hidden;"));
-  assert.match(desktop, /\.hero\.hero-image\.hero-brand \.hero-image-art\s*\{[\s\S]*?position:\s*relative;[\s\S]*?height:\s*auto;[\s\S]*?object-fit:\s*contain/u);
+  assert.ok(desktop.includes('#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {'));
+  assert.ok(desktop.includes("width: auto;"));
+  assert.ok(desktop.includes("height: 100%;"));
+  assert.ok(desktop.includes("max-width: min(100%, 684px);"));
+  assert.ok(desktop.includes("object-fit: contain;"));
   assert.match(html, /compact-static-hero=20261216-v3/u);
 });
 
@@ -78,7 +82,8 @@ test("desktop catalog toolbar keeps collection tabs and availability in one comp
 });
 
 test("desktop brand hero keeps compact vertical padding at 1920px", () => {
-  assert.match(desktop, /padding:\s*clamp\(18px,\s*2\.2vw,\s*30px\)\s+20px/u);
+  assert.ok(desktop.includes("padding: 20px 24px 12px;"));
+  assert.ok(desktop.includes("height: clamp(280px, 25vw, 370px);"));
 });
 
 
