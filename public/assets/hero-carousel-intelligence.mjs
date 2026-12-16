@@ -75,9 +75,9 @@ function occasionKey(value) {
 }
 
 /**
- * Selects only products with explicit Admin-recorded timesOfDay tags.
- * Each occasion is then ranked by recorded olfactory-data coverage. No occasions,
- * performance, demand or seasonal claims are inferred.
+ * Selects products with explicit Admin occasion tags, plus the two curated starter
+ * assignments approved for the current catalogue. Explicit Admin tags take precedence.
+ * Ranking uses recorded olfactory data and availability; it does not infer demand.
  */
 export function buildOccasionDiscoveryGroups(products = [], {
   minimumProducts = 2,
