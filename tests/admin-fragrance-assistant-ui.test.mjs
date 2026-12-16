@@ -30,7 +30,7 @@ test("JBAE results require explicit selection and an editable preview before app
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
   assert.match(adminJs, /buildJbaeFragranceFieldPatch\(match\)/u);
-  assert.match(adminJs, /const target=form\?\.elements\["attribute:"\+key\]/u);
+  assert.match(adminJs, /const controls=\\[\\.\\.\\.form\\.querySelectorAll/u);
   assert.match(adminJs, /if\(String\(target\.value\|\|""\)\.trim\(\)\)\{skipped\+\+;return;\}/u);
   assert.match(adminJs, /Se aplicaron /u);
 });
@@ -59,4 +59,20 @@ test("JBAE is the first assistant section in step 2, before manual profile and o
   assert.ok(markupStart >= 0 && jbaeIndex > markupStart);
   assert.ok(regularIndex > jbaeIndex);
   assert.ok(profileIndex > jbaeIndex);
+});
+
+ 
+test("JBAE searches punctuation and spacing variants when the exact fragrance name has no match", () => {
+  assert.match(adminJs, /function buildJbaeSearchVariants\\(query\\)/u);
+  assert.match(adminJs, /query\\.replace\\(/u);
+  assert.match(adminJs, /No se encontraron coincidencias tras probar /u);
+});
+
+test("JBAE preview exposes complete sourced perfume profile fields", () => {
+  for (const field of [
+    "concentration", "commercialFamily", "aromaticProfiles", "characterTraits",
+    "intensityLevel", "projectionLevel", "sillageLevel", "longevity", "timesOfDay", "climateTags",
+  ]) {
+    assert.ok(adminJs.includes(field), "expected JBAE field " + field);
+  }
 });
