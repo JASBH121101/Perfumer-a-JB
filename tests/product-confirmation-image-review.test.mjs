@@ -74,5 +74,5 @@ test("removing or discarding images awaits cleanup of temporary R2 objects", () 
   assert.match(admin, /async function deleteNewSessionImage\(item\)/u);
   assert.match(admin, /await discardExistingTransparentVariant\(item\)/u);
   assert.match(admin, /Promise\.allSettled\(items\.map\(deleteNewSessionImage\)\)/u);
-  assert.match(admin, /No se pudo limpiar del almacenamiento/u);
+  assert.match(admin, /no se pudo limpiar del almacenamiento/u);
 });
