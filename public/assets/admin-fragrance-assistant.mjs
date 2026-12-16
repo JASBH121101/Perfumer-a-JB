@@ -186,7 +186,7 @@ export function buildJbaeFragranceFieldPatch(match) {
   }
   for (const field of OLFACTORY_NOTE_FIELDS) {
     const notes = cleanNotes(match[field]);
-    if (notes.length) patch[field] = notes.join("\\n");
+    if (notes.length) patch[field] = notes.join("\n");
   }
   return Object.freeze(patch);
 }
