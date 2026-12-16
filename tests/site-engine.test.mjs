@@ -573,3 +573,20 @@ test("public facets and departments track only currently published products acro
   assert.deepEqual(restored.departments.map(item => item.id), ["beauty", "fashion"]);
   assert.equal(restored.total, 2);
 });
+
+test("product type, commercial classification and commercial family are independent facets", () => {
+  const inspiredArabic = { ...products[0], id: "facet-inspired-arabic", categoryId: "perfumes", catalogCategoryId: "cat-frag", productType: "perfume", attributes: { ...products[0].attributes, classification: "Inspiración", commercialFamily: "Árabe" } };
+  const originalDesigner = { ...products[1], id: "facet-original-designer", categoryId: "perfumes", catalogCategoryId: "cat-frag", productType: "perfume", attributes: { ...products[1].attributes, classification: "Original", commercialFamily: "Diseñador" } };
+  const draftNiche = { ...products[2], id: "facet-draft-niche", categoryId: "perfumes", catalogCategoryId: "cat-frag", productType: "perfume", status: "draft", attributes: { classification: "Original", commercialFamily: "Nicho" } };
+  const inventory = [inspiredArabic, originalDesigner, draftNiche];
+  const catalog = buildPublicCatalog({ products: inventory, categories });
+  assert.deepEqual(catalog.classifications.map(item => item.id), ["classification:inspiracion", "classification:original"]);
+  assert.deepEqual(catalog.families.map(item => item.id), ["family:arabe", "family:disenador"]);
+  assert.deepEqual(catalog.productTypes.map(item => item.id), ["perfumes"]);
+  assert.equal(catalog.families.some(item => item.id === "family:nicho"), false);
+  const combined = buildPublicCatalog({ products: inventory, categories, filters: { productType: "perfumes", classification: "classification:original", family: "family:disenador" } });
+  assert.deepEqual(combined.products.map(item => item.id), ["facet-original-designer"]);
+  assert.equal(combined.selectedProductType, "perfumes");
+  assert.equal(combined.selectedClassification, "classification:original");
+  assert.equal(combined.selectedFamily, "family:disenador");
+});
