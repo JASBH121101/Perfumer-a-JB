@@ -222,20 +222,22 @@ test("El dominio de configuración storefront cierra sus dependencias de ajustes
   assert.equal(result.inventory, false);
 });
 
-test("El runtime público selecciona regresión de catálogo/pedido, no Admin", () => {
+test("El runtime público selecciona regresión de catálogo y asesoría, además del visor compartido, sin Admin", () => {
   const result = classifyChangedFiles(["public/assets/store.js"], { availableTests });
   assert.equal(result.full, false);
-  assert.deepEqual(result.tests, [
-    "tests/fragrance-advisor.test.mjs",
-    "tests/hero-carousel-intelligence.test.mjs",
-    "tests/public-advisor-focus-audit.test.mjs",
-    "tests/public-storefront-experience.test.mjs",
-  ]);
+  assert.ok(result.tests.includes("tests/fragrance-advisor.test.mjs"));
+  assert.ok(result.tests.includes("tests/hero-carousel-intelligence.test.mjs"));
+  assert.ok(result.tests.includes("tests/public-advisor-focus-audit.test.mjs"));
+  assert.ok(result.tests.includes("tests/public-storefront-experience.test.mjs"));
+  assert.ok(result.tests.includes("tests/product-image-lightbox.test.mjs"));
+  assert.ok(result.tests.includes("tests/product-image-lightbox-audit.test.mjs"));
+  assert.ok(result.tests.includes("tests/catalog-sharing.test.mjs"));
   assert.ok(!result.tests.some((path) => path.startsWith("tests/admin-")));
   assert.equal(result.audits.publicCommercialFlow, false);
   assert.equal(result.audits.catalogNavigation, false);
   assert.equal(result.audits.storefrontVisual, true);
   assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.equal(result.audits.productImageViewer, true);
   assert.equal(result.runPreview, true);
   assert.equal(result.runBrowser, false);
   assert.equal(result.audits.performance, false);
