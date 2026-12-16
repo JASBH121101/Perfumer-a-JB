@@ -44,14 +44,14 @@ test("occasion discovery is a unique linear fragrance sequence using owner tags 
   const house = html.indexOf('id="la-casa"');
   assert.ok(occasions > toolbar && occasions < inventory && occasions < house);
   assert.match(store, /buildOccasionCarouselSequence/u);
-  assert.match(store, /entry\\.occasions/u);
+  assert.match(store, /entry\.occasions/u);
   assert.match(store, /buildOccasionProductCopy/u);
-  assert.match(store, /position\\.textContent/u);
+  assert.match(store, /position\.textContent/u);
   assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionDescriptions/u);
   assert.match(intelligence, /CURATED_STARTER_OCCASIONS/u);
-  assert.match(intelligence, /Object\\.prototype\\.hasOwnProperty\\.call\\(attributes, "timesOfDay"\\)/u);
+  assert.match(intelligence, /Object\.prototype\.hasOwnProperty\.call\(attributes, "timesOfDay"\)/u);
   assert.match(intelligence, /buildOccasionCarouselSequence/u);
-  assert.match(intelligence, /entry\\.occasions\\.push\\(group\\.label\\)/u);
+  assert.match(intelligence, /entry\.occasions\.push\(group\.label\)/u);
   assert.doesNotMatch(store, /Familias olfativas/u);
 });
  
