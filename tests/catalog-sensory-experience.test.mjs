@@ -29,21 +29,26 @@ test("Quick catalogue filters expose only all, Arabic, designer and tag-backed l
   assert.match(adminHtml, /Usá «Edición Limitada» para incluir el producto en ese filtro público/u);
 });
 
-test("Sensory discovery groups are derived from existing olfactory profile and occasion attributes", () => {
-  assert.match(html, /id="aromatic-discovery-sections"/u);
-  assert.match(store, /attributes\.olfactoryFamily/u);
-  assert.match(store, /attributes\.aromaticProfiles/u);
-  assert.match(store, /attributes\?\.timesOfDay/u);
-  assert.match(store, /group\.products\.length >= 2/u);
-  assert.match(store, /renderAromaticDiscoverySections\(currentCatalogProducts\)/u);
-  assert.match(store, /renderAromaticDiscoverySections\(\[\]\)/u);
+test("Occasion discovery is a single section after the full product grid and reads only registered occasions", () => {
+  const discovery = html.indexOf('id="occasion-discovery-sections"');
+  const inventory = html.indexOf('id="product-grid"');
+  const pagination = html.indexOf('class="pagination"');
+  const house = html.indexOf('id="la-casa"');
+  assert.ok(discovery > inventory && discovery > pagination);
+  assert.ok(discovery < house);
+  assert.doesNotMatch(html, /aromatic-discovery-sections|commercial-line-sections/u);
+  assert.match(store, /buildOccasionDiscoveryGroups\(/u);
+  assert.match(store, /renderOccasionDiscoverySections\(currentCatalogProducts\)/u);
+  assert.match(store, /renderOccasionDiscoverySections\(\[\]\)/u);
+  assert.doesNotMatch(store, /appendGroupBlock\("Familias olfativas"/u);
   assert.match(css, /\.aromatic-discovery__track\{[\s\S]*?grid-auto-flow:column[\s\S]*?grid-template-columns:none/u);
-  assert.match(css, /grid-auto-flow:column[\s\S]*?grid-auto-columns:minmax/u);
+  assert.match(css, /height:auto !important;[\s\S]*?min-height:174px/u);
+  assert.match(css, /overflow:visible !important/u);
 });
 
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {
   const cardStart = store.indexOf("function renderProducts(");
-  const cardEnd = store.indexOf("\nconst COMMERCIAL_LINE_RENDER_ORDER", cardStart);
+  const cardEnd = store.indexOf("\nfunction renderOccasionDiscoverySections", cardStart);
   const card = store.slice(cardStart, cardEnd);
   assert.match(card, /product-sensory-family/u);
   assert.match(card, /topNotes/u);

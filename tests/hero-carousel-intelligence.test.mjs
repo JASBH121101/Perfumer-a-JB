@@ -30,3 +30,40 @@ test("intelligent ranking never invents olfactory data for an empty catalogue pr
   assert.equal(result.products[0].recordedFields, 0);
   assert.match(result.products[0].reason, /Sin datos olfativos/u);
 });
+
+
+test("occasion discovery uses only explicit Admin tags and ranks by recorded olfactory coverage", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const products = [
+    { id: "daily-sparse", name: "Perfume diario", attributes: { timesOfDay: ["Diario"], olfactoryFamily: "Floral" } },
+    { id: "daily-rich", name: "Perfume fresco", attributes: { timesOfDay: [" diario "], olfactoryFamily: "Cítrica", topNotes: ["Bergamota"], heartNotes: ["Neroli"], baseNotes: ["Almizcle"] } },
+    { id: "office-only", name: "Oficina", attributes: { timesOfDay: ["Oficina"], olfactoryFamily: "Amaderada" } },
+    { id: "untagged", name: "Perfume nocturno", description: "Para la noche", attributes: { olfactoryFamily: "Ambarada" } },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products);
+  assert.deepEqual(groups.map(group => group.label), ["Diario"]);
+  assert.deepEqual(groups[0].products.map(product => product.id), ["daily-rich", "daily-sparse"]);
+  assert.equal(groups[0].selectionMode, "olfactory-coverage");
+  assert.match(groups[0].selectionReason, /Ocasión registrada en Admin/u);
+});
+
+test("occasion discovery preserves catalogue order when olfactory evidence is insufficient", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const products = [
+    { id: "one", attributes: { timesOfDay: ["Noche"] } },
+    { id: "two", attributes: { timesOfDay: ["Noche"], description: "Texto comercial" } },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products);
+  assert.equal(groups[0].selectionMode, "catalog-order");
+  assert.deepEqual(groups[0].products.map(product => product.id), ["one", "two"]);
+});
+
+test("occasion discovery supports multiple explicit occasions without duplicates inside a group", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const shared = { id: "shared", attributes: { timesOfDay: ["Diario", "Oficina"], olfactoryFamily: "Aromática" } };
+  const products = [shared, shared, { id: "daily-2", attributes: { timesOfDay: ["Diario"] } },
+    { id: "office-2", attributes: { timesOfDay: ["Oficina"] } }];
+  const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 2, maxGroups: 5 });
+  assert.deepEqual(groups.map(group => group.label).sort(), ["Diario", "Oficina"]);
+  assert.ok(groups.every(group => group.products.length === 2));
+});

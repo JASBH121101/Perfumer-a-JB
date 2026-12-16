@@ -83,20 +83,18 @@ test("catalogue exposes data-driven product-template, classification and commerc
 });
 
 
-test("brand Hero stays static while the family and occasion discovery sections handle product carousels", () => {
+test("brand Hero stays static while one data-driven occasion section handles discovery below the catalogue", () => {
   assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
   assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
   assert.doesNotMatch(store, /hero\.dataset\.heroMode="carousel"/u);
-  assert.match(store, /function renderAromaticDiscoverySections\(products\)/u);
-  assert.match(store, /appendGroupBlock\("Familias olfativas"/u);
-  assert.match(store, /appendGroupBlock\("Para cada ocasión"/u);
+  assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
+  assert.match(store, /buildOccasionDiscoveryGroups/u);
+  assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
 });
 
-test("product carousel-in-Hero behavior is retired; product grouping remains data-driven below search", () => {
-  assert.match(store, /function renderAromaticDiscoverySections\(products\)/u);
-  assert.match(store, /buildDiscoveryGroups\(source/u);
-  assert.match(store, /appendGroupBlock\("Familias olfativas"/u);
-  assert.match(store, /appendGroupBlock\("Para cada ocasión"/u);
+test("occasion discovery classifies by recorded tags and ranks by olfactory evidence without inference", () => {
+  assert.match(store, /buildOccasionDiscoveryGroups\(Array\.isArray\(products\) \? products : \[\],/u);
+  assert.match(store, /selectionMode/u);
   assert.doesNotMatch(store, /rankOlfactoryCarouselProducts\s*\(/u);
   assert.doesNotMatch(store, /window\.setInterval\(/u);
 });
@@ -706,12 +704,13 @@ test("product cards prefer an approved transparent image and retain the original
   assert.match(store, /image\.src = cover/u);
 });
 
-test("Admin retires the product-in-Hero selector while preserving inventory and product records", () => {
+test("Admin retires product-in-Hero selection while storefront occasion discovery stays below the catalogue", () => {
   assert.match(adminHtml, /hero-carousel-settings" hidden/u);
   assert.match(adminMobileUxCss, /hero-carousel-settings\[hidden\]/u);
   assert.match(adminMobileUxCss, /\[data-hero-carousel\]\[data-product-id\]/u);
   assert.match(adminJs, /data-hero-carousel=/u);
-  assert.match(store, /function renderAromaticDiscoverySections\(products\)/u);
+  assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
+  assert.doesNotMatch(store, /renderAromaticDiscoverySections|renderCommercialLineSections/u);
 });
 
 test("new product photo uploads preserve source and send only an explicitly approved transparent derivative", () => {
@@ -757,17 +756,17 @@ test("Admin product list uses compact secondary actions and category rows expose
 });
 
 
-test("MAISON JB keeps its original brand Hero and places family/occasion carousels before the full catalogue", () => {
-  const discovery = html.indexOf('id="aromatic-discovery-sections"');
+test("MAISON JB keeps the original Hero and places the single occasion carousel after the complete catalogue", () => {
+  const discovery = html.indexOf('id="occasion-discovery-sections"');
   const inventory = html.indexOf('id="product-grid"');
-  const commercialLines = html.indexOf('id="commercial-line-sections"');
+  const pagination = html.indexOf('class="pagination"');
   const house = html.indexOf('id="la-casa"');
-  assert.ok(discovery > html.indexOf('class="catalog-tools"'), "Discovery belongs below search and filters");
-  assert.ok(discovery < inventory, "Discovery must precede the complete product inventory");
-  assert.ok(inventory < commercialLines, "The full inventory must not be pushed below curated line sections");
-  assert.ok(commercialLines < house, "La Casa remains after the catalogue experience");
+  assert.ok(discovery > inventory && discovery > pagination);
+  assert.ok(discovery < house);
+  assert.equal(html.includes('id="commercial-line-sections"'), false);
+  assert.equal(html.includes('id="aromatic-discovery-sections"'), false);
   assert.match(store, /function renderMaisonHeroCarousel\(\)[\s\S]*?carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false;[\s\S]*?hero\.dataset\.heroMode="static"/u);
-  assert.match(store, /appendGroupBlock\("Familias olfativas"/u);
-  assert.match(store, /appendGroupBlock\("Para cada ocasión"/u);
-  assert.match(discoveryCss, /\.aromatic-discovery__track\{[\s\S]*?grid-auto-flow:column;[\s\S]*?overflow-x:auto;[\s\S]*?scroll-snap-type:x mandatory/u);
+  assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
+  assert.doesNotMatch(store, /Familias olfativas/u);
+  assert.match(discoveryCss, /grid-auto-flow:column[\s\S]*?overflow-x:auto[\s\S]*?scroll-snap-type:x mandatory/u);
 });

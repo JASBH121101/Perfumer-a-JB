@@ -1,5 +1,4 @@
-import { groupProductsByCommercialFamily } from "./catalog-commercial-grouping.mjs?v=20261214-family-groups-v1";
-import { rankOlfactoryCarouselProducts } from "./hero-carousel-intelligence.mjs?v=20261215-olfactory-ranking-v1";
+import { buildOccasionDiscoveryGroups } from "./hero-carousel-intelligence.mjs?v=20261216-occasion-selection-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
@@ -542,125 +541,59 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
   scheduleAdvisorFabObstructionCheck();
 }
 
-const COMMERCIAL_LINE_RENDER_ORDER = Object.freeze([
-  "essences-privees",
-  "maison-jb-signature",
-  "fragancias",
-]);
-
-function renderAromaticDiscoverySections(products) {
-  const container = $("#aromatic-discovery-sections");
+function renderOccasionDiscoverySections(products) {
+  const container = $("#occasion-discovery-sections");
   if (!container) return;
-  const source = Array.isArray(products) ? products : [];
-  const familyGroups = buildDiscoveryGroups(source, product => {
-    const attributes = product?.attributes || {};
-    const family = String(attributes.olfactoryFamily || "").trim();
-    return family ? [family] : catalogTagValues(attributes.aromaticProfiles, 1);
-  }, 3);
-  const occasionGroups = buildDiscoveryGroups(source, product =>
-    catalogTagValues(product?.attributes?.timesOfDay, 1), 2);
 
+  const groups = buildOccasionDiscoveryGroups(Array.isArray(products) ? products : [], {
+    minimumProducts: 2,
+    maxGroups: 5,
+  });
   container.replaceChildren();
-  const appendGroupBlock = (titleText, eyebrowText, groups, key) => {
-    if (!groups.length) return;
-    const block = document.createElement("section");
-    block.className = "aromatic-discovery__block";
-    block.dataset.discoveryType = key;
-    const heading = document.createElement("header");
-    heading.className = "aromatic-discovery__heading";
-    const eyebrow = document.createElement("p");
-    eyebrow.className = "eyebrow";
-    eyebrow.textContent = eyebrowText;
-    const title = document.createElement("h2");
-    title.textContent = titleText;
-    heading.append(eyebrow, title);
-    block.append(heading);
 
-    for (const group of groups) {
-      const groupSection = document.createElement("section");
-      groupSection.className = "aromatic-discovery__group";
-      groupSection.dataset.discoveryLabel = group.label;
-      const groupHeading = document.createElement("h3");
-      groupHeading.textContent = group.label;
-      const track = document.createElement("div");
-      track.className = "product-grid aromatic-discovery__track";
-      track.setAttribute("aria-label", titleText + " · " + group.label);
-      groupSection.append(groupHeading, track);
-      block.append(groupSection);
-      renderProducts(group.products, track);
-    }
-    container.append(block);
-  };
-
-  appendGroupBlock("Familias olfativas", "DESCUBRÍ TU AROMA", familyGroups, "family");
-  appendGroupBlock("Para cada ocasión", "ENCONTRÁ TU MOMENTO", occasionGroups, "occasion");
-  container.hidden = container.childElementCount === 0;
-  scheduleAdvisorFabObstructionCheck();
-}
-
-function renderCommercialLineSections(products) {
-  const container = $("#commercial-line-sections");
-  if (!container) return;
-  const grouped = new Map();
-  for (const product of Array.isArray(products) ? products : []) {
-    const line = product?.commercialLine;
-    if (!line || !COMMERCIAL_LINE_RENDER_ORDER.includes(line.id)) continue;
-    if (!grouped.has(line.id)) grouped.set(line.id, { line, products: [] });
-    grouped.get(line.id).products.push(product);
-  }
-
-  container.replaceChildren();
-  if (!grouped.size) {
+  if (!groups.length) {
     container.hidden = true;
     scheduleAdvisorFabObstructionCheck();
     return;
   }
-  container.hidden = false;
-  for (const lineId of COMMERCIAL_LINE_RENDER_ORDER) {
-    const group = grouped.get(lineId);
-    if (!group?.products.length) continue;
-    const section = document.createElement("section");
-    section.className = "commercial-line-section";
-    section.dataset.commercialLine = lineId;
-    const heading = document.createElement("header");
-    heading.className = "commercial-line-section__heading";
-    const eyebrow = document.createElement("p");
-    eyebrow.className = "commercial-line-section__eyebrow";
-    eyebrow.textContent = "LÍNEA DE PERFUMERÍA MAISON JB";
-    const title = document.createElement("h2");
-    title.className = "commercial-line-section__title";
-    title.id = "commercial-line-" + lineId;
-    title.textContent = String(group.line.name || "");
-    const subtitle = document.createElement("p");
-    subtitle.className = "commercial-line-section__subtitle";
-    subtitle.textContent = String(group.line.subtitle || "");
-    section.setAttribute("aria-labelledby", title.id);
-    heading.append(eyebrow, title, subtitle);
-    if (group.line.description) {
-      const description = document.createElement("p");
-      description.className = "commercial-line-section__description";
-      description.textContent = String(group.line.description);
-      heading.append(description);
-    }
-    section.append(heading);
 
-    for (const family of groupProductsByCommercialFamily(group.products)) {
-      const familySection = document.createElement("section");
-      familySection.className = "commercial-family-section";
-      familySection.dataset.commercialFamily = family.id;
-      const familyHeading = document.createElement("h3");
-      familyHeading.className = "commercial-family-section__title";
-      familyHeading.textContent = family.label;
-      const grid = document.createElement("div");
-      grid.className = "product-grid commercial-line-section__grid commercial-family-section__grid";
-      grid.setAttribute("aria-label", String(group.line.name || "Productos") + " · " + family.label);
-      familySection.append(familyHeading, grid);
-      section.append(familySection);
-      renderProducts(family.products, grid);
-    }
-    container.append(section);
+  const block = document.createElement("section");
+  block.className = "aromatic-discovery__block";
+  block.dataset.discoveryType = "occasion";
+
+  const heading = document.createElement("header");
+  heading.className = "aromatic-discovery__heading";
+
+  const eyebrow = document.createElement("p");
+  eyebrow.className = "eyebrow";
+  eyebrow.textContent = "ENCONTRÁ TU MOMENTO";
+
+  const title = document.createElement("h2");
+  title.textContent = "Para cada ocasión";
+  heading.append(eyebrow, title);
+  block.append(heading);
+
+  for (const group of groups) {
+    const groupSection = document.createElement("section");
+    groupSection.className = "aromatic-discovery__group";
+    groupSection.dataset.discoveryLabel = group.label;
+
+    const groupHeading = document.createElement("h3");
+    groupHeading.textContent = group.label;
+
+    const track = document.createElement("div");
+    track.className = "product-grid aromatic-discovery__track";
+    track.dataset.selectionMode = group.selectionMode;
+    track.setAttribute("aria-label", "Para cada ocasión · " + group.label);
+    track.setAttribute("aria-description", group.selectionReason);
+
+    groupSection.append(groupHeading, track);
+    block.append(groupSection);
+    renderProducts(group.products, track);
   }
-  container.hidden = container.childElementCount === 0;
+
+  container.append(block);
+  container.hidden = false;
   scheduleAdvisorFabObstructionCheck();
 }
 
@@ -1047,25 +980,10 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     }
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
     catalogCommercialUi.setProducts(currentCatalogProducts);
-    const classifiedProducts = currentCatalogProducts.filter(product =>
-      COMMERCIAL_LINE_RENDER_ORDER.includes(product?.commercialLine?.id)
-    );
-    const generalProducts = currentCatalogProducts.filter(product =>
-      !COMMERCIAL_LINE_RENDER_ORDER.includes(product?.commercialLine?.id)
-    );
-    renderCommercialLineSections(classifiedProducts);
-    renderAromaticDiscoverySections(currentCatalogProducts);
     const generalProductGrid = $("#product-grid");
-    if (generalProducts.length) {
-      generalProductGrid.hidden = false;
-      renderProducts(generalProducts);
-    } else if (classifiedProducts.length) {
-      generalProductGrid.replaceChildren();
-      generalProductGrid.hidden = true;
-    } else {
-      generalProductGrid.hidden = false;
-      renderProducts([]);
-    }
+    generalProductGrid.hidden = false;
+    renderProducts(currentCatalogProducts);
+    renderOccasionDiscoverySections(currentCatalogProducts);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);
@@ -1082,8 +1000,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
   } catch (error) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
-    renderCommercialLineSections([]);
-    renderAromaticDiscoverySections([]);
+    renderOccasionDiscoverySections([]);
     $("#product-grid")?.replaceChildren();
     $("#product-grid").hidden = false;
     renderDepartmentNavigation([]);

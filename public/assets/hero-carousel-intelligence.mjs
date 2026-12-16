@@ -47,3 +47,68 @@ export function rankOlfactoryCarouselProducts(products = []) {
       : "No hay dos productos seleccionados con datos olfativos registrados; se mantiene el orden manual.",
   });
 }
+
+
+function occasionLabels(value) {
+  const source = Array.isArray(value) ? value : [value];
+  return [...new Set(source
+    .flatMap(item => String(item ?? "").split(/[,;|\n]+/u))
+    .map(item => item.replace(/\s+/gu, " ").trim())
+    .filter(Boolean))];
+}
+
+function occasionKey(value) {
+  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es").replace(/[^a-z0-9]+/gu, " ").trim();
+}
+
+/**
+ * Selects only products with explicit Admin-recorded timesOfDay tags.
+ * Each occasion is then ranked by recorded olfactory-data coverage. No occasions,
+ * performance, demand or seasonal claims are inferred.
+ */
+export function buildOccasionDiscoveryGroups(products = [], {
+  minimumProducts = 2,
+  maxGroups = 5,
+} = {}) {
+  if (!Array.isArray(products)) throw new TypeError("Los productos deben ser una lista");
+  if (!Number.isInteger(minimumProducts) || minimumProducts < 1 || minimumProducts > 50) {
+    throw new RangeError("minimumProducts debe estar entre 1 y 50");
+  }
+  if (!Number.isInteger(maxGroups) || maxGroups < 1 || maxGroups > 12) {
+    throw new RangeError("maxGroups debe estar entre 1 y 12");
+  }
+
+  const grouped = new Map();
+  for (const product of products) {
+    if (!product || typeof product !== "object") continue;
+    const attributes = product.attributes && typeof product.attributes === "object"
+      ? product.attributes : {};
+    for (const label of occasionLabels(attributes.timesOfDay)) {
+      const key = occasionKey(label);
+      if (!key) continue;
+      if (!grouped.has(key)) grouped.set(key, { label, products: [], identities: new Set() });
+      const group = grouped.get(key);
+      const identity = product.id === undefined || product.id === null ? product : String(product.id);
+      if (group.identities.has(identity)) continue;
+      group.identities.add(identity);
+      group.products.push(product);
+    }
+  }
+
+  return Object.freeze([...grouped.values()]
+    .filter(group => group.products.length >= minimumProducts)
+    .map(group => {
+      const ranked = rankOlfactoryCarouselProducts(group.products);
+      return Object.freeze({
+        label: group.label,
+        products: Object.freeze(ranked.products.map(item => item.product)),
+        selectionMode: ranked.canRecommend ? "olfactory-coverage" : "catalog-order",
+        selectionReason: ranked.canRecommend
+          ? "Ocasión registrada en Admin; orden por cobertura de datos olfativos registrados."
+          : "Ocasión registrada en Admin; se conserva el orden del catálogo por falta de datos olfativos suficientes.",
+      });
+    })
+    .sort((a,b) => b.products.length - a.products.length || a.label.localeCompare(b.label, "es"))
+    .slice(0, maxGroups));
+}
