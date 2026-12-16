@@ -63,8 +63,11 @@ const CURATED_STARTER_OCCASIONS = Object.freeze({
 });
 
 function resolveProductOccasions(product, attributes) {
-  const explicit = occasionLabels(attributes.timesOfDay);
-  if (explicit.length) return explicit;
+  // A saved empty array is an explicit owner decision to show no occasion tags.
+  // Curated starter assignments apply only when the product has no saved field.
+  if (Object.prototype.hasOwnProperty.call(attributes, "timesOfDay")) {
+    return occasionLabels(attributes.timesOfDay);
+  }
   const name = occasionKey(product?.name);
   return [...(CURATED_STARTER_OCCASIONS[name] || [])];
 }
