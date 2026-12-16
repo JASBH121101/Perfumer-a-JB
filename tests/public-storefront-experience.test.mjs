@@ -759,7 +759,7 @@ test("MAISON JB mobile product cards remove redundant rows and keep the full det
   assert.match(store, /availabilityLabel\.setAttribute\("aria-label", "Disponibilidad: " \+ availability\.label\)/u);
   assert.match(store, /article\.append\(visual, openProduct, availabilityLabel\)/u);
   assert.match(compactCardsCss, /@media \(max-width: 650px\)/u);
-  assert.match(compactCardsCss, /aspect-ratio: 1 \/ 1 !important;[\s\S]*?align-self: start/u);
+  assert.match(compactCardsCss, /height: calc\(50vw - 20px\) !important;[\s\S]*?align-self: start/u);
   assert.match(compactCardsCss, /\.product-kind\s*\{\s*display: none !important;/u);
   assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?border: 0;[\s\S]*?white-space: nowrap/u);
   assert.match(compactCardsCss, /\.product-availability\s*\{[\s\S]*?position: absolute;[\s\S]*?top: 7px;[\s\S]*?right: 7px/u);
