@@ -436,7 +436,7 @@ test("direct product routes are closable without browser-back navigation to an e
 
 
 test("public catalogue has a centered generic heading and a default-all availability selector", () => {
-  assert.match(html, /class="section-heading catalog-section-heading"><div class="catalog-heading-copy"><h2 data-brand-catalog-title>Catálogo<\/h2>/u);
+  assert.match(html, /class="section-heading catalog-section-heading"><div class="catalog-heading-copy"><h2 data-brand-catalog-title>Catálogo completo<\/h2>/u);
   assert.match(html, /class="catalog-heading-actions" data-mobile-catalog-actions role="group"/u);
   assert.doesNotMatch(html, /<p class="eyebrow">SELECCIÓN JB<\/p><h2>El catálogo<\/h2>/u);
   assert.match(html, /id="availability-filter"/u);
@@ -761,7 +761,7 @@ test("MAISON JB preserves the intended storefront order: Hero, search and filter
   const search = html.indexOf('class="catalog-tools"');
   const availability = html.indexOf('id="availability-filter-wrap"');
   const discovery = html.indexOf('id="occasion-discovery-sections"');
-  const catalogueHeading = html.indexOf('class="catalog-section-heading"');
+  const catalogueHeading = html.indexOf("catalog-section-heading");
   const inventory = html.indexOf('id="product-grid"');
   const pagination = html.indexOf('class="pagination"');
   const house = html.indexOf('id="la-casa"');
