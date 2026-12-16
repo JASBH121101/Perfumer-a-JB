@@ -158,16 +158,24 @@ export function initializeProductDetailPage(dependencies) {
         !["topNotes","heartNotes","baseNotes","olfactoryNotes"].includes(key))
         .map(([key, value]) => [key, Array.isArray(value) ? value.join(", ")
           : typeof value === "boolean" ? (value ? "Sí" : "No") : String(value)]);
-      const contacts = (Array.isArray(product.contacts) ? product.contacts : [])
-        .filter(contact => contact && contact.showPublic !== false)
-        .map(contact => ({ contact, url: safeWhatsAppContactUrl(contact, inquiryMessage) }))
-        .filter(item => item.url);
-      const contactMarkup = contacts.map(({ contact, url }) => {
-        const carrier = whatsappCarrier(contact);
-        return '<a class="product-whatsapp-button whatsapp-' + carrier.key + '" data-contact-channel="' + carrier.key + '" data-product-id="' + escapeHtml(product.id) + '" href="' +
-          escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
-          escapeHtml(carrier.label) + ' ↗</a>';
-      }).join("");
+      const primaryPublicContact = (Array.isArray(product.contacts) ? product.contacts : [])
+        .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
+        .map(contact => ({
+          contact,
+          url: safeWhatsAppContactUrl(contact, inquiryMessage),
+          primary: Boolean(contact.isPrimary ?? contact.is_primary),
+        }))
+        .filter(item => item.url)
+        .sort((a, b) => Number(b.primary) - Number(a.primary))[0] || null;
+      const contactMarkup = primaryPublicContact
+        ? (() => {
+            const { contact, url } = primaryPublicContact;
+            const carrier = whatsappCarrier(contact);
+            return '<a class="product-whatsapp-button whatsapp-' + carrier.key + '" data-contact-channel="' + carrier.key + '" data-product-id="' + escapeHtml(product.id) + '" href="' +
+              escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
+              escapeHtml(carrier.label) + ' ↗</a>';
+          })()
+        : "";
       const tags = Array.isArray(product.tags)
         ? product.tags.map(tag => String(tag ?? "").trim()).filter(Boolean).slice(0, 8)
         : [];
