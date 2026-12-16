@@ -287,7 +287,28 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
-      if (path === "wrangler.api.toml" || path.startsWith("src/worker/")) {
+      if (path === "src/platform/postgres-catalog-operations.mjs") {
+        areas.add("database-catalog-queries");
+        addTests(TEST_GROUPS.database, "tests/public-catalog-query.test.mjs");
+        continue;
+      }
+
+      if (path === "src/application/catalog-application.mjs" || path === "src/engines/site-engine.mjs") {
+        areas.add("public-catalog-application");
+        addTests(TEST_GROUPS.storefront, TEST_GROUPS.catalogNavigation,
+          "tests/site-engine.test.mjs", "tests/storefront-department-navigation.test.mjs");
+        addAudit("catalogNavigation", "storefrontVisual");
+        continue;
+      }
+
+      if (path === "public/assets/shopify-catalog.mjs") {
+        areas.add("catalog-route-state");
+        addTests(TEST_GROUPS.catalogNavigation, "tests/storefront-department-navigation.test.mjs");
+        addAudit("catalogNavigation");
+        continue;
+      }
+
+      if (path === "wrangler.api.toml" || path.startsWith("src/worker/")) {      if (path === "wrangler.api.toml" || path.startsWith("src/worker/")) {
         worker = true;
         areas.add("worker-api");
         addTests(TEST_GROUPS.worker);
