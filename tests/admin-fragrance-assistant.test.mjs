@@ -13,6 +13,15 @@ test("JBAE candidate preview normalizes identity, note pyramid and evidence meta
       house: "Rabanne",
       concentration: "EDT",
       family: "Amaderada acuática",
+      aromaticProfiles: ["Gourmand", "Dulce"],
+      commercialFamily: "Árabe",
+      intensity: "strong",
+      projection: "high",
+      sillage: "moderate",
+      longevity: "6–8 horas",
+      characterTraits: "cálido y especiado",
+      timesOfDay: ["Diario", "Oficina"],
+      climateTags: ["Clima fresco"],
       pyramid: {
         top: ["Pomelo", "Notas marinas"],
         heart: ["Laurel"],
@@ -29,6 +38,11 @@ test("JBAE candidate preview normalizes identity, note pyramid and evidence meta
   assert.equal(match.brand, "Rabanne");
   assert.equal(match.concentration, "EDT");
   assert.equal(match.evidenceStatus, "unconfirmed");
+  assert.deepEqual(match.aromaticProfiles, ["Gourmand", "Dulce"]);
+  assert.equal(match.intensityLevel, "Intensa");
+  assert.equal(match.projectionLevel, "Alta");
+  assert.equal(match.sillageLevel, "Moderada");
+  assert.equal(match.longevity, "6–8 horas");
   assert.deepEqual(match.topNotes, ["Pomelo", "Notas marinas"]);
   assert.deepEqual(match.heartNotes, ["Laurel"]);
   assert.deepEqual(match.baseNotes, ["Ámbar gris", "Madera de guayaco"]);
@@ -54,8 +68,18 @@ test("JBAE field patch contains only reference identity and olfactory notes", ()
   assert.deepEqual(patch, {
     inspiredBy: "Invictus",
     inspiredBrand: "Rabanne",
+    concentration: "EDT",
+    commercialFamily: "Árabe",
     olfactoryFamily: "Amaderada acuática",
-    topNotes: "Pomelo\nNotas marinas",
+    aromaticProfiles: ["Gourmand", "Dulce"],
+    intensityLevel: "Intensa",
+    projectionLevel: "Alta",
+    sillageLevel: "Moderada",
+    longevity: "6–8 horas",
+    characterTraits: "cálido y especiado",
+    timesOfDay: "Diario, Oficina",
+    climateTags: "Clima fresco",
+    topNotes: "Pomelo\\nNotas marinas",
     heartNotes: "Laurel",
     baseNotes: "Ámbar gris",
   });
@@ -80,4 +104,16 @@ test("JBAE preview removes duplicate notes and leaves unsupported claims out", (
   assert.deepEqual(match.topNotes, ["Rosa", "Jazmín"]);
   assert.equal(match.confidence, null);
   assert.equal(match.evidenceStatus, "unconfirmed");
+});
+
+
+test("JBAE does not fill multi-select profile tags from a single unqualified value", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Unknown Fragrance", brand: "Example House",
+    value: { name: "Unknown Fragrance", house: "Example House", aromaticProfiles: ["Gourmand"] },
+  });
+  assert.deepEqual(buildJbaeFragranceFieldPatch(match), {
+    inspiredBy: "Unknown Fragrance",
+    inspiredBrand: "Example House",
+  });
 });
