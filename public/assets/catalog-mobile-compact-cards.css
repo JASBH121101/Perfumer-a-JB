@@ -170,8 +170,7 @@
     text-align: left;
     white-space: nowrap;
   }
-  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line__grid) > .product-card .product-bottom .text-link,
-  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom .text-link {
+    body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom .text-link {
     display: inline-flex;
     align-items: center;
     justify-content: flex-end;
