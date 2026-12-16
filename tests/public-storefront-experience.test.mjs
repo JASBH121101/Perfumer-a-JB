@@ -113,18 +113,24 @@ test("brand Hero stays static while one data-driven occasion section sits betwee
   assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
 });
 
-test("public occasion discovery switches between every recorded occasion and provides zoomable product photography", () => {
-  assert.match(store, /buildOccasionDiscoveryGroups\(Array\.isArray\(products\) \? products : \[\],/u);
-  assert.match(store, /className = "maison-occasion-tabs"/u);
-  assert.match(store, /const renderGroup = index =>/u);
-  assert.match(store, /className = "maison-occasion-slide"/u);
-  assert.match(store, /dataset\.imagePreview = cover/u);
-  assert.match(store, /aria-label", "Ampliar fotografía de "/u);
-  assert.match(store, /window\.setInterval\(\(\) => activateSlide\(activeSlideIndex \+ 1\), 6500\)/u);
-  assert.match(store, /prefers-reduced-motion/u);
-  assert.match(html, /dynamic-occasion-zoom-v1/u);
+test("public occasion discovery uses one linear fragrance feed with synchronized editorial copy and accessible controls", () => {
+  assert.ok(store.includes("buildOccasionCarouselSequence(Array.isArray(products) ? products : [],"));
+  assert.ok(store.includes("function buildOccasionProductCopy(product, occasions = [])"));
+  assert.ok(store.includes('className = "maison-occasion-slide"'));
+  assert.ok(store.includes('className = "maison-occasion-slide__occasion"'));
+  assert.ok(store.includes("introduction.textContent = buildOccasionProductCopy(active.product, active.occasions)"));
+  assert.ok(store.includes("position.textContent"));
+  assert.ok(store.includes("pause.addEventListener"));
+  assert.ok(store.includes("new IntersectionObserver"));
+  assert.ok(store.includes("dataset.imagePreview = cover"));
+  assert.ok(store.includes("Ampliar fotografía de "));
+  assert.ok(store.includes("6500"));
+  assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionTitle|renderGroup|buildOccasionDiscoveryGroups/u);
+  assert.doesNotMatch(occasionCarouselCss, /maison-occasion-tabs|maison-occasion-tab/u);
+  assert.match(occasionCarouselCss, /linear-fragrance-carousel-v1/u);
+  assert.match(html, /linear-fragrance-carousel-v1/u);
 });
-
+ 
 test("floating advisor action opens an integrated advisor view without occupying hero space", () => {
   assert.doesNotMatch(html, /data-open-advisor|hero-image-hotspot/u);
   assert.ok(html.includes('id="advisor-fab"'));
