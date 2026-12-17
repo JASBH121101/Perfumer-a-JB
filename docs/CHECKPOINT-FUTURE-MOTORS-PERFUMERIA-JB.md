@@ -10,7 +10,7 @@
 ## Estado verificado — 17-dic-2026
 
 **HEAD funcional:** merge #411 `446206eb833386a130d317ec37233e97879b0363`.  
-**Pages producción:** deployment `98afeb21-9ec0-432c-bc30-6a770d03ed1d` — [abrir despliegue](https://98afeb21.perfumeria-jb.pages.dev/) — build/deploy SUCCESS.
+**Pages producción:** deployment `c64111a6-7a12-4f14-9ba6-bb263cf12b33` — [abrir despliegue](https://c64111a6.perfumeria-jb.pages.dev/) — código #411, build/deploy SUCCESS.
 
 | PR | Resultado integrado |
 |---|---|
@@ -178,7 +178,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 
 **Validación PR #402 (histórica, caché base localStorage):** Full Node suite + Worker dry-run SUCCESS · JB Expert QA/Admin simulado SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. Esa PR no se desplegó por separado; su compatibilidad localStorage se conserva como fallback en PR #408.
 
-**Validación PR #408 (estado vigente):** MERGED · Full Node suite + Worker dry-run SUCCESS · JB Expert QA (incluida matriz responsive de ocho módulos y auditoría funcional móvil) SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. Pages producción deployment `98afeb21-9ec0-432c-bc30-6a770d03ed1d`, commit `443757a0ee9af399e195180751061a5bc99c63a7`, build/deploy SUCCESS.
+**Validación PR #408 (estado vigente):** MERGED · Full Node suite + Worker dry-run SUCCESS · JB Expert QA (incluida matriz responsive de ocho módulos y auditoría funcional móvil) SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. Pages producción para el código #411: deployment `c64111a6-7a12-4f14-9ba6-bb263cf12b33`, commit `446206eb833386a130d317ec37233e97879b0363`, build/deploy SUCCESS.
 
 **Pendiente manual:** validar con sesión real del propietario (login → búsqueda → segunda búsqueda desde caché → actualización manual → preview → aplicar solo a campos vacíos). La caché compartida y reconsulta automática de servidor quedan fuera del alcance gratuito actual; no son capacidades implementadas ni se deben declarar como PASS.
 
