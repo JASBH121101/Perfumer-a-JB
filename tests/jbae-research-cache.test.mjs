@@ -99,3 +99,17 @@ test("JBAE cache does not serve entries older than its 30-day retention limit", 
   const cache = createJbaeResearchCache({ storage, now: () => now, engineVersion: "2.0.0-b2" });
   assert.equal(await cache.get("Honor & Glory", "Lattafa"), null);
 });
+
+test("JBAE cache reuse ignores absent attributes but revalidates values without field evidence", () => {
+  const now = Date.parse("2026-12-17T03:00:00Z");
+  const record = { version: "2.0.0-b2", savedAt: now, payload: { engine: "JBAE", matches: [{ name: "Honor & Glory" }] } };
+  const match = { researchEvidence: { fields: {
+    family: { status: "unconfirmed", freshness: { state: "fresh" }, conflict: false },
+    audience: { status: "not_reported", freshness: { state: "unknown_date" }, conflict: false },
+  } } };
+  assert.equal(isJbaeResearchCacheReusable(record, [match], now), true);
+  const missingEvidence = { researchEvidence: { fields: {
+    family: { status: "value_without_field_evidence", freshness: { state: "unknown_date" }, conflict: false },
+  } } };
+  assert.equal(isJbaeResearchCacheReusable(record, [missingEvidence], now), false);
+});
