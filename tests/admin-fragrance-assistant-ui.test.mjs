@@ -40,6 +40,15 @@ test("JBAE results require explicit selection and an editable preview before app
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
   assert.match(adminJs, /buildJbaeFragranceFieldPatch\(match\)/u);
+  assert.match(adminJs, /buildJbaeResearchQueryCacheKey/u);
+  assert.match(adminJs, /readJbaeResearchCache/u);
+  assert.match(adminJs, /writeJbaeResearchCache/u);
+  assert.match(adminJs, /data-jbae-refresh/u);
+  assert.match(adminJs, /forceRefresh:true/u);
+  assert.match(adminJs, /rankJbaeEvidenceSources/u);
+  assert.match(adminJs, /evaluateJbaeEvidenceFreshness/u);
+  assert.match(adminJs, /Prioridad de fuentes/u);
+  assert.match(adminJs, /Vigencia/u);
   assert.match(adminJs, /key==="description"/u);
   assert.match(adminJs, /key==="timesOfDay"\|\|key==="aromaticProfiles"/u);
   assert.match(adminJs, /options.some\(option=>option.checked\)/u);
