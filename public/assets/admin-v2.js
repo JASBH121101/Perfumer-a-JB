@@ -3469,7 +3469,7 @@ $("#login-form").addEventListener("submit",async event=>{
       throw new Error("El servidor respondió, pero no se pudo guardar una sesión válida en este navegador. Revisá el almacenamiento del dispositivo e intentá nuevamente.");
     }
     const passwordInput=formElement.querySelector('input[name="password"]');
-    if(passwordInput)passwordInput.value="";
+    if(passwordInput) passwordInput.value="";
     showDashboard();
     try {
       await refresh();
