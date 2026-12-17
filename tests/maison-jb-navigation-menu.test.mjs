@@ -50,5 +50,5 @@ test("advisor yields the footer and JB footer monogram when its fixed surface ov
   const block = store.slice(start, end);
   assert.match(block, /document\.querySelector\("\.site-footer"\)/u);
   assert.match(block, /obstructionTargets = \[[\s\S]*?\]\.filter\(Boolean\)/u);
-  assert.match(store, /scheduleAdvisorFabObstructionCheck\(\);\s*function renderMaisonHeroCarousel/u);
+  assert.match(store, /scheduleAdvisorFabObstructionCheck\(\);\s*let maisonHeroCarouselTimer = null;\s*function renderMaisonHeroCarousel/u);
 });
