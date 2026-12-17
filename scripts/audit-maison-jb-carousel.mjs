@@ -193,8 +193,16 @@ try {
         const advisorFab = document.querySelector("#advisor-fab");
         const advisorFabRect = advisorFab?.getBoundingClientRect();
         const occasionSlideRect = activeOccasionSlide?.getBoundingClientRect();
+        const occasionMedia = activeOccasionSlide?.querySelector(".maison-occasion-slide__media");
+        const occasionMediaRect = occasionMedia?.getBoundingClientRect();
+        const occasionMediaStyle = occasionMedia ? getComputedStyle(occasionMedia) : null;
+        const occasionImageButton = activeOccasionSlide?.querySelector(".maison-occasion-slide__image-open");
+        const occasionImageButtonRect = occasionImageButton?.getBoundingClientRect();
         const occasionImage = activeOccasionSlide?.querySelector(".maison-occasion-slide__image");
         const occasionImageRect = occasionImage?.getBoundingClientRect();
+        const occasionImageStyle = occasionImage ? getComputedStyle(occasionImage) : null;
+        const occasionSlideCopy = activeOccasionSlide?.querySelector(".maison-occasion-slide__copy");
+        const occasionCopyRect = occasionSlideCopy?.getBoundingClientRect();
         const occasionProfileStyle = profileTag ? getComputedStyle(profileTag) : null;
         const occasionCtaStyle = fragranceCta ? getComputedStyle(fragranceCta) : null;
         const occasionGridColumns = activeOccasionSlide
@@ -237,6 +245,24 @@ try {
           occasionIntroFontSize: Number.parseFloat(occasionIntroStyle?.fontSize || "0"),
           occasionSlideHeight: occasionSlideRect?.height || 0,
           occasionImageHeight: occasionImageRect?.height || 0,
+          occasionImageWithinMedia: Boolean(occasionMediaRect && occasionImageRect &&
+            occasionImageRect.left >= occasionMediaRect.left - 1 &&
+            occasionImageRect.right <= occasionMediaRect.right + 1 &&
+            occasionImageRect.top >= occasionMediaRect.top - 1 &&
+            occasionImageRect.bottom <= occasionMediaRect.bottom + 1),
+          occasionMediaBounds: occasionMediaRect ? { left: occasionMediaRect.left, right: occasionMediaRect.right, top: occasionMediaRect.top, bottom: occasionMediaRect.bottom, width: occasionMediaRect.width, height: occasionMediaRect.height } : null,
+          occasionImageBounds: occasionImageRect ? { left: occasionImageRect.left, right: occasionImageRect.right, top: occasionImageRect.top, bottom: occasionImageRect.bottom, width: occasionImageRect.width, height: occasionImageRect.height } : null,
+          occasionImageButtonBounds: occasionImageButtonRect ? { left: occasionImageButtonRect.left, right: occasionImageButtonRect.right, top: occasionImageButtonRect.top, bottom: occasionImageButtonRect.bottom, width: occasionImageButtonRect.width, height: occasionImageButtonRect.height } : null,
+          occasionImageButtonWithinMedia: Boolean(occasionMediaRect && occasionImageButtonRect &&
+            occasionImageButtonRect.left >= occasionMediaRect.left - 1 &&
+            occasionImageButtonRect.right <= occasionMediaRect.right + 1 &&
+            occasionImageButtonRect.top >= occasionMediaRect.top - 1 &&
+            occasionImageButtonRect.bottom <= occasionMediaRect.bottom + 1),
+          occasionCopyBelowMedia: Boolean(occasionMediaRect && occasionCopyRect &&
+            occasionCopyRect.top >= occasionMediaRect.bottom - 1),
+          occasionMediaOverflowY: occasionMediaStyle?.overflowY || "",
+          occasionImageObjectFit: occasionImageStyle?.objectFit || "",
+          occasionImageFilter: occasionImageStyle?.filter || "",
           occasionProfileFontSize: Number.parseFloat(occasionProfileStyle?.fontSize || "0"),
           occasionCtaFontSize: Number.parseFloat(occasionCtaStyle?.fontSize || "0"),
           occasionGridColumns,
@@ -276,6 +302,13 @@ try {
             initial.occasionImageHeight <= 340),
         mobileTypographyBalanced: initial.viewportWidth > 650 ||
           (initial.occasionProfileFontSize >= 10 && initial.occasionCtaFontSize >= 10),
+        fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
+        fragrancePhotoButtonStaysInsideItsStage: initial.occasionImageButtonWithinMedia,
+        fragrancePhotoStaysInsideItsStage: initial.occasionImageWithinMedia && initial.occasionImageButtonWithinMedia,
+        copyBeginsAfterPhotoStage: initial.occasionCopyBelowMedia,
+        photoUsesContainedSizing: initial.occasionImageObjectFit === "contain",
+        photoHasNoRectangleDropShadow: initial.occasionImageFilter === "none",
+        photoStageClipsOverflow: initial.occasionMediaOverflowY === "hidden",
         duplicateIntroRemoved: !initial.duplicateOccasionIntroVisible,
         hasFragranceCTA: initial.dailyHasFragranceCta,
         mobileAdvisorContrast: initial.viewportWidth > 650 ||
@@ -295,7 +328,7 @@ try {
         checks.dailyCarouselCTAIsVisible = await cta.isVisible() && await cta.textContent() === "VER FRAGANCIA";
       }
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
-      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", "));
+      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") + "; photoGeometry=" + JSON.stringify({ media: initial.occasionMediaBounds, image: initial.occasionImageBounds, imageButton: initial.occasionImageButtonBounds }));
       if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
 
       await page.screenshot({ path: resolve(screenshotRoot, viewport.name + "-static-cover.png"), fullPage: false });

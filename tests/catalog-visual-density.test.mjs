@@ -8,6 +8,7 @@ const carouselCss = await readFile(new URL("../public/assets/catalog-occasion-ca
 const polishCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-polish.css", import.meta.url), "utf8");
 const finalUxCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-final.css", import.meta.url), "utf8");
 const mobileCarouselCss = await readFile(new URL("../public/assets/catalog-mobile-carousel-readability.css", import.meta.url), "utf8");
+const cleanCarouselCss = await readFile(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
 test("availability filter visibly defaults to Todas and preserves every stock state", () => {
@@ -56,7 +57,7 @@ test("occasion carousel uses a minimal image, aromatic profile labels and the fr
   assert.match(store, /maison-occasion-slide__profiles/u);
   assert.match(store, /maison-occasion-slide__profile/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
-  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-clean-carousel-v1/u);
+  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v2/u);
   assert.match(finalUxCss, /\.maison-occasion-intro\s*\{[\s\S]*?display:\s*none !important/u);
 });
 
@@ -72,4 +73,13 @@ test("mobile advisor textarea uses readable dark-mode contrast and compact float
   assert.match(finalUxCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
   assert.match(finalUxCss, /#advisor-fab[\s\S]*?max-width:\s*124px !important/u);
   assert.match(finalUxCss, /content:\s*"Asesor"/u);
+});
+test("clean fragrance carousel keeps product photography inside a separate clipped media stage", () => {
+  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v2/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide\s*\{[\s\S]*?grid-template-rows:\s*clamp\(320px,42vw,500px\) auto;[\s\S]*?overflow:\s*hidden;/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide__media\s*\{[\s\S]*?box-sizing:\s*border-box;[\s\S]*?height:\s*100%;[\s\S]*?overflow:\s*hidden;/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide__image-open\s*\{[\s\S]*?position:\s*relative;[\s\S]*?display:\s*block;/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide__image\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;[\s\S]*?height:\s*100% !important;[\s\S]*?object-fit:\s*contain;[\s\S]*?filter:\s*none;/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide__copy\s*\{[\s\S]*?z-index:\s*1;[\s\S]*?padding-top:\s*20px;/u);
+  assert.match(cleanCarouselCss, /@media\s*\(max-width:650px\)[\s\S]*?grid-template-rows:\s*clamp\(245px,64vw,310px\) auto;/u);
 });
