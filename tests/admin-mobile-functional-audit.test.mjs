@@ -59,7 +59,9 @@ test("Functional audit covers eight navigation modules, modal, forms, PDF and ex
   assert.match(audit, /Invalid backup is rejected locally/);
   assert.match(audit, /must not write to the API/);
   assert.match(audit, /Logout clears the synthetic session/);
-  assert.match(audit, /Synthetic login flow restores dashboard/);
+  assert.match(audit, /Admin login keeps the user on the login screen and shows the API error for invalid credentials/);
+  assert.match(audit, /Synthetic preview authenticates through the visible Admin login form before opening the dashboard/);
+  assert.match(audit, /Authenticated session survives reload and is revalidated through \/api\/auth\/me/);
   assert.match(audit, /External requests were observed/);
   assert.match(audit, /Runtime errors \(including unexpected HTTP responses\):/);
   assert.match(audit, /expectedApiResponses\.some\(item=>item\.method==="POST"&&item\.path==="\/api\/admin\/products"&&item\.status===401\)/);
@@ -77,10 +79,25 @@ test("Functional audit covers eight navigation modules, modal, forms, PDF and ex
 });
 
 
-test("Synthetic login route uses Playwright's synchronous postDataJSON API safely", () => {
+test("Admin login audit uses real form submission without pre-seeding a session token", () => {
   assert.match(audit, /try\{body=route\.request\(\)\.postDataJSON\(\)\|\|\{\};\}catch\{body=\{\};\}/);
   assert.ok(audit.includes('sessionToken:"synthetic-qa-session"'));
+  assert.match(audit, /Wrong-Synthetic-Password!/u);
+  assert.match(audit, /data-visibility-target="login-secret"/u);
+  assert.match(audit, /#login-form button\[type=submit\]\.click\(\)/u);
+  assert.match(audit, /\/api\/auth\/me/u);
+  assert.doesNotMatch(audit, /sessionStorage\.setItem\("jb_session_token",\s*"synthetic-qa-session"\)/u);
   assert.doesNotMatch(audit, /postDataJSON\(\)\.catch/);
+});
+
+test("Password visibility is delegated and login/setup failures return to a visible recovery screen", () => {
+  assert.match(adminScript, /document\.addEventListener\("click",event=>\{[\s\S]*?closest\("\[data-visibility-target\]"\)/u);
+  assert.match(adminScript, /input\.type=show\?"text":"password"/u);
+  assert.match(adminScript, /button\.setAttribute\("aria-pressed",String\(show\)\)/u);
+  assert.match(adminScript, /if\(!loginResult\?\.user\|\|!readAdminSessionToken\(\)\)/u);
+  assert.match(adminScript, /showLogin\(\);\s*message\("#login-message","Acceso verificado, pero el panel no pudo cargar/u);
+  assert.match(adminScript, /showLogin\(\);\s*message\("#login-message","El acceso se creó correctamente, pero el panel no pudo cargar/u);
+  assert.match(adminScript, /api\("\/api\/admin\/bootstrap-data",\{timeoutMs:15000\}\)/u);
 });
 
 test("Required forms are validated only while their containing UI is visible", () => {
