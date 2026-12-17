@@ -48,6 +48,7 @@ test("field patch applies template-compatible values and excludes unsupported or
   const patch = buildJbaeFragranceFieldPatch({
     name: "Invictus",
     brand: "Rabanne",
+    commercialFamily: "Diseñador",
     concentration: "EDT",
     olfactoryFamily: "Amaderada acuática",
     topNotes: ["Pomelo", "Notas marinas"],
