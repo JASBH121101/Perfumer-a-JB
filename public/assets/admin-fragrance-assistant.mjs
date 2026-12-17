@@ -350,16 +350,23 @@ function hasBlockedFieldEvidence(match, field) {
  */
 export function buildJbaeCommercialDescription(match) {
   if (!match || typeof match !== "object") throw new TypeError("A selected JBAE match is required");
-  const family = cleanText(match.olfactoryFamily, 100);
-  const character = cleanText(match.characterTraits, 140);
+  const usable = field => !hasBlockedFieldEvidence(match, field);
+  const family = usable("family") ? cleanText(match.olfactoryFamily, 100) : "";
+  const character = usable("character") ? cleanText(match.characterTraits, 140) : "";
   const notes = [
-    ["salida", cleanNotes(match.topNotes)],
-    ["corazón", cleanNotes(match.heartNotes)],
-    ["fondo", cleanNotes(match.baseNotes)],
-  ].filter(([, values]) => values.length);
-  const occasions = cleanList(match.timesOfDay, 8, 100);
-  const profiles = cleanList(match.aromaticProfiles, 4, 40);
-  const inspiration = [cleanText(match.name, 160), cleanText(match.brand, 120)].filter(Boolean);
+    ["salida", "topNotes", match.topNotes],
+    ["corazón", "heartNotes", match.heartNotes],
+    ["fondo", "baseNotes", match.baseNotes],
+  ].filter(([, field]) => usable(field))
+    .map(([stage, , values]) => [stage, cleanNotes(values)])
+    .filter(([, values]) => values.length);
+  const occasions = usable("occasions") ? cleanList(match.timesOfDay, 8, 100) : [];
+  const profiles = usable("accords") && usable("family")
+    ? cleanList(match.aromaticProfiles, 4, 40) : [];
+  const inspiration = [
+    usable("identity") ? cleanText(match.name, 160) : "",
+    usable("house") ? cleanText(match.brand, 120) : "",
+  ].filter(Boolean);
   const parts = [];
 
   if (inspiration.length) {
@@ -438,22 +445,22 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     ? input.evidence.fields
     : {};
   const fieldEvidence = Object.freeze({
-    identity: normalizeEvidenceField(rawFieldEvidence.identity),
-    house: normalizeEvidenceField(rawFieldEvidence.house),
-    concentration: normalizeEvidenceField(rawFieldEvidence.concentration),
-    family: normalizeEvidenceField(rawFieldEvidence.family),
-    topNotes: normalizeEvidenceField(rawFieldEvidence.top_notes ?? rawFieldEvidence.topNotes),
-    heartNotes: normalizeEvidenceField(rawFieldEvidence.heart_notes ?? rawFieldEvidence.heartNotes),
-    baseNotes: normalizeEvidenceField(rawFieldEvidence.base_notes ?? rawFieldEvidence.baseNotes),
-    accords: normalizeEvidenceField(rawFieldEvidence.accords),
-    audience: normalizeEvidenceField(rawFieldEvidence.audience),
-    character: normalizeEvidenceField(rawFieldEvidence.character),
-    occasions: normalizeEvidenceField(rawFieldEvidence.occasions),
-    seasons: normalizeEvidenceField(rawFieldEvidence.seasons),
-    intensity: normalizeEvidenceField(rawFieldEvidence.intensity),
-    longevity: normalizeEvidenceField(rawFieldEvidence.longevity),
-    projection: normalizeEvidenceField(rawFieldEvidence.projection),
-    sillage: normalizeEvidenceField(rawFieldEvidence.sillage),
+    identity: normalizeEvidenceField(rawFieldEvidence.identity, { valuePresent: Boolean(name) }),
+    house: normalizeEvidenceField(rawFieldEvidence.house, { valuePresent: Boolean(brand) }),
+    concentration: normalizeEvidenceField(rawFieldEvidence.concentration, { valuePresent: Boolean(concentration) }),
+    family: normalizeEvidenceField(rawFieldEvidence.family, { valuePresent: Boolean(olfactoryFamily) }),
+    topNotes: normalizeEvidenceField(rawFieldEvidence.top_notes ?? rawFieldEvidence.topNotes, { valuePresent: notes.topNotes.length > 0 }),
+    heartNotes: normalizeEvidenceField(rawFieldEvidence.heart_notes ?? rawFieldEvidence.heartNotes, { valuePresent: notes.heartNotes.length > 0 }),
+    baseNotes: normalizeEvidenceField(rawFieldEvidence.base_notes ?? rawFieldEvidence.baseNotes, { valuePresent: notes.baseNotes.length > 0 }),
+    accords: normalizeEvidenceField(rawFieldEvidence.accords, { valuePresent: accords.length > 0 }),
+    audience: normalizeEvidenceField(rawFieldEvidence.audience, { valuePresent: Boolean(audience) }),
+    character: normalizeEvidenceField(rawFieldEvidence.character, { valuePresent: Boolean(characterTraits) }),
+    occasions: normalizeEvidenceField(rawFieldEvidence.occasions, { valuePresent: timesOfDay.length > 0 }),
+    seasons: normalizeEvidenceField(rawFieldEvidence.seasons, { valuePresent: climateTags.length > 0 }),
+    intensity: normalizeEvidenceField(rawFieldEvidence.intensity, { valuePresent: Boolean(intensityLevel) }),
+    longevity: normalizeEvidenceField(rawFieldEvidence.longevity, { valuePresent: Boolean(longevityOption) }),
+    projection: normalizeEvidenceField(rawFieldEvidence.projection, { valuePresent: Boolean(projectionLevel) }),
+    sillage: normalizeEvidenceField(rawFieldEvidence.sillage, { valuePresent: Boolean(sillageLevel) }),
   });
   const match = {
     id: cleanText(input.candidateId ?? input.id ?? nested.id, 240) || "match-" + index,
@@ -498,45 +505,52 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
 export function buildJbaeFragranceFieldPatch(match) {
   if (!match || typeof match !== "object") throw new TypeError("A selected JBAE match is required");
   const patch = {};
-  if (match.name) patch.inspiredBy = cleanText(match.name, 160);
-  if (match.brand) patch.inspiredBrand = cleanText(match.brand, 120);
-  if (["Árabe", "Diseñador", "Nicho"].includes(match.commercialFamily)) {
+  const usable = field => !hasBlockedFieldEvidence(match, field);
+  if (match.name && usable("identity")) patch.inspiredBy = cleanText(match.name, 160);
+  if (match.brand && usable("house")) patch.inspiredBrand = cleanText(match.brand, 120);
+  if (usable("house") && ["Árabe", "Diseñador", "Nicho"].includes(match.commercialFamily)) {
     patch.commercialFamily = match.commercialFamily;
   }
-  if (match.concentration) {
+  if (match.concentration && usable("concentration")) {
     const concentration = normalizeConcentration(match.concentration);
     if (concentration) patch.concentration = concentration;
   }
-  if (match.audience) patch.audience = normalizeAudience(match.audience);
-  if (match.olfactoryFamily) patch.olfactoryFamily = cleanText(match.olfactoryFamily, 100);
-  if (match.characterTraits) patch.characterTraits = cleanText(match.characterTraits, 240);
-  if (match.intensityLevel) {
+  if (match.audience && usable("audience")) patch.audience = normalizeAudience(match.audience);
+  if (match.olfactoryFamily && usable("family")) patch.olfactoryFamily = cleanText(match.olfactoryFamily, 100);
+  if (match.characterTraits && usable("character")) patch.characterTraits = cleanText(match.characterTraits, 240);
+  if (match.intensityLevel && usable("intensity")) {
     const intensity = normalizeIntensity(match.intensityLevel);
     if (intensity) patch.intensityLevel = intensity;
   }
-  if (match.projectionLevel) {
+  if (match.projectionLevel && usable("projection")) {
     const projection = normalizeProjection(match.projectionLevel);
     if (projection) patch.projectionLevel = projection;
   }
-  if (match.sillageLevel) {
+  if (match.sillageLevel && usable("sillage")) {
     const sillage = normalizeSillage(match.sillageLevel);
     if (sillage) patch.sillageLevel = sillage;
   }
-  if (match.longevityOption) patch.longevity = match.longevityOption;
-  if (Array.isArray(match.aromaticProfiles) && match.aromaticProfiles.length >= 2) {
+  if (match.longevityOption && usable("longevity")) patch.longevity = match.longevityOption;
+  if (Array.isArray(match.aromaticProfiles) && match.aromaticProfiles.length >= 2 &&
+      usable("accords") && usable("family")) {
     patch.aromaticProfiles = match.aromaticProfiles.slice(0, 4);
   }
-  if (Array.isArray(match.timesOfDay) && match.timesOfDay.length) {
+  if (Array.isArray(match.timesOfDay) && match.timesOfDay.length && usable("occasions")) {
     patch.timesOfDay = match.timesOfDay.slice(0, 8);
   }
-  if (Array.isArray(match.climateTags) && match.climateTags.length) {
+  if (Array.isArray(match.climateTags) && match.climateTags.length && usable("seasons")) {
     patch.climateTags = match.climateTags.join(", ");
   }
+  const noteEvidenceFields = {
+    topNotes: "topNotes",
+    heartNotes: "heartNotes",
+    baseNotes: "baseNotes",
+  };
   for (const field of OLFACTORY_NOTE_FIELDS) {
     const notes = cleanNotes(match[field]);
-    if (notes.length) patch[field] = notes.join("\n");
+    if (notes.length && usable(noteEvidenceFields[field])) patch[field] = notes.join("\n");
   }
-  const description = cleanText(match.commercialDescription ?? buildJbaeCommercialDescription(match), 1400);
+  const description = cleanText(buildJbaeCommercialDescription(match), 1400);
   if (description) patch.description = description;
   return Object.freeze(patch);
 }
