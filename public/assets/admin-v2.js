@@ -1,5 +1,6 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
-import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261217-research-evidence-v1";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, RESEARCH_ENGINE_VERSION } from "./admin-fragrance-assistant.mjs?v=20261217-research-evidence-v1";
+import { createJbaeResearchCache, isJbaeResearchCacheReusable } from "./jbae-research-cache.mjs?v=20261217-b2-local-cache-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -2645,6 +2646,7 @@ function renderTemplateFields(categoryId, values={}){
 }
 
 let jbaeSearchSequence=0;
+const jbaeResearchCache=createJbaeResearchCache({engineVersion:RESEARCH_ENGINE_VERSION});
 let jbaeSelectedMatch=null;
 let jbaeMatches=[];
 function setJbaeStatus(text,error=false){
@@ -2958,26 +2960,67 @@ async function searchJbaeFragrances(){
   const brand=$("#attribute-fields [data-jbae-brand]");
   const button=$("#attribute-fields [data-jbae-search]");
   const searchText=String(query?.value||"").trim();
+  const brandText=String(brand?.value||"").trim();
   if(searchText.length<2){setJbaeStatus("Escribí al menos dos caracteres del perfume original.",true);query?.focus();return;}
   const sequence=++jbaeSearchSequence;
   if(button){button.disabled=true;button.textContent="Buscando…";}
-  setJbaeStatus("Consultando JBAE. Los datos no se aplican automáticamente.");
+  let fallbackMatches=[];
+  try{
+    const cached=await jbaeResearchCache.get(searchText,brandText);
+    if(sequence!==jbaeSearchSequence)return;
+    if(cached){
+      const cachedMatches=cached.payload.matches
+        .map((item,index)=>normalizeJbaeFragranceMatch(item,index))
+        .filter(Boolean).slice(0,6);
+      if(isJbaeResearchCacheReusable(cached,cachedMatches,Date.now(),RESEARCH_ENGINE_VERSION)){
+        renderJbaeMatches(cachedMatches);
+        setJbaeStatus("Caché local persistente: "+cachedMatches.length+
+          " coincidencia(s). Toda la evidencia conserva vigencia B2; no fue necesario repetir la consulta a JBAE.");
+        return;
+      }
+      fallbackMatches=cachedMatches;
+      if(fallbackMatches.length){
+        renderJbaeMatches(fallbackMatches);
+        setJbaeStatus("Hay resultados guardados localmente, pero su evidencia venció o tiene fechas/conflictos pendientes. Reconsultando JBAE antes de actualizar la vista.");
+      }else{
+        setJbaeStatus("Consultando JBAE. Los datos no se aplican automáticamente.");
+      }
+    }else{
+      setJbaeStatus("Consultando JBAE. Los datos no se aplican automáticamente.");
+    }
+  }catch{
+    // A cache failure must never block the live research request.
+    setJbaeStatus("Consultando JBAE. Los datos no se aplican automáticamente.");
+  }
   try{
     const result=await api("/api/admin/advisor/fragrance-search",{method:"POST",body:JSON.stringify({
       query:searchText,
-      ...(String(brand?.value||"").trim()?{brand:String(brand.value).trim()}:{}),
+      ...(brandText?{brand:brandText}:{}),
     })});
     if(sequence!==jbaeSearchSequence)return;
     if(result?.engine!=="JBAE"||!Array.isArray(result.matches))throw new Error("Respuesta JBAE no reconocida. No se aplicó ningún dato.");
     const matches=result.matches.map((item,index)=>normalizeJbaeFragranceMatch(item,index)).filter(Boolean).slice(0,6);
     renderJbaeMatches(matches);
-    if(result.attribution&&matches.length)setJbaeStatus(matches.length+" coincidencia(s). "+String(result.attribution)+". Seleccioná una para revisar.");
+    if(matches.length){
+      const saved=await jbaeResearchCache.put(searchText,brandText,result);
+      setJbaeStatus(matches.length+" coincidencia(s). "+
+        (result.attribution?String(result.attribution)+". ":"")+
+        "Seleccioná una para revisar. "+
+        (saved?"Resultado guardado en la caché local de este navegador.":"La caché local no está disponible; la búsqueda en vivo sí se completó."));
+    }else{
+      setJbaeStatus("JBAE respondió correctamente, pero no encontró coincidencias utilizables. No se guardó un resultado negativo en caché.");
+    }
   }catch(error){
     if(sequence!==jbaeSearchSequence)return;
-    renderJbaeMatches([]);
-    setJbaeStatus(error?.status===503
-      ?"Servicio JBAE no conectado o no disponible. No se modificó el producto; la búsqueda queda pendiente de configuración."
-      :(error instanceof Error?error.message:"No se pudo completar la búsqueda JBAE."),true);
+    if(fallbackMatches.length){
+      renderJbaeMatches(fallbackMatches);
+      setJbaeStatus("No se pudo revalidar con JBAE. Se conserva el último resultado guardado en este navegador; está vencido o requiere revisión humana. Verificá sus fuentes antes de aplicar cualquier campo.",true);
+    }else{
+      renderJbaeMatches([]);
+      setJbaeStatus(error?.status===503
+        ?"Servicio JBAE no conectado o no disponible. No se modificó el producto; la búsqueda queda pendiente de configuración."
+        :(error instanceof Error?error.message:"No se pudo completar la búsqueda JBAE."),true);
+    }
   }finally{
     if(sequence===jbaeSearchSequence&&button){button.disabled=false;button.textContent="Buscar coincidencias";}
   }
