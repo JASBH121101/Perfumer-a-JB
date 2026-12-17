@@ -88,7 +88,7 @@ if("serviceWorker" in navigator){
   }
 
   window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/"})
+    navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/",updateViaCache:"none"})
       .then(registration=>registration.update().catch(()=>null))
       .catch(()=>{
         setStatus("No se pudo activar el modo de aplicación. Comprobá la conexión y recargá la página.");

@@ -152,7 +152,7 @@ test("Block 5: login and Settings persist the device token with server-enforced 
 test("PWA security boundary: Admin scope, offline shell and transfer module are correctly isolated", () => {
   assert.equal(manifest.scope, "/admin/");
   assert.equal(manifest.start_url, "/admin/?source=pwa");
-  assert.match(pwaInstall, /register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/u);
+  assert.match(pwaInstall, /register\("\/admin\/sw\.js",\{scope:"\/admin\/",updateViaCache:"none"\}\)/u);
   assert.match(serviceWorker, /"\/assets\/admin-v2\.js"/u);
   assert.ok(serviceWorker.includes('"/assets/inventory-metrics.js"'));
   assert.ok(serviceWorker.includes('"/assets/admin-session.js"'));
@@ -200,7 +200,7 @@ test("Block 4 stock alert module is connected to dashboard and cache version is 
   assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
   assert.match(adminJs, /data\.settings\?\.stockLowThreshold \?\? 3/u);
   assert.match(adminHtml, /Alerta naranja de stock bajo/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v109/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v110/u);
 });
 
 
@@ -210,7 +210,7 @@ test("Inventory audience chart uses catalog audience and the stock-weighted brea
   assert.match(adminJs, /buildInventoryAudienceBreakdown\(data\.products\)/u);
   assert.match(adminJs, /renderInventoryAudienceChart\(\)/u);
   assert.match(adminJs, /\["audience","Público objetivo","select",\["Mujer","Hombre","Unisex"\]\]/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v109/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v110/u);
 });
 
 test("Block 3 capital chart preserves currency separation and renders its investment breakdown", () => {
@@ -219,5 +219,7 @@ test("Block 3 capital chart preserves currency separation and renders its invest
   assert.match(adminJs, /renderInventoryCapitalChart\(\)/u);
   assert.match(adminJs, /formatMoney\(segment\.investment, group\.currency\)/u);
   assert.match(adminHtml, /Cada moneda se presenta por separado/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v109/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v110/u);
 });
+
+
