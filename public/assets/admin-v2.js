@@ -2887,6 +2887,14 @@ function renderJbaePreview(match){
         " · Ventana configurada: "+item.freshness.maxAgeDays+" días.";
       wrapper.append(freshness);
     }
+    if(item.reviewPriorityHint){
+      const hint=document.createElement("small");
+      hint.className="jbae-evidence-warning";
+      hint.textContent="Orden sugerido para revisión: "+String(item.reviewPriorityHint.value)+
+        (item.reviewPriorityHint.source?" · "+item.reviewPriorityHint.source:"")+
+        ". "+item.reviewPriorityHint.note;
+      wrapper.append(hint);
+    }
     if(item.alternatives?.length){
       const alternativesTitle=document.createElement("small");
       alternativesTitle.textContent="Alternativas devueltas por las fuentes:";
