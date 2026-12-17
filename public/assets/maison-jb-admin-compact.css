@@ -58,10 +58,12 @@
 .jbae-assistant__heading{display:grid;gap:5px}
 .jbae-assistant__heading h3,.jbae-assistant__preview h4{margin:0;color:#F3EEE9;font-size:14px}
 .jbae-assistant__heading p{margin:0}
-.jbae-assistant__search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:9px;align-items:end}
+.jbae-assistant__search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:9px;align-items:end}
 .jbae-assistant__search label,.jbae-preview-field{display:grid;gap:5px;min-width:0;font-size:11px;font-weight:650;color:#E7DDE0}
 .jbae-assistant__search input,.jbae-preview-field input,.jbae-preview-field textarea{width:100%;min-width:0;min-height:42px;padding:9px 10px;border:1px solid rgba(212,175,55,.3);border-radius:8px;background:#111114;color:#F3EEE9}
 .jbae-assistant__search button{min-height:42px;white-space:nowrap}
+.jbae-assistant__search [data-jbae-refresh]{border-color:rgba(212,175,55,.24);color:#E6C96F}
+.jbae-assistant__search button:disabled{opacity:.6;cursor:wait}
 .jbae-assistant__status{margin:0;font-size:11px;line-height:1.45}
 .jbae-assistant__status[data-state="error"]{color:#F0A39A}
 .jbae-assistant__results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
@@ -81,12 +83,14 @@
 .jbae-evidence-blocked{padding:8px 10px;border:1px solid rgba(212,175,55,.26);border-radius:8px;background:rgba(90,13,28,.16)}
 .jbae-evidence-blocked>span{color:#F0D98B;font-size:11px;font-weight:750}
 .jbae-evidence-blocked small{display:block;margin-top:4px;color:#D8C9CE;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.jbae-evidence-priority{color:#E6C96F}
 .jbae-evidence-blocked a{font-size:10px}
 .jbae-preview-field:has([data-jbae-field="topNotes"]),.jbae-preview-field:has([data-jbae-field="heartNotes"]),.jbae-preview-field:has([data-jbae-field="baseNotes"]){grid-column:span 1}
 .jbae-assistant [data-jbae-apply]{justify-self:start;min-height:42px}
 @media(max-width:767px){
   .jbae-assistant{padding:11px}
   .jbae-assistant__search{grid-template-columns:minmax(0,1fr)}
+.jbae-assistant__search button{width:100%}
   .jbae-assistant__search button{width:100%}
   .jbae-assistant__results,.jbae-assistant__preview-fields{grid-template-columns:minmax(0,1fr)}
   .jbae-assistant__preview-fields .jbae-preview-field{grid-column:1}
