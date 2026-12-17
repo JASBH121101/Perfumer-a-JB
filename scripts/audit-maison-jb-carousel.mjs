@@ -250,6 +250,9 @@ try {
             occasionImageRect.right <= occasionMediaRect.right + 1 &&
             occasionImageRect.top >= occasionMediaRect.top - 1 &&
             occasionImageRect.bottom <= occasionMediaRect.bottom + 1),
+          occasionMediaBounds: occasionMediaRect ? { left: occasionMediaRect.left, right: occasionMediaRect.right, top: occasionMediaRect.top, bottom: occasionMediaRect.bottom, width: occasionMediaRect.width, height: occasionMediaRect.height } : null,
+          occasionImageBounds: occasionImageRect ? { left: occasionImageRect.left, right: occasionImageRect.right, top: occasionImageRect.top, bottom: occasionImageRect.bottom, width: occasionImageRect.width, height: occasionImageRect.height } : null,
+          occasionImageButtonBounds: occasionImageButtonRect ? { left: occasionImageButtonRect.left, right: occasionImageButtonRect.right, top: occasionImageButtonRect.top, bottom: occasionImageButtonRect.bottom, width: occasionImageButtonRect.width, height: occasionImageButtonRect.height } : null,
           occasionImageButtonWithinMedia: Boolean(occasionMediaRect && occasionImageButtonRect &&
             occasionImageButtonRect.left >= occasionMediaRect.left - 1 &&
             occasionImageButtonRect.right <= occasionMediaRect.right + 1 &&
@@ -299,6 +302,8 @@ try {
             initial.occasionImageHeight <= 340),
         mobileTypographyBalanced: initial.viewportWidth > 650 ||
           (initial.occasionProfileFontSize >= 10 && initial.occasionCtaFontSize >= 10),
+        fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
+        fragrancePhotoButtonStaysInsideItsStage: initial.occasionImageButtonWithinMedia,
         fragrancePhotoStaysInsideItsStage: initial.occasionImageWithinMedia && initial.occasionImageButtonWithinMedia,
         copyBeginsAfterPhotoStage: initial.occasionCopyBelowMedia,
         photoUsesContainedSizing: initial.occasionImageObjectFit === "contain",
@@ -323,7 +328,7 @@ try {
         checks.dailyCarouselCTAIsVisible = await cta.isVisible() && await cta.textContent() === "VER FRAGANCIA";
       }
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
-      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", "));
+      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") + "; photoGeometry=" + JSON.stringify({ media: initial.occasionMediaBounds, image: initial.occasionImageBounds, imageButton: initial.occasionImageButtonBounds }));
       if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
 
       await page.screenshot({ path: resolve(screenshotRoot, viewport.name + "-static-cover.png"), fullPage: false });
