@@ -6,23 +6,29 @@ import { fileURLToPath } from "node:url";
 
 const source = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
-test("async owner setup and login never call form.reset after awaiting the API", () => {
+test("async owner setup and independent login never call form.reset after awaiting the API", async () => {
   const setupStart = source.indexOf('$("#setup-form").addEventListener("submit"');
-  const loginStart = source.indexOf('$("#login-form").addEventListener("submit"');
   const logoutStart = source.indexOf('$("#logout-button").addEventListener("click"');
+  const authSource = readFileSync(new URL("../public/assets/admin-auth-ui.js", import.meta.url), "utf8");
 
-  assert.ok(setupStart >= 0 && loginStart > setupStart && logoutStart > loginStart);
-  const setupHandler = source.slice(setupStart, loginStart);
-  const loginHandler = source.slice(loginStart, logoutStart);
+  assert.ok(setupStart >= 0 && logoutStart > setupStart);
+  const setupHandler = source.slice(setupStart, logoutStart);
+  const loginStart = authSource.indexOf('form.addEventListener("submit"');
+  assert.ok(loginStart >= 0);
+  const loginHandler = authSource.slice(loginStart);
 
-  for (const handler of [setupHandler, loginHandler]) {
-    assert.match(handler, /const formElement\s*=\s*event\.currentTarget;/u);
-    assert.match(handler, /new FormData\(formElement\)/u);
-    assert.doesNotMatch(handler, /\.reset\s*\(/u);
-    assert.match(handler, /querySelector(All)?\(/u);
-  }
-  assert.match(source, /formElement\.querySelectorAll\('input\[type="password"\]'\)/u);
-  assert.match(source, /if\(passwordInput\) passwordInput\.value=""/u);
+  assert.match(setupHandler, /const formElement\\s*=\\s*event\\.currentTarget;/u);
+  assert.match(setupHandler, /new FormData\\(formElement\\)/u);
+  assert.doesNotMatch(setupHandler, /\\.reset\\s*\\(/u);
+  assert.match(setupHandler, /querySelectorAll\\('input\\[type="password"\\]'\\)/u);
+
+  assert.match(loginHandler, /new FormData\\(form\\)/u);
+  assert.doesNotMatch(loginHandler, /\\.reset\\s*\\(/u);
+  assert.match(loginHandler, /readAdminSessionToken\\(\\) !== login\\.sessionToken/u);
+  assert.match(loginHandler, /new URL\\("auth\\/me", apiRoot\\)/u);
+  assert.match(loginHandler, /passwordInput\\.value = ""/u);
+  assert.match(loginHandler, /window\\.location\\.reload\\(\\)/u);
+  assert.doesNotMatch(source, /\\$\\("#login-form"\\)\\.addEventListener\\("submit"/u);
 });
 
 const adminMarkup = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
