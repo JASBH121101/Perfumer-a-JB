@@ -37,11 +37,13 @@ test("copy with missing olfactory fields uses the editorial fallback", () => {
   );
 });
 
-test("the store delegates occasion descriptions to the punctuation-safe copy builder", async () => {
+test("the clean carousel no longer injects generated descriptions into product slides", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
-  assert.match(store, /catalog-occasion-copy\.mjs\?v=20261216-copy-punctuation-v1/u);
-  assert.match(store, /return buildOccasionProductCopyText\(product, occasions, catalogTagValues\)/u);
+  assert.doesNotMatch(store, /catalog-occasion-copy\.mjs/u);
+  assert.doesNotMatch(store, /buildOccasionProductCopyText|maison-occasion-slide__description/u);
+  assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
+  assert.match(store, /maison-occasion-slide__profiles/u);
 });
 
 test("the public storefront cache key refreshes after copy-runtime changes", async () => {

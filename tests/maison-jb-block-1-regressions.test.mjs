@@ -10,7 +10,7 @@ const adminCss = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", i
 const brand = readFileSync(new URL("../public/assets/storefront-brand.mjs", import.meta.url), "utf8");
 
 test("Block 1 loads the approved fragrance description with a fresh module URL", () => {
-  assert.ok(html.includes("./assets/store.js?v=20261216-linear-fragrance-carousel-v1"));
+  assert.ok(html.includes("./assets/store.js?v=20261217-clean-fragrance-carousel-v1"));
   assert.ok(store.includes("./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2"));
   assert.ok(html.includes("data-brand-about-description>Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada.</"));
   assert.ok(brand.includes('aboutDescription: "Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada."'));

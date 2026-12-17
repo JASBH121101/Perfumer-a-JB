@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const audit = readFileSync(new URL("../scripts/audit-maison-jb-carousel.mjs", import.meta.url), "utf8");
+const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
@@ -42,15 +43,17 @@ test("the effective mobile hero stylesheet caps the complete brand logo against 
 test("the same isolated Chromium audit verifies the public Diario carousel copy, selection and autoplay", () => {
   for (const fixture of ["daily-yara-candy", "daily-fresh", "university-only"]) assert.ok(audit.includes(fixture));
   for (const check of [
-    "dailyCarouselVisible", "onlyDailyOccasionSelected", "dailyCarouselHasTwoProductSlides",
-    "dailyCommercialExplanationVisible", "dailyProductImageLoaded", "dailyDescriptionCopyHasCleanPunctuation",
-    "noInternalRankingCopyInPublicCarousel", "dailyCarouselAutoplayAdvances",
+    "dailyCarouselVisible", "onlyDailyOccasionSelected", "dailySlideHasMinimalCopy",
+    "dailyCarouselHasTwoProductSlides", "dailyProductImageLoaded",
+    "noInternalRankingCopyInPublicCarousel", "dailyCarouselNextControlChangesFragrance",
   ]) assert.ok(audit.includes(check));
   assert.match(audit, /synthetic-daily-\*\.svg/u);
   assert.match(audit, /maison-occasion-heading h2/u);
-  assert.match(audit, /maison-occasion-slide__occasion/u);
-  assert.match(audit, /PARA DIARIO/u);
-  assert.match(audit, /6500|9000/u);
+  assert.match(audit, /maison-occasion-slide__profiles/u);
+  assert.match(audit, /maison-occasion-slide__profile/u);
+  assert.match(audit, /VER FRAGANCIA/u);
+  assert.match(store, /window\.setInterval/u);
+  assert.match(store, /focusInside \|\| manuallyPaused/u);
   assert.match(audit, /reducedMotion: "no-preference"/u);
 });
 
@@ -61,36 +64,35 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
     "mobileTypographyBalanced",
     "availabilitySelectedLabel",
     "occasionSlideHeight",
-    "occasionDescriptionFontSize",
+    "occasionProfileFontSize",
+    "occasionCtaFontSize",
     "duplicateOccasionIntroVisible",
-    "descriptionToggleVisible",
     "mobileAdvisorContrast",
     "mobileAdvisorFabCompact",
-    "dailyDescriptionExpandsFully",
-    "dailyAutoplayPausesWhileReading",
+    "dailyMinimalSlideCopy",
+    "hasFragranceCTA",
     "mobile-360",
   ]) assert.ok(audit.includes(check), "Missing responsive visual assertion: " + check);
   assert.match(audit, /selectedOptions\?\.\[0\]/u);
   assert.match(audit, /availabilitySelectedLabel === "Todas"/u);
   assert.match(audit, /occasionSlideHeight <= 600/u);
   assert.match(audit, /occasionGridColumns/u);
-  assert.match(audit, /occasionImageHeight >= 140/u);
-  assert.match(audit, /occasionDescriptionFontSize >= 15/u);
-  assert.match(audit, /occasionLabelFontSize >= 12/u);
-  assert.match(audit, /occasionToggleFontSize >= 12/u);
+  assert.match(audit, /occasionImageHeight >= 180/u);
+  assert.match(audit, /occasionProfileFontSize >= 10/u);
+  assert.match(audit, /occasionCtaFontSize >= 10/u);
   assert.match(audit, /duplicateIntroRemoved: !initial\.duplicateOccasionIntroVisible/u);
   assert.match(audit, /advisorInputBackground === "rgb\(23, 20, 23\)"/u);
   assert.match(audit, /advisorFabWidth <= 124/u);
-  assert.match(audit, /descriptionToggle\.click\(\)/u);
-  assert.match(audit, /page\.locator\("#availability-filter"\)\.focus\(\)/u);
-  assert.match(audit, /page\.mouse\.move\(5, 5\)/u);
+  assert.match(audit, /dailyCarouselCTAIsVisible/u);
+  assert.ok(audit.includes('maison-occasion-carousel__arrow[aria-label="Siguiente fragancia"]'));
 });
 
-test("the live Chromium fixture deliberately includes punctuation-tainted fragrance notes", () => {
+test("the live Chromium fixture keeps punctuation-tainted research attributes out of the minimal carousel copy", () => {
   assert.match(audit, /olfactoryFamily: "Frutal, dulce, gourmand\.\."/u);
   assert.match(audit, /topNotes: \["Frutos rojos\.\.", "cítricos\.\.\."\]/u);
-  assert.match(audit, /dailyDescriptionCopyHasCleanPunctuation/u);
-  assert.match(audit, /\.\{2,\}/u);
+  assert.match(audit, /dailyMinimalSlideCopy/u);
+  assert.match(audit, /maison-occasion-slide__profiles/u);
+  assert.match(audit, /VER FRAGANCIA/u);
 });
 
 test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {

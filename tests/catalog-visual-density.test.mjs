@@ -50,18 +50,14 @@ test("mobile occasion carousel stacks the image above full-width copy without ch
   assert.ok(mobileCarouselCss.includes("prefers-reduced-motion: reduce"));
 });
 
-test("occasion copy appears only once and expands fully on demand", () => {
+test("occasion carousel uses a minimal image, aromatic profile labels and the fragrance CTA", () => {
   assert.match(html, /maison-jb-copy-advisor-polish\.css\?v=20261216-full-copy-advisor-mobile-v1/u);
-  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent/u);
-  assert.match(store, /maison-occasion-slide__description-toggle/u);
-  assert.match(store, /descriptionToggle\.textContent = "Ver más"/u);
-  assert.match(store, /descriptionToggle\.textContent = willExpand \? "Ver menos" : "Ver más"/u);
-  assert.match(store, /expandedDescriptionIndex !== null/u);
-  assert.match(polishCss, /\.maison-occasion-slide__description\.is-expanded\s*\{[\s\S]*?display:\s*block/u);
-  assert.match(polishCss, /\.maison-occasion-slide\.is-description-expanded/u);
-  assert.match(html, /maison-jb-copy-advisor-final\.css\?v=20261216-copy-advisor-ux-v2/u);
+  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent|maison-occasion-slide__description|maison-occasion-slide__occasion/u);
+  assert.match(store, /maison-occasion-slide__profiles/u);
+  assert.match(store, /maison-occasion-slide__profile/u);
+  assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
+  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-clean-carousel-v1/u);
   assert.match(finalUxCss, /\.maison-occasion-intro\s*\{[\s\S]*?display:\s*none !important/u);
-  assert.match(store, /descriptionToggle\.hidden = description\.textContent\.length < 85/u);
 });
 
 test("mobile advisor textarea uses readable dark-mode contrast and compact floating action", () => {
