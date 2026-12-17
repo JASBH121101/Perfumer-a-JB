@@ -362,3 +362,19 @@ test("Research Engine B2 cache is versioned, local-only, bounded by expiry and s
   assert.equal(readJbaeResearchCache({ getItem() { throw new Error("blocked"); } }, key, now), null);
   assert.throws(() => buildJbaeResearchQueryCacheKey("x"), /query is required/u);
 });
+
+
+test("Research Engine B2 blocks conflicting alternative values even without an explicit conflict status", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Invictus", brand: "Rabanne",
+    attributes: { concentration: "EDP" },
+    evidence: { fields: {
+      concentration: {
+        status: "reported", value: "EDP", source: { name: "Provider A", type: "provider" },
+        alternatives: [{ value: "EDT", source: { name: "Manufacturer", type: "official" } }],
+      },
+    } },
+  });
+  assert.equal(assessJbaeEvidenceConflict(match.fieldEvidence.concentration).conflict, true);
+  assert.equal("concentration" in buildJbaeFragranceFieldPatch(match), false);
+});
