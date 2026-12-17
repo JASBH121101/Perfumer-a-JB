@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v106";
+const CACHE_NAME="perfumeria-jb-admin-shell-v107";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -11,6 +11,8 @@ const STATIC_ASSETS=[
   "/assets/admin-navigation.js",
   "/assets/admin-catalog-navigation.js",
   "/assets/admin-v2.js",
+  "/assets/admin-auth-ui.js",
+  "/assets/admin-passkeys.js",
   "/assets/admin-password-visibility.js",
   "/assets/admin-fragrance-assistant.mjs",
   "/assets/maison-jb-admin-compact.css",
@@ -60,6 +62,9 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/admin-product-wizard.js");
     await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");
+    await cache.delete("/assets/admin-auth-ui.js");
+    await cache.delete("/assets/admin-passkeys.js");
+    await cache.delete("/assets/runtime-config.js");
     await cache.delete("/assets/admin-password-visibility.js");
     await cache.delete("/assets/product-image-studio.js");
     await cache.delete("/assets/product-image-background-removal.js");
