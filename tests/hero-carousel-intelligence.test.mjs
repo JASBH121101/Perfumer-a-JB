@@ -63,7 +63,7 @@ test("occasion discovery supports multiple explicit occasions without duplicates
   const products = [shared, shared, { id: "daily-2", attributes: { timesOfDay: ["Diario"] } },
     { id: "office-2", attributes: { timesOfDay: ["Oficina"] } }];
   const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 2, maxGroups: 5 });
-  assert.deepEqual(groups.map(group => group.label).sort(), ["Diario", "Oficina"]);
+  assert.deepEqual(groups.map(group => group.label).sort(), ["Diario", "Oficina / Trabajo"]);
   assert.ok(groups.every(group => group.products.length === 2));
 });
 
@@ -215,7 +215,7 @@ test("linear carousel emits each fragrance once and carries all assigned occasio
   ];
   const sequence = buildOccasionCarouselSequence(products);
   assert.deepEqual(sequence.map(item => item.product.id), ["shared", "daily", "office"]);
-  assert.deepEqual(sequence[0].occasions, ["Diario", "Oficina"]);
+  assert.deepEqual(sequence[0].occasions, ["Diario", "Oficina / Trabajo"]);
   assert.deepEqual(sequence[1].occasions, ["Diario"]);
   assert.deepEqual(sequence[2].occasions, ["Oficina / Trabajo"]);
   assert.equal(new Set(sequence.map(item => item.product.id)).size, sequence.length);
