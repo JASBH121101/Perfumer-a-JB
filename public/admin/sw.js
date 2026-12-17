@@ -11,6 +11,8 @@ const STATIC_ASSETS=[
   "/assets/admin-navigation.js",
   "/assets/admin-catalog-navigation.js",
   "/assets/admin-v2.js",
+  "/assets/admin-fragrance-assistant.mjs",
+  "/assets/maison-jb-admin-compact.css",
   "/assets/jbae-research-cache.mjs",
   "/assets/catalog-options.js",
   "/assets/product-image-framing.js",
