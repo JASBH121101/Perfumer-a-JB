@@ -91,7 +91,7 @@ test("Install UI supports the current Web Install API and the beforeinstallpromp
   assert.match(adminHtml, /data-admin-pwa-install/);
   assert.match(adminHtml, /data-admin-pwa-status/);
   assert.match(adminHtml, /data-admin-pwa-ios-help/);
-  assert.match(installScript, /navigator\\.serviceWorker\\.register\\(\"\\/admin\\/sw\\.js\",\\{scope:\"\\/admin\\/\",updateViaCache:\"none\"\\}\\)/);
+  assert.match(installScript, /navigator\.serviceWorker\.register\("\/admin\/sw\.js",\{scope:"\/admin\/",updateViaCache:"none"\}\)/);
   assert.match(installScript, /navigator\.install\(\)/);
   assert.match(installScript, /beforeinstallprompt/);
   assert.match(installScript, /appinstalled/);
@@ -132,4 +132,5 @@ test("Admin PWA keeps a usable login surface visible while session discovery is 
   assert.match(adminJs, /new AbortController\(\)/u);
   assert.match(adminJs, /no respondió en /u);
 });
+
 
