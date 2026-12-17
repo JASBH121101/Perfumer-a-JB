@@ -86,6 +86,9 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
     "photoUsesContainedSizing",
     "photoHasNoRectangleDropShadow",
     "photoStageClipsOverflow",
+    "photoCannotOverlapAromaticLabels",
+    "carouselUsesStrictVerticalFlow",
+    "occasionSlideFlexDirection",
     "hasFragranceCTA",
     "mobile-360",
   ]) assert.ok(audit.includes(check), "Missing responsive visual assertion: " + check);
