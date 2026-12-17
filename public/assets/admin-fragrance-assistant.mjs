@@ -39,6 +39,68 @@ function normalizeKey(value) {
     .trim();
 }
 
+const COMMERCIAL_FAMILY_RULES = Object.freeze([
+  Object.freeze({
+    id: "brand-family:arabic:v1",
+    value: "Árabe",
+    aliases: Object.freeze([
+      "Lattafa", "Afnan", "Armaf", "Rasasi", "Ajmal", "Swiss Arabian",
+      "Al Haramain", "Maison Alhambra", "Fragrance World", "Paris Corner",
+      "Ard Al Zaafaran", "Khadlaj", "Zimaya", "Nusuk", "Arabiyat",
+    ]),
+    sourceName: "MAISON JB · Registro curado de marcas",
+    sourceUrl: "https://lattafa.com/about-us/",
+    rationale: "Marca reconocida en la regla comercial Árabe. La referencia oficial de Lattafa declara herencia emiratí y establecimiento en EAU.",
+  }),
+  Object.freeze({
+    id: "brand-family:designer:v1",
+    value: "Diseñador",
+    aliases: Object.freeze([
+      "Chanel", "Dior", "Gucci", "Prada", "Yves Saint Laurent", "YSL",
+      "Giorgio Armani", "Armani", "Versace", "Dolce & Gabbana", "Dolce&Gabbana",
+      "Givenchy", "Valentino", "Rabanne", "Paco Rabanne", "Burberry",
+      "Carolina Herrera", "Jean Paul Gaultier", "Hugo Boss", "Calvin Klein",
+      "Bvlgari", "Lancôme", "Tom Ford", "Coach", "Lacoste", "Mercedes-Benz",
+    ]),
+    sourceName: "MAISON JB · Registro curado de marcas",
+    sourceUrl: "",
+    rationale: "Clasificación editorial de una casa de moda/diseñador. No se deduce de notas ni de la familia olfativa.",
+  }),
+  Object.freeze({
+    id: "brand-family:niche:v1",
+    value: "Nicho",
+    aliases: Object.freeze([
+      "Creed", "Xerjoff", "Amouage", "Parfums de Marly", "Maison Francis Kurkdjian",
+      "MFK", "Byredo", "Le Labo", "Diptyque", "Frédéric Malle", "Frederic Malle",
+      "Initio", "Initio Parfums Privés", "Nishane", "BDK Parfums", "Kilian",
+      "Kilian Paris", "Memo Paris", "Roja", "Roja Parfums", "Clive Christian",
+      "Tiziana Terenzi", "Mancera", "Montale", "Orto Parisi", "Nasomatto",
+      "Serge Lutens", "Penhaligon's", "The House of Oud", "Ormonde Jayne",
+      "Vilhelm Parfumerie",
+    ]),
+    sourceName: "MAISON JB · Registro curado de marcas",
+    sourceUrl: "",
+    rationale: "Clasificación editorial de una casa de perfumería nicho. No se deduce de notas ni de la familia olfativa.",
+  }),
+]);
+
+function resolveCommercialFamily(brand) {
+  const normalizedBrand = normalizeKey(brand);
+  if (!normalizedBrand) return null;
+  const rule = COMMERCIAL_FAMILY_RULES.find(item =>
+    item.aliases.some(alias => normalizeKey(alias) === normalizedBrand),
+  );
+  if (!rule) return null;
+  return Object.freeze({
+    value: rule.value,
+    ruleId: rule.id,
+    sourceName: rule.sourceName,
+    sourceUrl: rule.sourceUrl,
+    rationale: rule.rationale,
+    status: "curated_rule",
+  });
+}
+
 function cleanList(value, maxItems = 24, maxLength = 80) {
   const values = Array.isArray(value)
     ? value
@@ -280,6 +342,8 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
   const sillageLevel = normalizeSillage(attributes.sillageLevel ?? attributes.sillage ?? value.sillageLevel ?? value.sillage);
   const longevity = cleanText(attributes.longevity ?? value.longevity, 120);
   const longevityOption = normalizeLongevityOption(longevity);
+  // Commercial family is resolved from a curated brand registry, never from notes or accords.
+  const commercialFamilyEvidence = resolveCommercialFamily(brand);
   const confidence = Number(input.evidence?.confidence ?? input.confidence);
   const rawFieldEvidence = input.evidence?.fields && typeof input.evidence.fields === "object"
     ? input.evidence.fields
@@ -319,6 +383,8 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     sillageLevel,
     longevity,
     longevityOption,
+    commercialFamily: commercialFamilyEvidence?.value ?? "",
+    commercialFamilyEvidence,
     ...notes,
     evidenceStatus: allowedStatuses.has(evidenceStatus) ? evidenceStatus : "unconfirmed",
     confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
@@ -345,6 +411,9 @@ export function buildJbaeFragranceFieldPatch(match) {
   const patch = {};
   if (match.name) patch.inspiredBy = cleanText(match.name, 160);
   if (match.brand) patch.inspiredBrand = cleanText(match.brand, 120);
+  if (["Árabe", "Diseñador", "Nicho"].includes(match.commercialFamily)) {
+    patch.commercialFamily = match.commercialFamily;
+  }
   if (match.concentration) {
     const concentration = normalizeConcentration(match.concentration);
     if (concentration) patch.concentration = concentration;
