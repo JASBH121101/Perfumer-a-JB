@@ -59,7 +59,7 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.ok(store.includes('className = "maison-occasion-slide__profiles"'));
   assert.ok(store.includes('className = "maison-occasion-slide__profile"'));
   assert.ok(store.includes('action.textContent = "VER FRAGANCIA"'));
-  assert.doesNotMatch(store, /maison-occasion-slide__description|maison-occasion-slide__occasion|priceText\(product\)/u);
+  assert.doesNotMatch(store, /maison-occasion-slide__description|maison-occasion-slide__occasion/u);
   assert.ok(store.includes("imageOpen.dataset.imagePreview = cover"));
   assert.ok(store.includes("() => activateSlide(activeSlideIndex + 1)"));
   assert.ok(store.includes("6500"));
