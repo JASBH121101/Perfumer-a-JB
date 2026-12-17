@@ -9,7 +9,7 @@
 
 ## Estado verificado — 17-dic-2026
 
-**HEAD funcional:** merge #408 `443757a0ee9af399e195180751061a5bc99c63a7`.  
+**HEAD funcional:** merge #411 `446206eb833386a130d317ec37233e97879b0363`.  
 **Pages producción:** deployment `98afeb21-9ec0-432c-bc30-6a770d03ed1d` — [abrir despliegue](https://98afeb21.perfumeria-jb.pages.dev/) — build/deploy SUCCESS.
 
 | PR | Resultado integrado |
@@ -19,17 +19,19 @@
 | #398, #400, #401 | Políticas B2, diagnóstico por atributo e integración del preview en Admin. |
 | #402, #408 | Caché local inicial localStorage y evolución IndexedDB con fallback, frescura y actualización manual. |
 | #404 | Clases de fuente explícitas: oficial, secundaria/especializada, proveedor, comunidad, inferencia editorial, manual y desconocida. |
-| #406, #409 | Carrusel editorial minimalista y corrección de geometría/sombra de las fotografías; ambos en Pages producción. |
+| #406, #409, #411 | Carrusel editorial minimalista; encuadre/sombra corregidos y flujo vertical estricto para separar fotografía, perfiles y acción en móvil. |
 | #412 | NEXORA v12: `timesOfDay` es multiselect opcional para Perfumes y Body Mist, alineado con el Admin. |
 
-**Validación de los PR de catálogo/Admin/motores:** suite completa Node + Worker dry-run, JB Expert QA según mapa de impacto, auditoría de dependencias, pruebas de imagen/Storefront/PDF y smoke test API/CORS/Access: SUCCESS para los HEAD fusionados indicados. La sesión real del propietario no se simula ni se da por certificada por esos checks.
+**Validación de los PR de catálogo/Admin/motores:** suite completa Node + Worker dry-run, JB Expert QA según mapa de impacto, auditoría de dependencias, pruebas de imagen/Storefront/PDF y smoke test API/CORS/Access: SUCCESS para los HEAD fusionados indicados. PR #411 pasó suite Node/Worker, auditoría responsive/visual y pruebas de imagen/Storefront/PDF antes del merge. La sesión real del propietario no se simula ni se da por certificada por esos checks.
 
 **Restricciones verificadas:** no se agregaron APIs pagas, suscripciones, dependencias comerciales ni infraestructura nueva. PR #408 no modifica Worker JBAE, Service Binding, Neon, R2 ni migraciones. Las ramas intermedias #397 y #407 se cerraron como supersedidas.
 
 ### Criterio del carrusel y del editor
 
 - El carrusel público solo muestra fotografía, perfiles olfativos y acción «VER FRAGANCIA»; conserva navegación, contador y pausa.
-- #409 delimita la fila de la fotografía, recorta overflow, usa `object-fit: contain` y elimina el filtro rectangular `drop-shadow`. La auditoría Chromium comprueba las cajas geométricas y la separación de etiquetas.
+- #409 delimita la fila de la fotografía, recorta overflow, usa `object-fit: contain` y elimina el filtro rectangular `drop-shadow`.
+- #411 aplica flujo vertical estricto `flex-direction: column`, vuelve a separar el escenario fotográfico y el bloque de perfiles/CTA, elimina pseudo-elementos superpuestos y mantiene la imagen en `position: absolute` dentro del botón para que su caja CSS no crezca con las dimensiones intrínsecas del archivo.
+- La auditoría Chromium comprueba que foto y botón permanezcan dentro del marco, que las etiquetas empiecen después de la fotografía y que no haya solapamiento a PC, tablet y móvil.
 - El error de guardado `timesOfDay must be text with at most 255 characters` se corrigió en #412 al alinear el contrato NEXORA con los checkboxes existentes. Se añadieron pruebas de creación/edición para arrays, duplicados, opciones no admitidas y Body Mist. No se reescribieron registros ni se migraron datos de producción.
 
 ### Estado de la caché JBAE tras PR #408
