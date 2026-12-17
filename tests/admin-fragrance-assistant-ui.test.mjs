@@ -16,7 +16,19 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
   assert.ok(adminHtml.includes("jbae-autofill=20261217-research-cache-b2-v1"), "Admin cache must refresh the commercial-family rule UI");
   assert.ok(adminHtml.includes("jbae-evidence=20261217-v1"), "Admin must refresh the evidence-preview stylesheet");
-  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v103"'), "PWA shell must invalidate cached evidence UI assets");
+  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v104"'), "PWA shell must invalidate cached evidence UI assets");
+});
+
+test("JBAE persistent cache uses IndexedDB and preserves manual refresh plus legacy fallback", () => {
+  assert.match(adminJs, /createJbaeResearchCache\(\{engineVersion:RESEARCH_ENGINE_VERSION\}\)/u);
+  assert.match(adminJs, /isJbaeResearchCacheReusable\(/u);
+  assert.match(adminJs, /data-jbae-refresh/u);
+  assert.match(adminJs, /forceRefresh/u);
+  assert.match(adminJs, /Actualizar investigación/u);
+  assert.match(adminJs, /Se conserva el último resultado guardado/u);
+  assert.match(adminHtml, /jbae-indexeddb=20261217-b2-cache-v2/u);
+  assert.match(adminSw, /jbae-research-cache\.mjs/u);
+  assert.match(adminSw, /perfumeria-jb-admin-shell-v104/u);
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
@@ -40,9 +52,8 @@ test("JBAE results require explicit selection and an editable preview before app
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
   assert.match(adminJs, /buildJbaeFragranceFieldPatch\(match\)/u);
-  assert.match(adminJs, /buildJbaeResearchQueryCacheKey/u);
-  assert.match(adminJs, /readJbaeResearchCache/u);
-  assert.match(adminJs, /writeJbaeResearchCache/u);
+  assert.match(adminJs, /createJbaeResearchCache/u);
+  assert.match(adminJs, /isJbaeResearchCacheReusable/u);
   assert.match(adminJs, /data-jbae-refresh/u);
   assert.match(adminJs, /forceRefresh:true/u);
   assert.match(adminJs, /rankJbaeEvidenceSources/u);

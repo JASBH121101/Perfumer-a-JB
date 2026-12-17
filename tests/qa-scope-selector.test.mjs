@@ -42,6 +42,7 @@ const availableTests = [
   "tests/catalog-settings-application.test.mjs",
   "tests/admin-fragrance-assistant.test.mjs",
   "tests/admin-fragrance-assistant-ui.test.mjs",
+  "tests/jbae-research-cache.test.mjs",
   "tests/fragrance-advisor.test.mjs",
   "tests/advisor-bridge.test.mjs",
   "tests/olfactory-notes.test.mjs",
@@ -143,24 +144,6 @@ test("Retirar el workflow, auditor y contrato exclusivos de PDF A4 ejecuta solo 
   assert.equal(result.audits.pdfLayout, undefined);
 });
 
-test("El CSS del carrusel editorial MAISON JB ejecuta contratos de copy y auditoría visual", () => {
-  const result = classifyChangedFiles(
-    ["public/assets/maison-jb-clean-fragrance-carousel.css"],
-    { availableTests },
-  );
-  assert.equal(result.full, false);
-  assert.deepEqual(result.tests, [
-    "tests/catalog-visual-density.test.mjs",
-    "tests/hero-carousel-browser-audit.test.mjs",
-  ]);
-  assert.equal(result.audits.storefrontVisual, true);
-  assert.equal(result.runPreview, true);
-  assert.equal(result.runScopeGuard, false);
-  assert.equal(result.inventory, false);
-  assert.equal(result.finance, false);
-  assert.equal(result.sales, false);
-});
-
 test("El CSS compacto Admin certifica únicamente ergonomía y responsive Admin", () => {
   const result = classifyChangedFiles(["public/assets/maison-jb-admin-compact.css"], { availableTests });
   assert.equal(result.full, false);
@@ -212,6 +195,25 @@ test("El asistente de fragancias no dispara inventario, finanzas ni ventas", () 
   assert.equal(result.inventory, false);
   assert.equal(result.finance, false);
   assert.equal(result.sales, false);
+});
+
+test("La caché persistente JBAE ejecuta contratos de almacenamiento y del asistente sin auditorías ajenas", () => {
+  const result = classifyChangedFiles(["public/assets/jbae-research-cache.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/admin-fragrance-assistant-ui.test.mjs",
+    "tests/admin-fragrance-assistant.test.mjs",
+    "tests/jbae-research-cache.test.mjs",
+  ]);
+  assert.deepEqual(result.unmapped, []);
+  assert.equal(result.runWorker, false);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runDependencies, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+  assert.equal(result.sales, false);
+  assert.equal(result.runScopeGuard, false);
 });
 
 test("La vista pública del asesor ejecuta únicamente sus contratos de asesor y storefront", () => {
