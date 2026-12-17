@@ -7,7 +7,7 @@
 ## Estado operativo vigente — actualización 17-dic-2026
 
 **Último merge funcional:** PR #411 · `446206eb833386a130d317ec37233e97879b0363`  
-**Pages producción:** [deployment verificado](https://98afeb21.perfumeria-jb.pages.dev/) · build/deploy SUCCESS.
+**Pages producción:** [deployment verificado](https://c64111a6.perfumeria-jb.pages.dev/) · build/deploy SUCCESS.
 
 - **Catálogo y carrusel:** PR #406, #409 y #411 fusionadas. Carrusel con foto, etiquetas olfativas y «VER FRAGANCIA»; usa flujo vertical estricto, marco fotográfico separado, imagen contenida con `object-fit: contain`, sin sombra rectangular ni pseudo-elementos que crucen la unión con las etiquetas. La auditoría Chromium comprueba los límites imagen/marco/contenido en PC, tablet y móvil.
 - **Admin / ocasiones:** PR #412 fusionada. NEXORA v12 acepta `timesOfDay` como arreglo multiselect en Perfumes y Body Mist, alineado con el editor; regresiones para arrays, duplicados y opciones inválidas.
