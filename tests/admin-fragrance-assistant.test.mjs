@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildJbaeCommercialDescription,
+  buildJbaeResearchEvidenceReport,
   assessJbaeEvidenceConflict,
   buildJbaeResearchCacheDescriptor,
   evaluateJbaeEvidenceFreshness,
@@ -336,4 +337,25 @@ test("Research Engine B2 creates a stable versioned cache descriptor without per
   assert.equal(descriptor.version, "2.0.0-b2");
   assert.ok(descriptor.fields.concentration);
   assert.throws(() => buildJbaeResearchCacheDescriptor({ name: "Only name", fieldEvidence: {} }), /brand and fragrance identity/u);
+});
+
+
+test("Research Engine B2 report is attached to normalized candidates with source, conflict and freshness diagnostics", () => {
+  const now = Date.parse("2026-12-17T00:00:00Z");
+  const report = buildJbaeResearchEvidenceReport({
+    concentration: {
+      status: "conflict",
+      value: "EDP",
+      observedAt: "2026-12-10T00:00:00Z",
+      source: { name: "Secondary", type: "secondary" },
+      alternatives: [{ value: "EDT", observedAt: "2026-12-11T00:00:00Z", source: { name: "Manufacturer", type: "official" } }],
+    },
+    family: { status: "reported", value: "Woody", source: { name: "Provider", type: "provider" } },
+  }, now);
+  assert.equal(report.version, "2.0.0-b2");
+  assert.equal(report.fields.concentration.conflict, true);
+  assert.equal(report.fields.concentration.requiresHumanReview, true);
+  assert.equal(report.fields.concentration.sources[0].sourceClass, "official");
+  assert.deepEqual(report.conflictFields, ["concentration"]);
+  assert.deepEqual(report.unknownDateFields, ["family"]);
 });
