@@ -5,7 +5,7 @@ const f = (key, sourceKey, es, en, type, extra = {}) => ({
 
 const template = {
   id: "nexora-perfumery",
-  version: 11,
+  version: 12,
   categories: [
     {
       id: "perfumes", name: { es: "Perfumes", en: "Perfumes" },
@@ -30,7 +30,7 @@ const template = {
           f("intensityLevel", "intensity_level", "Intensidad", "Intensity", "select", { options: ["Suave", "Moderada", "Intensa", "Muy intensa"] }),
           f("projectionLevel", "projection_level", "Proyección", "Projection", "select", { options: ["Cercana", "Moderada", "Alta", "Muy alta"] }),
           f("sillageLevel", "sillage_level", "Estela", "Sillage", "select", { options: ["Baja", "Moderada", "Alta", "Muy alta"] }),
-          f("timesOfDay", "times_of_day", "Ocasión / momento", "Occasion / time of day", "text", { searchable: true }),
+          f("timesOfDay", "times_of_day", "Ocasión / momento", "Occasion / time of day", "multiselect", { options: ["Diario", "Oficina / Trabajo", "Salida nocturna", "Fiesta / Eventos", "Cita romántica", "Formal / Ocasión especial", "Casual / Fin de semana", "Gimnasio / Actividad deportiva"], maxSelections: 8, searchable: true, width: "full" }),
           f("longevity", "longevity", "Duración estimada", "Estimated longevity", "select", { options: ["4–6 horas", "6–8 horas", "8–10 horas", "10+ horas", "Por confirmar"], searchable: true }),
           f("climateTags", "climate_tags", "Clima recomendado", "Recommended climate", "text"),
           f("olfactoryNotes", "olfactory_notes", "Notas olfativas antiguas", "Legacy fragrance notes", "textarea", { showPublic: false }),
@@ -52,7 +52,7 @@ const template = {
           f("intensityLevel", "body_mist_intensity_level", "Intensidad", "Intensity", "select", { options: ["Suave", "Moderada", "Intensa", "Muy intensa"] }),
           f("projectionLevel", "body_mist_projection_level", "Proyección", "Projection", "select", { options: ["Cercana", "Moderada", "Alta", "Muy alta"] }),
           f("sillageLevel", "body_mist_sillage_level", "Estela", "Sillage", "select", { options: ["Baja", "Moderada", "Alta", "Muy alta"] }),
-          f("timesOfDay", "body_mist_times_of_day", "Ocasión / momento", "Occasion / time of day", "text"),
+          f("timesOfDay", "body_mist_times_of_day", "Ocasión / momento", "Occasion / time of day", "multiselect", { options: ["Diario", "Oficina / Trabajo", "Salida nocturna", "Fiesta / Eventos", "Cita romántica", "Formal / Ocasión especial", "Casual / Fin de semana", "Gimnasio / Actividad deportiva"], maxSelections: 8, searchable: true, width: "full" }),
           f("climateTags", "body_mist_climate_tags", "Clima recomendado", "Recommended climate", "text"),
         ],
       }],

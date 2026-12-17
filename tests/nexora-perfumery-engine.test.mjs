@@ -16,7 +16,7 @@ const perfume = {
 
 test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
   const result = getNexoraPerfumeryTemplate();
-  assert.equal(result.version, 11);
+  assert.equal(result.version, 12);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.type === "text" && item.searchable));
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "aromaticProfiles" && item.type === "multiselect" && item.minSelections === 2 && item.maxSelections === 4));
@@ -29,6 +29,14 @@ test("loads the perfume, body mist, set and decant definitions from NEXORA", () 
 
   assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").options, ["Árabe", "Diseñador", "Nicho"]);
   assert.equal(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").requiredWhen, undefined);
+  const occasions = result.categories[0].groups[0].fields.find(item => item.key === "timesOfDay");
+  assert.equal(occasions.type, "multiselect");
+  assert.deepEqual(occasions.options, ["Diario", "Oficina / Trabajo", "Salida nocturna", "Fiesta / Eventos", "Cita romántica", "Formal / Ocasión especial", "Casual / Fin de semana", "Gimnasio / Actividad deportiva"]);
+  assert.equal(occasions.maxSelections, 8);
+  const bodyMistOccasions = result.categories[1].groups[0].fields.find(item => item.key === "timesOfDay");
+  assert.equal(bodyMistOccasions.type, "multiselect");
+  assert.deepEqual(bodyMistOccasions.options, occasions.options);
+  assert.equal(bodyMistOccasions.maxSelections, 8);
   for (const key of ["topNotes", "heartNotes", "baseNotes"]) {
     assert.ok(result.categories[0].groups[0].fields.some(item => item.key === key && item.type === "textarea" && item.showPublic));
   }
@@ -42,6 +50,44 @@ test("loads the perfume, body mist, set and decant definitions from NEXORA", () 
       "expected advisor profile field " + key);
   }
 
+});
+
+test("timesOfDay is an optional multi-select contract for perfume and body mist products", () => {
+  const selected = ["Diario", "Oficina / Trabajo", "Salida nocturna"];
+  const valid = validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, timesOfDay: selected },
+  });
+  assert.deepEqual(valid.attributes.timesOfDay, selected);
+  assert.deepEqual(projectNexoraPublicProduct(valid).attributes.timesOfDay, selected);
+
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, timesOfDay: "Diario" },
+  }), /array of unique allowed options/u);
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, timesOfDay: ["Diario", "Diario"] },
+  }), /array of unique allowed options/u);
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, timesOfDay: ["Diario", "Ocasión inventada"] },
+  }), /array of unique allowed options/u);
+  const allAllowed = ["Diario", "Oficina / Trabajo", "Salida nocturna", "Fiesta / Eventos", "Cita romántica", "Formal / Ocasión especial", "Casual / Fin de semana", "Gimnasio / Actividad deportiva"];
+  assert.deepEqual(validateNexoraPerfumeryProduct({
+    ...perfume, attributes: { ...perfume.attributes, timesOfDay: allAllowed },
+  }).attributes.timesOfDay, allAllowed);
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, timesOfDay: [...allAllowed, "Extra"] },
+  }), /array of unique allowed options/u);
+
+  const bodyMist = validateNexoraPerfumeryProduct({
+    id: "mist-1", name: "Fresh Mist", categoryId: "body-mist", productType: "body_mist",
+    status: "active", attributes: { brand: "Casa Aroma", timesOfDay: selected },
+    price: { amount: 12, currency: "USD" },
+  });
+  assert.deepEqual(bodyMist.attributes.timesOfDay, selected);
 });
 
 test("translates labels while keeping stable field keys", () => {
