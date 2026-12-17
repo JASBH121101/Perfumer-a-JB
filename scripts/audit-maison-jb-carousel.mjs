@@ -201,8 +201,8 @@ try {
         const occasionImage = activeOccasionSlide?.querySelector(".maison-occasion-slide__image");
         const occasionImageRect = occasionImage?.getBoundingClientRect();
         const occasionImageStyle = occasionImage ? getComputedStyle(occasionImage) : null;
-        const occasionCopy = activeOccasionSlide?.querySelector(".maison-occasion-slide__copy");
-        const occasionCopyRect = occasionCopy?.getBoundingClientRect();
+        const occasionSlideCopy = activeOccasionSlide?.querySelector(".maison-occasion-slide__copy");
+        const occasionCopyRect = occasionSlideCopy?.getBoundingClientRect();
         const occasionProfileStyle = profileTag ? getComputedStyle(profileTag) : null;
         const occasionCtaStyle = fragranceCta ? getComputedStyle(fragranceCta) : null;
         const occasionGridColumns = activeOccasionSlide
