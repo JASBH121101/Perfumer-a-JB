@@ -79,6 +79,13 @@ test("Functional audit covers eight navigation modules, modal, forms, PDF and ex
 });
 
 
+test("Local Admin preview runtime config does not inject a synthetic owner session", async () => {
+  const preview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
+  const configRoute=preview.slice(preview.indexOf('if (pathname === "/assets/runtime-config.js")'),preview.indexOf('if (pathname.startsWith("/api/"))'));
+  assert.match(configRoute,/window\.PERFUMERIA_CONFIG/u);
+  assert.doesNotMatch(configRoute,/sessionStorage\.setItem\(['"]jb_session_token['"]/u);
+});
+
 test("Admin login audit uses real form submission without pre-seeding a session token", () => {
   assert.match(audit, /try\{body=route\.request\(\)\.postDataJSON\(\)\|\|\{\};\}catch\{body=\{\};\}/);
   assert.ok(audit.includes('sessionToken:"synthetic-qa-session"'));
