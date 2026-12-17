@@ -126,7 +126,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 - Infraestructura comprobada: proyecto Neon existente `perfumeria-jb` en plan `free_v3`; Worker de staging `perfumeria-jb-stage` mantiene el Service Binding privado `JBAE_FRAGRANCE`. Esto confirma infraestructura ya disponible, no confirma cuota libre restante ni autoriza crear recursos nuevos.
 - No se ha creado tabla, no se ha ejecutado migración, no se ha modificado el Worker ni se ha desplegado. Caché de servidor compartida entre dispositivos y reconsulta automática siguen pendientes; no se habilitaron recursos remotos ni se alteró la ruta API.
 
-### Caché local de investigación — PR #402
+### Caché local de investigación — PR #402 MERGED · 17-dic-2026
 
 - El Admin consulta primero localStorage mediante una clave normalizada por perfume, marca y versión del motor.
 - TTL de 24 horas; máximo de 12 consultas almacenadas y 96 KiB por entrada. Se guardan exclusivamente respuestas de investigación JBAE, nunca tokens de sesión ni registros de producto.
@@ -136,7 +136,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 - No hay llamadas automáticas en segundo plano ni sincronización entre navegadores/dispositivos. El proyecto sigue sin caché de servidor compartida.
 - No se modifican Worker, Service Binding, Neon, R2, API, autenticación ni dependencias. No se añade ningún servicio ni coste.
 
-**Gate pendiente:** CI/QA de PR #402 y validación manual con sesión real de propietario. No declarar B2 completo hasta certificar los casos de fuente oficial/secundaria, conflicto, frescura, cache hit/expiry, actualización manual y proveedor no disponible.
+**Validación PR #402:** MERGED · Full Node suite + Worker dry-run SUCCESS · JB Expert QA (contratos, Admin simulado, matriz responsive de ocho módulos y auditoría funcional móvil) SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. **Pendiente manual:** validar con sesión real del propietario (login → búsqueda → segunda búsqueda desde caché → actualización manual → preview → aplicar solo a campos vacíos). No se desplegó producción. No declarar B2 completo hasta certificar además caché compartida/reconsulta de servidor, si se decide mantener ese alcance, y los casos restantes de proveedor no disponible.
 
 ### Siguiente subfase — Research Engine 2.0 (B2)
 
