@@ -341,7 +341,9 @@ function normalizeEvidenceField(input, { valuePresent = false } = {}) {
 }
 
 function hasBlockedFieldEvidence(match, field) {
-  return BLOCKED_FIELD_EVIDENCE_STATUSES.has(match?.fieldEvidence?.[field]?.status);
+  const evidence = match?.fieldEvidence?.[field];
+  return BLOCKED_FIELD_EVIDENCE_STATUSES.has(evidence?.status) ||
+    assessJbaeEvidenceConflict(evidence).conflict;
 }
 
 
@@ -399,8 +401,8 @@ export function buildJbaeResearchCacheDescriptor(match) {
 
 const JBAE_QUERY_CACHE_PREFIX = "jbae-query-cache:";
 const JBAE_QUERY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const JBAE_QUERY_CACHE_MAX_ENTRIES = 24;
-const JBAE_QUERY_CACHE_MAX_CHARS = 180_000;
+const JBAE_QUERY_CACHE_MAX_ENTRIES = 12;
+const JBAE_QUERY_CACHE_MAX_BYTES = 96 * 1024;
 
 /** Stable per-browser cache key. Version changes intentionally invalidate older entries. */
 export function buildJbaeResearchQueryCacheKey(query, brand = "") {
@@ -417,7 +419,7 @@ export function readJbaeResearchCache(storage, key, now = Date.now()) {
       !key.startsWith(JBAE_QUERY_CACHE_PREFIX + RESEARCH_ENGINE_VERSION + ":")) return null;
   try {
     const raw = storage.getItem(key);
-    if (!raw || raw.length > JBAE_QUERY_CACHE_MAX_CHARS) return null;
+    if (!raw || new TextEncoder().encode(raw).byteLength > JBAE_QUERY_CACHE_MAX_BYTES) return null;
     const entry = JSON.parse(raw);
     const cachedAt = Date.parse(entry?.cachedAt || "");
     if (entry?.version !== RESEARCH_ENGINE_VERSION || !Number.isFinite(cachedAt) ||
@@ -439,7 +441,7 @@ export function writeJbaeResearchCache(storage, key, payload, now = Date.now()) 
       payload?.engine !== "JBAE" || !Array.isArray(payload.matches)) return false;
   try {
     const entry = JSON.stringify({ version: RESEARCH_ENGINE_VERSION, cachedAt: new Date(now).toISOString(), payload });
-    if (entry.length > JBAE_QUERY_CACHE_MAX_CHARS) return false;
+    if (new TextEncoder().encode(entry).byteLength > JBAE_QUERY_CACHE_MAX_BYTES) return false;
     storage.setItem(key, entry);
     if (typeof storage.length === "number" && typeof storage.key === "function") {
       const entries = [];
