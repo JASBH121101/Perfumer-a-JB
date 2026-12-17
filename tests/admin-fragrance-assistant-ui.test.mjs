@@ -16,7 +16,17 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
   assert.ok(adminHtml.includes("jbae-autofill=20261217-research-evidence-v1"), "Admin cache must refresh the commercial-family rule UI");
   assert.ok(adminHtml.includes("jbae-evidence=20261217-v1"), "Admin must refresh the evidence-preview stylesheet");
-  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v103"'), "PWA shell must invalidate cached evidence UI assets");
+  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v104"'), "PWA shell must invalidate cached evidence UI assets");
+  assert.ok(adminSw.includes('"/assets/jbae-research-cache.mjs"'), "PWA shell must include the local research cache module");
+  assert.ok(adminHtml.includes("jbae-local-cache=20261217-b2-local-cache-v1"), "Admin must refresh the JBAE cache integration");
+});
+
+test("JBAE results use a local versioned cache and revalidate expired or unknown evidence", () => {
+  assert.match(adminJs, /createJbaeResearchCache\(\{engineVersion:RESEARCH_ENGINE_VERSION\}\)/u);
+  assert.match(adminJs, /isJbaeResearchCacheReusable\(cached,cachedMatches,Date\.now\(\),RESEARCH_ENGINE_VERSION\)/u);
+  assert.match(adminJs, /Caché local persistente/u);
+  assert.match(adminJs, /Reconsultando JBAE/u);
+  assert.match(adminJs, /No se pudo revalidar con JBAE/u);
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
