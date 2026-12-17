@@ -12,6 +12,7 @@ const availableTests = [
   "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
   "tests/admin-mobile-functional-audit.test.mjs",
+  "tests/admin-password-visibility.test.mjs",
   "tests/admin-pwa.test.mjs",
   "tests/maison-jb-hero-centering.test.mjs",
   "tests/compare-browser-performance.test.mjs",
@@ -175,6 +176,20 @@ test("El CSS del carrusel minimalista activa sus pruebas de contrato y auditorí
   assert.equal(result.audits.storefrontVisual, true);
   assert.equal(result.runPreview, true);
   assert.equal(result.runScopeGuard, false);
+});
+
+test("El controlador independiente de visibilidad activa la auditoría de acceso Admin y su prueba específica", () => {
+  const result = classifyChangedFiles(["public/assets/admin-password-visibility.js"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.deepEqual(result.tests, [
+    "tests/admin-mobile-functional-audit.test.mjs",
+    "tests/admin-password-visibility.test.mjs",
+  ]);
+  assert.equal(result.audits.adminBrowser, true);
+  assert.equal(result.audits.adminMobileFunctional, true);
+  assert.equal(result.runWorker, false);
+  assert.equal(result.runDependencies, false);
 });
 
 test("La navegación operativa Admin ejecuta solo navegación, foco e historial relacionados", () => {
