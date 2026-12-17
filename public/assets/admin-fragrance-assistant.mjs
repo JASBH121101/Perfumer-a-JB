@@ -472,7 +472,9 @@ function normalizeEvidenceField(input, { valuePresent = false, field = "", now =
         : "El proveedor no devolvió un valor ni un estado para este atributo; esto no equivale a una respuesta negativa.",
       value: undefined,
       alternatives: Object.freeze([]),
+      freshness: evaluateJbaeEvidenceFreshness(field, "", now),
       source: normalizeEvidenceSource(null),
+      reviewPriorityHint: null,
     });
   }
   const rawStatus = cleanText(input.status, 40).toLowerCase();
@@ -635,22 +637,22 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     ? input.evidence.fields
     : {};
   const fieldEvidence = Object.freeze({
-    identity: normalizeEvidenceField(rawFieldEvidence.identity, { valuePresent: Boolean(name) }),
-    house: normalizeEvidenceField(rawFieldEvidence.house, { valuePresent: Boolean(brand) }),
-    concentration: normalizeEvidenceField(rawFieldEvidence.concentration, { valuePresent: Boolean(concentration) }),
-    family: normalizeEvidenceField(rawFieldEvidence.family, { valuePresent: Boolean(olfactoryFamily) }),
-    topNotes: normalizeEvidenceField(rawFieldEvidence.top_notes ?? rawFieldEvidence.topNotes, { valuePresent: notes.topNotes.length > 0 }),
-    heartNotes: normalizeEvidenceField(rawFieldEvidence.heart_notes ?? rawFieldEvidence.heartNotes, { valuePresent: notes.heartNotes.length > 0 }),
-    baseNotes: normalizeEvidenceField(rawFieldEvidence.base_notes ?? rawFieldEvidence.baseNotes, { valuePresent: notes.baseNotes.length > 0 }),
-    accords: normalizeEvidenceField(rawFieldEvidence.accords, { valuePresent: accords.length > 0 }),
-    audience: normalizeEvidenceField(rawFieldEvidence.audience, { valuePresent: Boolean(audience) }),
-    character: normalizeEvidenceField(rawFieldEvidence.character, { valuePresent: Boolean(characterTraits) }),
-    occasions: normalizeEvidenceField(rawFieldEvidence.occasions, { valuePresent: timesOfDay.length > 0 }),
-    seasons: normalizeEvidenceField(rawFieldEvidence.seasons, { valuePresent: climateTags.length > 0 }),
-    intensity: normalizeEvidenceField(rawFieldEvidence.intensity, { valuePresent: Boolean(intensityLevel) }),
-    longevity: normalizeEvidenceField(rawFieldEvidence.longevity, { valuePresent: Boolean(longevityOption) }),
-    projection: normalizeEvidenceField(rawFieldEvidence.projection, { valuePresent: Boolean(projectionLevel) }),
-    sillage: normalizeEvidenceField(rawFieldEvidence.sillage, { valuePresent: Boolean(sillageLevel) }),
+    identity: normalizeEvidenceField(rawFieldEvidence.identity, { valuePresent: Boolean(name), field: "identity" }),
+    house: normalizeEvidenceField(rawFieldEvidence.house, { valuePresent: Boolean(brand), field: "house" }),
+    concentration: normalizeEvidenceField(rawFieldEvidence.concentration, { valuePresent: Boolean(concentration), field: "concentration" }),
+    family: normalizeEvidenceField(rawFieldEvidence.family, { valuePresent: Boolean(olfactoryFamily), field: "family" }),
+    topNotes: normalizeEvidenceField(rawFieldEvidence.top_notes ?? rawFieldEvidence.topNotes, { valuePresent: notes.topNotes.length > 0, field: "topNotes" }),
+    heartNotes: normalizeEvidenceField(rawFieldEvidence.heart_notes ?? rawFieldEvidence.heartNotes, { valuePresent: notes.heartNotes.length > 0, field: "heartNotes" }),
+    baseNotes: normalizeEvidenceField(rawFieldEvidence.base_notes ?? rawFieldEvidence.baseNotes, { valuePresent: notes.baseNotes.length > 0, field: "baseNotes" }),
+    accords: normalizeEvidenceField(rawFieldEvidence.accords, { valuePresent: accords.length > 0, field: "accords" }),
+    audience: normalizeEvidenceField(rawFieldEvidence.audience, { valuePresent: Boolean(audience), field: "audience" }),
+    character: normalizeEvidenceField(rawFieldEvidence.character, { valuePresent: Boolean(characterTraits), field: "character" }),
+    occasions: normalizeEvidenceField(rawFieldEvidence.occasions, { valuePresent: timesOfDay.length > 0, field: "occasions" }),
+    seasons: normalizeEvidenceField(rawFieldEvidence.seasons, { valuePresent: climateTags.length > 0, field: "seasons" }),
+    intensity: normalizeEvidenceField(rawFieldEvidence.intensity, { valuePresent: Boolean(intensityLevel), field: "intensity" }),
+    longevity: normalizeEvidenceField(rawFieldEvidence.longevity, { valuePresent: Boolean(longevityOption), field: "longevity" }),
+    projection: normalizeEvidenceField(rawFieldEvidence.projection, { valuePresent: Boolean(projectionLevel), field: "projection" }),
+    sillage: normalizeEvidenceField(rawFieldEvidence.sillage, { valuePresent: Boolean(sillageLevel), field: "sillage" }),
   });
   const match = {
     id: cleanText(input.candidateId ?? input.id ?? nested.id, 240) || "match-" + index,
