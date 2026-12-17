@@ -104,13 +104,19 @@ test("catalogue exposes data-driven product-template, classification and commerc
 });
 
 
-test("brand Hero stays static while one data-driven occasion section sits between search and the full catalogue", () => {
-  assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
-  assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
-  assert.doesNotMatch(store, /hero\.dataset\.heroMode="carousel"/u);
+test("featured hero carousel uses owner-selected public products and falls back to the static brand hero", () => {
+  assert.match(store, /function renderMaisonHeroCarousel\(products = \[\], storefront = \{\}\)/u);
+  assert.match(store, /renderMaisonHeroCarousel\(data\.heroProducts \|\| \[\], data\.storefront \|\| \{\}\)/u);
+  assert.match(store, /rankOlfactoryCarouselProducts/u);
+  assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false;[\s\S]*?hero\.dataset\.heroMode="static"/u);
+  assert.match(store, /hero\.dataset\.heroMode="editorial-carousel"/u);
+  assert.match(store, /maison-featured-card__progress-item/u);
+  assert.match(store, /maison-featured-card__arrow/u);
+  assert.doesNotMatch(store, /maison-hero-slide__cta|data-hero-product/u);
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
   assert.match(store, /buildOccasionCarouselSequence/u);
   assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
+  assert.match(html, /maison-jb-editorial-featured-carousel\.css/u);
 });
 
 test("public occasion discovery uses one linear fragrance feed with synchronized editorial copy and accessible controls", () => {
