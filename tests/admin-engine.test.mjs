@@ -79,6 +79,32 @@ test("perfume template declares estimated longevity and persists only allowed va
 });
 
 
+test("Admin form and save contract accept multiple product occasions", () => {
+  const context = { catalogCategories: categories, currencies };
+  const form = getAdminProductFormDefinition({ categoryId: "perfumes", catalogCategories: categories, currencies });
+  const occasions = form.fields.find(field => field.key === "timesOfDay");
+  assert.ok(occasions, "Admin product form must expose occasions");
+  assert.equal(occasions.type, "multiselect");
+  assert.deepEqual(occasions.options, ["Diario", "Oficina / Trabajo", "Salida nocturna", "Fiesta / Eventos", "Cita romántica", "Formal / Ocasión especial", "Casual / Fin de semana", "Gimnasio / Actividad deportiva"]);
+  assert.equal(occasions.maxSelections, 8);
+
+  const selected = ["Diario", "Oficina / Trabajo", "Salida nocturna"];
+  const saved = prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, timesOfDay: selected },
+  }, context);
+  assert.deepEqual(saved.attributes.timesOfDay, selected);
+
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, timesOfDay: "Diario" },
+  }, context), /array of unique allowed options/u);
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, timesOfDay: ["Diario", "Ocasión inventada"] },
+  }, context), /array of unique allowed options/u);
+});
+
 test("admin product preparation validates template, category, status and multi-currency prices", () => {
   const prepared = prepareAdminProduct({ ...perfume, purchaseCostCurrencyCode: "NIO" }, {
     products: [], catalogCategories: categories, currencies, primaryCurrency: "NIO",
