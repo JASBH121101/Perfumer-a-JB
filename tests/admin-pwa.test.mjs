@@ -35,7 +35,7 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v103/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v104/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
@@ -50,7 +50,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /"\/assets\/qrcode-generator\.js"/);
   assert.match(worker, /"\/assets\/catalog-sharing\.css"/);
   assert.match(worker, /"\/assets\/campaign-templates\.js"/);
-  assert.match(adminHtml, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-evidence-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-evidence-b2-free-v1&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5/u);
   assert.match(adminHtml, /catalog-share-qr\.js\?v=20261203-treinta-catalog-v1/u);
   assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(adminJs, /catalog-pdf\.js\?v=20261216-photo-fill-campaign-art-v1/u);
