@@ -23,7 +23,7 @@ test("Storefront keeps search, origin, category, classification and availability
 
 
 test("Occasion carousel zoom and responsive overrides load from their isolated stylesheet", () => {
-  assert.match(html, /catalog-occasion-carousel\.css\?v=20261216-linear-fragrance-carousel-v1/u);
+  assert.match(html, /catalog-occasion-carousel\.css\?v=20261217-clean-fragrance-carousel-v1/u);
   assert.doesNotMatch(occasionCss, /maison-occasion-tabs|maison-occasion-tab/u);
   assert.match(occasionCss, /\.maison-occasion-slide__image-open\s*\{/u);
   assert.match(occasionCss, /cursor:zoom-in/u);
