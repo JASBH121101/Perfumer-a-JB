@@ -1,0 +1,116 @@
+/* MAISON JB — final copy readability and mobile advisor contrast. */
+/* The editorial intro repeats the exact commercial explanation inside the active slide. */
+.maison-occasion-intro {
+  display: none !important;
+}
+
+/* Keep the preview compact, but make its expansion action reliably available. */
+.maison-occasion-slide__description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.maison-occasion-slide__description.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.maison-occasion-slide__description-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 32px;
+  margin: 4px 0 2px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: #E6C96F;
+  font: 700 10px/1.35 var(--sans, Arial, sans-serif);
+  letter-spacing: .06em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.maison-occasion-slide__description-toggle[hidden] {
+  display: none !important;
+}
+.maison-occasion-slide.is-description-expanded {
+  min-height: 0;
+  align-items: start;
+}
+.maison-occasion-slide.is-description-expanded .maison-occasion-slide__copy {
+  align-self: start;
+  padding-bottom: 58px;
+}
+
+/* Force a dark, high-contrast field even when mobile browser form defaults intervene. */
+#advisor-dialog #advisor-message,
+#advisor-dialog .advisor-form textarea#advisor-message {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 148px;
+  background: #171417 !important;
+  background-color: #171417 !important;
+  color: #F3EEE9 !important;
+  -webkit-text-fill-color: #F3EEE9 !important;
+  caret-color: #E6C96F !important;
+  border: 1px solid rgba(212, 175, 55, .72) !important;
+  border-radius: 9px;
+  opacity: 1 !important;
+  color-scheme: dark;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: inset 0 1px 4px #0005;
+}
+#advisor-dialog #advisor-message::placeholder {
+  color: #B8ADB1 !important;
+  -webkit-text-fill-color: #B8ADB1 !important;
+  opacity: 1;
+}
+#advisor-dialog #advisor-message:focus-visible {
+  outline: 2px solid #E6C96F;
+  outline-offset: 2px;
+}
+
+/* Compact floating advisor: a short label, not a full-width pill. */
+@media (max-width: 650px) {
+  #advisor-fab {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 124px !important;
+    min-height: 40px;
+    height: 42px;
+    gap: 6px;
+    padding: 0 10px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 10px;
+    box-shadow: 0 5px 18px #0005;
+  }
+  #advisor-fab .advisor-fab-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+  #advisor-fab .advisor-fab-label {
+    font-size: 0 !important;
+    line-height: 0;
+  }
+  #advisor-fab .advisor-fab-label::after {
+    content: "Asesor";
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: .02em;
+  }
+  .maison-occasion-slide.is-description-expanded {
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    min-height: 0;
+  }
+  .maison-occasion-slide.is-description-expanded .maison-occasion-slide__copy {
+    padding-bottom: 56px;
+  }
+}

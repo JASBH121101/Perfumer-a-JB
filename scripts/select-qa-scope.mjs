@@ -588,6 +588,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "public/assets/maison-jb-copy-advisor-final.css") {
+        areas.add("public-storefront-copy-advisor-style");
+        addTests("tests/catalog-visual-density.test.mjs", "tests/public-storefront-experience.test.mjs", "tests/hero-carousel-browser-audit.test.mjs");
+        addAudit("storefrontVisual", "publicAdvisorFocus");
+        continue;
+      }
+
       if (path === "public/assets/maison-jb-copy-advisor-polish.css") {
         areas.add("public-storefront-copy-advisor-style");
         addTests("tests/catalog-visual-density.test.mjs", "tests/public-storefront-experience.test.mjs", "tests/hero-carousel-browser-audit.test.mjs");
