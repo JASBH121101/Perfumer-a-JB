@@ -124,7 +124,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 - Se añaden pruebas de integración del informe sobre evidencia normalizada. Suite Node completa, Worker dry-run y auditoría estática/visual: SUCCESS.
 - **PR #401 MERGED:** el preview del Admin muestra vigencia, prioridad de fuente, revisión humana y orden de alternativas por atributo; conserva la aplicación manual.
 - Infraestructura comprobada: proyecto Neon existente `perfumeria-jb` en plan `free_v3`; Worker de staging `perfumeria-jb-stage` mantiene el Service Binding privado `JBAE_FRAGRANCE`. Esto confirma infraestructura ya disponible, no confirma cuota libre restante ni autoriza crear recursos nuevos.
-- No se ha creado tabla, no se ha ejecutado migración, no se ha modificado el Worker ni se ha desplegado. Caché persistente y reconsulta siguen pendientes hasta revisar cuota disponible y ruta API segura.
+- No se ha creado tabla, no se ha ejecutado migración, no se ha modificado el Worker ni se ha desplegado. Caché de servidor compartida entre dispositivos y reconsulta automática siguen pendientes; no se habilitaron recursos remotos ni se alteró la ruta API.
 
 ### Caché local de investigación — PR #402
 
