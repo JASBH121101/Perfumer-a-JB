@@ -57,7 +57,7 @@ test("the same isolated Chromium audit verifies the public Diario carousel copy,
 test("Chromium audit checks the visible Todas value, compact occasion card and readable mobile typography", () => {
   for (const check of [
     "availabilityDefaultVisible",
-    "mobileOccasionCarouselCompact",
+    "mobileOccasionCarouselReadable",
     "mobileTypographyBalanced",
     "availabilitySelectedLabel",
     "occasionSlideHeight",
@@ -72,8 +72,12 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
   ]) assert.ok(audit.includes(check), "Missing responsive visual assertion: " + check);
   assert.match(audit, /selectedOptions\?\.\[0\]/u);
   assert.match(audit, /availabilitySelectedLabel === "Todas"/u);
-  assert.match(audit, /occasionSlideHeight <= 290/u);
-  assert.match(audit, /occasionDescriptionFontSize <= 11/u);
+  assert.match(audit, /occasionSlideHeight <= 600/u);
+  assert.match(audit, /occasionGridColumns/u);
+  assert.match(audit, /occasionImageHeight >= 140/u);
+  assert.match(audit, /occasionDescriptionFontSize >= 15/u);
+  assert.match(audit, /occasionLabelFontSize >= 12/u);
+  assert.match(audit, /occasionToggleFontSize >= 12/u);
   assert.match(audit, /duplicateIntroRemoved: !initial\.duplicateOccasionIntroVisible/u);
   assert.match(audit, /advisorInputBackground === "rgb\(23, 20, 23\)"/u);
   assert.match(audit, /advisorFabWidth <= 124/u);
