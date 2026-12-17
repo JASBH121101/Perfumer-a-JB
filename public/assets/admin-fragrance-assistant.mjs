@@ -284,7 +284,7 @@ function normalizeEvidenceAlternative(input) {
     ? input : { value: input };
   const value = normalizeEvidenceValue(candidate.value);
   if (value === undefined) return null;
-  const confidence = Number(candidate.confidence);
+  const confidence = candidate.confidence === undefined || candidate.confidence === null ? NaN : Number(candidate.confidence);
   return Object.freeze({
     value,
     confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
@@ -314,7 +314,7 @@ function normalizeEvidenceField(input, { valuePresent = false } = {}) {
   const status = FIELD_EVIDENCE_STATUSES.has(rawStatus)
     ? rawStatus
     : rawStatus ? "unrecognized_status" : fallbackStatus;
-  const confidence = Number(input.confidence);
+  const confidence = input.confidence === undefined || input.confidence === null ? NaN : Number(input.confidence);
   const alternatives = Array.isArray(input.alternatives)
     ? input.alternatives.slice(0, 5).map(normalizeEvidenceAlternative).filter(Boolean)
     : [];
