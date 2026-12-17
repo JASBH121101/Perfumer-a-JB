@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit] = await Promise.all([
+const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit, mobileAdminAudit] = await Promise.all([
   read("../public/assets/store.js"),
   read("../public/assets/maison-jb-clean-fragrance-carousel.css"),
   read("../public/assets/admin-mobile-ux.css"),
   read("../public/index.html"),
   read("../public/admin/index.html"),
   read("../scripts/audit-maison-jb-carousel.mjs"),
+  read("../scripts/audit-admin-mobile-functional.mjs"),
 ]);
 
 test("Advisor FAB yields every occasion-carousel hit target after content and image reflow", () => {
@@ -81,4 +82,11 @@ test("mobile order list uses two compact columns from 360px and remains one colu
   assert.ok(adminUxCss.includes("grid-template-columns: repeat(2, minmax(0, 1fr));"));
   assert.ok(adminUxCss.includes("@media (max-width: 359px)"));
   assert.ok(adminUxCss.includes("grid-template-columns: minmax(0, 1fr);"));
+});
+
+test("mobile Admin audit expands grouped order settings before interacting with nested delivery settings", () => {
+  const parentOpen = mobileAdminAudit.indexOf('const orderSettingsGroup = page.locator(".public-orders-settings-group");');
+  const childOpen = mobileAdminAudit.indexOf('await page.locator("#delivery-settings > summary").click();');
+  assert.ok(parentOpen >= 0 && childOpen > parentOpen);
+  assert.ok(mobileAdminAudit.includes('document.querySelector(".public-orders-settings-group")?.open === true'));
 });
