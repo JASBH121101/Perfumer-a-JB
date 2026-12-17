@@ -48,6 +48,15 @@
 
 La consulta española confirmó el problema de ambigüedad: el proveedor devuelve más de un resultado relevante. El Admin debe mostrar marca, concentración y evidencia y exigir selección explícita. No debe seleccionar ni combinar candidatos de forma automática.
 
+Un control negativo posterior (`JBQA perfume nonexistent control 2026` + `Lattafa`) mostró un defecto distinto: 10ML devolvió perfiles genéricos de Lattafa que JBAE `0.1.2` aceptó como coincidencias aunque sus nombres no correspondían a la consulta. La corrección está propuesta en [JB Expert QA PR #328](https://github.com/JASBH121101/JB-Expert-QA/pull/328): filtro de relevancia por tokens de identidad, normalización de aliases y conteo de candidatos aceptados/rechazados. El job específico del Worker y Security QA ya pasan; Core validation y JB Engines Certification siguen ejecutándose. La versión `0.1.3` aún no está desplegada.
+
+La regla conserva `Y` como identidad válida de un solo token; los conectores `and/y` se omiten solo cuando aparecen entre tokens del nombre.
+
+### PR de seguimiento abierto
+
+- [MAISON JB PR #393](https://github.com/JASBH121101/Perfumer-a-JB/pull/393): reglas curadas de familia comercial, procedencia de la regla en la vista previa y salvaguarda de ml / Original-Inspiración-Genérico manuales. Sus pruebas siguen en curso.
+- [JB Expert QA PR #328](https://github.com/JASBH121101/JB-Expert-QA/pull/328): Identity Resolver anti-falsos-positivos, versión propuesta `0.1.3`.
+
 ### Reglas Admin incluidas en el PR de seguimiento
 
 - `commercialFamily` (Árabe / Diseñador / Nicho) solo se propone mediante una tabla curada de marcas. No se deduce de familia olfativa, acordes ni notas.
