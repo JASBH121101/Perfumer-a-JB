@@ -1,6 +1,7 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
 **Estado:** APROBADO PARA PLANIFICACIÓN · DIFERIDO · NO IMPLEMENTAR AHORA  
+**Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
 **Prioridad vigente del proyecto:** terminar catálogo público, Admin y sus flujos operativos antes de abrir este trabajo.
 
@@ -17,11 +18,13 @@
 
 Antes de iniciar las mejoras futuras, cerrar y verificar como mínimo:
 
-1. Catálogo público: presentación responsive, legibilidad móvil, tarjetas, fotografías, filtros, fichas y navegación.
+1. Catálogo público: presentación responsive, legibilidad móvil, tarjetas, fotografías, filtros, fichas y navegación. Incluye la mejora pendiente de jerarquía tipográfica móvil (etiqueta de ocasión, descripción comercial y familia olfativa) y la corrección del espacio vertical desbalanceado entre fotografía y contenido de la tarjeta.
 2. Carrusel público: diseño, contenido, controles, sincronización con la ficha y comportamiento en móvil/escritorio.
 3. Admin: registro y edición de productos, formularios, persistencia, filtros, disponibilidad, imágenes y experiencia móvil.
 4. Flujos comerciales y operativos existentes: pedidos, WhatsApp, PDF/catálogo exportable y las integraciones ya incluidas en el alcance vigente.
 5. Regresión y release: pruebas funcionales, responsive/visuales, seguridad, persistencia y evidencia reproducible en el HEAD candidato.
+
+**Gate visual:** los fallos recurrentes o falsos positivos de auditoría visual deben clasificarse con evidencia (fallo real, viewport/selector incorrecto, fixture desactualizado o limitación del auditor). Corregir primero los defectos reales del catálogo/Admin y ajustar los tests del repositorio Perfumería JB cuando corresponda. No convertir este trabajo en una reescritura del repositorio independiente JB Expert QA.
 
 **Regla de secuenciación:** no comenzar el roadmap de motores mientras queden defectos P0/P1 o flujos esenciales sin cerrar en catálogo público o Admin. No ampliar alcance solo porque una mejora de motor resulte atractiva.
 
@@ -191,7 +194,7 @@ No se aceptará una mejora por compilar o por tener CI verde solamente. Cada fas
 - Estado PASS / FAIL / PENDING, con SHA y versión exactos.
 - Certificación por componente, integración Advisor→Admin, integración Admin→Carousel y flujo completo.
 
-Los fallos actuales o recurrentes de auditoría visual de JB Expert QA deben registrarse y corregirse en el sistema de QA del repositorio Perfumería JB cuando afecten a estas pruebas. Este checkpoint no autoriza reescribir ni ampliar ahora el motor independiente JB Expert QA.
+Los fallos actuales o recurrentes de auditoría visual reportados por JB Expert QA deben triagearse con casos reproducibles: separar defectos visuales reales de falsos positivos, problemas de viewport, selectores frágiles, snapshots desactualizados y errores del propio auditor. Las correcciones de pruebas específicas de MAISON JB pertenecen al repositorio Perfumería JB. Los defectos del motor general se anotan para una etapa separada, sin tocar ahora el repositorio independiente JB Expert QA. Este checkpoint no autoriza reescribir ni ampliar ese motor.
 
 ## 8. Orden de ejecución cuando se reactive este checkpoint
 
