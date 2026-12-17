@@ -305,7 +305,7 @@ try {
         fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
         fragrancePhotoButtonStaysInsideItsStage: initial.occasionImageButtonWithinMedia,
         fragrancePhotoStaysInsideItsStage: initial.occasionImageWithinMedia && initial.occasionImageButtonWithinMedia,
-        copyBeginsAfterPhotoStage: initial.occasionCopyBelowMedia,
+        copyBeginsAfterPhotoStage: initial.occasionCopyBelowMedia,\n        photoCannotOverlapAromaticLabels: initial.occasionImageClearsCopyBoundary,\n        carouselUsesStrictVerticalFlow: initial.occasionSlideDisplay === "flex" && initial.occasionSlideFlexDirection === "column",
         photoUsesContainedSizing: initial.occasionImageObjectFit === "contain",
         photoHasNoRectangleDropShadow: initial.occasionImageFilter === "none",
         photoStageClipsOverflow: initial.occasionMediaOverflowY === "hidden",
