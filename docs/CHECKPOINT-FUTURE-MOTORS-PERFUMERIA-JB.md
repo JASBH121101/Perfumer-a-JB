@@ -1,0 +1,220 @@
+# CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
+
+**Estado:** APROBADO PARA PLANIFICACIÓN · DIFERIDO · NO IMPLEMENTAR AHORA  
+**Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
+**Prioridad vigente del proyecto:** terminar catálogo público, Admin y sus flujos operativos antes de abrir este trabajo.
+
+> Este checkpoint registra decisiones y propuestas para una etapa posterior. No autoriza cambios de código, PR, despliegues, migraciones ni contratación de proveedores. No confundir estos dos motores con los repositorios independientes JB Expert QA, JB Security Guard o JB Resilience Engine.
+
+## 1. Motores incluidos en este checkpoint
+
+| Motor | Ubicación funcional | Responsabilidad |
+|---|---|---|
+| **JB Advisor Engine** | Admin: búsqueda, investigación de fragancias y autorrellenado | Resolver la identidad de una fragancia, investigar atributos con evidencia, preparar una ficha y generar contenido comercial revisable. |
+| **Carousel Intelligence** | Catálogo público: carrusel editorial y recomendaciones por ocasión | Consumir la información ya guardada en la ficha y presentar fragancias y ocasiones coherentes, sin repetir investigaciones ni inventar atributos. |
+
+## 2. Prioridad actual: terminar Perfumería JB
+
+Antes de iniciar las mejoras futuras, cerrar y verificar como mínimo:
+
+1. Catálogo público: presentación responsive, legibilidad móvil, tarjetas, fotografías, filtros, fichas y navegación.
+2. Carrusel público: diseño, contenido, controles, sincronización con la ficha y comportamiento en móvil/escritorio.
+3. Admin: registro y edición de productos, formularios, persistencia, filtros, disponibilidad, imágenes y experiencia móvil.
+4. Flujos comerciales y operativos existentes: pedidos, WhatsApp, PDF/catálogo exportable y las integraciones ya incluidas en el alcance vigente.
+5. Regresión y release: pruebas funcionales, responsive/visuales, seguridad, persistencia y evidencia reproducible en el HEAD candidato.
+
+**Regla de secuenciación:** no comenzar el roadmap de motores mientras queden defectos P0/P1 o flujos esenciales sin cerrar en catálogo público o Admin. No ampliar alcance solo porque una mejora de motor resulte atractiva.
+
+## 3. Estado base conocido de los motores
+
+### 3.1 JB Advisor Engine — estado y límites
+
+Ya existe una integración de búsqueda de fragancias desde el Admin hacia el endpoint protegido del Worker de Perfumería JB, que utiliza el Service Binding privado `JBAE_FRAGRANCE` para consultar JBAE.
+
+Capacidades ya integradas según el checkpoint de inteligencia vigente:
+
+- Búsqueda con variantes de nombre e idioma y resolución de aliases.
+- Normalización de candidatos y presentación de coincidencias para selección humana.
+- Investigación de atributos disponibles: concentración, público, familia y perfiles aromáticos, notas, ocasiones, temporadas, intensidad, proyección, estela y longevidad.
+- Evidencia por atributo: fuente, URL, fecha/estado y confianza reportada cuando el proveedor la entrega.
+- Descripción comercial basada en los atributos recuperados.
+- Regla curada de familia comercial Árabe / Diseñador / Nicho basada en marca; separada de familia olfativa, notas y acordes.
+- Aplicación manual/revisable y protección de campos ya poblados.
+- Los datos externos permanecen `unconfirmed` hasta revisión humana.
+
+Límites que deben seguir respetándose:
+
+- No declarar verificado un atributo solo porque lo devolvió el proveedor.
+- No inventar intensidad, proyección, estela, longevidad, concentración, público ni notas ausentes.
+- No inferir el volumen real del frasco de MAISON JB a partir de la fragancia de referencia.
+- No inferir Original / Inspiración / Genérico a partir de la identidad de la fragancia de referencia.
+- No sobrescribir ediciones manuales ni modificar precio, costo, inventario o publicación.
+- No elegir automáticamente entre candidatos ambiguos ni fusionar concentraciones/versiones distintas.
+
+### 3.2 Carousel Intelligence — estado y límites
+
+Ya existe un carrusel lineal por fragancia, con texto y ocasión sincronizados, controles de navegación/pausa y rotación automática. Consume ocasiones y atributos que ya están guardados en la ficha.
+
+Límites actuales:
+
+- El carrusel no debe realizar investigación externa por su cuenta.
+- No debe duplicar la investigación del JB Advisor Engine.
+- Las recomendaciones iniciales curadas no equivalen a un sistema inteligente validado por demanda o comportamiento.
+- No debe presentar como hechos atributos que no existan en la ficha o que sigan sin validar.
+- Las ocasiones explícitas guardadas en Admin deben prevalecer sobre sugerencias genéricas o defaults.
+
+## 4. Roadmap futuro — JB Advisor Engine
+
+### Fase A — Identity Resolver 2.0
+
+Objetivo: resolver correctamente la identidad antes de investigar.
+
+Mejoras propuestas:
+- Normalización robusta de nombres, marcas, idiomas, puntuación, tildes y errores tipográficos moderados.
+- Alias y transliteraciones con trazabilidad de la variante que produjo el match.
+- Desambiguación por marca, concentración, versión, género comercial y presentación cuando esos datos existan.
+- Separar homónimos, flankers, concentraciones y reformulaciones; no fusionar productos distintos.
+- Puntuación de relevancia explicable y umbrales calibrados con casos positivos, ambiguos y negativos.
+- Respuesta explícita para `no_match`, `ambiguous`, `provider_unavailable`, `invalid_response` y `match`.
+
+Criterio de aceptación: ningún candidato se convierte en ficha seleccionada sin identidad suficientemente sustentada y, cuando exista ambigüedad, confirmación humana explícita.
+
+### Fase B — Research Engine 2.0
+
+Objetivo: investigar atributos individualmente, no tratar toda la ficha como una única afirmación.
+
+Mejoras propuestas:
+- Orquestación por atributo: identidad, concentración, público, notas, familia, perfiles, ocasiones, temporadas, rendimiento y demás campos compatibles.
+- Prioridad a fuentes oficiales de marca/fabricante; fuentes secundarias como complemento claramente etiquetado.
+- Registro por atributo de valor, fuente, URL, tipo de fuente, fecha de consulta, estado, confianza, método y versión del investigador.
+- Distinguir dato ausente, fuente que niega el dato, conflicto entre fuentes, dato inferido y error del proveedor.
+- Resolver contradicciones sin ocultarlas: mostrar alternativas y su procedencia.
+- Cache/versionado de investigaciones para reutilizar evidencia vigente y evitar búsquedas duplicadas.
+- Política de frescura: definir qué atributos requieren reconsulta y cuáles pueden reutilizar evidencia anterior.
+
+Criterio de aceptación: cada valor propuesto debe poder rastrearse a evidencia concreta; ausencia de evidencia nunca se convierte en un valor inventado.
+
+### Fase C — Autofill Intelligence 2.0
+
+Objetivo: convertir la investigación en una propuesta de ficha útil, segura y reversible.
+
+Mejoras propuestas:
+- Matriz explícita campo → fuente permitida → umbral de confianza → política de aplicación.
+- Preview completa antes de aplicar, con valor actual, valor propuesto, fuente, confianza y motivo.
+- Completar solo campos vacíos por defecto; sobrescritura únicamente mediante acción explícita y diferenciada.
+- Protección de overrides manuales y registro de quién/cuándo aceptó o editó cada valor.
+- Generación de descripción comercial larga/corta basada exclusivamente en atributos sustentados.
+- Regeneración de descripción sin destruir texto manual: conservar versiones y permitir comparar/restaurar.
+- Distinguir clasificación comercial (Árabe / Diseñador / Nicho), familia olfativa, tipo de producto y clasificación Original / Inspiración / Genérico; cada una con reglas propias.
+- Nunca deducir contenido real del frasco, precio, costo, inventario o disponibilidad desde datos de la fragancia de referencia.
+- Validación de esquema y tipos antes de persistir; operación transaccional o reversible si la aplicación falla.
+
+Criterio de aceptación: ninguna aplicación parcial o fallida debe dejar una ficha incoherente; los cambios deben ser auditables y reversibles.
+
+### Fase D — Knowledge Library y Audit Trail
+
+Objetivo: reutilizar conocimiento sin perder procedencia.
+
+Mejoras propuestas:
+- Biblioteca de identidades, aliases, fuentes y atributos aceptados/rechazados.
+- Historial de consultas y resultados con datos sensibles excluidos.
+- Versionado de evidencia y de reglas de clasificación.
+- Detección de cambios en fuentes y caducidad de atributos.
+- Exportación de un expediente de investigación por producto.
+- Herramientas de corrección para que un rechazo humano alimente pruebas de regresión, no una regla opaca.
+
+Criterio de aceptación: una investigación repetida debe poder explicar qué evidencia reutilizó, qué volvió a consultar y por qué.
+
+## 5. Roadmap futuro — Carousel Intelligence
+
+### Fase A — Recommendation Intelligence
+
+Objetivo: recomendar ocasiones coherentes con cada fragancia usando datos ya disponibles.
+
+Mejoras propuestas:
+- Motor de reglas transparente que relacione atributos confirmados con ocasiones.
+- Separar ocasión confirmada/editorial, sugerencia automática y asignación manual del administrador.
+- Considerar familia, perfiles, concentración, público y temporada solo cuando estén presentes y sean pertinentes.
+- Respetar siempre las ocasiones elegidas manualmente en Admin.
+- Explicar brevemente por qué se recomienda una ocasión.
+- No inferir contexto personal del cliente ni afirmar que una fragancia es ideal para todos.
+
+### Fase B — Editorial Carousel Intelligence
+
+Objetivo: convertir el carrusel en una presentación editorial consistente, no en un simple slider.
+
+Mejoras propuestas:
+- Copy sincronizado con la fragancia, ocasión y atributos disponibles.
+- Variantes de texto corto/largo con límites de longitud y fallback.
+- Ordenación configurable por prioridad editorial, disponibilidad y campañas vigentes.
+- Evitar repetir productos, ocasiones o mensajes consecutivos sin necesidad.
+- Fallback determinista cuando falten datos: ocultar el atributo, usar copy neutro o no mostrar recomendación.
+- Mantener controles accesibles, pausa, navegación por teclado/táctil y respeto a preferencias de movimiento reducido.
+
+### Fase C — Contexto comercial medible (opcional y posterior)
+
+Objetivo: mejorar la selección editorial sin inventar señales.
+
+Solo si existen datos reales, autorizados y suficientes:
+- Incorporar disponibilidad real y campañas activas.
+- Evaluar demanda/ventas agregadas y estacionalidad con muestras suficientes.
+- Medir clics y conversión de las recomendaciones respetando privacidad.
+- Comparar variantes mediante experimentos controlados.
+- Mostrar cuándo una recomendación es editorial y cuándo deriva de señales observadas.
+
+No simular popularidad, demanda, tendencias ni personalización si esos datos no existen.
+
+## 6. Integración entre los dos motores
+
+Arquitectura objetivo:
+
+1. JB Advisor Engine resuelve identidad e investiga.
+2. El Admin revisa, corrige y acepta atributos.
+3. La ficha persistida se convierte en la fuente interna de verdad para el catálogo.
+4. Carousel Intelligence consume únicamente la ficha y las ocasiones aprobadas.
+5. El carrusel genera recomendaciones/copy sin volver a investigar.
+6. Las correcciones del Admin pueden alimentar el historial y las pruebas del Advisor, con trazabilidad.
+
+**Separación obligatoria:** Advisor investiga y prepara datos; el Admin gobierna su aceptación; Carousel presenta y recomienda usando datos aceptados. Ningún motor debe saltarse al Admin ni escribir directamente datos operativos sensibles.
+
+## 7. Calidad, pruebas y certificación para la etapa futura
+
+No se aceptará una mejora por compilar o por tener CI verde solamente. Cada fase deberá tener:
+
+- Pruebas unitarias y contractuales.
+- Casos positivos, negativos, ambiguos y de proveedor caído.
+- Pruebas de regresión con fragancias reales y fixtures reproducibles.
+- Pruebas de seguridad, permisos, validación de entrada y protección de datos.
+- Pruebas de persistencia, idempotencia, rollback y overrides manuales.
+- Pruebas visuales/responsive del Admin y del catálogo en móvil y escritorio.
+- Evidencia por atributo, decisión y resultado.
+- Estado PASS / FAIL / PENDING, con SHA y versión exactos.
+- Certificación por componente, integración Advisor→Admin, integración Admin→Carousel y flujo completo.
+
+Los fallos actuales o recurrentes de auditoría visual de JB Expert QA deben registrarse y corregirse en el sistema de QA del repositorio Perfumería JB cuando afecten a estas pruebas. Este checkpoint no autoriza reescribir ni ampliar ahora el motor independiente JB Expert QA.
+
+## 8. Orden de ejecución cuando se reactive este checkpoint
+
+1. Cerrar catálogo público y Admin; resolver defectos prioritarios y completar sus flujos.
+2. Establecer una línea base reproducible de los dos motores sobre el HEAD vigente.
+3. Corregir primero fiabilidad y diagnóstico del Advisor (Identity Resolver).
+4. Implementar Research Engine con evidencia por atributo.
+5. Mejorar Autofill Intelligence y protección de cambios manuales.
+6. Mejorar Recommendation Intelligence del Carousel.
+7. Mejorar la capa editorial y, solo con datos reales, señales comerciales.
+8. Certificar las integraciones completas y ejecutar regresión del catálogo/Admin.
+
+## 9. Fuera de alcance
+
+Este plan no incluye:
+- Los repositorios independientes JB Expert QA, JB Security Guard o JB Resilience Engine como proyectos de producto.
+- ERP, Nexora u otros proyectos.
+- Entrenamiento de modelos propios ni contratación de APIs/proveedores de pago sin evaluación y aprobación.
+- Autonomía sin supervisión para modificar datos comerciales o publicar productos.
+- Cambios funcionales inmediatos, PR o despliegues derivados de este checkpoint.
+
+## 10. Condición para reabrir
+
+Reabrir este checkpoint únicamente cuando el propietario indique que catálogo público, Admin y flujos operativos prioritarios de Perfumería JB están terminados y listos para pasar a la siguiente etapa.
+
+**Decisión registrada:** las mejoras de JB Advisor Engine y Carousel Intelligence quedan aprobadas como dirección futura, pero DIFERIDAS. La prioridad inmediata sigue siendo terminar Perfumería JB.
