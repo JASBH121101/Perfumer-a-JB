@@ -9,9 +9,9 @@
 - **PR #394 — JB Advisor + Carousel Intelligence:** MERGED. El Advisor exige coincidencia exacta del perfume de inspiración y mantiene los flankers separados. Carousel Intelligence normaliza ocasiones, prioriza disponibilidad y usa cobertura olfativa como desempate.
 - **PR #396 — JB Advisor Research Evidence:** MERGED en `4cee9d893da90a3cc7de7ac2493f12428eb8de50`. Evidence Ledger por atributo, con estados explícitos, fuentes/alternativas, fecha, confianza reportada y protección ante conflictos o ausencia de evidencia.
 - **PR #400/#401 — B2:** informe de evidencia por atributo conectado al candidato y preview Admin con vigencia, prioridad, fuentes alternativas y revisión humana. CI completo SUCCESS.
-- **Admin / PWA:** preview B2 con diagnósticos por atributo. PR #402 añade caché local de búsqueda (24 h, 12 entradas, 96 KiB por entrada) y actualización manual; aún no desplegada.
+- **Admin / PWA:** preview B2 con diagnósticos por atributo. PR #402 MERGED: caché local de búsqueda (24 h, 12 entradas, 96 KiB por entrada) y actualización manual. Código fusionado, aún no desplegado.
 - **Worker JBAE:** privado `jbae-fragrance` versión `0.1.4`, 100% de tráfico. PR #394/#396 no modificaron Worker ni Service Binding.
-- **Fases de motores:** Fase A y B1 completadas. B2 está en implementación; PR #402 cubre caché local en navegador. Caché compartida entre dispositivos y reconsulta automática en segundo plano siguen pendientes.
+- **Fases de motores:** Fase A y B1 completadas. B2 está en implementación; PR #402 añade caché local en navegador. Caché de servidor compartida y reconsulta automática en segundo plano siguen pendientes. Caché compartida entre dispositivos y reconsulta automática en segundo plano siguen pendientes.
 - **Pendiente end-to-end:** falta verificar el recorrido en una sesión real autenticada del propietario (login → búsqueda → preview → aplicar solo a campos vacíos). La auditoría automatizada utilizó Admin simulado; no se declara certificación end-to-end.
 - **Alcance:** los cambios afectan únicamente JB Advisor Engine y Carousel Intelligence dentro de este repositorio. Los repositorios independientes JB Expert QA, JB Security Guard y JB Resilience Engine quedan fuera de esta implementación.
 
