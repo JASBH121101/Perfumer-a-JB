@@ -265,6 +265,9 @@ function updateAdvisorFabObstruction() {
     // Yield the footer while the fixed advisor overlaps its content or JB monogram.
     document.querySelector("[data-brand-tagline]"),
     document.querySelector("#inicio .maison-hero-carousel__controls"),
+    // The image-open button spans the entire photo stage; include it together with
+    // the CTA and controls so the fixed advisor never intercepts carousel actions.
+    ...document.querySelectorAll(".maison-occasion-slide__cta, .maison-occasion-carousel__controls, .maison-occasion-slide__image-open"),
     document.querySelector(".site-footer"),
   ].filter(Boolean);
   const obstructed = obstructionTargets.some(node => {
@@ -345,9 +348,14 @@ function applyStorefrontSettings(settings = {}) {
 function catalogTagValues(value, limit = 4) {
   const source = Array.isArray(value) ? value : [value];
   const values = source.flatMap(item => String(item ?? "").split(/[,;|\n]+/u))
-    .map(item => item.replace(/\s+/gu, " ").trim())
+    .map(item => item.replace(/\s+/gu, " ").trim().replace(/[.,;:!?]+$/gu, "").trim())
     .filter(Boolean);
-  return [...new Map(values.map(item => [item.toLocaleLowerCase("es"), item])).values()].slice(0, limit);
+  const uniqueValues = new Map();
+  for (const item of values) {
+    const key = catalogTagKey(item);
+    if (key && !uniqueValues.has(key)) uniqueValues.set(key, item);
+  }
+  return [...uniqueValues.values()].slice(0, limit);
 }
 
 function catalogTagKey(value) {
