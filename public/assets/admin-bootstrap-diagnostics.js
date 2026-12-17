@@ -108,23 +108,24 @@
 
   function attachCoreScriptObserver() {
     const script = document.getElementById("admin-core-module");
-    if (!script) return;
+    if (!script || script.dataset.diagnosticObserved === "true") return;
+    script.dataset.diagnosticObserved = "true";
     state.coreModuleUrl = safePath(script.src);
+    state.coreScriptLoad = "observed";
     script.addEventListener("load", () => {
       state.coreScriptLoad = "loaded";
       if (globalThis.__MAISON_JB_ADMIN_BOOTSTRAPPED__ !== true) {
         state.phase = "module-loaded-without-bootstrap";
       }
     }, { once: true });
-    script.addEventListener("error", () => {
-      state.coreScriptLoad = "error";
-      report("module-load", "No se pudo descargar o evaluar el módulo principal.", script.src);
-    }, { once: true });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", attachCoreScriptObserver, { once: true });
-  } else {
-    attachCoreScriptObserver();
+  function observeDocumentReadyState() {
+    if (document.readyState === "interactive" || document.readyState === "complete") {
+      attachCoreScriptObserver();
+    }
   }
+
+  document.addEventListener("readystatechange", observeDocumentReadyState);
+  observeDocumentReadyState();
 })();
