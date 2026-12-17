@@ -164,6 +164,19 @@ test("El CSS compacto Admin certifica únicamente ergonomía y responsive Admin"
   assert.equal(result.runBrowser, false);
 });
 
+test("El CSS del carrusel minimalista activa sus pruebas de contrato y auditoría visual", () => {
+  const result = classifyChangedFiles(["public/assets/maison-jb-clean-fragrance-carousel.css"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/catalog-visual-density.test.mjs",
+    "tests/hero-carousel-browser-audit.test.mjs",
+  ]);
+  assert.deepEqual(result.unmapped, []);
+  assert.equal(result.audits.storefrontVisual, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runScopeGuard, false);
+});
+
 test("La navegación operativa Admin ejecuta solo navegación, foco e historial relacionados", () => {
   const result = classifyChangedFiles(["public/assets/admin-operations-navigation.js"], { availableTests });
   assert.equal(result.full, false);
