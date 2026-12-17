@@ -2,21 +2,21 @@
 
 > **Checkpoint operativo vigente (17-dic-2026):** [Auditoría de motores, MAISON JB Intelligence Layer, mejoras integradas y certificación pendiente](docs/CHECKPOINT-2026-12-16-INTELLIGENCE.md). Este documento registra la línea base actual de JBAE, Carousel Intelligence y el mapa de impacto de QA. Los estados históricos que siguen más abajo no deben usarse como estado actual.
 >
-> **Roadmap activo de motores (FASE A COMPLETADA · FASE B1 EVIDENCE LEDGER COMPLETADA · FASE B2 EN IMPLEMENTACIÓN):** [Mejoras de JB Advisor Engine y Carousel Intelligence dentro de Perfumería JB](docs/CHECKPOINT-FUTURE-MOTORS-PERFUMERIA-JB.md). PR #394 está fusionada; PR #400 y #401 integraron el diagnóstico B2 en candidatos y preview. Se trabaja solo en estos dos motores dentro de este repositorio; catálogo público/Admin siguen siendo prioridad de producto. Los repositorios independientes JB Expert QA, JB Security Guard y JB Resilience Engine quedan fuera de alcance.
+> **Roadmap activo de motores (FASE A Y B1 COMPLETADAS · POLÍTICAS B2 Y CACHÉ LOCAL INDEXEDDB INTEGRADAS · SESIÓN REAL PENDIENTE):** [Mejoras de JB Advisor Engine y Carousel Intelligence dentro de Perfumería JB](docs/CHECKPOINT-FUTURE-MOTORS-PERFUMERIA-JB.md). Las PR #394, #396, #398, #400, #401, #402, #404 y #408 están fusionadas; el flujo real con sesión del propietario permanece pendiente de validación manual. Los repositorios independientes JB Expert QA, JB Security Guard y JB Resilience Engine quedan fuera de alcance.
 
 ## Estado operativo vigente — actualización 17-dic-2026
 
-- **PR #394 — JB Advisor + Carousel Intelligence:** MERGED. El Advisor exige coincidencia exacta del perfume de inspiración y mantiene los flankers separados. Carousel Intelligence normaliza ocasiones, prioriza disponibilidad y usa cobertura olfativa como desempate.
-- **PR #396 — JB Advisor Research Evidence:** MERGED en `4cee9d893da90a3cc7de7ac2493f12428eb8de50`. Evidence Ledger por atributo, con estados explícitos, fuentes/alternativas, fecha, confianza reportada y protección ante conflictos o ausencia de evidencia.
-- **PR #400/#401 — B2:** informe de evidencia por atributo conectado al candidato y preview Admin con vigencia, prioridad, fuentes alternativas y revisión humana. CI completo SUCCESS.
-- **Admin / PWA:** preview B2 con diagnósticos por atributo. PR #402 MERGED: caché local de búsqueda (24 h, 12 entradas, 96 KiB por entrada) y actualización manual. Código fusionado, aún no desplegado.
-- **Worker JBAE:** privado `jbae-fragrance` versión `0.1.4`, 100% de tráfico. PR #394/#396 no modificaron Worker ni Service Binding.
-- **Fases de motores:** Fase A y B1 completadas. B2 está en implementación; PR #402 añade caché local en navegador. Caché de servidor compartida y reconsulta automática en segundo plano siguen pendientes. Caché compartida entre dispositivos y reconsulta automática en segundo plano siguen pendientes.
-- **Pendiente end-to-end:** falta verificar el recorrido en una sesión real autenticada del propietario (login → búsqueda → preview → aplicar solo a campos vacíos). La auditoría automatizada utilizó Admin simulado; no se declara certificación end-to-end.
-- **Alcance:** los cambios afectan únicamente JB Advisor Engine y Carousel Intelligence dentro de este repositorio. Los repositorios independientes JB Expert QA, JB Security Guard y JB Resilience Engine quedan fuera de esta implementación.
+**Último merge funcional:** PR #408 · `443757a0ee9af399e195180751061a5bc99c63a7`  
+**Pages producción:** [deployment verificado](https://98afeb21.perfumeria-jb.pages.dev/) · build/deploy SUCCESS.
 
----
-
+- **Catálogo y carrusel:** PR #406 y #409 fusionadas. Carrusel con foto, etiquetas olfativas y «VER FRAGANCIA»; encuadre corregido con stage independiente, `object-fit: contain` y sin sombra rectangular. Pages despliega ambas mejoras.
+- **Admin / ocasiones:** PR #412 fusionada. NEXORA v12 acepta `timesOfDay` como arreglo multiselect en Perfumes y Body Mist, alineado con el editor; regresiones para arrays, duplicados y opciones inválidas.
+- **JB Advisor Engine:** Identity Resolver, Evidence Ledger, políticas de prioridad/frescura y diagnósticos B2 por atributo integrados (#394, #396, #398, #400, #401, #404).
+- **Caché JBAE:** PR #402 introdujo localStorage; PR #408 añadió IndexedDB como almacenamiento principal, fallback localStorage, revalidación B2 y conservación de «Actualizar investigación».
+- **QA:** los HEAD candidatos #409, #412 y #408 pasaron sus workflows aplicables: suite Node/Worker dry-run, JB Expert QA según mapa de impacto, auditoría de dependencias, imagen/Storefront/PDF y smoke test API/CORS/Access.
+- **Coste y alcance:** sin APIs pagas, nuevas suscripciones ni infraestructura de pago. PR #408 y #412 no modifican Worker JBAE, Service Binding ni datos de Neon/R2.
+- **Pendiente manual:** login real del propietario → búsqueda → cache hit → actualización manual → preview → aplicar solo a campos vacíos. CI utiliza Admin simulado; no se declara certificado ese flujo autenticado.
+- **Límites de caché:** permanece local al navegador. No sincroniza dispositivos ni hace reconsulta automática en segundo plano. PR #397 y #407 se cerraron como variantes supersedidas.
 
 ## Historial previo (referencia; no usar como estado actual)
 
@@ -53,45 +53,6 @@
 ---
 
 
-
-**Estado vigente — 17-dic-2026:** catálogo MAISON JB, Admin y motores con las últimas correcciones integradas en `main`.  
-**HEAD funcional desplegado:** `443757a0ee9af399e195180751061a5bc99c63a7`  
-**Cloudflare Pages producción:** [deployment activo](https://98afeb21.perfumeria-jb.pages.dev/) · build y deploy **SUCCESS**.
-
-> Este bloque es la fuente de verdad del estado actual. Las cifras y estados que aparecen bajo el historial técnico son referencias de ejecuciones anteriores, no certifican el HEAD actual.
-
-## Estado actual — implementación y validación
-
-| Frente | Estado | Evidencia |
-|---|---|---|
-| Carrusel editorial limpio | **MERGED** | PR [#406](https://github.com/JASBH121101/Perfumer-a-JB/pull/406): fotografía, perfiles olfativos y botón «VER FRAGANCIA», con navegación y pausa. |
-| Encuadre y sombra de fotografías | **MERGED + DEPLOYED** | PR [#409](https://github.com/JASBH121101/Perfumer-a-JB/pull/409): fila fotográfica delimitada, `object-fit: contain`, sin `drop-shadow` rectangular ni solapamiento con etiquetas. |
-| Ocasiones en el editor | **MERGED + DEPLOYED** | PR [#412](https://github.com/JASBH121101/Perfumer-a-JB/pull/412): NEXORA v12 declara `timesOfDay` como `multiselect` para Perfumes y Body Mist, alineado con los checkboxes y el guardado del Admin. |
-| Caché persistente JBAE | **MERGED + DEPLOYED** | PR [#408](https://github.com/JASBH121101/Perfumer-a-JB/pull/408): IndexedDB, revalidación B2, fallback localStorage y actualización manual. |
-| Evidence Ledger / políticas de fuente | **MERGED** | PR #396, #398, #400, #401 y #404; evidencia por atributo, prioridad declarada, frescura y conflictos sin resolución automática. |
-| Identidad y ranking editorial | **MERGED** | PR #394; identidad exacta, aliases de ocasiones y prioridad determinista de disponibilidad. |
-
-### Resultado de validación de los cambios
-
-- PR #409: suite Node/Worker dry-run, auditoría visual/responsive JB Expert QA y pruebas de imagen/Storefront/PDF: **SUCCESS**.
-- PR #412: suite completa y JB Expert QA sobre el HEAD candidato: **SUCCESS**. El error `timesOfDay must be text with at most 255 characters` se debía a que el esquema NEXORA aún esperaba una cadena mientras el Admin enviaba una matriz; el contrato se alineó sin modificar registros existentes.
-- PR #408: suite completa Node + Worker dry-run, JB Expert QA (incluida matriz responsive de ocho módulos y auditoría funcional móvil), auditoría de dependencias, pruebas de imagen/Storefront/PDF y smoke test API/CORS/Access: **SUCCESS**.
-- Pages producción para el merge #408: deployment `98afeb21-9ec0-432c-bc30-6a770d03ed1d`, commit `443757a0ee9af399e195180751061a5bc99c63a7`, build/deploy **SUCCESS**.
-
-### Reglas y límites que permanecen vigentes
-
-- La caché IndexedDB guarda resultados de investigación en el navegador: hasta 36 entradas, frescura de 24 horas y retención máxima de 30 días. El fallback localStorage conserva compatibilidad con la caché inicial de PR #402.
-- `not_reported` representa ausencia de dato y no invalida por sí solo una investigación; los valores sin evidencia individual, conflictos y fechas no confiables siguen requiriendo reconsulta.
-- La actualización manual «Actualizar investigación» se conserva. No hay caché compartida entre dispositivos ni reconsulta automática en segundo plano.
-- El carrusel consume la ficha y la información investigada por JBAE; no investiga por su cuenta.
-- No se tocaron Worker JBAE, Service Binding, Neon, R2, migraciones ni credenciales. No se incorporaron APIs, suscripciones ni dependencias de pago.
-- PR #397 y #407 se cerraron como implementaciones intermedias supersedidas; no se fusionan dos variantes de la misma caché.
-
-### Pendiente manual — no sustituible por CI
-
-La certificación de la sesión real del propietario en el Admin permanece **PENDING**: login → búsqueda JBAE → segunda búsqueda desde caché → «Actualizar investigación» → selección del candidato → revisión del preview → aplicación solo a campos vacíos. El pipeline utiliza un Admin simulado y el smoke test de API/CORS/Access no demuestra ese recorrido de usuario autenticado.
-
----
 
 ## Historial técnico previo (referencia, no estado vigente)
 
