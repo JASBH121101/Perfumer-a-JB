@@ -47,9 +47,9 @@ test("occasion copy appears only once and expands fully on demand", () => {
   assert.match(store, /expandedDescriptionIndex !== null/u);
   assert.match(polishCss, /\.maison-occasion-slide__description\.is-expanded\s*\{[\s\S]*?display:\s*block/u);
   assert.match(polishCss, /\.maison-occasion-slide\.is-description-expanded/u);
-  assert.match(html, /maison-jb-copy-advisor-final\\.css\\?v=20261216-copy-advisor-ux-v2/u);
-  assert.match(finalUxCss, /\.maison-occasion-intro\\s*\\{[\\s\\S]*?display:\\s*none !important/u);
-  assert.match(store, /descriptionToggle\\.hidden = description\\.textContent\\.length < 85/u);
+  assert.match(html, /maison-jb-copy-advisor-final\.css\?v=20261216-copy-advisor-ux-v2/u);
+  assert.match(finalUxCss, /\.maison-occasion-intro\s*\{[\s\S]*?display:\s*none !important/u);
+  assert.match(store, /descriptionToggle\.hidden = description\.textContent\.length < 85/u);
 });
 
 test("mobile advisor textarea uses readable dark-mode contrast and compact floating action", () => {
@@ -60,8 +60,8 @@ test("mobile advisor textarea uses readable dark-mode contrast and compact float
   assert.match(polishCss, /textarea::placeholder\s*\{[\s\S]*?color:\s*#AFA3A8/u);
   assert.match(polishCss, /#advisor-fab \{[\s\S]*?min-height:\s*40px/u);
   assert.match(polishCss, /content:\s*"Asesor"/u);
-  assert.match(finalUxCss, /#advisor-dialog #advisor-message[\\s\\S]*?background-color:\\s*#171417 !important/u);
-  assert.match(finalUxCss, /-webkit-text-fill-color:\\s*#F3EEE9 !important/u);
-  assert.match(finalUxCss, /#advisor-fab[\\s\\S]*?max-width:\\s*124px !important/u);
-  assert.match(finalUxCss, /content:\\s*"Asesor"/u);
+  assert.match(finalUxCss, /#advisor-dialog #advisor-message[\s\S]*?background-color:\s*#171417 !important/u);
+  assert.match(finalUxCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
+  assert.match(finalUxCss, /#advisor-fab[\s\S]*?max-width:\s*124px !important/u);
+  assert.match(finalUxCss, /content:\s*"Asesor"/u);
 });
