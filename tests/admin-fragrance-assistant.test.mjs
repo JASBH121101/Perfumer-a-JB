@@ -176,7 +176,7 @@ test("Research Engine distinguishes unreported values, untraceable values, unava
           note: "Las fuentes consultadas difieren entre EDP y EDT.",
           alternatives: [
             { value: "EDP", confidence: 0.82, source: { name: "Provider A", url: "https://example.com/a" } },
-            { value: "EDT", confidence: 0.74, source: { name: "Provider B", url: "https://example.com/b" } },
+            { value: "EDT", source: { name: "Provider B", url: "https://example.com/b" } },
           ],
         },
         family: { value: "Amaderada", status: "unconfirmed", source: { name: "Brand index" } },
@@ -196,11 +196,13 @@ test("Research Engine distinguishes unreported values, untraceable values, unava
 
   assert.equal(match.fieldEvidence.concentration.status, "conflict");
   assert.equal(match.fieldEvidence.concentration.alternatives.length, 2);
+  assert.equal(match.fieldEvidence.concentration.alternatives[1].confidence, null, "Missing confidence must stay null, not become 0%");
   assert.equal(match.fieldEvidence.topNotes.status, "not_found");
   assert.equal(match.fieldEvidence.heartNotes.status, "unavailable");
   assert.equal(match.fieldEvidence.baseNotes.status, "value_without_field_evidence");
   assert.equal(match.fieldEvidence.occasions.status, "not_found");
   assert.equal(match.fieldEvidence.intensity.status, "inferred");
+  assert.equal(match.fieldEvidence.intensity.confidence, null, "Missing field confidence must stay null, not become 0%");
   assert.equal(match.fieldEvidence.identity.observedAt, "2026-12-17T01:00:00Z");
 
   const patch = buildJbaeFragranceFieldPatch(match);
