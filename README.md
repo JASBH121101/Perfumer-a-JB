@@ -54,62 +54,42 @@
 
 
 
-**Estado vigente:** [PR #381 — recomendaciones por ocasión, zoom de fotografía y filtros móviles](https://github.com/JASBH121101/Perfumer-a-JB/pull/381)  
-**Rama:** `feat/maison-occasion-zoom-ux` → `main`  
-**Última revisión del PR:** 16-dic-2026 15:08 UTC  
-**Estado de release:** abierto · mergeable según GitHub · **sin merge · sin despliegue · NO CERTIFICADO**.
+**Estado vigente — 17-dic-2026:** catálogo MAISON JB, Admin y motores con las últimas correcciones integradas en `main`.  
+**HEAD funcional desplegado:** `443757a0ee9af399e195180751061a5bc99c63a7`  
+**Cloudflare Pages producción:** [deployment activo](https://98afeb21.perfumeria-jb.pages.dev/) · build y deploy **SUCCESS**.
 
-> Este bloque sustituye como fuente de verdad a los estados históricos que aparecen más abajo. Las cifras y resultados antiguos corresponden a otros HEAD/PR y no certifican el PR #381.
+> Este bloque es la fuente de verdad del estado actual. Las cifras y estados que aparecen bajo el historial técnico son referencias de ejecuciones anteriores, no certifican el HEAD actual.
 
-## Checkpoint actual — PR #381
+## Estado actual — implementación y validación
 
-### Resumen de estado
-
-| Área | Estado | Evidencia / pendiente |
+| Frente | Estado | Evidencia |
 |---|---|---|
-| Recomendaciones por ocasión | **Implementado en la rama** | Navegación por ocasiones y carrusel dinámico; falta ejecutar pruebas y comprobarlo visualmente. |
-| Asignaciones iniciales | **Implementadas en la rama** | Good Girl Clásico: cita romántica, salida nocturna y formal. Born in Roma: salida nocturna, fiesta/eventos y cita romántica. |
-| Prioridad de Admin | **Implementada en la rama** | Las etiquetas explícitas guardadas en Admin prevalecen sobre las asignaciones iniciales. Falta probar persistencia real del formulario. |
-| Selector múltiple de ocasiones | **Implementado en la rama** | Checkboxes para elegir varias ocasiones; falta validar edición, guardado y recarga del producto. |
-| Zoom de fotografía del carrusel | **Integración de código identificada** | El carrusel está dentro de `#catalogo`, raíz donde se inicializa el visor compartido. Falta probar toque, pinch/drag, doble toque, rueda, cierre y restauración de scroll en navegador real. |
-| Tamaño de fotografía | **CSS implementado** | Se amplió la columna de imagen manteniendo proporción; falta inspección visual en móvil y escritorio. |
-| Filtros móviles | **CSS implementado** | Cuatro filtros con altura/alineación compacta; falta verificación en tamaños reales, incluidos 320–380 px. |
-| Pruebas automatizadas nuevas | **Añadidas, no ejecutadas** | Hay asserts para recomendaciones, Admin, carrusel y estilos; no existe evidencia de que la suite haya terminado PASS sobre el HEAD actual. |
-| CI / JB Expert QA | **PENDIENTE** | No hay ejecución de workflow ni estado de checks registrado para el HEAD revisado. |
-| Revisión visual móvil/PC | **PENDIENTE** | No se ha documentado una sesión visual reproducible ni capturas de evidencia. |
-| Merge y despliegue | **BLOQUEADOS** | No fusionar ni desplegar hasta completar certificación y recibir aprobación expresa. |
+| Carrusel editorial limpio | **MERGED** | PR [#406](https://github.com/JASBH121101/Perfumer-a-JB/pull/406): fotografía, perfiles olfativos y botón «VER FRAGANCIA», con navegación y pausa. |
+| Encuadre y sombra de fotografías | **MERGED + DEPLOYED** | PR [#409](https://github.com/JASBH121101/Perfumer-a-JB/pull/409): fila fotográfica delimitada, `object-fit: contain`, sin `drop-shadow` rectangular ni solapamiento con etiquetas. |
+| Ocasiones en el editor | **MERGED + DEPLOYED** | PR [#412](https://github.com/JASBH121101/Perfumer-a-JB/pull/412): NEXORA v12 declara `timesOfDay` como `multiselect` para Perfumes y Body Mist, alineado con los checkboxes y el guardado del Admin. |
+| Caché persistente JBAE | **MERGED + DEPLOYED** | PR [#408](https://github.com/JASBH121101/Perfumer-a-JB/pull/408): IndexedDB, revalidación B2, fallback localStorage y actualización manual. |
+| Evidence Ledger / políticas de fuente | **MERGED** | PR #396, #398, #400, #401 y #404; evidencia por atributo, prioridad declarada, frescura y conflictos sin resolución automática. |
+| Identidad y ranking editorial | **MERGED** | PR #394; identidad exacta, aliases de ocasiones y prioridad determinista de disponibilidad. |
 
-### Cambios que contiene la rama
+### Resultado de validación de los cambios
 
-- Recomendaciones editoriales organizadas por ocasión, con selector de ocasión y carrusel.
-- Asignaciones de inicio para Good Girl Clásico y Born in Roma; no son una clasificación definitiva ni sustituyen la futura mejora de los motores inteligentes.
-- Campo de Admin «Ocasiones recomendadas» como selección múltiple.
-- Activación del visor compartido desde las fotografías de las recomendaciones.
-- Mayor espacio visual para las fotografías del carrusel.
-- Ajustes compactos y alineados para los filtros móviles.
-- Pruebas contractuales añadidas/ajustadas para estas capacidades.
+- PR #409: suite Node/Worker dry-run, auditoría visual/responsive JB Expert QA y pruebas de imagen/Storefront/PDF: **SUCCESS**.
+- PR #412: suite completa y JB Expert QA sobre el HEAD candidato: **SUCCESS**. El error `timesOfDay must be text with at most 255 characters` se debía a que el esquema NEXORA aún esperaba una cadena mientras el Admin enviaba una matriz; el contrato se alineó sin modificar registros existentes.
+- PR #408: suite completa Node + Worker dry-run, JB Expert QA (incluida matriz responsive de ocho módulos y auditoría funcional móvil), auditoría de dependencias, pruebas de imagen/Storefront/PDF y smoke test API/CORS/Access: **SUCCESS**.
+- Pages producción para el merge #408: deployment `98afeb21-9ec0-432c-bc30-6a770d03ed1d`, commit `443757a0ee9af399e195180751061a5bc99c63a7`, build/deploy **SUCCESS**.
 
-### Lo que NO está incluido en este PR
+### Reglas y límites que permanecen vigentes
 
-- No se ha mejorado todavía el motor inteligente de asesoría ni el motor de registro/clasificación automática de productos.
-- Las asignaciones de Good Girl y Born in Roma son datos iniciales curados; no representan inteligencia automática avanzada.
-- No se afirma que las recomendaciones estén calibradas con demanda, temporada o comportamiento de clientes.
-- No se han validado visualmente todos los dispositivos ni se ha certificado el comportamiento real de gestos de zoom.
+- La caché IndexedDB guarda resultados de investigación en el navegador: hasta 36 entradas, frescura de 24 horas y retención máxima de 30 días. El fallback localStorage conserva compatibilidad con la caché inicial de PR #402.
+- `not_reported` representa ausencia de dato y no invalida por sí solo una investigación; los valores sin evidencia individual, conflictos y fechas no confiables siguen requiriendo reconsulta.
+- La actualización manual «Actualizar investigación» se conserva. No hay caché compartida entre dispositivos ni reconsulta automática en segundo plano.
+- El carrusel consume la ficha y la información investigada por JBAE; no investiga por su cuenta.
+- No se tocaron Worker JBAE, Service Binding, Neon, R2, migraciones ni credenciales. No se incorporaron APIs, suscripciones ni dependencias de pago.
+- PR #397 y #407 se cerraron como implementaciones intermedias supersedidas; no se fusionan dos variantes de la misma caché.
 
-### Plan de certificación pendiente
+### Pendiente manual — no sustituible por CI
 
-1. **Integridad y alcance:** revisar el diff completo de los 27 archivos y confirmar que no se sobrescribieron versiones de caché, estilos o funcionalidades previas.
-2. **Pruebas unitarias/contractuales:** ejecutar `npm test` (script: `node --test tests/*.test.mjs`) en entorno compatible con Node `>=24`; guardar salida y resultado.
-3. **Pruebas específicas:** verificar las asignaciones de ocasión, prioridad de etiquetas Admin, selector múltiple, navegación/carrusel y activación del visor.
-4. **Integración del visor:** probar desde una tarjeta del carrusel el toque para ampliar, pinch/zoom y desplazamiento táctil, doble toque, rueda/zoom con cursor en escritorio, Escape/cierre y restauración del scroll.
-5. **Responsive visual:** inspeccionar 320, 360, 390/ Android y escritorio; revisar desbordes, recortes, proporción de botella, legibilidad y alineación de filtros.
-6. **Regresión:** comprobar catálogo, filtros, navegación de ficha, Admin, persistencia de producto y consola sin errores.
-7. **CI:** ejecutar los workflows requeridos y revisar que todos terminen en SUCCESS sobre el SHA exacto candidato a certificar. Un test local aislado o CI parcial no equivale a certificación integral.
-8. **Cierre:** registrar SHA, ejecuciones, evidencias PASS/FAIL/PENDING; solo entonces solicitar aprobación para merge y despliegue. Después del merge, ejecutar QA post-merge y verificar producción.
-
-### Criterio de aprobación
-
-**No declarar CERTIFICADO** hasta disponer de pruebas ejecutadas y aprobadas, revisión visual documentada en móvil y escritorio, regresión de las integraciones afectadas y checks requeridos en SUCCESS sobre el mismo HEAD. Si una prueba falla, registrar el fallo y corregirlo; no reducir aserciones ni ocultar fallos para obtener un verde artificial.
+La certificación de la sesión real del propietario en el Admin permanece **PENDING**: login → búsqueda JBAE → segunda búsqueda desde caché → «Actualizar investigación» → selección del candidato → revisión del preview → aplicación solo a campos vacíos. El pipeline utiliza un Admin simulado y el smoke test de API/CORS/Access no demuestra ese recorrido de usuario autenticado.
 
 ---
 
