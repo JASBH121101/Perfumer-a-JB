@@ -1,6 +1,6 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
-**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 (EVIDENCE LEDGER) COMPLETADA · FASE B2 PENDIENTE  
+**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 COMPLETADA · FASE B2.1 (FUENTES/FRESCURA/CACHÉ GRATUITA) EN IMPLEMENTACIÓN  
 **Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
 **Prioridad vigente del proyecto:** terminar catálogo público, Admin y flujos operativos. Las mejoras de los dos motores ya están autorizadas y avanzan en fases acotadas sin tocar repositorios de motores independientes.
@@ -98,6 +98,21 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 **Validación:** cuatro workflows requeridos SUCCESS: full Node + Worker dry-run, auditoría/QA responsive + dependencias, pruebas imágenes/framing/storefront/PDF y smoke test API/CORS/Access. Las pruebas de contrato/migración seleccionadas, auditoría responsive general, matriz de ocho módulos Admin y auditoría funcional móvil simulada terminaron correctamente. Los alcances no relacionados quedaron SKIPPED según el mapa de impacto.
 
 **Límite:** no se cambió el Worker privado ni su contrato JBAE. Tampoco se verificó una sesión real de propietario en navegador; la auditoría funcional utilizó el Admin simulado del pipeline. La certificación end-to-end del flujo autenticado permanece PENDING.
+
+### B2.1 — Fuente declarada, frescura por atributo y caché gratuita (en curso)
+
+**Rama:** `feat/maison-jbae-source-freshness-free-cache-20261217`  
+**Coste:** sin proveedores nuevos, sin APIs adicionales, sin SaaS, sin modelos de pago y sin infraestructura facturable nueva.
+
+- Prioridad de fuente basada exclusivamente en `source.type` explícito: oficial/primaria declarada → base de datos/agregador declarado → comunidad declarada → tipo desconocido. El nombre o dominio de una fuente nunca la convierte automáticamente en oficial.
+- La etiqueta deja claro que el tipo de fuente es una declaración del proveedor y que el dominio no se valida automáticamente.
+- Ventanas locales de frescura por atributo; la ausencia de fecha queda como `unknown`, no como dato fresco. Fechas inválidas/futuras y evidencia caducada se marcan y no entran al autorrelleno ni al copy.
+- En conflictos se sugiere un orden de revisión solo cuando existe diferencia explícita de clase declarada; no se escoge el valor ni se cierra el conflicto automáticamente.
+- Caché en `sessionStorage` del navegador: 15 minutos para búsquedas con coincidencias, 2 minutos para búsquedas vacías, máximo 20 claves y separación por perfume + marca. No persiste credenciales ni se escribe en el servidor.
+- Acción explícita `Consultar de nuevo` para saltar la caché y repetir la búsqueda usando el Service Binding existente.
+- No cambia el Worker, el contrato JBAE, las consultas del proveedor ni la facturación actual. Si la caché no está disponible, la búsqueda normal sigue funcionando sin ella.
+
+**Estado:** código y regresiones en preparación; pendiente CI, revisión de navegador y PR. No desplegar hasta PASS completo.
 
 ### Siguiente subfase — Research Engine 2.0 (B2)
 
