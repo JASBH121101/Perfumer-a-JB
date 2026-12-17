@@ -1,11 +1,11 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
-**Estado:** APROBADO PARA PLANIFICACIÓN · DIFERIDO · NO IMPLEMENTAR AHORA  
+**Estado:** ACTIVO · FASE A EN IMPLEMENTACIÓN  
 **Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
-**Prioridad vigente del proyecto:** terminar catálogo público, Admin y sus flujos operativos antes de abrir este trabajo.
+**Prioridad vigente del proyecto:** terminar catálogo público, Admin y flujos operativos. Las mejoras de los dos motores ya están autorizadas y avanzan en fases acotadas sin tocar repositorios de motores independientes.
 
-> Este checkpoint registra decisiones y propuestas para una etapa posterior. No autoriza cambios de código, PR, despliegues, migraciones ni contratación de proveedores. No confundir estos dos motores con los repositorios independientes JB Expert QA, JB Security Guard o JB Resilience Engine.
+> Este checkpoint es el plan activo para los dos motores integrados en Perfumería JB. No autoriza cambios en repositorios independientes JB Expert QA, JB Security Guard o JB Resilience Engine, ni contratación de proveedores de pago sin evaluación.
 
 ## 1. Motores incluidos en este checkpoint
 
@@ -26,7 +26,7 @@ Antes de iniciar las mejoras futuras, cerrar y verificar como mínimo:
 
 **Gate visual:** los fallos recurrentes o falsos positivos de auditoría visual deben clasificarse con evidencia (fallo real, viewport/selector incorrecto, fixture desactualizado o limitación del auditor). Corregir primero los defectos reales del catálogo/Admin y ajustar los tests del repositorio Perfumería JB cuando corresponda. No convertir este trabajo en una reescritura del repositorio independiente JB Expert QA.
 
-**Regla de secuenciación:** no comenzar el roadmap de motores mientras queden defectos P0/P1 o flujos esenciales sin cerrar en catálogo público o Admin. No ampliar alcance solo porque una mejora de motor resulte atractiva.
+**Regla de secuenciación:** mantener en paralelo el cierre de catálogo público/Admin y las mejoras acotadas de los motores. No permitir que el trabajo de motores desplace correcciones P0/P1, pedidos, publicación o flujos esenciales. No ampliar alcance solo porque una mejora resulte atractiva.
 
 ## 3. Estado base conocido de los motores
 
@@ -65,6 +65,17 @@ Límites actuales:
 - Las recomendaciones iniciales curadas no equivalen a un sistema inteligente validado por demanda o comportamiento.
 - No debe presentar como hechos atributos que no existan en la ficha o que sigan sin validar.
 - Las ocasiones explícitas guardadas en Admin deben prevalecer sobre sugerencias genéricas o defaults.
+
+## 3.3 Primera ola de implementación — iniciada 17-dic-2026
+
+Rama de trabajo: `feat/maison-jb-engines-phase-a-20261217`.
+
+- **JB Advisor Engine:** reemplazar la coincidencia parcial de `inspiredBy + inspiredBrand` por resolución de identidad exacta del perfume, marca o combinación marca+perfume. Evita que una búsqueda de “Sauvage” devuelva “Sauvage Elixir” por substring; los flankers siguen siendo candidatos distintos.
+- **Carousel Intelligence:** normalizar aliases conocidos de ocasiones (por ejemplo `Office`, `Oficina`, `Oficina / Trabajo`) a una taxonomía pública canónica; etiquetas desconocidas no entran en el carrusel público.
+- **Carousel Intelligence:** disponibilidad pasa a ser un nivel de prioridad editorial determinista (available → on_order → unknown → out_of_stock); cobertura olfativa desempata dentro del mismo nivel. No se infiere demanda ni popularidad.
+- **Regresión:** agregar casos positivos, flanker, marca exacta, nombres de ocasión equivalentes, etiquetas no soportadas y producto agotado con más metadatos que uno disponible.
+
+Estado al abrir la rama: implementación y pruebas en curso; no desplegar hasta que CI y revisión del PR terminen.
 
 ## 4. Roadmap futuro — JB Advisor Engine
 
@@ -196,16 +207,15 @@ No se aceptará una mejora por compilar o por tener CI verde solamente. Cada fas
 
 Los fallos actuales o recurrentes de auditoría visual reportados por JB Expert QA deben triagearse con casos reproducibles: separar defectos visuales reales de falsos positivos, problemas de viewport, selectores frágiles, snapshots desactualizados y errores del propio auditor. Las correcciones de pruebas específicas de MAISON JB pertenecen al repositorio Perfumería JB. Los defectos del motor general se anotan para una etapa separada, sin tocar ahora el repositorio independiente JB Expert QA. Este checkpoint no autoriza reescribir ni ampliar ese motor.
 
-## 8. Orden de ejecución cuando se reactive este checkpoint
+## 8. Orden de ejecución activo
 
-1. Cerrar catálogo público y Admin; resolver defectos prioritarios y completar sus flujos.
-2. Establecer una línea base reproducible de los dos motores sobre el HEAD vigente.
-3. Corregir primero fiabilidad y diagnóstico del Advisor (Identity Resolver).
-4. Implementar Research Engine con evidencia por atributo.
-5. Mejorar Autofill Intelligence y protección de cambios manuales.
-6. Mejorar Recommendation Intelligence del Carousel.
-7. Mejorar la capa editorial y, solo con datos reales, señales comerciales.
-8. Certificar las integraciones completas y ejecutar regresión del catálogo/Admin.
+1. Establecer una línea base reproducible de los dos motores sobre el HEAD vigente.
+2. **Fase A en curso:** reforzar Identity Resolver del Advisor con coincidencias exactas de perfume/marca y separación de flankers; normalizar aliases de ocasiones y dar prioridad determinista a disponibilidad en Carousel.
+3. **Fase B:** completar Research Engine con evidencia por atributo, fuentes priorizadas y estados explícitos para ausencia/conflicto/error.
+4. **Fase C:** mejorar Autofill Intelligence, preview, protección de overrides manuales y aplicación reversible.
+5. **Fase D:** desarrollar Recommendation Intelligence del Carousel con razones explicables y ocasiones ya aprobadas.
+6. Mejorar la capa editorial y, solo con datos reales, señales comerciales.
+7. Certificar por separado Advisor→Admin, Admin→Carousel y flujo completo; ejecutar regresión del catálogo/Admin.
 
 ## 9. Fuera de alcance
 
@@ -216,8 +226,8 @@ Este plan no incluye:
 - Autonomía sin supervisión para modificar datos comerciales o publicar productos.
 - Cambios funcionales inmediatos, PR o despliegues derivados de este checkpoint.
 
-## 10. Condición para reabrir
+## 10. Condición para continuar y cerrar
 
-Reabrir este checkpoint únicamente cuando el propietario indique que catálogo público, Admin y flujos operativos prioritarios de Perfumería JB están terminados y listos para pasar a la siguiente etapa.
+El checkpoint permanece ACTIVO hasta completar las fases aprobadas y certificar los dos motores dentro de Perfumería JB. Cada fase deberá cerrarse con PR, pruebas PASS/FAIL/PENDING, SHA de merge y verificación de integración. Los cambios del motor no deben modificar precios, inventario, clasificación manual ni publicar productos por sí solos.
 
-**Decisión registrada:** las mejoras de JB Advisor Engine y Carousel Intelligence quedan aprobadas como dirección futura, pero DIFERIDAS. La prioridad inmediata sigue siendo terminar Perfumería JB.
+**Decisión registrada:** el propietario autorizó iniciar las mejoras ahora. El alcance se limita a JB Advisor Engine y Carousel Intelligence dentro de `Perfumer-a-JB`; los repositorios independientes de motores quedan fuera de alcance.

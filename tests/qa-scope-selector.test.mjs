@@ -247,6 +247,25 @@ test("El runtime público selecciona regresión de catálogo y asesoría, ademá
   assert.equal(result.audits.remote, false);
 });
 
+test("El motor de recomendaciones del asesor público ejecuta sus contratos y auditoría de foco", () => {
+  const result = classifyChangedFiles(["src/advisor/fragrance/advisor.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.deepEqual(result.tests, [
+    "tests/fragrance-advisor.test.mjs",
+    "tests/public-advisor-focus-audit.test.mjs",
+    "tests/public-storefront-experience.test.mjs",
+  ]);
+  assert.equal(result.audits.publicAdvisorFocus, true);
+  assert.equal(result.audits.publicCommercialFlow, false);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+  assert.equal(result.sales, false);
+});
+
 test("El módulo de pedido público certifica la vista integrada y el flujo comercial", () => {
   const result = classifyChangedFiles(["public/assets/catalog-commercial-ui.mjs"], { availableTests });
   assert.equal(result.full, false);

@@ -63,7 +63,7 @@ test("occasion discovery supports multiple explicit occasions without duplicates
   const products = [shared, shared, { id: "daily-2", attributes: { timesOfDay: ["Diario"] } },
     { id: "office-2", attributes: { timesOfDay: ["Oficina"] } }];
   const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 2, maxGroups: 5 });
-  assert.deepEqual(groups.map(group => group.label).sort(), ["Diario", "Oficina"]);
+  assert.deepEqual(groups.map(group => group.label).sort(), ["Diario", "Oficina / Trabajo"]);
   assert.ok(groups.every(group => group.products.length === 2));
 });
 
@@ -82,6 +82,54 @@ test("occasion ranking prioritizes verified availability and explains each produ
   assert.match(groups[0].recommendations[0].reason, /disponibilidad confirmada/u);
   assert.match(groups[0].recommendations[1].reason, /bajo pedido/u);
   assert.match(groups[0].recommendations[2].reason, /agotado/u);
+});
+
+test("availability priority cannot be outweighed by richer olfactory metadata", async () => {
+  const { buildOccasionDiscoveryGroups } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const products = [
+    {
+      id: "out-rich",
+      availability: "out_of_stock",
+      attributes: {
+        timesOfDay: ["Diario"],
+        olfactoryFamily: "Amaderada",
+        aromaticProfiles: ["Amaderado", "Especiado"],
+        topNotes: ["Bergamota"],
+        heartNotes: ["Canela"],
+        baseNotes: ["Cedro"],
+        accords: ["amaderado", "especiado"],
+      },
+    },
+    {
+      id: "available-sparse",
+      availability: "available",
+      attributes: { timesOfDay: ["Diario"], olfactoryFamily: "Cítrica" },
+    },
+    {
+      id: "on-order-medium",
+      availability: "on_order",
+      attributes: { timesOfDay: ["Diario"], olfactoryFamily: "Floral", topNotes: ["Rosa"] },
+    },
+    {
+      id: "unknown-rich",
+      attributes: {
+        timesOfDay: ["Diario"],
+        olfactoryFamily: "Oriental",
+        topNotes: ["Ámbar"],
+        heartNotes: ["Vainilla"],
+        baseNotes: ["Sándalo"],
+      },
+    },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products);
+  assert.deepEqual(
+    groups[0].products.map(product => product.id),
+    ["available-sparse", "on-order-medium", "unknown-rich", "out-rich"],
+  );
+  assert.match(groups[0].selectionReason, /disponibilidad registrada primero/u);
+  assert.match(groups[0].selectionReason, /cobertura olfativa como desempate/u);
+  assert.match(groups[0].recommendations[0].reason, /disponibilidad confirmada/u);
+  assert.match(groups[0].recommendations[3].reason, /actualmente agotado/u);
 });
 
 test("availability-only occasion ranking explains missing olfactory evidence accurately", async () => {
@@ -124,6 +172,36 @@ test("an explicitly empty Admin occasion list disables curated starter recommend
 });
 
 
+test("carousel canonicalizes English and legacy occasion aliases into one public group", async () => {
+  const {
+    buildOccasionDiscoveryGroups,
+    buildOccasionCarouselSequence,
+  } = await import("../public/assets/hero-carousel-intelligence.mjs");
+  const products = [
+    { id: "office-en", name: "Office English", attributes: { timesOfDay: ["Office"] } },
+    { id: "office-legacy", name: "Office Legacy", attributes: { timesOfDay: ["Oficina"] } },
+    { id: "office-canonical", name: "Office Canonical", attributes: { timesOfDay: ["Oficina / Trabajo"] } },
+    { id: "daily-en", name: "Daily English", attributes: { timesOfDay: ["Daily"] } },
+    { id: "daily-es", name: "Daily Spanish", attributes: { timesOfDay: ["Diario"] } },
+    { id: "unknown", name: "Unknown occasion", attributes: { timesOfDay: ["Universidad"] } },
+  ];
+  const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 1, maxGroups: 12 });
+  assert.deepEqual(
+    groups.map(group => group.label).sort((a, b) => a.localeCompare(b, "es")),
+    ["Diario", "Oficina / Trabajo", "Universidad"],
+  );
+  const officeGroup = groups.find(group => group.label === "Oficina / Trabajo");
+  assert.equal(officeGroup.products.length, 3);
+  const sequence = buildOccasionCarouselSequence(products);
+  const labelsFor = id => sequence.find(item => item.product.id === id)?.occasions ?? [];
+  assert.deepEqual(labelsFor("office-en"), ["Oficina / Trabajo"]);
+  assert.deepEqual(labelsFor("office-legacy"), ["Oficina / Trabajo"]);
+  assert.deepEqual(labelsFor("office-canonical"), ["Oficina / Trabajo"]);
+  assert.deepEqual(labelsFor("daily-en"), ["Diario"]);
+  assert.deepEqual(labelsFor("daily-es"), ["Diario"]);
+  assert.deepEqual(labelsFor("unknown"), []);
+});
+
 test("linear carousel emits each fragrance once and carries all assigned occasions", () => {
   const shared = {
     id: "shared",
@@ -137,7 +215,7 @@ test("linear carousel emits each fragrance once and carries all assigned occasio
   ];
   const sequence = buildOccasionCarouselSequence(products);
   assert.deepEqual(sequence.map(item => item.product.id), ["shared", "daily", "office"]);
-  assert.deepEqual(sequence[0].occasions, ["Diario", "Oficina"]);
+  assert.deepEqual(sequence[0].occasions, ["Diario", "Oficina / Trabajo"]);
   assert.deepEqual(sequence[1].occasions, ["Diario"]);
   assert.deepEqual(sequence[2].occasions, ["Oficina / Trabajo"]);
   assert.equal(new Set(sequence.map(item => item.product.id)).size, sequence.length);

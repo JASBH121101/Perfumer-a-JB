@@ -57,17 +57,39 @@ function occasionLabels(value) {
     .filter(Boolean))];
 }
 
-const PUBLIC_OCCASION_KEYS = new Set([
-  "diario",
-  "oficina",
-  "oficina trabajo",
-  "salida nocturna",
-  "fiesta eventos",
-  "cita romantica",
-  "formal ocasion especial",
-  "casual fin de semana",
-  "gimnasio actividad deportiva",
+const PUBLIC_OCCASION_ALIASES = new Map([
+  ["diario", "Diario"], ["daily", "Diario"], ["day", "Diario"],
+  ["daytime", "Diario"], ["everyday", "Diario"], ["uso diario", "Diario"],
+  ["para diario", "Diario"],
+  ["oficina", "Oficina / Trabajo"], ["oficina trabajo", "Oficina / Trabajo"],
+  ["trabajo", "Oficina / Trabajo"], ["office", "Oficina / Trabajo"],
+  ["work", "Oficina / Trabajo"], ["business", "Oficina / Trabajo"],
+  ["salida nocturna", "Salida nocturna"], ["night", "Salida nocturna"],
+  ["night out", "Salida nocturna"], ["evening", "Salida nocturna"],
+  ["noche", "Salida nocturna"], ["nocturna", "Salida nocturna"],
+  ["fiesta", "Fiesta / Eventos"], ["fiesta eventos", "Fiesta / Eventos"],
+  ["party", "Fiesta / Eventos"], ["event", "Fiesta / Eventos"],
+  ["events", "Fiesta / Eventos"], ["evento", "Fiesta / Eventos"],
+  ["cita", "Cita romántica"], ["cita romantica", "Cita romántica"],
+  ["date", "Cita romántica"], ["date night", "Cita romántica"],
+  ["romantic date", "Cita romántica"], ["romantic evening", "Cita romántica"],
+  ["formal", "Formal / Ocasión especial"],
+  ["formal ocasion especial", "Formal / Ocasión especial"],
+  ["special occasion", "Formal / Ocasión especial"],
+  ["ocasion especial", "Formal / Ocasión especial"],
+  ["casual", "Casual / Fin de semana"],
+  ["casual fin de semana", "Casual / Fin de semana"],
+  ["weekend", "Casual / Fin de semana"],
+  ["fin de semana", "Casual / Fin de semana"],
+  ["gimnasio", "Gimnasio / Actividad deportiva"],
+  ["gimnasio actividad deportiva", "Gimnasio / Actividad deportiva"],
+  ["gym", "Gimnasio / Actividad deportiva"], ["sport", "Gimnasio / Actividad deportiva"],
+  ["workout", "Gimnasio / Actividad deportiva"], ["fitness", "Gimnasio / Actividad deportiva"],
 ]);
+
+function canonicalPublicOccasion(value) {
+  return PUBLIC_OCCASION_ALIASES.get(occasionKey(value)) ?? null;
+}
 
 const CURATED_STARTER_OCCASIONS = Object.freeze({
   "good girl clasico": Object.freeze(["Cita romántica", "Salida nocturna", "Formal / Ocasión especial"]),
@@ -78,7 +100,11 @@ function resolveProductOccasions(product, attributes) {
   // A saved empty array is an explicit owner decision to show no occasion tags.
   // Curated starter assignments apply only when the product has no saved field.
   if (Object.prototype.hasOwnProperty.call(attributes, "timesOfDay")) {
-    return occasionLabels(attributes.timesOfDay);
+    // Merge English and legacy Spanish labels into one public taxonomy key.
+    // Unknown labels remain untouched here and are excluded from the public sequence.
+    return occasionLabels(attributes.timesOfDay).map(label =>
+      canonicalPublicOccasion(label) ?? label,
+    );
   }
   const name = occasionKey(product?.name);
   return [...(CURATED_STARTER_OCCASIONS[name] || [])];
@@ -130,15 +156,16 @@ export function buildOccasionDiscoveryGroups(products = [], {
       const recommendations = ranked.products.map((item, index) => {
         const availability = String(item.product?.availability ?? "").trim().toLowerCase();
         const availabilitySignals = {
-          available: { score: 3, reason: "disponibilidad confirmada" },
-          on_order: { score: 1, reason: "disponible bajo pedido" },
-          out_of_stock: { score: -2, reason: "actualmente agotado" },
+          available: { score: 3, priority: 0, reason: "disponibilidad confirmada" },
+          on_order: { score: 1, priority: 1, reason: "disponible bajo pedido" },
+          out_of_stock: { score: -2, priority: 3, reason: "actualmente agotado" },
         };
         const signal = availabilitySignals[availability];
         return {
           ...item,
           index,
           score: item.score + (signal?.score ?? 0),
+          availabilityPriority: signal?.priority ?? 2,
           availabilityKnown: Boolean(signal),
           reason: [item.recordedFields > 0 ? item.reason : "Sin datos olfativos registrados", signal?.reason].filter(Boolean).join("; "),
         };
@@ -147,12 +174,17 @@ export function buildOccasionDiscoveryGroups(products = [], {
       const hasAvailabilitySignals = recommendations.some(item => item.availabilityKnown);
       const hasReliableSignals = hasOlfactorySignals || hasAvailabilitySignals;
       if (hasReliableSignals) {
-        recommendations.sort((a, b) => b.score - a.score || a.index - b.index);
+        // Availability is a hard editorial tier: available, on-order, unknown,
+        // then out-of-stock. Olfactory coverage only breaks ties within a tier.
+        recommendations.sort((a, b) =>
+          a.availabilityPriority - b.availabilityPriority ||
+          b.score - a.score ||
+          a.index - b.index,
+        );
       }
-      const rankingBasis = [
-        hasOlfactorySignals ? "cobertura olfativa registrada" : "",
-        hasAvailabilitySignals ? "disponibilidad registrada" : "",
-      ].filter(Boolean).join(" y ");
+      const rankingBasis = hasAvailabilitySignals
+        ? "disponibilidad registrada primero" + (hasOlfactorySignals ? " y cobertura olfativa como desempate" : "")
+        : hasOlfactorySignals ? "cobertura olfativa registrada" : "";
       return Object.freeze({
         label: group.label,
         products: Object.freeze(recommendations.map(item => item.product)),
@@ -187,7 +219,8 @@ export function buildOccasionCarouselSequence(products = [], {
   for (const group of groups) {
     // Public carousel only renders the Admin's supported occasion taxonomy.
     // Legacy "Oficina" remains accepted; arbitrary free-text tags stay out of discovery.
-    if (!PUBLIC_OCCASION_KEYS.has(occasionKey(group.label))) continue;
+    const publicOccasion = canonicalPublicOccasion(group.label);
+    if (!publicOccasion) continue;
     for (const product of group.products) {
       const identity = product?.id === undefined || product?.id === null
         ? product
@@ -204,7 +237,7 @@ export function buildOccasionCarouselSequence(products = [], {
         });
       }
       const entry = sequence.get(identity);
-      if (!entry.occasions.includes(group.label)) entry.occasions.push(group.label);
+      if (!entry.occasions.includes(publicOccasion)) entry.occasions.push(publicOccasion);
     }
   }
 

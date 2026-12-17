@@ -51,7 +51,7 @@ test("occasion discovery is a unique linear fragrance sequence using owner tags 
   assert.match(intelligence, /CURATED_STARTER_OCCASIONS/u);
   assert.match(intelligence, /Object\.prototype\.hasOwnProperty\.call\(attributes, "timesOfDay"\)/u);
   assert.match(intelligence, /buildOccasionCarouselSequence/u);
-  assert.match(intelligence, /entry\.occasions\.push\(group\.label\)/u);
+  assert.match(intelligence, /canonicalPublicOccasion\(group\.label\)|entry\.occasions\.push\(publicOccasion\)/u);
   assert.doesNotMatch(store, /Familias olfativas/u);
 });
  

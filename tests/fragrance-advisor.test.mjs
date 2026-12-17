@@ -160,9 +160,12 @@ test("honors explicit Travel Spray format without comparing it to full perfume b
 });
 
 
-test("returns Inspiration products by the exact reference perfume or original brand", () => {
+test("resolves inspiration references exactly and keeps flankers separate", () => {
   const sauvage = product("sauvage-inspired", "Inspiración Sauvage", {
     classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior",
+  });
+  const sauvageElixir = product("sauvage-elixir-inspired", "Inspiración Sauvage Elixir", {
+    classification: "Inspiración", inspiredBy: "Sauvage Elixir", inspiredBrand: "Dior",
   });
   const libre = product("libre-inspired", "Inspiración Libre", {
     classification: "Inspiración", inspiredBy: "Libre", inspiredBrand: "Yves Saint Laurent",
@@ -170,20 +173,31 @@ test("returns Inspiration products by the exact reference perfume or original br
   const original = product("sauvage-original", "Sauvage Original", {
     classification: "Original", commercialFamily: "Diseñador",
   });
-  const advice = buildFragranceAdvice({
-    products: [sauvage, libre, original], categories,
-    message: "Quiero una inspiración de Sauvage",
+  const products = [sauvage, sauvageElixir, libre, original];
+
+  const baseReference = buildFragranceAdvice({
+    products, categories, message: "Quiero una inspiración de Sauvage",
   });
-  assert.equal(advice.decision, "matched");
-  assert.deepEqual(advice.candidates.map(item => item.id), ["sauvage-inspired"]);
-  assert.equal(advice.candidates[0].inspiredBy, "Sauvage");
-  assert.equal(advice.candidates[0].inspiredBrand, "Dior");
+  assert.equal(baseReference.decision, "matched");
+  assert.deepEqual(baseReference.candidates.map(item => item.id), ["sauvage-inspired"]);
+  assert.equal(baseReference.candidates[0].inspiredBy, "Sauvage");
+  assert.equal(baseReference.candidates[0].inspiredBrand, "Dior");
+
+  const flankerReference = buildFragranceAdvice({
+    products, categories, message: "Quiero una inspiración de Sauvage Elixir",
+  });
+  assert.deepEqual(flankerReference.candidates.map(item => item.id), ["sauvage-elixir-inspired"]);
+
+  const combinedReference = buildFragranceAdvice({
+    products, categories, message: "Quiero una inspiración de Dior Sauvage",
+  });
+  assert.deepEqual(combinedReference.candidates.map(item => item.id), ["sauvage-inspired"]);
 
   const byBrand = buildFragranceAdvice({
-    products: [sauvage, libre], categories,
+    products: [sauvage, sauvageElixir, libre], categories,
     message: "Busco una fragancia de inspiración de Dior",
   });
-  assert.deepEqual(byBrand.candidates.map(item => item.id), ["sauvage-inspired"]);
+  assert.deepEqual(byBrand.candidates.map(item => item.id), ["sauvage-inspired", "sauvage-elixir-inspired"]);
 });
 
 test("filters Inspiration products when customer asks for floral inspiration under budget", () => {

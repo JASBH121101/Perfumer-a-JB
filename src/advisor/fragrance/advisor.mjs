@@ -190,8 +190,19 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
     const reference = normalizeText(inspirationReference);
     candidates = candidates.filter(product => {
       const attributes = product.attributes ?? {};
-      const referenceFields = normalizeText([attributes.inspiredBy, attributes.inspiredBrand].filter(Boolean).join(" "));
-      return referenceFields.includes(reference);
+      const inspiredBy = typeof attributes.inspiredBy === "string"
+        ? normalizeText(attributes.inspiredBy) : "";
+      const inspiredBrand = typeof attributes.inspiredBrand === "string"
+        ? normalizeText(attributes.inspiredBrand) : "";
+      // Match a complete reference identity, never a substring. This keeps
+      // flankers such as "Sauvage Elixir" separate from "Sauvage".
+      const exactReferences = [
+        inspiredBy,
+        inspiredBrand,
+        inspiredBy && inspiredBrand ? inspiredBrand + " " + inspiredBy : "",
+        inspiredBy && inspiredBrand ? inspiredBy + " " + inspiredBrand : "",
+      ].filter(Boolean);
+      return exactReferences.includes(reference);
     });
   }
   if (budget) {
