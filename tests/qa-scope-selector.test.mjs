@@ -516,6 +516,16 @@ test("La hoja final de copy y asesor activa su matriz visual y responsive", () =
   assert.ok(result.tests.includes("tests/hero-carousel-browser-audit.test.mjs"));
 });
 
+test("La caché local de investigación JBAE ejecuta contratos de persistencia y regresión del asesor", () => {
+  const result = classifyChangedFiles(["public/assets/jbae-research-cache.mjs"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/jbae-research-cache.test.mjs"));
+  assert.ok(result.tests.includes("tests/admin-fragrance-assistant-ui.test.mjs"));
+  assert.equal(result.audits.adminMobileFunctional, true);
+  assert.equal(result.runScopeGuard, false);
+});
+
 test("Una ruta de código desconocida bloquea el CI y pide mapear el impacto, sin QA integral automático", () => {
   const result = classifyChangedFiles(["public/assets/new-unmapped-feature.mjs"], { availableTests });
   assert.equal(result.full, false);
