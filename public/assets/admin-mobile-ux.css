@@ -200,3 +200,123 @@
 .admin-body #sales-summary-cards .sales-metrics article.sales-net strong {
   color: #E6C96F;
 }
+
+
+/* Dashboard density: keep the existing data-bound product KPIs visible without
+   forcing the user to open the secondary-tools disclosure. */
+.admin-body .admin-home-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.admin-body .admin-home-kpis .stat-card {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #493740;
+  border-radius: 10px;
+  background: #1E1E1E;
+  color: #F3EEE9;
+}
+.admin-body .admin-home-kpis .stat-card span {
+  display: block;
+  color: #BDB2B7;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.admin-body .admin-home-kpis .stat-card strong {
+  display: block;
+  margin-top: 6px;
+  color: #E6C96F;
+  font-size: 21px;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+/* Public orders settings stay fully available but occupy one disclosure row. */
+.admin-body .public-orders-settings-group {
+  margin-block: 12px;
+}
+.admin-body .public-orders-settings-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+}
+.admin-body .public-orders-settings-group > summary::-webkit-details-marker {
+  display: none;
+}
+.admin-body .public-orders-settings-content {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+}
+.admin-body .public-orders-settings-content > .admin-card {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+.admin-body .public-orders-settings-content > .admin-card > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.admin-body .public-orders-settings-content > .admin-card > summary .muted {
+  font-size: 11px;
+}
+
+/* Dense but readable mobile order cards; keep 320px on a single column. */
+@media (max-width: 560px) {
+  .admin-body .public-orders-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .admin-body .public-orders-list .public-order-list-item {
+    min-width: 0;
+    min-height: 82px;
+    gap: 5px;
+    padding: 10px;
+  }
+  .admin-body .public-orders-list .public-order-list-top,
+  .admin-body .public-orders-list .public-order-list-bottom {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .admin-body .public-orders-list .public-order-list-item strong,
+  .admin-body .public-orders-list .public-order-list-item small,
+  .admin-body .public-orders-list .public-order-list-item span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .admin-body .public-orders-list .public-order-status {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+@media (max-width: 359px) {
+  .admin-body .public-orders-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Compact KPI spacing for narrow touch screens. */
+@media (max-width: 767px) {
+  .admin-body .admin-home-kpis {
+    gap: 7px;
+    margin: 12px 0;
+  }
+  .admin-body .admin-home-kpis .stat-card {
+    padding: 9px 8px;
+  }
+  .admin-body .admin-home-kpis .stat-card strong {
+    font-size: 19px;
+  }
+}
