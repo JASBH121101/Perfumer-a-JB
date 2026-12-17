@@ -7,6 +7,7 @@ const adminJs = readFileSync(new URL("../public/assets/admin-v2.js", import.meta
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const adminCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
 const adminSw = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
+const assistant = readFileSync(new URL("../public/assets/admin-fragrance-assistant.mjs", import.meta.url), "utf8");
 
 test("Admin exposes the JBAE search only in the perfume product template", () => {
   assert.match(adminJs, /const jbaeMarkup=categoryId==="perfumes"/u);
@@ -17,6 +18,10 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.ok(adminHtml.includes("jbae-autofill=20261217-research-evidence-b2-free-v1"), "Admin cache must refresh the commercial-family rule UI");
   assert.ok(adminHtml.includes("jbae-evidence=20261217-b2-free-v1"), "Admin must refresh the evidence-preview stylesheet");
   assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v104"'), "PWA shell must invalidate cached Research Engine B2 assets");
+  assert.ok(adminSw.includes('"/assets/admin-fragrance-assistant.mjs"'), "PWA shell must precache the research module");
+  assert.ok(adminSw.includes('"/assets/maison-jb-admin-compact.css"'), "PWA shell must precache the evidence preview styles");
+  assert.match(adminJs, /data-jbae-refresh/u);
+
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
@@ -44,6 +49,14 @@ test("JBAE results require explicit selection and an editable preview before app
   assert.match(adminJs, /Prioridad de revisión/u);
   assert.match(adminJs, /Evidencia caducada/u);
   assert.match(adminJs, /Fuente oficial \/ primaria declarada/u);
+  assert.match(assistant, /export function classifyJbaeEvidenceSource/u);
+  assert.match(assistant, /export function evaluateJbaeEvidenceFreshness/u);
+  assert.match(assistant, /export function readJbaeResearchCache/u);
+  assert.match(assistant, /export function writeJbaeResearchCache/u);
+  assert.match(assistant, /RESEARCH_CACHE_MATCH_TTL_MS = 15 \* 60 \* 1000/u);
+  assert.match(assistant, /RESEARCH_CACHE_EMPTY_TTL_MS = 2 \* 60 \* 1000/u);
+  assert.match(assistant, /RESEARCH_CACHE_MAX_ENTRIES = 20/u);
+
 });
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
