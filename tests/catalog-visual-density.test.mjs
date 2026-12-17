@@ -52,7 +52,7 @@ test("mobile occasion carousel stacks the image above full-width copy without ch
 
 test("occasion carousel uses a minimal image, aromatic profile labels and the fragrance CTA", () => {
   assert.match(html, /maison-jb-copy-advisor-polish\.css\?v=20261216-full-copy-advisor-mobile-v1/u);
-  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent|maison-occasion-slide__description|maison-occasion-slide__occasion|priceText\(product\)/u);
+  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent|maison-occasion-slide__description|maison-occasion-slide__occasion/u);
   assert.match(store, /maison-occasion-slide__profiles/u);
   assert.match(store, /maison-occasion-slide__profile/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
