@@ -260,6 +260,10 @@ try {
             occasionImageButtonRect.bottom <= occasionMediaRect.bottom + 1),
           occasionCopyBelowMedia: Boolean(occasionMediaRect && occasionCopyRect &&
             occasionCopyRect.top >= occasionMediaRect.bottom - 1),
+          occasionImageClearsCopyBoundary: Boolean(occasionImageRect && occasionCopyRect &&
+            occasionImageRect.bottom <= occasionCopyRect.top + 1),
+          occasionSlideDisplay: activeOccasionSlide ? getComputedStyle(activeOccasionSlide).display : "",
+          occasionSlideFlexDirection: activeOccasionSlide ? getComputedStyle(activeOccasionSlide).flexDirection : "",
           occasionMediaOverflowY: occasionMediaStyle?.overflowY || "",
           occasionImageObjectFit: occasionImageStyle?.objectFit || "",
           occasionImageFilter: occasionImageStyle?.filter || "",
@@ -296,7 +300,8 @@ try {
           initial.availabilitySelectedValue === "" && initial.availabilitySelectWidth >= 56 &&
           initial.availabilitySelectColor !== "rgba(0, 0, 0, 0)" && initial.availabilitySelectOpacity > 0,
         mobileOccasionCarouselReadable: initial.viewportWidth > 650 ||
-          (initial.occasionGridColumns.trim().split(/\s+/u).length === 1 &&
+          (initial.occasionSlideDisplay === "flex" &&
+            initial.occasionSlideFlexDirection === "column" &&
             initial.occasionSlideHeight <= 600 &&
             initial.occasionImageHeight >= 180 &&
             initial.occasionImageHeight <= 340),
@@ -306,6 +311,8 @@ try {
         fragrancePhotoButtonStaysInsideItsStage: initial.occasionImageButtonWithinMedia,
         fragrancePhotoStaysInsideItsStage: initial.occasionImageWithinMedia && initial.occasionImageButtonWithinMedia,
         copyBeginsAfterPhotoStage: initial.occasionCopyBelowMedia,
+        photoCannotOverlapAromaticLabels: initial.occasionImageClearsCopyBoundary,
+        carouselUsesStrictVerticalFlow: initial.occasionSlideDisplay === "flex" && initial.occasionSlideFlexDirection === "column",
         photoUsesContainedSizing: initial.occasionImageObjectFit === "contain",
         photoHasNoRectangleDropShadow: initial.occasionImageFilter === "none",
         photoStageClipsOverflow: initial.occasionMediaOverflowY === "hidden",

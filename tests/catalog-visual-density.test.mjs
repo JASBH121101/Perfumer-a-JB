@@ -57,7 +57,7 @@ test("occasion carousel uses a minimal image, aromatic profile labels and the fr
   assert.match(store, /maison-occasion-slide__profiles/u);
   assert.match(store, /maison-occasion-slide__profile/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
-  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v2/u);
+  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v3/u);
   assert.match(finalUxCss, /\.maison-occasion-intro\s*\{[\s\S]*?display:\s*none !important/u);
 });
 
@@ -74,12 +74,19 @@ test("mobile advisor textarea uses readable dark-mode contrast and compact float
   assert.match(finalUxCss, /#advisor-fab[\s\S]*?max-width:\s*124px !important/u);
   assert.match(finalUxCss, /content:\s*"Asesor"/u);
 });
-test("clean fragrance carousel keeps product photography inside a separate clipped media stage", () => {
-  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v2/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide\s*\{[\s\S]*?grid-template-rows:\s*clamp\(320px,42vw,500px\) auto;[\s\S]*?overflow:\s*hidden;/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide__media\s*\{[\s\S]*?box-sizing:\s*border-box;[\s\S]*?height:\s*100%;[\s\S]*?overflow:\s*hidden;/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide__image-open\s*\{[\s\S]*?position:\s*relative;[\s\S]*?display:\s*block;/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide__image\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;[\s\S]*?height:\s*100% !important;[\s\S]*?object-fit:\s*contain;[\s\S]*?filter:\s*none;/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide__copy\s*\{[\s\S]*?z-index:\s*1;[\s\S]*?padding-top:\s*20px;/u);
-  assert.match(cleanCarouselCss, /@media\s*\(max-width:650px\)[\s\S]*?grid-template-rows:\s*clamp\(245px,64vw,310px\) auto;/u);
+test("clean fragrance carousel uses a strict vertical media stage with a non-overlapping copy boundary", () => {
+  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-media-stage-v3"));
+  assert.ok(cleanCarouselCss.includes("display: flex;"));
+  assert.ok(cleanCarouselCss.includes("flex-direction: column;"));
+  assert.ok(cleanCarouselCss.includes("flex: 0 0 clamp(320px,42vw,460px);"));
+  assert.ok(cleanCarouselCss.includes("flex-basis: clamp(245px,64vw,310px);"));
+  assert.ok(cleanCarouselCss.includes("position: absolute;"));
+  assert.ok(cleanCarouselCss.includes("inset: 0;"));
+  assert.ok(cleanCarouselCss.includes("height: 100% !important;"));
+  assert.ok(cleanCarouselCss.includes("object-fit: contain;"));
+  assert.ok(cleanCarouselCss.includes("filter: none !important;"));
+  assert.ok(cleanCarouselCss.includes("border-top: 1px solid rgba(212,175,55,.28);"));
+  assert.ok(cleanCarouselCss.includes(".maison-occasion-slide__media::before"));
+  assert.ok(cleanCarouselCss.includes("content: none !important;"));
 });
+
