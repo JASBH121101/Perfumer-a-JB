@@ -1,11 +1,50 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
-**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 COMPLETADA · FASE B2 EN IMPLEMENTACIÓN (POLÍTICAS INTEGRADAS EN CANDIDATOS; CACHÉ/RECONSULTA PERSISTENTE PENDIENTE)  
+**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 COMPLETADA · FASE B2 IMPLEMENTADA EN ADMIN (POLÍTICAS, EVIDENCIA POR ATRIBUTO Y CACHÉ INDEXEDDB LOCAL); VALIDACIÓN DE SESIÓN REAL PENDIENTE  
 **Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
 **Prioridad vigente del proyecto:** terminar catálogo público, Admin y flujos operativos. Las mejoras de los dos motores ya están autorizadas y avanzan en fases acotadas sin tocar repositorios de motores independientes.
 
 > Este checkpoint es el plan activo para los dos motores integrados en Perfumería JB. No autoriza cambios en repositorios independientes JB Expert QA, JB Security Guard o JB Resilience Engine, ni contratación de proveedores de pago sin evaluación.
+
+## Estado verificado — 17-dic-2026
+
+**HEAD funcional:** merge #408 `443757a0ee9af399e195180751061a5bc99c63a7`.  
+**Pages producción:** deployment `98afeb21-9ec0-432c-bc30-6a770d03ed1d` — [abrir despliegue](https://98afeb21.perfumeria-jb.pages.dev/) — build/deploy SUCCESS.
+
+| PR | Resultado integrado |
+|---|---|
+| #394 | Identity Resolver de coincidencia exacta; aliases de ocasiones y ranking por disponibilidad en Carousel Intelligence. |
+| #396 | Evidence Ledger por atributo: estados, fuentes, fechas, confianza y alternativas. |
+| #398, #400, #401 | Políticas B2, diagnóstico por atributo e integración del preview en Admin. |
+| #402, #408 | Caché local inicial localStorage y evolución IndexedDB con fallback, frescura y actualización manual. |
+| #404 | Clases de fuente explícitas: oficial, secundaria/especializada, proveedor, comunidad, inferencia editorial, manual y desconocida. |
+| #406, #409 | Carrusel editorial minimalista y corrección de geometría/sombra de las fotografías; ambos en Pages producción. |
+| #412 | NEXORA v12: `timesOfDay` es multiselect opcional para Perfumes y Body Mist, alineado con el Admin. |
+
+**Validación de los PR de catálogo/Admin/motores:** suite completa Node + Worker dry-run, JB Expert QA según mapa de impacto, auditoría de dependencias, pruebas de imagen/Storefront/PDF y smoke test API/CORS/Access: SUCCESS para los HEAD fusionados indicados. La sesión real del propietario no se simula ni se da por certificada por esos checks.
+
+**Restricciones verificadas:** no se agregaron APIs pagas, suscripciones, dependencias comerciales ni infraestructura nueva. PR #408 no modifica Worker JBAE, Service Binding, Neon, R2 ni migraciones. Las ramas intermedias #397 y #407 se cerraron como supersedidas.
+
+### Criterio del carrusel y del editor
+
+- El carrusel público solo muestra fotografía, perfiles olfativos y acción «VER FRAGANCIA»; conserva navegación, contador y pausa.
+- #409 delimita la fila de la fotografía, recorta overflow, usa `object-fit: contain` y elimina el filtro rectangular `drop-shadow`. La auditoría Chromium comprueba las cajas geométricas y la separación de etiquetas.
+- El error de guardado `timesOfDay must be text with at most 255 characters` se corrigió en #412 al alinear el contrato NEXORA con los checkboxes existentes. Se añadieron pruebas de creación/edición para arrays, duplicados, opciones no admitidas y Body Mist. No se reescribieron registros ni se migraron datos de producción.
+
+### Estado de la caché JBAE tras PR #408
+
+- IndexedDB es el almacenamiento principal, con hasta 36 registros, frescura de 24 horas y retención máxima de 30 días.
+- Si IndexedDB no está disponible, se conserva la compatibilidad con la caché localStorage de PR #402 (máximo 12 entradas y 96 KiB por entrada).
+- Los resultados solo son reutilizables como frescos si los atributos reportados conservan vigencia B2 y no hay conflictos. `not_reported` se trata como ausencia de dato; valores sin evidencia individual, fechas desconocidas/futuras, caducidad o conflicto requieren reconsulta.
+- «Actualizar investigación» fuerza una consulta nueva y se mantiene la aplicación manual a campos vacíos.
+- La caché permanece local al navegador; no se comparte entre dispositivos y no existe reconsulta automática en segundo plano.
+
+### Pendiente manual de integración
+
+Con sesión real del propietario: login → búsqueda JBAE → segunda búsqueda desde caché → actualización manual → selección de candidato → preview → aplicación solo a campos vacíos. Los workflows usan un Admin simulado; el smoke test CORS + Access no sustituye este recorrido autenticado.
+
+---
 
 ## 1. Motores incluidos en este checkpoint
 
@@ -114,7 +153,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 
 **Validación actual:** workflow de QA de PR #398 SUCCESS; suite de contratos/migración SUCCESS; mapa de impacto reconocido. Auditoría de dependencias SKIPPED por no haber cambios en manifiestos. Los pasos visuales ajenos al cambio quedaron SKIPPED por alcance.
 
-**Pendiente real tras PR #400 y #401:** el informe de evidencia ya está conectado al candidato normalizado y al preview del Admin. Sigue pendiente la caché de servidor compartida entre dispositivos y la reconsulta automática en segundo plano. PR #402 implementa caché local versionada en el navegador del Admin como alternativa gratuita; no crea infraestructura ni dependencias.
+**Estado tras PR #400/#401/#402/#408:** el diagnóstico B2 está conectado al candidato y al preview del Admin. La caché local persistente IndexedDB fue fusionada en PR #408, manteniendo fallback localStorage y actualización manual. No existe caché de servidor compartida ni reconsulta automática en segundo plano; la revalidación ocurre al volver a buscar o pedir actualización.
 
 ### Integración B2 — diagnóstico por atributo (PR #400 y PR #401 MERGED)
 
@@ -126,7 +165,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 - Infraestructura comprobada: proyecto Neon existente `perfumeria-jb` en plan `free_v3`; Worker de staging `perfumeria-jb-stage` mantiene el Service Binding privado `JBAE_FRAGRANCE`. Esto confirma infraestructura ya disponible, no confirma cuota libre restante ni autoriza crear recursos nuevos.
 - No se ha creado tabla, no se ha ejecutado migración, no se ha modificado el Worker ni se ha desplegado. Caché de servidor compartida entre dispositivos y reconsulta automática siguen pendientes; no se habilitaron recursos remotos ni se alteró la ruta API.
 
-### Caché local de investigación — PR #402 MERGED · 17-dic-2026
+### Caché local de investigación — PR #402 MERGED · evolución IndexedDB en PR #408 MERGED · 17-dic-2026
 
 - El Admin consulta primero localStorage mediante una clave normalizada por perfume, marca y versión del motor.
 - TTL de 24 horas; máximo de 12 consultas almacenadas y 96 KiB por entrada. Se guardan exclusivamente respuestas de investigación JBAE, nunca tokens de sesión ni registros de producto.
@@ -138,13 +177,12 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 
 **Validación PR #402:** MERGED · Full Node suite + Worker dry-run SUCCESS · JB Expert QA (contratos, Admin simulado, matriz responsive de ocho módulos y auditoría funcional móvil) SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. **Pendiente manual:** validar con sesión real del propietario (login → búsqueda → segunda búsqueda desde caché → actualización manual → preview → aplicar solo a campos vacíos). No se desplegó producción. No declarar B2 completo hasta certificar además caché compartida/reconsulta de servidor, si se decide mantener ese alcance, y los casos restantes de proveedor no disponible.
 
-### Siguiente subfase — Research Engine 2.0 (B2)
+### Pendientes restantes — Research Engine 2.0 (B2)
 
-- Prioridad de fuentes oficiales de marca/fabricante y etiquetado explícito de fuentes secundarias.
-- Resolver conflictos entre fuentes sin ocultar alternativas y mostrar por qué se prefiere un valor.
-- Caché y versionado de investigaciones para evitar búsquedas duplicadas.
-- Política de frescura por atributo: cuándo reconsultar y cuándo reutilizar evidencia.
-- Pruebas de proveedor caído, respuesta inválida, conflicto real y evidencia caducada.
+- Verificar manualmente el flujo completo de propietario autenticado en Admin (búsqueda, cache hit, actualización manual, preview y aplicación a campos vacíos).
+- Añadir/evaluar casos reproducibles de proveedor no disponible, respuesta inválida, conflicto real y evidencia caducada, con resultado PASS/FAIL/PENDING.
+- Mantener la decisión de caché compartida entre dispositivos y reconsulta automática en segundo plano como fuera de alcance hasta justificar coste, autenticación, retención y arquitectura; no crear infraestructura de pago.
+- Mantener la política B2: fuentes declaradas con procedencia, contradicciones visibles y frescura por atributo. Nunca resolver conflictos ni declarar verificación sin evidencia.
 
 No declarar Research Engine 2.0 completo hasta implementar y certificar estas capacidades restantes.
 
