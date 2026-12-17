@@ -2807,7 +2807,7 @@ function renderJbaePreview(match){
         freshness.textContent=(freshnessLabels[researchField.freshness?.state]||"Vigencia sin determinar")+
           " · Plazo de referencia: "+String(researchField.freshness?.maxAgeDays??"—")+" días.";
         wrapper.append(freshness);
-        const sourceClassLabels={official:"Fuente oficial/fabricante",secondary:"Fuente secundaria/proveedor",unclassified:"Fuente sin clasificación"};
+        const sourceClassLabels={official:"Fuente oficial/fabricante",secondary:"Fuente secundaria/especializada",provider:"Proveedor",community:"Comunidad",editorial_inference:"Inferencia editorial",manual:"Dato manual",unclassified:"Fuente sin clasificación"};
         const priority=document.createElement("small");
         priority.textContent="Prioridad de fuente: "+(sourceClassLabels[researchField.preferredSourceClass]||"Sin clasificar")+
           (researchField.requiresHumanReview?" · Revisión humana requerida.":"");
