@@ -478,6 +478,7 @@ test("Los estilos visuales MAISON JB ejecutan la matriz responsive y de catálog
   for (const path of [
     "public/assets/aromatic-visual-scenes.css",
     "public/assets/maison-jb-luxury-hybrid-phase1.css",
+    "public/assets/maison-jb-editorial-featured-carousel.css",
   ]) {
     const result = classifyChangedFiles([path], { availableTests });
     assert.equal(result.full, false, path);
