@@ -1,5 +1,4 @@
-import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261216-linear-fragrance-sequence-v1";
-import { buildOccasionProductCopy as buildOccasionProductCopyText } from "./catalog-occasion-copy.mjs?v=20261216-copy-punctuation-v1";
+import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261217-clean-fragrance-carousel-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261216-public-category-labels-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
@@ -556,10 +555,6 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
 let dailyOccasionAutoplayTimer = null;
 let dailyOccasionVisibilityHandler = null;
 let dailyOccasionIntersectionObserver = null;
-
-function buildOccasionProductCopy(product, occasions = []) {
-  return buildOccasionProductCopyText(product, occasions, catalogTagValues);
-}
 
 function renderOccasionDiscoverySections(products) {
   const container = $("#occasion-discovery-sections");
