@@ -77,6 +77,15 @@ test("Functional audit covers eight navigation modules, modal, forms, PDF and ex
 });
 
 
+test("Synthetic Admin audit explicitly leaves real authentication and production sales persistence pending", () => {
+  assert.match(audit, /authMode:"synthetic-local-fixture"/u);
+  assert.match(audit, /realOwnerAuthentication:"PENDING"/u);
+  assert.match(audit, /productionSalesPersistence:"PENDING"/u);
+  assert.match(audit, /uiWithSyntheticFixtures:"PENDING"/u);
+  assert.match(audit, /result\.certification\.uiWithSyntheticFixtures="PASS"/u);
+  assert.match(audit, /Login password visibility works independently of the main Admin module/u);
+});
+
 test("Synthetic login route uses Playwright's synchronous postDataJSON API safely", () => {
   assert.match(audit, /try\{body=route\.request\(\)\.postDataJSON\(\)\|\|\{\};\}catch\{body=\{\};\}/);
   assert.ok(audit.includes('sessionToken:"synthetic-qa-session"'));

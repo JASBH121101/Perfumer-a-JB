@@ -16,7 +16,7 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
   assert.ok(adminHtml.includes("jbae-autofill=20261217-research-cache-b2-v1"), "Admin cache must refresh the commercial-family rule UI");
   assert.ok(adminHtml.includes("jbae-evidence=20261217-v1"), "Admin must refresh the evidence-preview stylesheet");
-  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v105"'), "PWA shell must invalidate cached evidence UI assets");
+  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v106"'), "PWA shell must invalidate cached evidence UI assets");
 });
 
 test("JBAE persistent cache uses IndexedDB and preserves manual refresh plus legacy fallback", () => {
@@ -28,7 +28,7 @@ test("JBAE persistent cache uses IndexedDB and preserves manual refresh plus leg
   assert.match(adminJs, /Se conserva el último resultado guardado/u);
   assert.match(adminHtml, /jbae-indexeddb=20261217-b2-cache-v2/u);
   assert.match(adminSw, /jbae-research-cache\.mjs/u);
-  assert.match(adminSw, /perfumeria-jb-admin-shell-v105/u);
+  assert.match(adminSw, /perfumeria-jb-admin-shell-v106/u);
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {

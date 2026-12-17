@@ -13,7 +13,7 @@ const outputPath=resolve(readArg("output",".jb-expert-qa/reports/admin-mobile-fu
 const screenshots=resolve(readArg("screenshots",".jb-expert-qa/reports/admin-mobile-functional-evidence"));
 if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("Admin mobile functional audit is restricted to isolated local preview");
 const adminUrl=new URL("admin/",baseUrl).href;
-const result={schemaVersion:1,target:baseUrl.origin,passed:false,checks:[],runtimeErrors:[],consoleErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
+const result={schemaVersion:1,target:baseUrl.origin,passed:false,authMode:"synthetic-local-fixture",certification:{uiWithSyntheticFixtures:"PENDING",realOwnerAuthentication:"PENDING",productionSalesPersistence:"PENDING",limitations:["El login de esta auditoría usa un usuario y una respuesta sintéticos interceptados por Playwright.","Las escrituras de ventas se ejecutan únicamente contra el servidor local aislado y sus fixtures.","Este resultado no certifica credenciales reales, conexión del Worker de producción ni persistencia de ventas en producción."]},checks:[],runtimeErrors:[],consoleErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 const fillDateSegments=async(scope,selector,value)=>{
   const match=/^(\d{2})\/(\d{2})\/(\d{4})$/u.exec(String(value));
@@ -1839,6 +1839,15 @@ try{
   const tokenAfterLogout=await page.evaluate(()=>sessionStorage.getItem("jb_session_token"));
   assert.equal(tokenAfterLogout,null,"Logout must clear the browser session token");
   check("Logout clears the synthetic session and returns to login");
+  const visibilityButton=page.locator('[data-visibility-target="login-secret"]');
+  await visibilityButton.click();
+  assert.equal(await page.locator("#login-secret").getAttribute("type"),"text","Password visibility action must reveal the login password");
+  assert.equal(await visibilityButton.getAttribute("aria-pressed"),"true","Visible password must expose the pressed accessibility state");
+  assert.equal(await visibilityButton.innerText(),"Ocultar","Visible password action must offer the hide label");
+  await visibilityButton.click();
+  assert.equal(await page.locator("#login-secret").getAttribute("type"),"password","Password visibility action must hide the login password again");
+  assert.equal(await visibilityButton.getAttribute("aria-pressed"),"false","Hidden password must reset the accessibility state");
+  check("Login password visibility works independently of the main Admin module");
   await page.locator("#login-form").evaluate(form=>form.requestSubmit());
   assert.equal(await page.locator("#login-form").evaluate(form=>!form.checkValidity()),true,"Login must enforce required fields");
   await page.locator('#login-form input[name="username"]').fill("qa-owner");
@@ -2045,6 +2054,7 @@ try{
   }
   assert.equal(result.runtimeErrors.length,0,"Runtime errors (including unexpected HTTP responses): "+result.runtimeErrors.join(" | "));
   result.passed=true;
+  result.certification.uiWithSyntheticFixtures="PASS";
 }catch(error){
   result.failures.push(error instanceof Error?error.message:String(error));
   throw error;
@@ -2052,5 +2062,5 @@ try{
   await context.close();
   await browser.close();
   await writeFile(outputPath,JSON.stringify(result,null,2)+"\n");
-  console.log(JSON.stringify({passed:result.passed,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
+  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
 }
