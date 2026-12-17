@@ -91,12 +91,16 @@ function resolveCommercialFamily(brand) {
     item.aliases.some(alias => normalizeKey(alias) === normalizedBrand),
   );
   if (!rule) return null;
+  const isLattafaOfficialReference =
+    rule.id === "brand-family:arabic:v1" && normalizedBrand === "lattafa";
   return Object.freeze({
     value: rule.value,
     ruleId: rule.id,
     sourceName: rule.sourceName,
-    sourceUrl: rule.sourceUrl,
-    rationale: rule.rationale,
+    sourceUrl: isLattafaOfficialReference ? rule.sourceUrl : "",
+    rationale: isLattafaOfficialReference
+      ? rule.rationale
+      : "Clasificación editorial registrada por MAISON JB. No es una afirmación del proveedor ni una propiedad deducida de las notas; requiere revisión del propietario.",
     status: "curated_rule",
   });
 }
