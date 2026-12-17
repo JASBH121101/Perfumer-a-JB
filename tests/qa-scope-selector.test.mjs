@@ -143,6 +143,24 @@ test("Retirar el workflow, auditor y contrato exclusivos de PDF A4 ejecuta solo 
   assert.equal(result.audits.pdfLayout, undefined);
 });
 
+test("El CSS del carrusel editorial MAISON JB ejecuta contratos de copy y auditoría visual", () => {
+  const result = classifyChangedFiles(
+    ["public/assets/maison-jb-clean-fragrance-carousel.css"],
+    { availableTests },
+  );
+  assert.equal(result.full, false);
+  assert.deepEqual(result.tests, [
+    "tests/catalog-visual-density.test.mjs",
+    "tests/hero-carousel-browser-audit.test.mjs",
+  ]);
+  assert.equal(result.audits.storefrontVisual, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.inventory, false);
+  assert.equal(result.finance, false);
+  assert.equal(result.sales, false);
+});
+
 test("El CSS compacto Admin certifica únicamente ergonomía y responsive Admin", () => {
   const result = classifyChangedFiles(["public/assets/maison-jb-admin-compact.css"], { availableTests });
   assert.equal(result.full, false);
