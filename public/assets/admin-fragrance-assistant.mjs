@@ -279,7 +279,7 @@ const FIELD_FRESHNESS_MAX_AGE_DAYS = Object.freeze({
 });
 const RESEARCH_CACHE_VERSION = "maison-jbae-session-v1";
 const RESEARCH_CACHE_PREFIX = "maison-jbae:research:v1:";
-const RESEARCH_CACHE_MATCH_TTL_MS = 15 * 60 * 1000;
+const RESEARCH_CACHE_MATCH_TTL_MS = 5 * 60 * 1000;
 const RESEARCH_CACHE_EMPTY_TTL_MS = 2 * 60 * 1000;
 const RESEARCH_CACHE_MAX_ENTRIES = 20;
 
