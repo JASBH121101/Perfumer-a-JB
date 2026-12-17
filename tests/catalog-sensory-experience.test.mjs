@@ -53,14 +53,13 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.ok(discovery < house);
   assert.doesNotMatch(html, /aromatic-discovery-sections|commercial-line-sections/u);
   assert.ok(store.includes("buildOccasionCarouselSequence(Array.isArray(products) ? products : [],"));
-  assert.ok(store.includes("function buildOccasionProductCopy(product, occasions = [])"));
   assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent/u);
-  assert.ok(store.includes('className = "maison-occasion-slide__description-toggle"'));
-  assert.ok(store.includes('descriptionToggle.textContent = willExpand ? "Ver menos" : "Ver más"'));
-  assert.ok(store.includes("expandedDescriptionIndex !== null"));
   assert.ok(store.includes('className = "maison-occasion-carousel"'));
   assert.ok(store.includes('className = "maison-occasion-slide"'));
-  assert.ok(store.includes('className = "maison-occasion-slide__occasion"'));
+  assert.ok(store.includes('className = "maison-occasion-slide__profiles"'));
+  assert.ok(store.includes('className = "maison-occasion-slide__profile"'));
+  assert.ok(store.includes('action.textContent = "VER FRAGANCIA"'));
+  assert.doesNotMatch(store, /maison-occasion-slide__description|maison-occasion-slide__occasion|priceText\(product\)/u);
   assert.ok(store.includes("imageOpen.dataset.imagePreview = cover"));
   assert.ok(store.includes("() => activateSlide(activeSlideIndex + 1)"));
   assert.ok(store.includes("6500"));
@@ -81,7 +80,8 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.match(profileStyle, /border-radius:0/u);
   assert.doesNotMatch(profileStyle, /border-radius:999px/u);
   assert.ok(html.includes('<option value="" selected>Todas</option>'));
-  assert.ok(html.includes("linear-fragrance-carousel-v1"));
+  assert.ok(html.includes("clean-fragrance-carousel-v1"));
+  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-clean-carousel-v1"));
 });
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {
   const cardStart = store.indexOf("function renderProducts(");
