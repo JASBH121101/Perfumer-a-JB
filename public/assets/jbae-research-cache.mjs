@@ -159,7 +159,8 @@ export function isJbaeResearchCacheReusable(
   if (!Number.isFinite(age) || age < 0 || age > JBAE_RESEARCH_CACHE_FRESH_MS) return false;
   return normalizedMatches.every(match => {
     const fields = Object.values(match?.researchEvidence?.fields ?? {});
-    return fields.length > 0 && fields.every(field =>
+    const reportedFields = fields.filter(field => field?.status !== "not_reported");
+    return reportedFields.length > 0 && reportedFields.every(field =>
       field?.freshness?.state === "fresh" && field?.conflict !== true
     );
   });
