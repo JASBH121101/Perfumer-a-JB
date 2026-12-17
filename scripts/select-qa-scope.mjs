@@ -506,7 +506,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       }
 
       if (path === "public/assets/admin-passkeys.js") {
-        areas.add("admin-authentication");
+        areas.add("admin-security");
         addTests(TEST_GROUPS.auth);
         continue;
       }
