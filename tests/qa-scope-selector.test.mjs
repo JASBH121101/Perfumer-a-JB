@@ -192,6 +192,26 @@ test("El controlador independiente de visibilidad activa la auditoría de acceso
   assert.equal(result.runDependencies, false);
 });
 
+test("El módulo de autenticación por passkey ejecuta toda la suite de seguridad Admin", () => {
+  const result = classifyChangedFiles(["public/assets/admin-passkeys.js"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.deepEqual(result.tests, [
+    "tests/admin-access-control.test.mjs",
+    "tests/admin-auth.test.mjs",
+    "tests/admin-passkeys.test.mjs",
+    "tests/admin-rbac.test.mjs",
+    "tests/admin-session.test.mjs",
+    "tests/content-security-policy.test.mjs",
+    "tests/security-headers.test.mjs",
+  ]);
+  assert.equal(result.auth, true);
+  assert.equal(result.admin, true);
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.runPreview, false);
+  assert.equal(result.runBrowser, false);
+});
+
 test("La navegación operativa Admin ejecuta solo navegación, foco e historial relacionados", () => {
   const result = classifyChangedFiles(["public/assets/admin-operations-navigation.js"], { availableTests });
   assert.equal(result.full, false);
