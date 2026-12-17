@@ -42,6 +42,7 @@ const availableTests = [
   "tests/catalog-settings-application.test.mjs",
   "tests/admin-fragrance-assistant.test.mjs",
   "tests/admin-fragrance-assistant-ui.test.mjs",
+  "tests/jbae-research-cache.test.mjs",
   "tests/fragrance-advisor.test.mjs",
   "tests/advisor-bridge.test.mjs",
   "tests/olfactory-notes.test.mjs",
