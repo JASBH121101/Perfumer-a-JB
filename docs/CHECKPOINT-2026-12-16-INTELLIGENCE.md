@@ -1,15 +1,15 @@
 # CHECKPOINT — Motores MAISON JB + Intelligence Layer
 **Actualización:** 16-dic-2026, 18:35 CST (2026-12-17 00:35 UTC)  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
-**HEAD de MAISON JB:** `26e547da81ffe159fa84c3b5b26f60909bd238fc`.  
-**Estado:** PR #384 y #385 fusionados; PR #326 fusionado; Worker JBAE `0.1.2` desplegado en privado. La prueba autenticada desde Admin sigue pendiente; no declarar certificación integral.
+**HEAD de MAISON JB al inicio del cambio:** `26e547da81ffe159fa84c3b5b26f60909bd238fc`.  
+**Estado:** PR #384 y #385 fusionados; PR #326 fusionado; Worker JBAE `0.1.2` desplegado en privado. PR de reglas de familia comercial y previsualización Admin en preparación. La prueba autenticada desde la interfaz Admin sigue pendiente; no declarar certificación integral.
 
 ## Estado actual implementado
 
 | Componente | Estado real | Límite actual |
 |---|---|---|
 | Carrusel MAISON JB — PR #384 | MERGED. Carrusel lineal, una fragancia por slide, texto y ocasión sincronizados, pausa/controles y rotación de 6,5 s. | Consume ocasiones guardadas en Admin; no investiga fragancias por su cuenta. |
-| JBAE Admin — PR #385 | MERGED. Normaliza campos, conserva evidencia por atributo, autorrelleno revisable y descripción comercial generada. | Los campos de intensidad/estela se completan solo si la fuente los devuelve. La aplicación sigue siendo manual y no guarda automáticamente. |
+| JBAE Admin — PR #385 | MERGED. Normaliza campos, conserva evidencia por atributo, autorrelleno revisable y descripción comercial generada. | Campos de intensidad/estela se completan solo con evidencia compatible. La aplicación sigue siendo manual. Nueva regla local de familia comercial en PR pendiente; contenido en ml y clasificación Original/Inspiración/Genérico permanecen manuales. |
 | JBAE Fragrance Worker — PR #326 | MERGED en [JB-Expert-QA](https://github.com/JASBH121101/JB-Expert-QA/pull/326). Worker privado `jbae-fragrance` desplegado, versión `9c31d9fa-f4da-4450-9b48-4e0fcc9e6456`, 100% del tráfico. | Falta la búsqueda real autenticada desde MAISON JB Admin y la evidencia end-to-end. No certificado integralmente. |
 | Honor & Glory | Variantes de búsqueda en inglés/español y alias de marca añadidos; la identidad original del proveedor se conserva. | La prueba sintética verifica el algoritmo de alias, no garantiza que la fragancia exista en la fuente consultada. |
 | Mapa de impacto QA | Corrección incorporada en main mediante commit `387f65c60a69b548723fdeeed5061d45e1554d2f`. | Debe mantenerse el bloqueo para archivos sin mapeo; no desactivar el guard. |
@@ -25,7 +25,36 @@
 - Carousel Intelligence consume las ocasiones y atributos de la ficha. No hace una segunda investigación ni crea afirmaciones olfativas.
 - Cloudflare confirma el despliegue privado del Worker `jbae-fragrance` versión `9c31d9fa-f4da-4450-9b48-4e0fcc9e6456` al 100%, deployment `a64c6b56-ea31-4b1f-90fa-27edaa229ab0`, creado `2026-12-17T00:35:09Z`. El subdominio `workers.dev` y las previews siguen deshabilitados; no hay ruta pública.
 - Cloudflare confirma que `perfumeria-jb-stage` conserva el Service Binding `JBAE_FRAGRANCE` hacia `jbae-fragrance` (`environment: production`). El código desplegado de staging contiene `POST /api/admin/advisor/fragrance-search` y reenvía a `POST /v1/fragrance/search`.
-- La conectividad de configuración está demostrada; una consulta real desde sesión autenticada del Admin todavía no. No se ha observado ni modificado un binding desde el Worker de producción de MAISON JB.
+- Smoke test real del Service Binding, ejecutado desde un Worker temporal de casos fijos y eliminado al terminar: `Honor & Glory` + `Lattafa`, `Honor y Gloria` + `Lattafa` y `Honour & Glory` + `Lattafa` respondieron HTTP 200 en JBAE `0.1.2` y encontraron el registro canónico `lattafa-badee-al-oud-honor-and-glory` — “Bade'e Al Oud Honor & Glory”, Lattafa, EDP.
+- Cada atributo recuperado está marcado `unconfirmed`, con confianza reportada `0.82`, fuente `10ML Fragrance Index`, timestamp individual y URL del perfil. Ningún atributo queda certificado por la recuperación.
+- La consulta `Honor y Gloria` devolvió hasta seis candidatos; incluye el registro correcto, pero también otras coincidencias de nombre/marca. Se conserva la selección humana y no se mezclan identidades.
+- Las variantes inglesas `Honor & Glory` y `Honour & Glory` encontraron un único candidato en la primera consulta derivada.
+- La conectividad y la búsqueda real del Service Binding están demostradas. La ruta HTTP del Admin está presente en el Worker de staging, pero falta ejecutarla desde una sesión autenticada real y verificar el navegador/formulario.
+- La clasificación Árabe/Diseñador/Nicho se está implementando en el Admin mediante un registro curado por marca, independiente de notas y acordes. Para marcas desconocidas no se propone clasificación.
+- El contenido real del frasco (ml) y el tipo de producto Original/Inspiración/Genérico no se deducen del perfume de referencia; permanecen manuales.
+
+### Prueba viva JBAE — 17-dic-2026
+
+| Consulta | HTTP | Resultado | Observación |
+|---|---:|---|---|
+| `Honor & Glory` + `Lattafa` | 200 | Match canónico | 1 candidato; `matchedQuery` directo. |
+| `Honor y Gloria` + `Lattafa` | 200 | Match canónico incluido | 6 candidatos; revisar identidad antes de aplicar. |
+| `Honour & Glory` + `Lattafa` | 200 | Match canónico | 1 candidato; `matchedQuery` directo. |
+
+**Registro devuelto:** `lattafa-badee-al-oud-honor-and-glory` — Bade'e Al Oud Honor & Glory, Lattafa, EDP.  
+**Fuente:** 10ML Fragrance Index, perfil [lattafa-badee-al-oud-honor-and-glory](https://mcp.10ml.com/api/v1/perfumes/lattafa-badee-al-oud-honor-and-glory).  
+**Atribución obligatoria:** [Data: 10ML Fragrance Index](https://10ml.com/perfume-api).  
+**Confianza de proveedor:** 0.82 por campo, estado `unconfirmed`; revisión humana obligatoria.
+
+La consulta española confirmó el problema de ambigüedad: el proveedor devuelve más de un resultado relevante. El Admin debe mostrar marca, concentración y evidencia y exigir selección explícita. No debe seleccionar ni combinar candidatos de forma automática.
+
+### Reglas Admin incluidas en el PR de seguimiento
+
+- `commercialFamily` (Árabe / Diseñador / Nicho) solo se propone mediante una tabla curada de marcas. No se deduce de familia olfativa, acordes ni notas.
+- Se registra regla, nombre del catálogo interno y fuente cuando existe referencia oficial. Una marca fuera del registro queda sin propuesta.
+- `volumeMl` se conserva manual: el perfil del perfume inspirado no determina el contenido del frasco que MAISON JB vende.
+- `classification` (Original / Inspiración / Genérico) se conserva manual porque describe la naturaleza del producto de MAISON JB, no la identidad de la fragancia de referencia.
+- Aplicar sigue siendo manual y solo completa controles vacíos; no sobrescribe campos ya poblados.
 
 ### Evidencia disponible
 
