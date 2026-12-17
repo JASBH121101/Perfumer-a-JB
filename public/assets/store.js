@@ -240,11 +240,15 @@ function renderContacts(contacts = []) {
     }
   }
 }
+const ADVISOR_COLLISION_CLEARANCE_PX = 12;
 let advisorFabCheckFrame = 0;
 function updateAdvisorFabObstruction() {
   const fab = $("#advisor-fab");
   if (!fab) return;
   const fabRect = fab.getBoundingClientRect();
+  // Keep a small safety gap around the advisor as well as preventing literal
+  // overlap. This avoids edge collisions when tablet/mobile layout reflows.
+  const clearance = ADVISOR_COLLISION_CLEARANCE_PX;
   // The fixed advisor must never cover product hit targets or any catalogue control,
   // including the availability filter, at any viewport size.
   const catalogueControls = [
@@ -275,8 +279,8 @@ function updateAdvisorFabObstruction() {
     if (node.hidden || style.display === "none" || style.visibility === "hidden") return false;
     const box = node.getBoundingClientRect();
     return box.width > 0 && box.height > 0 &&
-      fabRect.left < box.right && fabRect.right > box.left &&
-      fabRect.top < box.bottom && fabRect.bottom > box.top;
+      fabRect.left < box.right + clearance && fabRect.right > box.left - clearance &&
+      fabRect.top < box.bottom + clearance && fabRect.bottom > box.top - clearance;
   });
   fab.dataset.obstructed = obstructed ? "true" : "false";
   fab.setAttribute("aria-hidden", obstructed ? "true" : "false");
@@ -285,22 +289,63 @@ function updateAdvisorFabObstruction() {
 }
 function scheduleAdvisorFabObstructionCheck() {
   if (advisorFabCheckFrame) cancelAnimationFrame(advisorFabCheckFrame);
+  // Two frames let style calculation and the first layout pass settle before
+  // using the rectangles to decide whether the fixed action should be available.
   advisorFabCheckFrame = requestAnimationFrame(() => {
-    advisorFabCheckFrame = 0;
-    updateAdvisorFabObstruction();
+    advisorFabCheckFrame = requestAnimationFrame(() => {
+      advisorFabCheckFrame = 0;
+      updateAdvisorFabObstruction();
+    });
   });
 }
 window.addEventListener("scroll", scheduleAdvisorFabObstructionCheck, { passive: true });
 window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
+window.addEventListener("pageshow", scheduleAdvisorFabObstructionCheck);
+window.addEventListener("load", scheduleAdvisorFabObstructionCheck, true);
+window.visualViewport?.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
 // Catalogue controls are populated and reflowed asynchronously after the initial
 // page load. Re-check the fixed advisor whenever that layout changes so it never
 // obscures a filter or a product action.
 const catalogueLayoutRoot = $("#catalogo");
 const occasionLayoutRoot = $("#occasion-discovery-sections");
+let occasionResizeObserver = null;
+const occasionObservedTargets = new WeakSet();
+const observeOccasionObstructionTargets = () => {
+  if (!occasionLayoutRoot || !occasionResizeObserver) return;
+  const targets = [
+    occasionLayoutRoot,
+    ...occasionLayoutRoot.querySelectorAll([
+      ".maison-occasion-slide",
+      ".maison-occasion-slide__media",
+      ".maison-occasion-slide__image-open",
+      ".maison-occasion-slide__copy",
+      ".maison-occasion-slide__profiles",
+      ".maison-occasion-slide__profile",
+      ".maison-occasion-slide__cta",
+      ".maison-occasion-carousel__controls",
+    ].join(", ")),
+  ];
+  for (const target of targets) {
+    if (occasionObservedTargets.has(target)) continue;
+    occasionObservedTargets.add(target);
+    occasionResizeObserver.observe(target);
+  }
+};
+if (occasionLayoutRoot && typeof ResizeObserver !== "undefined") {
+  occasionResizeObserver = new ResizeObserver(scheduleAdvisorFabObstructionCheck);
+  observeOccasionObstructionTargets();
+  // Image load/decode can change hit-target geometry without a DOM mutation.
+  occasionLayoutRoot.addEventListener("load", event => {
+    if (event.target instanceof HTMLImageElement) scheduleAdvisorFabObstructionCheck();
+  }, true);
+}
 if (typeof MutationObserver !== "undefined") {
   // The occasion carousel is outside #catalogo. Observe both independent roots
-  // so the FAB check reruns when slides, controls or hit targets are reflowed.
-  const obstructionLayoutObserver = new MutationObserver(scheduleAdvisorFabObstructionCheck);
+  // and attach ResizeObserver to newly-created slide hit targets after each render.
+  const obstructionLayoutObserver = new MutationObserver(() => {
+    observeOccasionObstructionTargets();
+    scheduleAdvisorFabObstructionCheck();
+  });
   for (const root of [catalogueLayoutRoot, occasionLayoutRoot].filter(Boolean)) {
     obstructionLayoutObserver.observe(root, {
       childList: true,
@@ -310,13 +355,8 @@ if (typeof MutationObserver !== "undefined") {
     });
   }
 }
-if (occasionLayoutRoot && typeof ResizeObserver !== "undefined") {
-  const occasionResizeObserver = new ResizeObserver(scheduleAdvisorFabObstructionCheck);
-  occasionResizeObserver.observe(occasionLayoutRoot);
-  // Image load/decode can change hit-target geometry without a DOM mutation.
-  occasionLayoutRoot.addEventListener("load", event => {
-    if (event.target instanceof HTMLImageElement) scheduleAdvisorFabObstructionCheck();
-  }, true);
+if (document.fonts?.ready && typeof document.fonts.ready.then === "function") {
+  document.fonts.ready.then(scheduleAdvisorFabObstructionCheck).catch(() => {});
 }
 scheduleAdvisorFabObstructionCheck();
 function renderMaisonHeroCarousel() {
