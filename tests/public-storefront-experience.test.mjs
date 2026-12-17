@@ -743,12 +743,13 @@ test("availability filter is compact, flush-aligned and does not retain a touch 
 });
 
 
-test("MAISON JB brand Hero preserves the original logo artwork and never becomes a product carousel", () => {
+test("MAISON JB brand Hero keeps its logo fallback and supports the editorial product carousel", () => {
   assert.match(html, /class="hero-image-art"[^>]*maison-jb-logo-principal-borgona\.svg/u);
   assert.match(html, /data-hero-static/u);
   assert.match(html, /data-hero-carousel[^>]*hidden/u);
-  assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
+  assert.match(store, /function renderMaisonHeroCarousel\(products = \[\], storefront = \{\}\)/u);
   assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
+  assert.match(store, /hero\.dataset\.heroMode="editorial-carousel"/u);
   assert.doesNotMatch(store, /maison-hero-slide__cta|data-hero-product/u);
 });
 
@@ -884,7 +885,7 @@ test("MAISON JB preserves the intended storefront order: Hero, search and filter
   assert.ok(footer > house);
   assert.equal(html.includes('id="commercial-line-sections"'), false);
   assert.equal(html.includes('id="aromatic-discovery-sections"'), false);
-  assert.match(store, /function renderMaisonHeroCarousel\(\)[\s\S]*?carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false;[\s\S]*?hero\.dataset\.heroMode="static"/u);
+  assert.match(store, /function renderMaisonHeroCarousel\(products = \[\], storefront = \{\}\)[\s\S]*?carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false;[\s\S]*?hero\.dataset\.heroMode="static"/u);
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
   assert.doesNotMatch(store, /Familias olfativas/u);
   assert.match(discoveryCss, /grid-auto-flow:column[\s\S]*?overflow-x:auto[\s\S]*?scroll-snap-type:x mandatory/u);
