@@ -241,7 +241,6 @@ try {
           occasionCtaFontSize: Number.parseFloat(occasionCtaStyle?.fontSize || "0"),
           occasionGridColumns,
           duplicateOccasionIntroVisible: Boolean(occasionIntro && getComputedStyle(occasionIntro).display !== "none"),
-          descriptionToggleVisible: Boolean(descriptionToggle && !descriptionToggle.hidden),
           advisorInputBackground: advisorInputStyle?.backgroundColor || "",
           advisorInputTextColor: advisorInputStyle?.color || "",
           advisorFabWidth: advisorFabRect?.width || 0,
