@@ -7,6 +7,7 @@ const densityCss = await readFile(new URL("../public/assets/catalog-visual-densi
 const carouselCss = await readFile(new URL("../public/assets/catalog-occasion-carousel.css", import.meta.url), "utf8");
 const polishCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-polish.css", import.meta.url), "utf8");
 const finalUxCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-final.css", import.meta.url), "utf8");
+const mobileCarouselCss = await readFile(new URL("../public/assets/catalog-mobile-carousel-readability.css", import.meta.url), "utf8");
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
 test("availability filter visibly defaults to Todas and preserves every stock state", () => {
@@ -31,11 +32,21 @@ test("occasion carousel is compact without clipping the product photography", ()
   assert.match(carouselCss, /\.maison-occasion-slide__image-open\s*\{/u);
 });
 
-test("storefront typography stays compact and readable at mobile widths", () => {
-  assert.match(densityCss, /\.maison-occasion-intro\s*\{[\s\S]*?font-size:\s*11px/u);
-  assert.match(densityCss, /\.maison-occasion-slide__title\s*\{[\s\S]*?font-size:\s*clamp\(18px/u);
-  assert.match(densityCss, /\.maison-occasion-slide__description\s*\{[\s\S]*?font-size:\s*10\.5px/u);
-  assert.match(densityCss, /-webkit-line-clamp:\s*2/u);
+test("mobile occasion carousel restores readable label and description sizes over compact base styles", () => {
+  assert.match(html, /catalog-mobile-carousel-readability\\.css\\?v=20261217-mobile-carousel-readability-v1/u);
+  assert.match(densityCss, /\\.maison-occasion-slide__description\\s*\\{[\\s\\S]*?font-size:\\s*10\\.5px/u);
+  assert.match(mobileCarouselCss, /\\.maison-occasion-slide__occasion\\s*\\{[\\s\\S]*?font-size:\\s*13px/u);
+  assert.match(mobileCarouselCss, /\\.maison-occasion-slide__description\\s*\\{[\\s\\S]*?font-size:\\s*15\\.5px/u);
+  assert.match(mobileCarouselCss, /\\.maison-occasion-slide__description-toggle\\s*\\{[\\s\\S]*?font-size:\\s*13px/u);
+  assert.match(mobileCarouselCss, /\\.maison-occasion-slide__price\\s*\\{[\\s\\S]*?font-size:\\s*16px/u);
+});
+
+test("mobile occasion carousel stacks the image above full-width copy without changing desktop layout", () => {
+  assert.match(mobileCarouselCss, /@media \\(max-width: 650px\\)[\\s\\S]*?grid-template-columns:\\s*minmax\\(0, 1fr\\)/u);
+  assert.match(mobileCarouselCss, /grid-template-rows:\\s*174px auto/u);
+  assert.match(mobileCarouselCss, /max-height:\\s*160px/u);
+  assert.match(mobileCarouselCss, /@media \\(max-width: 380px\\)[\\s\\S]*?grid-template-rows:\\s*158px auto/u);
+  assert.match(mobileCarouselCss, /prefers-reduced-motion:\\s*reduce/u);
 });
 
 test("occasion copy appears only once and expands fully on demand", () => {
