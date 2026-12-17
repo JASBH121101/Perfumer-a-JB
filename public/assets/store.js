@@ -638,7 +638,6 @@ function renderOccasionDiscoverySections(products) {
   let activeSlideIndex = 0;
   let slides = [];
   let manuallyPaused = false;
-  
   let pointerInside = false;
   let focusInside = false;
   let inViewport = typeof IntersectionObserver !== "function";
@@ -671,7 +670,7 @@ function renderOccasionDiscoverySections(products) {
   const activateSlide = nextIndex => {
     if (!slides.length) return;
     const nextSlideIndex = (nextIndex + slides.length) % slides.length;
-      activeSlideIndex = nextSlideIndex;
+    activeSlideIndex = nextSlideIndex;
     slides.forEach((slide, index) => {
       slide.hidden = index !== activeSlideIndex;
       slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
