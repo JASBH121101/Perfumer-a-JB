@@ -104,13 +104,15 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 **Rama:** `feat/maison-jbae-source-freshness-free-cache-20261217`  
 **Coste:** sin proveedores nuevos, sin APIs adicionales, sin SaaS, sin modelos de pago y sin infraestructura facturable nueva.
 
-- Prioridad de fuente basada exclusivamente en `source.type` explícito: oficial/primaria declarada → base de datos/agregador declarado → comunidad declarada → tipo desconocido. El nombre o dominio de una fuente nunca la convierte automáticamente en oficial.
-- La etiqueta deja claro que el tipo de fuente es una declaración del proveedor y que el dominio no se valida automáticamente.
-- Ventanas locales de frescura por atributo; la ausencia de fecha queda como `unknown`, no como dato fresco. Fechas inválidas/futuras y evidencia caducada se marcan y no entran al autorrelleno ni al copy.
+- Prioridad de fuente basada exclusivamente en `source.type` explícito: oficial/fabricante/primaria declarada → base de datos/agregador declarado → comunidad declarada → tipo desconocido. El nombre o dominio nunca convierte una fuente en oficial automáticamente.
+- La interfaz indica que esa prioridad proviene de metadatos declarados por el proveedor; no se valida automáticamente la propiedad del dominio. El nivel solo orienta la revisión humana.
+- Política local de frescura (no es una norma de la industria): identidad, marca y concentración 730 días; familia, acordes y notas 730 días; público, carácter, ocasiones, estaciones e indicadores de rendimiento 365 días. A mitad de esa ventana la evidencia se marca próxima a caducar; después se marca caducada.
+- La ausencia de fecha queda como `unknown`, no como dato fresco. Fechas inválidas/futuras y evidencia caducada se marcan y no entran al autorrelleno ni al copy. Las ventanas quedan centralizadas para poder ajustarlas con datos reales.
 - En conflictos se sugiere un orden de revisión solo cuando existe diferencia explícita de clase declarada; no se escoge el valor ni se cierra el conflicto automáticamente.
-- Caché en `sessionStorage` del navegador: 15 minutos para búsquedas con coincidencias, 2 minutos para búsquedas vacías, máximo 20 claves y separación por perfume + marca. No persiste credenciales ni se escribe en el servidor.
-- Acción explícita `Consultar de nuevo` para saltar la caché y repetir la búsqueda usando el Service Binding existente.
-- No cambia el Worker, el contrato JBAE, las consultas del proveedor ni la facturación actual. Si la caché no está disponible, la búsqueda normal sigue funcionando sin ella.
+- Caché gratuita en `sessionStorage` del navegador: 15 minutos para búsquedas con coincidencias, 2 minutos para búsquedas vacías, máximo 20 entradas, separadas por perfume + marca. Se elimina al terminar la sesión del navegador; no persiste credenciales ni se escribe en el servidor.
+- Acción explícita `Consultar de nuevo` para saltar la caché y repetir la búsqueda por el Service Binding ya existente.
+- El Service Worker precarga el módulo y CSS versionados; las rutas `/api/` siguen excluidas de caché para no almacenar sesiones, pedidos ni datos operativos.
+- No se añaden APIs, proveedores, SaaS, modelos, dependencias ni infraestructura de pago. No cambia el Worker, el contrato JBAE, las consultas del proveedor existente ni su configuración de facturación. Si la caché del navegador no está disponible, la búsqueda normal sigue funcionando sin ella.
 
 **Estado:** código y regresiones en preparación; pendiente CI, revisión de navegador y PR. No desplegar hasta PASS completo.
 
