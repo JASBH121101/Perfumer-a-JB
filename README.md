@@ -626,3 +626,14 @@ La comparación del código y las pruebas evita reconstruir el Bloque A, la nave
 - PR [#381](https://github.com/JASBH121101/Perfumer-a-JB/pull/381): abierta, sin merge.
 - PR [#325](https://github.com/JASBH121101/JB-Expert-QA/pull/325): abierta, lista para revisión, sin merge.
 - No se ejecutó despliegue a producción ni se aplicaron migraciones a Neon.
+
+
+---
+
+## Tareas técnicas pendientes — 17 de diciembre de 2026
+
+El estado vigente de acceso Admin, registro de ventas y la integración propuesta de **JB Runtime QA** está documentado en [`docs/PENDING-TASKS-2026-12-17.md`](docs/PENDING-TASKS-2026-12-17.md).
+
+**Decisión de runtime:** Node.js 24 se utiliza para desarrollo, automatización y pruebas. Cloudflare Workers sigue siendo el runtime de producción con `nodejs_compat`; no se requiere migrar a un servidor Node.js dedicado.
+
+**Pendiente de certificación real:** autenticación del propietario desde móvil/PWA y registro de ventas end-to-end en un entorno aislado. Los checks automáticos aprobados no sustituyen esas pruebas de campo.
