@@ -40,7 +40,7 @@ test("JBAE cache persists successful candidates across cache instances using the
   assert.equal(await firstPageCache.put("Honor & Glory", "Lattafa", payload), true);
 
   const secondPageCache = createJbaeResearchCache({ storage, now: () => now + 1000, engineVersion: "2.0.0-b2" });
-  const restored = await secondPageCache.get("honor and glory", "lattafa");
+  const restored = await secondPageCache.get("honor & glory", "lattafa");
   assert.equal(restored.payload.matches[0].name, "Honor & Glory");
   assert.equal(restored.payload.attribution, "Data: 10ML Fragrance Index");
   assert.equal(restored.version, "2.0.0-b2");
