@@ -162,7 +162,8 @@ try {
         return Boolean(section && !section.hidden &&
           section.querySelectorAll(".maison-occasion-slide").length === 2 &&
           section.querySelector(".maison-occasion-heading h2")?.textContent?.trim() === "Para cada ocasión" &&
-          section.querySelector(".maison-occasion-slide:not([hidden]) .maison-occasion-slide__occasion")?.textContent?.trim() === "PARA DIARIO");
+          section.querySelector(".maison-occasion-slide:not([hidden]) .maison-occasion-slide__profiles .maison-occasion-slide__profile")?.textContent?.trim().length > 0 &&
+          section.querySelector(".maison-occasion-slide:not([hidden]) .maison-occasion-slide__cta")?.textContent?.trim() === "VER FRAGANCIA");
       }, null, { timeout: 20000 });
 
       const initial = await page.evaluate(() => {
@@ -185,7 +186,8 @@ try {
         const availabilityRect = availabilitySelect?.getBoundingClientRect();
         const occasionIntro = occasion?.querySelector(".maison-occasion-intro");
         const occasionIntroStyle = occasionIntro ? getComputedStyle(occasionIntro) : null;
-        const descriptionToggle = activeOccasionSlide?.querySelector(".maison-occasion-slide__description-toggle");
+        const profileTag = activeOccasionSlide?.querySelector(".maison-occasion-slide__profile");
+        const fragranceCta = activeOccasionSlide?.querySelector(".maison-occasion-slide__cta");
         const advisorInput = document.querySelector("#advisor-message");
         const advisorInputStyle = advisorInput ? getComputedStyle(advisorInput) : null;
         const advisorFab = document.querySelector("#advisor-fab");
@@ -193,13 +195,8 @@ try {
         const occasionSlideRect = activeOccasionSlide?.getBoundingClientRect();
         const occasionImage = activeOccasionSlide?.querySelector(".maison-occasion-slide__image");
         const occasionImageRect = occasionImage?.getBoundingClientRect();
-        const occasionTitleStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__title")
-          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__title")) : null;
-        const occasionDescriptionStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__description")
-          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__description")) : null;
-        const occasionLabelStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__occasion")
-          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__occasion")) : null;
-        const occasionToggleStyle = descriptionToggle ? getComputedStyle(descriptionToggle) : null;
+        const occasionProfileStyle = profileTag ? getComputedStyle(profileTag) : null;
+        const occasionCtaStyle = fragranceCta ? getComputedStyle(fragranceCta) : null;
         const occasionGridColumns = activeOccasionSlide
           ? getComputedStyle(activeOccasionSlide).gridTemplateColumns : "";
         return {
@@ -222,17 +219,16 @@ try {
           heading: hero?.querySelector("[data-brand-tagline]")?.textContent?.trim() || "",
           dailyCarouselVisible: Boolean(occasion && !occasion.hidden),
           dailyOccasionHeading: occasion?.querySelector(".maison-occasion-heading h2")?.textContent?.trim() || "",
-          dailyActiveOccasion: activeOccasionSlide?.querySelector(".maison-occasion-slide__occasion")?.textContent?.trim() || "",
+          dailyActiveProfiles: [...(activeOccasionSlide?.querySelectorAll(".maison-occasion-slide__profile") || [])].map(node => node.textContent.trim()).filter(Boolean),
+          dailyHasFragranceCta: fragranceCta?.textContent?.trim() === "VER FRAGANCIA",
           dailyCarouselSlides: occasionSlides.length,
           dailyOnlyProducts: occasionSlides.every(slide => !/Universidad/u.test(slide.innerText)),
-          dailyCommercialExplanation: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.trim()),
-          dailyDescriptionCopyText: activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.trim() || "",
-          dailyDescriptionCopyHasCleanPunctuation: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent?.includes("abre con frutos rojos y cítricos")) &&
-            !(/\.{2,}|[!?…]{2,}|,\s*[.,]/u.test(activeOccasionSlide?.querySelector(".maison-occasion-slide__description")?.textContent || "")),
+          dailyMinimalSlideCopy: Boolean(profileTag && fragranceCta) &&
+            !activeOccasionSlide?.querySelector(".maison-occasion-slide__description, .maison-occasion-slide__occasion, .maison-occasion-slide__price"),
           dailySlideHasLoadedImage: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.complete &&
             activeOccasionSlide.querySelector(".maison-occasion-slide__image").naturalWidth > 0),
           dailyNoInternalCopy: !/Ocasión registrada en Admin|No se infieren demanda|cobertura olfativa registrada/u.test(occasionCopy),
-          activeDailyProductTitle: activeOccasionSlide?.querySelector(".maison-occasion-slide__title")?.textContent?.trim() || "",
+          activeDailyImageSource: activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.currentSrc || "",
           availabilitySelectedLabel: availabilityOption?.textContent?.trim() || "",
           availabilitySelectedValue: availabilitySelect?.value ?? "missing",
           availabilitySelectWidth: availabilityRect?.width || 0,
@@ -241,10 +237,8 @@ try {
           occasionIntroFontSize: Number.parseFloat(occasionIntroStyle?.fontSize || "0"),
           occasionSlideHeight: occasionSlideRect?.height || 0,
           occasionImageHeight: occasionImageRect?.height || 0,
-          occasionTitleFontSize: Number.parseFloat(occasionTitleStyle?.fontSize || "0"),
-          occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
-          occasionLabelFontSize: Number.parseFloat(occasionLabelStyle?.fontSize || "0"),
-          occasionToggleFontSize: Number.parseFloat(occasionToggleStyle?.fontSize || "0"),
+          occasionProfileFontSize: Number.parseFloat(occasionProfileStyle?.fontSize || "0"),
+          occasionCtaFontSize: Number.parseFloat(occasionCtaStyle?.fontSize || "0"),
           occasionGridColumns,
           duplicateOccasionIntroVisible: Boolean(occasionIntro && getComputedStyle(occasionIntro).display !== "none"),
           descriptionToggleVisible: Boolean(descriptionToggle && !descriptionToggle.hidden),
@@ -268,10 +262,9 @@ try {
         noPageHorizontalOverflow: !initial.pageHorizontalOverflow,
         accessibleBrandHeading: initial.heading === "Tu estilo, tu esencia.",
         dailyCarouselVisible: initial.dailyCarouselVisible,
-        onlyDailyOccasionSelected: initial.dailyOccasionHeading === "Para cada ocasión" && initial.dailyActiveOccasion === "PARA DIARIO" && initial.dailyOnlyProducts,
+        onlyDailyOccasionSelected: initial.dailyOccasionHeading === "Para cada ocasión" && initial.dailyActiveProfiles.length > 0 && initial.dailyOnlyProducts,
+        dailySlideHasMinimalCopy: initial.dailyMinimalSlideCopy && initial.dailyHasFragranceCta,
         dailyCarouselHasTwoProductSlides: initial.dailyCarouselSlides === 2,
-        dailyCommercialExplanationVisible: initial.dailyCommercialExplanation,
-        dailyDescriptionCopyHasCleanPunctuation: initial.dailyDescriptionCopyHasCleanPunctuation,
         dailyProductImageLoaded: initial.dailySlideHasLoadedImage,
         noInternalRankingCopyInPublicCarousel: initial.dailyNoInternalCopy,
         availabilityDefaultVisible: initial.availabilitySelectedLabel === "Todas" &&
@@ -280,15 +273,12 @@ try {
         mobileOccasionCarouselReadable: initial.viewportWidth > 650 ||
           (initial.occasionGridColumns.trim().split(/\s+/u).length === 1 &&
             initial.occasionSlideHeight <= 600 &&
-            initial.occasionImageHeight >= 140 &&
-            initial.occasionImageHeight <= 180),
+            initial.occasionImageHeight >= 180 &&
+            initial.occasionImageHeight <= 340),
         mobileTypographyBalanced: initial.viewportWidth > 650 ||
-          (initial.occasionTitleFontSize <= 28 &&
-            initial.occasionDescriptionFontSize >= 15 &&
-            initial.occasionLabelFontSize >= 12 &&
-            initial.occasionToggleFontSize >= 12),
+          (initial.occasionProfileFontSize >= 10 && initial.occasionCtaFontSize >= 10),
         duplicateIntroRemoved: !initial.duplicateOccasionIntroVisible,
-        descriptionHasVerMas: initial.descriptionToggleVisible,
+        hasFragranceCTA: initial.dailyHasFragranceCta,
         mobileAdvisorContrast: initial.viewportWidth > 650 ||
           (initial.advisorInputBackground === "rgb(23, 20, 23)" &&
             initial.advisorInputTextColor === "rgb(243, 238, 233)"),
@@ -296,32 +286,14 @@ try {
           (initial.advisorFabWidth <= 124 && initial.advisorFabHeight <= 44),
       };
       if (viewport.name === "mobile-390") {
-        const descriptionToggle = page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__description-toggle");
-        const description = page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__description");
-        await descriptionToggle.click();
-        const expandedDescription = await description.evaluate(node => ({
-          display: getComputedStyle(node).display,
-          expanded: node.nextElementSibling?.getAttribute("aria-expanded"),
-          scrollHeight: node.scrollHeight,
-          clientHeight: node.clientHeight,
-        }));
-        checks.dailyDescriptionExpandsFully = expandedDescription.display === "block" &&
-          expandedDescription.expanded === "true" &&
-          expandedDescription.scrollHeight <= expandedDescription.clientHeight + 1;
-        checks.dailyDescriptionToggleLabelIsAccessible =
-          await descriptionToggle.textContent() === "Ver menos";
-        const titleWhileReading = initial.activeDailyProductTitle;
-        await page.waitForTimeout(7000);
-        const titleAfterReading = await page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__title").textContent();
-        checks.dailyAutoplayPausesWhileReading = titleAfterReading?.trim() === titleWhileReading;
-        await descriptionToggle.click();
-        await page.locator("#availability-filter").focus();
-        await page.mouse.move(5, 5);
-        await page.waitForFunction(previousTitle => {
-          const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__title");
-          return Boolean(active && active.textContent.trim() !== previousTitle);
-        }, initial.activeDailyProductTitle, { timeout: 9000 });
-        checks.dailyCarouselAutoplayAdvances = true;
+        await page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-carousel__arrow:last-child").click();
+        await page.waitForFunction(previousImage => {
+          const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__image");
+          return Boolean(active && active.currentSrc !== previousImage);
+        }, initial.activeDailyImageSource, { timeout: 3000 });
+        checks.dailyCarouselNextControlChangesFragrance = true;
+        const cta = page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__cta");
+        checks.dailyCarouselCTAIsVisible = await cta.isVisible() && await cta.textContent() === "VER FRAGANCIA";
       }
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
       if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", "));
