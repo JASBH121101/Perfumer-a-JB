@@ -116,10 +116,10 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 
 **Pendiente real:** no existe aún caché persistente ni reconsulta automática. El descriptor no almacena resultados. La siguiente entrega debe elegir almacenamiento gratuito ya disponible (si existe binding autorizado y límites de cuota claros) o mantener caché local no persistente; nunca crear una suscripción o servicio de pago.
 
-### Research Engine 2.0 — integración Admin y caché local (PR en preparación)
+### Research Engine 2.0 — integración Admin y caché local (PR #399)
 
 - El Admin consulta primero una caché local del navegador con clave normalizada por perfume/marca y versión del motor.
-- La caché conserva únicamente respuestas de investigación JBAE; no almacena tokens de sesión ni registros de productos. TTL máximo: 24 horas; máximo: 24 búsquedas; cada entrada está limitada a 180 KB. Si localStorage no está disponible, el flujo continúa sin caché.
+- La caché conserva únicamente respuestas de investigación JBAE; no almacena tokens de sesión ni registros de productos. TTL máximo: 24 horas; máximo: 12 búsquedas; cada entrada está limitada a 96 KiB. Si localStorage no está disponible, el flujo continúa sin caché.
 - Al vencer el TTL, la siguiente búsqueda normal vuelve a consultar JBAE; el botón "Actualizar investigación" permite forzar una consulta nueva antes del vencimiento. No se ejecutan consultas periódicas en segundo plano.
 - La vista previa aplica la prioridad de fuentes, presenta alternativas ordenadas sin seleccionar un valor por prioridad y nunca resuelve conflictos automáticamente.
 - La vigencia por atributo se muestra como vigente, vencida, fecha desconocida o fecha futura inválida. Los atributos que requieren revisión quedan señalados; no se bloquea automáticamente un valor solo por no tener fecha.
