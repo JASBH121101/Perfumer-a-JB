@@ -57,7 +57,7 @@ test("occasion carousel uses a minimal image, aromatic profile labels and the fr
   assert.match(store, /maison-occasion-slide__profiles/u);
   assert.match(store, /maison-occasion-slide__profile/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
-  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-clean-carousel-v1/u);
+  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v2/u);
   assert.match(finalUxCss, /\.maison-occasion-intro\s*\{[\s\S]*?display:\s*none !important/u);
 });
 
