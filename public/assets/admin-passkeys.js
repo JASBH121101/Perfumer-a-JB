@@ -191,7 +191,16 @@ if (loginButton) {
       });
       if (typeof result.sessionToken !== "string") throw new Error("El servidor no confirmó la sesión de administrador.");
       saveAdminSessionToken(result.sessionToken, rememberMe);
-      message(loginMessage, "Acceso verificado. Abriendo MAISON JB…");
+      if (readAdminSessionToken() !== result.sessionToken) {
+        throw new Error("El dispositivo no pudo conservar la sesión segura. Permití el almacenamiento del navegador e intentá de nuevo.");
+      }
+      message(loginMessage, "Verificando la sesión de administrador…");
+      const session = await api("/api/auth/me");
+      if (!session.user) {
+        clearAdminSessionToken();
+        throw new Error("La llave fue verificada, pero el servidor no confirmó una sesión activa. Ingresá con tu contraseña y volvé a registrar la llave.");
+      }
+      message(loginMessage, "Acceso confirmado. Abriendo MAISON JB…");
       window.location.reload();
     } catch (error) {
       const detail = error?.name === "NotAllowedError"
