@@ -1,6 +1,6 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
-**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 (EVIDENCE LEDGER) COMPLETADA · FASE B2 PENDIENTE  
+**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 (EVIDENCE LEDGER) COMPLETADA · FASE B2 EN IMPLEMENTACIÓN  
 **Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
 **Prioridad vigente del proyecto:** terminar catálogo público, Admin y flujos operativos. Las mejoras de los dos motores ya están autorizadas y avanzan en fases acotadas sin tocar repositorios de motores independientes.
@@ -115,6 +115,17 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 **Validación actual:** workflow de QA de PR #398 SUCCESS; suite de contratos/migración SUCCESS; mapa de impacto reconocido. Auditoría de dependencias SKIPPED por no haber cambios en manifiestos. Los pasos visuales ajenos al cambio quedaron SKIPPED por alcance.
 
 **Pendiente real:** no existe aún caché persistente ni reconsulta automática. El descriptor no almacena resultados. La siguiente entrega debe elegir almacenamiento gratuito ya disponible (si existe binding autorizado y límites de cuota claros) o mantener caché local no persistente; nunca crear una suscripción o servicio de pago.
+
+### Research Engine 2.0 — integración Admin y caché local (PR en preparación)
+
+- El Admin consulta primero una caché local del navegador con clave normalizada por perfume/marca y versión del motor.
+- La caché conserva únicamente respuestas de investigación JBAE; no almacena tokens de sesión ni registros de productos. TTL máximo: 24 horas; máximo: 24 búsquedas; cada entrada está limitada a 180 KB. Si localStorage no está disponible, el flujo continúa sin caché.
+- Al vencer el TTL, la siguiente búsqueda normal vuelve a consultar JBAE; el botón "Actualizar investigación" permite forzar una consulta nueva antes del vencimiento. No se ejecutan consultas periódicas en segundo plano.
+- La vista previa aplica la prioridad de fuentes, presenta alternativas ordenadas sin seleccionar un valor por prioridad y nunca resuelve conflictos automáticamente.
+- La vigencia por atributo se muestra como vigente, vencida, fecha desconocida o fecha futura inválida. Los atributos que requieren revisión quedan señalados; no se bloquea automáticamente un valor solo por no tener fecha.
+- No se modificó el Worker, Service Binding, Neon, R2 ni la infraestructura de pago. El almacenamiento es local al navegador del administrador; no sincroniza caché entre dispositivos.
+
+**Gate pendiente:** pruebas completas, revisión de diffs y validación con sesión real autenticada. La caché local mejora búsquedas repetidas en el mismo navegador, pero no reemplaza un repositorio de investigación compartido ni constituye reconsulta automática en segundo plano.
 
 ### Siguiente subfase — Research Engine 2.0 (B2)
 
