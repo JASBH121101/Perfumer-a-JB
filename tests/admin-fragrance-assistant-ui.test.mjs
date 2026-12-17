@@ -48,7 +48,7 @@ test("JBAE results require explicit selection and an editable preview before app
   assert.match(adminJs, /data-jbae-refresh/u);
   assert.match(adminJs, /Prioridad de revisión/u);
   assert.match(adminJs, /Evidencia caducada/u);
-  assert.match(adminJs, /Fuente oficial \/ primaria declarada/u);
+  assert.match(assistant, /Fuente oficial \/ primaria declarada/u);
   assert.match(assistant, /export function classifyJbaeEvidenceSource/u);
   assert.match(assistant, /export function evaluateJbaeEvidenceFreshness/u);
   assert.match(assistant, /export function readJbaeResearchCache/u);
@@ -90,7 +90,7 @@ test("JBAE preview has responsive Dark Luxury styling and accessible status anno
   assert.match(adminCss, /background:#111114;color:#F3EEE9/u);
   assert.match(adminCss, /\.jbae-evidence-blocked\{/u);
   assert.match(adminCss, /\.jbae-evidence-summary\{/u);
-  assert.match(adminCss, /grid-template-columns:minmax\\(0,1fr\\) minmax\\(0,1fr\\) auto auto/u);
+  assert.match(adminCss, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) auto auto/u);
 });
 
 
