@@ -84,7 +84,7 @@ test("Admin login audit uses real form submission without pre-seeding a session 
   assert.ok(audit.includes('sessionToken:"synthetic-qa-session"'));
   assert.match(audit, /Wrong-Synthetic-Password!/u);
   assert.match(audit, /data-visibility-target="login-secret"/u);
-  assert.match(audit, /#login-form button\[type=submit\]\.click\(\)/u);
+  assert.match(audit, /page\.locator\("#login-form button\[type=submit\]"\)\.click\(\)/u);
   assert.match(audit, /\/api\/auth\/me/u);
   assert.doesNotMatch(audit, /sessionStorage\.setItem\("jb_session_token",\s*"synthetic-qa-session"\)/u);
   assert.doesNotMatch(audit, /postDataJSON\(\)\.catch/);
