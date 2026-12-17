@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
-test("Admin loads a classic startup watchdog and independent login before the dashboard bundle", async () => {
+test("Admin loads a classic startup watchdog and classic login before the dashboard bundle", async () => {
   const html = await read("../public/admin/index.html");
   const runtimeIndex = html.indexOf("runtime-config.js");
   const watchdogIndex = html.indexOf("admin-auth-watchdog.js");
@@ -13,6 +13,8 @@ test("Admin loads a classic startup watchdog and independent login before the da
   assert.ok(runtimeIndex >= 0);
   assert.ok(watchdogIndex > runtimeIndex);
   assert.ok(loginIndex > watchdogIndex);
+  assert.match(html, /<script defer src="\.\.\/assets\/admin-auth-ui\.js\?v=20261217-classic-login-v1"><\/script>/u);
+  assert.doesNotMatch(html, /type="module" src="\.\.\/assets\/admin-auth-ui\.js/u);
   assert.ok(dashboardIndex > loginIndex);
   assert.ok(html.includes("Preparando el acceso seguro…"));
   assert.ok(!html.includes("Conectando con el servicio de administración…"));
@@ -25,12 +27,14 @@ test("Password login has bounded requests and verifies the saved server session 
   assert.ok(script.includes('credentials: "include"'));
   assert.ok(script.includes("AbortController"));
   assert.ok(script.includes("saveAdminSessionToken(login.sessionToken, rememberMe)"));
+  assert.ok(!script.includes('from "./admin-session.js'), "Login must not depend on the ES-module graph");
+  assert.ok(script.includes("function readAdminSessionToken()"));
   assert.ok(script.includes("readAdminSessionToken() !== login.sessionToken"));
   assert.ok(script.includes("clearAdminSessionToken()"));
   assert.ok(script.indexOf("!session.user") < script.indexOf("window.location.reload()"));
 });
 
-test("A failed Admin core bootstrap produces a visible error even if the ES module fails to load", async () => {
+test("A failed Admin core bootstrap produces a visible error even if the login controller fails to load", async () => {
   const watchdog = await read("../public/assets/admin-auth-watchdog.js");
   const script = await read("../public/assets/admin-auth-ui.js");
   const admin = await read("../public/assets/admin-v2.js");
@@ -39,7 +43,7 @@ test("A failed Admin core bootstrap produces a visible error even if the ES modu
   assert.ok(watchdog.includes("__MAISON_JB_ADMIN_AUTH_UI_READY__"));
   assert.ok(watchdog.includes('message.dataset.startupError = "true"'));
   assert.ok(script.includes("globalThis.__MAISON_JB_ADMIN_AUTH_UI_READY__ = true;"));
-  assert.ok(!script.includes("BOOT_STATUS"), "The module must not rely on an exact punctuation match for the startup label");
+  assert.ok(!script.includes("BOOT_STATUS"), "The controller must not rely on an exact punctuation match for the startup label");
   assert.ok(admin.includes("globalThis.__MAISON_JB_ADMIN_BOOTSTRAPPED__ = true;"));
   assert.ok(admin.indexOf("globalThis.__MAISON_JB_ADMIN_BOOTSTRAPPED__ = true;") < admin.lastIndexOf("verifySession();"));
 });
@@ -49,10 +53,13 @@ test("The monolithic dashboard does not register a second password-login submit 
   assert.ok(!admin.includes('$("#login-form").addEventListener("submit"'));
 });
 
-test("The PWA shell rotates and precaches the independent login and passkey modules", async () => {
+test("The PWA shell rotates, precaches the watchdog and leaves the login controller network-only", async () => {
   const worker = await read("../public/admin/sw.js");
-  assert.ok(worker.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v107"'));
-  assert.ok(worker.includes('"/assets/admin-auth-ui.js"'));
+  assert.ok(worker.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v108"'));
+  const staticAssets = worker.match(/const STATIC_ASSETS=\[([\s\S]*?)\];/)?.[1] ?? "";
+  assert.ok(!staticAssets.includes('"/assets/admin-auth-ui.js"'));
+  assert.ok(worker.includes('"/assets/admin-auth-watchdog.js"'));
+  assert.ok(worker.includes('if(url.pathname==="/assets/admin-auth-ui.js")return;'));
   assert.ok(worker.includes('"/assets/admin-passkeys.js"'));
   assert.ok(worker.includes('await cache.delete("/assets/runtime-config.js")'));
 });

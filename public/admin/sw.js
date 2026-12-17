@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v107";
+const CACHE_NAME="perfumeria-jb-admin-shell-v108";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -11,7 +11,7 @@ const STATIC_ASSETS=[
   "/assets/admin-navigation.js",
   "/assets/admin-catalog-navigation.js",
   "/assets/admin-v2.js",
-  "/assets/admin-auth-ui.js",
+  "/assets/admin-auth-watchdog.js",
   "/assets/admin-passkeys.js",
   "/assets/admin-password-visibility.js",
   "/assets/admin-fragrance-assistant.mjs",
@@ -63,6 +63,7 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");
     await cache.delete("/assets/admin-auth-ui.js");
+    await cache.delete("/assets/admin-auth-watchdog.js");
     await cache.delete("/assets/admin-passkeys.js");
     await cache.delete("/assets/runtime-config.js");
     await cache.delete("/assets/admin-password-visibility.js");
@@ -105,6 +106,9 @@ self.addEventListener("fetch",event=>{
     }));
     return;
   }
+
+  // Password login is network-only: do not let a stale PWA shell cache shadow its controller.
+  if(url.pathname==="/assets/admin-auth-ui.js")return;
 
   if(!STATIC_ASSETS.includes(url.pathname))return;
   event.respondWith((async()=>{

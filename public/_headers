@@ -22,3 +22,9 @@
 
 /assets/runtime-config.js
   Cache-Control: no-store, max-age=0
+
+/assets/admin-auth-ui.js
+  Cache-Control: no-store, max-age=0
+
+/assets/admin-auth-watchdog.js
+  Cache-Control: public, max-age=0, must-revalidate

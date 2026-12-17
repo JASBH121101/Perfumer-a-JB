@@ -19,7 +19,7 @@ test("initial expense payment date and additional payment date use unique DOM ID
 });
 
 test("PWA shell refreshes the expense and saved-photo review modules", () => {
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v107/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v108/u);
   assert.ok(serviceWorker.includes('"/assets/product-image-background-removal.js"'));
   assert.ok(serviceWorker.includes('await cache.delete("/assets/admin-v2.js")'));
   assert.match(html, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-cache-b2-v1&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5/u);
