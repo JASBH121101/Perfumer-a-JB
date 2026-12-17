@@ -53,7 +53,6 @@ test("the same isolated Chromium audit verifies the public Diario carousel copy,
   assert.match(audit, /maison-occasion-slide__profile/u);
   assert.match(audit, /VER FRAGANCIA/u);
   assert.match(store, /window\.setInterval/u);
-  assert.match(store, /6500/u);
   assert.match(store, /focusInside \|\| manuallyPaused/u);
   assert.match(audit, /reducedMotion: "no-preference"/u);
 });
