@@ -6,6 +6,29 @@ const RETIRED_QA_ONLY_FILES = new Set([
   "tests/pdf-a4-qa-runtime-reuse.test.mjs",
 ]);
 
+const INTEGRAL_QA_IMPACT_FILES = new Set([
+  "public/admin/index.html",
+  "public/admin/sw.js",
+  "public/assets/admin-auth-ui.js",
+  "public/assets/admin-password-visibility.js",
+  "public/assets/admin-passkeys.js",
+  "public/assets/admin-session.js",
+  "public/assets/admin-v2.js",
+  "public/assets/runtime-config.js",
+  "src/worker/index.mjs",
+  "src/platform/admin-auth.mjs",
+  "src/platform/admin-passkeys.mjs",
+  "src/platform/postgres-sales-operations.mjs",
+  "src/domain/admin-rbac.mjs",
+  "scripts/audit-admin-mobile-functional.mjs",
+  "scripts/audit-admin-responsive-modules.mjs",
+  "scripts/audit-admin-fixed-navigation.mjs",
+  "scripts/audit-admin-catalog-settings.mjs",
+  "scripts/audit-admin-pwa.mjs",
+  "scripts/performance-preview-server.mjs",
+  "wrangler.api.toml",
+]);
+
 const IMAGE_TESTS = [
   "tests/product-image-background-removal.test.mjs",
   "tests/admin-existing-image-background-review.test.mjs",
@@ -217,11 +240,12 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
   const audits = createAudits();
   const areas = new Set();
   const unmapped = [];
-  // A QA engine configuration change alters certification policy and requires the integral matrix.
-  let full = Boolean(forceFull || files.includes("jb-expert-qa.config.json"));
+  // QA policy, authentication, Admin shell, Worker and sales changes require integral certification.
   const integralConfigChanged = files.includes("jb-expert-qa.config.json");
-  let dependencies = Boolean(forceFull || integralConfigChanged);
-  let worker = Boolean(forceFull || integralConfigChanged);
+  const criticalPathChanged = files.some((path) => INTEGRAL_QA_IMPACT_FILES.has(path));
+  let full = Boolean(forceFull || integralConfigChanged || criticalPathChanged);
+  let dependencies = full;
+  let worker = full;
   let policyOnly = false;
 
   const addTests = (...groups) => {
