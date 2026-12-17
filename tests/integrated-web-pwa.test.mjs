@@ -152,7 +152,7 @@ test("Block 5: login and Settings persist the device token with server-enforced 
 test("PWA security boundary: Admin scope, offline shell and transfer module are correctly isolated", () => {
   assert.equal(manifest.scope, "/admin/");
   assert.equal(manifest.start_url, "/admin/?source=pwa");
-  assert.match(pwaInstall, /register\\(\"\\/admin\\/sw\\.js\",\\{scope:\"\\/admin\\/\",updateViaCache:\"none\"\\}\\)/u);
+  assert.match(pwaInstall, /register\("\/admin\/sw\.js",\{scope:"\/admin\/",updateViaCache:"none"\}\)/u);
   assert.match(serviceWorker, /"\/assets\/admin-v2\.js"/u);
   assert.ok(serviceWorker.includes('"/assets/inventory-metrics.js"'));
   assert.ok(serviceWorker.includes('"/assets/admin-session.js"'));
@@ -221,4 +221,5 @@ test("Block 3 capital chart preserves currency separation and renders its invest
   assert.match(adminHtml, /Cada moneda se presenta por separado/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v110/u);
 });
+
 
