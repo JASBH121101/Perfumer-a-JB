@@ -174,7 +174,11 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 - La caché permanece local a cada navegador y no se sincroniza entre dispositivos.
 - Se guardan respuestas de investigación, no tokens, sesiones, precios, inventario ni fichas de productos. No se añadieron APIs, servicios, dependencias ni infraestructura de pago.
 
-**Validación PR #402:** MERGED · Full Node suite + Worker dry-run SUCCESS · JB Expert QA (contratos, Admin simulado, matriz responsive de ocho módulos y auditoría funcional móvil) SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. **Pendiente manual:** validar con sesión real del propietario (login → búsqueda → segunda búsqueda desde caché → actualización manual → preview → aplicar solo a campos vacíos). No se desplegó producción. No declarar B2 completo hasta certificar además caché compartida/reconsulta de servidor, si se decide mantener ese alcance, y los casos restantes de proveedor no disponible.
+**Validación PR #402 (histórica, caché base localStorage):** Full Node suite + Worker dry-run SUCCESS · JB Expert QA/Admin simulado SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. Esa PR no se desplegó por separado; su compatibilidad localStorage se conserva como fallback en PR #408.
+
+**Validación PR #408 (estado vigente):** MERGED · Full Node suite + Worker dry-run SUCCESS · JB Expert QA (incluida matriz responsive de ocho módulos y auditoría funcional móvil) SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. Pages producción deployment `98afeb21-9ec0-432c-bc30-6a770d03ed1d`, commit `443757a0ee9af399e195180751061a5bc99c63a7`, build/deploy SUCCESS.
+
+**Pendiente manual:** validar con sesión real del propietario (login → búsqueda → segunda búsqueda desde caché → actualización manual → preview → aplicar solo a campos vacíos). La caché compartida y reconsulta automática de servidor quedan fuera del alcance gratuito actual; no son capacidades implementadas ni se deben declarar como PASS.
 
 ### Pendientes restantes — Research Engine 2.0 (B2)
 
@@ -183,7 +187,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 - Mantener la decisión de caché compartida entre dispositivos y reconsulta automática en segundo plano como fuera de alcance hasta justificar coste, autenticación, retención y arquitectura; no crear infraestructura de pago.
 - Mantener la política B2: fuentes declaradas con procedencia, contradicciones visibles y frescura por atributo. Nunca resolver conflictos ni declarar verificación sin evidencia.
 
-No declarar Research Engine 2.0 completo hasta implementar y certificar estas capacidades restantes.
+No declarar Research Engine 2.0 completamente certificado hasta ejecutar el flujo real autenticado y registrar evidencia reproducible para los casos de proveedor no disponible, respuesta inválida, conflicto real y evidencia caducada. La caché compartida/segundo plano solo se incorpora si se aprueba explícitamente un diseño compatible con el coste y la seguridad.
 
 ## 4. Roadmap futuro — JB Advisor Engine
 
