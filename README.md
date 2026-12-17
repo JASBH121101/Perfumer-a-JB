@@ -4,20 +4,16 @@
 >
 > **Roadmap activo de motores (FASE A COMPLETADA · FASE B1 EVIDENCE LEDGER COMPLETADA · FASE B2 PENDIENTE):** [Mejoras de JB Advisor Engine y Carousel Intelligence dentro de Perfumería JB](docs/CHECKPOINT-FUTURE-MOTORS-PERFUMERIA-JB.md). PR #394 está fusionada y sus workflows completos terminaron SUCCESS. Se trabaja solo en estos dos motores dentro de este repositorio; catálogo público/Admin siguen siendo prioridad de producto. Los repositorios independientes JB Expert QA, JB Security Guard y JB Resilience Engine quedan fuera de alcance.
 
-## Estado operativo vigente — actualización 16-dic-2026
+## Estado operativo vigente — actualización 17-dic-2026
 
-- **Base funcional tras PR #385:** `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`. Después se integraron los checkpoints y regresiones mediante PR #382, #386 y #387; el HEAD actual se consulta en la rama `main`.
-- **PR #381:** MERGED. **PR #384:** MERGED en `99121b7565d44f5bd7b47109e6caf990a7586557`.
-- **PR #385:** MERGED en `092a38b6889f58a192fca1b7f3f2575bfc27e9cd`.
-- **PR #386:** MERGED en `1f3015703a25d1582e9b2363086011d243a36b79` (expectativas de tests y workflow full-suite).
-- **PR #387:** MERGED en `a2a308fc04b38cad515040417de2397af825de0a` (regresiones del release actual).
-- **PR #382:** MERGED en `7ec72d15ea2c75a3e7c465e7dbecfb64d50bb654` (checkpoint actualizado).
-- **JB Expert QA / JBAE Worker PR #326:** MERGED en [JB-Expert-QA](https://github.com/JASBH121101/JB-Expert-QA/pull/326), commit `6653e856d3f7df7f274f86316d2d3534dc346b88`. Matriz completa: 30/30 SUCCESS; Worker bundle: 9/9 PASS.
-- **JBAE Admin:** el asistente ya normaliza concentración, público, familia, perfiles, notas, ocasiones, temporadas, intensidad, proyección, estela y longevidad cuando el proveedor entrega esos datos. Genera descripción comercial basada solo en atributos recuperados; conserva la revisión manual y no toca precio/inventario/publicación.
-- **Carousel Intelligence:** carrusel lineal por fragancia, copy sincronizado con el producto y sus ocasiones guardadas, rotación 6,5 s, pausa/controles, filtro de disponibilidad con «Todas». El carrusel consume la ficha estructurada; no ejecuta investigación externa por sí mismo.
-- **Búsqueda Honor & Glory:** el Worker ahora prueba variantes acotadas en inglés/español y conserva la identidad original del proveedor. Pruebas sintéticas: 9 PASS, 0 FAIL. Esto valida la lógica de alias, no garantiza que cualquier perfume esté en la fuente externa.
-- **Certificación:** PR #384 y #385 tienen sus checks de proyecto aprobados. El PR #326 tiene el Worker bundle y pruebas sintéticas aprobados; falta terminar la matriz completa de JB Expert QA antes de considerarlo certificado.
-- **Despliegue:** el Worker desplegado en Cloudflare sigue siendo una versión anterior (deployment del 15-dic); la inspección de Cloudflare solo muestra binding entrante desde `perfumeria-jb-stage`. No hay evidencia de que el código recién fusionado esté desplegado ni conectado a producción. Se requiere despliegue privado de staging y prueba real antes de habilitar producción.
+- **PR #394 — JB Advisor + Carousel Intelligence:** MERGED. El Advisor exige coincidencia exacta del perfume de inspiración y mantiene los flankers separados. Carousel Intelligence normaliza ocasiones, prioriza disponibilidad y usa cobertura olfativa como desempate.
+- **PR #396 — JB Advisor Research Evidence:** MERGED en `4cee9d893da90a3cc7de7ac2493f12428eb8de50`. Evidence Ledger por atributo, con estados explícitos, fuentes/alternativas, fecha, confianza reportada y protección ante conflictos o ausencia de evidencia.
+- **CI de PR #396:** full Node suite + Worker dry-run SUCCESS; auditoría estática/QA responsive del Admin + dependencias SUCCESS; Product Image/Framing/Storefront/PDF SUCCESS; API smoke CORS + Access SUCCESS.
+- **Admin / PWA:** publicado con Evidence Ledger preview, filas informativas no editables para atributos bloqueados, CSS versionado y shell `perfumeria-jb-admin-shell-v103`.
+- **Worker JBAE:** privado `jbae-fragrance` versión `0.1.4`, 100% de tráfico. PR #394/#396 no modificaron Worker ni Service Binding.
+- **Fases de motores:** Fase A completada; Fase B1 (Evidence Ledger 1.0) completada. La Fase B2 — fuentes oficiales, caché/versionado y frescura por atributo — sigue pendiente.
+- **Pendiente end-to-end:** falta verificar el recorrido en una sesión real autenticada del propietario (login → búsqueda → preview → aplicar solo a campos vacíos). La auditoría automatizada utilizó Admin simulado; no se declara certificación end-to-end.
+- **Alcance:** los cambios afectan únicamente JB Advisor Engine y Carousel Intelligence dentro de este repositorio. Los repositorios independientes JB Expert QA, JB Security Guard y JB Resilience Engine quedan fuera de esta implementación.
 
 ---
 
