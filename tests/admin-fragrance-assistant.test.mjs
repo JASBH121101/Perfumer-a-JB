@@ -63,6 +63,7 @@ test("field patch applies template-compatible values and excludes unsupported or
   assert.deepEqual(patch, {
     inspiredBy: "Invictus",
     inspiredBrand: "Rabanne",
+    commercialFamily: "Diseñador",
     concentration: "EDT",
     olfactoryFamily: "Amaderada acuática",
     intensityLevel: "Muy intensa",
@@ -135,8 +136,26 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.equal(patch.projectionLevel, "Alta");
   assert.equal(patch.sillageLevel, "Alta");
   assert.equal(patch.longevity, "8–10 horas");
-  assert.equal("commercialFamily" in patch, false, "Olfactory family must not be confused with commercial category");
+  assert.equal(match.commercialFamily, "Árabe");
+  assert.equal(match.commercialFamilyEvidence.ruleId, "brand-family:arabic:v1");
+  assert.equal(match.commercialFamilyEvidence.status, "curated_rule");
+  assert.equal(patch.commercialFamily, "Árabe", "Commercial family comes from the brand registry, not olfactory notes");
+  assert.equal("volumeMl" in patch, false, "The sold bottle volume must be entered from its physical label");
+  assert.equal("classification" in patch, false, "Original/Inspiration/Generic product type stays user-controlled");
   assert.ok(patch.description.length > 80);
+});
+
+test("commercial family remains empty for an unregistered brand even when its accords resemble Arabic or gourmand profiles", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Unknown Amber",
+    brand: "Unknown Maison",
+    attributes: { family: "Amber gourmand", accords: ["arabic", "sweet", "spicy"], topNotes: ["Pineapple"] },
+  });
+  assert.equal(match.commercialFamily, "");
+  assert.equal(match.commercialFamilyEvidence, null);
+  const patch = buildJbaeFragranceFieldPatch(match);
+  assert.equal("commercialFamily" in patch, false);
+  assert.equal("volumeMl" in patch, false);
 });
 
 test("unknown and incomplete JBAE candidates are not selectable", () => {
