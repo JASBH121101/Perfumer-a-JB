@@ -344,6 +344,79 @@ function hasBlockedFieldEvidence(match, field) {
   return BLOCKED_FIELD_EVIDENCE_STATUSES.has(match?.fieldEvidence?.[field]?.status);
 }
 
+
+const RESEARCH_ENGINE_VERSION = "2.0.0-b2";
+const EVIDENCE_FRESHNESS_DAYS = Object.freeze({
+  identity: 365, house: 365, concentration: 180, family: 180,
+  topNotes: 180, heartNotes: 180, baseNotes: 180, accords: 180,
+  audience: 365, occasions: 180, seasons: 180, character: 180,
+  intensity: 90, projection: 90, sillage: 90, longevity: 90,
+});
+const SOURCE_TYPE_PRIORITY = Object.freeze({
+  official: 0, manufacturer: 0, official_brand: 0,
+  secondary: 1, specialist: 1, provider: 2, community: 3,
+  editorial_inference: 4, manual: 5, unknown: 6,
+});
+
+/** Deterministic source ordering. It never erases alternatives or resolves a conflict automatically. */
+export function rankJbaeEvidenceSources(field) {
+  const candidates = [
+    ...(field?.value !== undefined ? [{ value: field.value, confidence: field.confidence, observedAt: field.observedAt, source: field.source, primary: true }] : []),
+    ...(Array.isArray(field?.alternatives) ? field.alternatives.map(item => ({ ...item, primary: false })) : []),
+  ];
+  return candidates.map((item, index) => {
+    const type = cleanText(item.source?.type, 40).toLowerCase();
+    const priority = SOURCE_TYPE_PRIORITY[type] ?? SOURCE_TYPE_PRIORITY.unknown;
+    const observed = Date.parse(item.observedAt || "");
+    return { ...item, sourcePriority: priority, sourceClass: priority === 0 ? "official" : priority <= 2 ? "secondary" : "unclassified", observedTimestamp: Number.isFinite(observed) ? observed : 0, originalIndex: index };
+  }).sort((a, b) => a.sourcePriority - b.sourcePriority || b.observedTimestamp - a.observedTimestamp || (b.confidence ?? -1) - (a.confidence ?? -1) || a.originalIndex - b.originalIndex)
+    .map(({ observedTimestamp, originalIndex, ...item }) => Object.freeze(item));
+}
+
+/** Reports freshness per attribute; unknown dates remain unknown, never silently fresh. */
+export function evaluateJbaeEvidenceFreshness(field, fieldName, now = Date.now()) {
+  const maxAgeDays = EVIDENCE_FRESHNESS_DAYS[fieldName] ?? 90;
+  const observedAt = Date.parse(field?.observedAt || "");
+  if (!Number.isFinite(observedAt)) return Object.freeze({ state: "unknown_date", maxAgeDays, ageDays: null, recheck: true });
+  const ageMs = now - observedAt;
+  if (ageMs < 0) return Object.freeze({ state: "invalid_future_date", maxAgeDays, ageDays: null, recheck: true });
+  const ageDays = Math.floor(ageMs / 86400000);
+  return Object.freeze({ state: ageDays > maxAgeDays ? "stale" : "fresh", maxAgeDays, ageDays, recheck: ageDays > maxAgeDays });
+}
+
+/** Produces a stable, non-sensitive cache identity/version descriptor; it does not persist data. */
+export function buildJbaeResearchCacheDescriptor(match) {
+  if (!match || typeof match !== "object") throw new TypeError("A normalized JBAE match is required");
+  const identity = [normalizeKey(match.brand), normalizeKey(match.name)].filter(Boolean).join("::");
+  if (!identity || !identity.includes("::")) throw new TypeError("A brand and fragrance identity are required for research caching");
+  return Object.freeze({
+    key: "jbae-research:" + identity,
+    version: RESEARCH_ENGINE_VERSION,
+    identity,
+    fields: Object.freeze(Object.fromEntries(Object.entries(match.fieldEvidence ?? {}).map(([field, evidence]) => [field, evaluateJbaeEvidenceFreshness(evidence, field)]))),
+  });
+}
+
+/** Gives an explainable preference without auto-selecting conflicting evidence. */
+export function assessJbaeEvidenceConflict(field) {
+  const ranked = rankJbaeEvidenceSources(field);
+  const distinct = new Set(ranked.map(item => JSON.stringify(item.value)));
+  const conflict = field?.status === "conflict" || distinct.size > 1;
+  const preferred = ranked[0] ?? null;
+  return Object.freeze({
+    conflict,
+    preferredSourceClass: preferred?.sourceClass ?? "unclassified",
+    preferredValue: conflict ? undefined : preferred?.value,
+    reason: conflict
+      ? "Hay valores contradictorios; se conservan todas las alternativas y se requiere revisión humana."
+      : preferred?.sourceClass === "official"
+        ? "La evidencia oficial tiene prioridad sobre fuentes secundarias."
+        : "No hay evidencia oficial identificada; la fuente disponible no se eleva a oficial.",
+    candidates: Object.freeze(ranked),
+    requiresHumanReview: conflict || !preferred || preferred.sourceClass !== "official",
+  });
+}
+
 /**
  * Creates a Spanish commercial description from research fields already present
  * in the selected JBAE candidate. It does not invent performance, price or stock.

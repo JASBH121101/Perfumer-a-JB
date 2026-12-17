@@ -99,6 +99,23 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 
 **Límite:** no se cambió el Worker privado ni su contrato JBAE. Tampoco se verificó una sesión real de propietario en navegador; la auditoría funcional utilizó el Admin simulado del pipeline. La certificación end-to-end del flujo autenticado permanece PENDING.
 
+### Research Engine 2.0 — B2 en implementación (PR #398)
+
+**PR:** https://github.com/JASBH121101/Perfumer-a-JB/pull/398  
+**Rama:** `feat/jbae-research-engine-b2-free`  
+**SHA:** `f375fc5e1c6c8930c9ccf73b37c4124d7a23a7ec`
+
+- Política determinista de prioridad de fuentes: fabricante/oficial > secundaria/especializada > proveedor > comunidad; conserva alternativas y procedencia.
+- Evaluación de contradicciones: nunca elige automáticamente un valor si hay conflicto, aunque una fuente oficial tenga prioridad.
+- Frescura por atributo con estados `fresh`, `stale`, `unknown_date` e `invalid_future_date`; fechas ausentes o futuras exigen revisión.
+- Descriptor estable de identidad/versión para preparar caché compatible con el plan gratuito.
+- Tests nuevos para prioridad, conflictos, vigencia y descriptor.
+- No agrega servicios, APIs, suscripciones ni dependencias de pago. No modifica Worker privado ni Service Binding.
+
+**Validación actual:** workflow de QA de PR #398 SUCCESS; suite de contratos/migración SUCCESS; mapa de impacto reconocido. Auditoría de dependencias SKIPPED por no haber cambios en manifiestos. Los pasos visuales ajenos al cambio quedaron SKIPPED por alcance.
+
+**Pendiente real:** no existe aún caché persistente ni reconsulta automática. El descriptor no almacena resultados. La siguiente entrega debe elegir almacenamiento gratuito ya disponible (si existe binding autorizado y límites de cuota claros) o mantener caché local no persistente; nunca crear una suscripción o servicio de pago.
+
 ### Siguiente subfase — Research Engine 2.0 (B2)
 
 - Prioridad de fuentes oficiales de marca/fabricante y etiquetado explícito de fuentes secundarias.
