@@ -45,14 +45,13 @@ test("occasion discovery uses Carousel Intelligence and the clean editorial frag
   assert.ok(occasions > toolbar && occasions < inventory && occasions < house);
   assert.match(store, /buildOccasionCarouselSequence/u);
   assert.match(store, /const product = entry\.product/u);
-  assert.match(store, /const product = entry\\.product/u);
-  assert.match(store, /catalogTagValues\\(\\[/u);
+  assert.match(store, /catalogTagValues\(\[/u);
   assert.match(store, /maison-occasion-slide__profiles/u);
-  assert.match(store, /action\\.textContent = "VER FRAGANCIA"/u);
+  assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
   assert.match(store, /startAutoplay/u);
-  assert.match(store, /window\\.setInterval/u);
+  assert.match(store, /window\.setInterval/u);
   assert.match(store, /6500/u);
-  assert.match(store, /focusInside \\|\\| manuallyPaused/u);
+  assert.match(store, /focusInside \|\| manuallyPaused/u);
   assert.doesNotMatch(store, /maison-occasion-slide__(?:description|occasion|price)/u);
   assert.match(store, /position\.textContent/u);
   assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionDescriptions/u);
