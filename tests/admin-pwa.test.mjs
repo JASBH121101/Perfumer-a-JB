@@ -40,6 +40,8 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
   assert.match(worker, /"\/assets\/admin-v2\.js"/);
+  assert.ok(worker.includes('"/assets/admin-fragrance-assistant.mjs"'));
+  assert.ok(worker.includes('"/assets/maison-jb-admin-compact.css"'));
   assert.ok(worker.includes('"/assets/jbae-research-cache.mjs"'));
   assert.match(worker, /"\/assets\/admin-session\.js"/);
   assert.match(worker, /"\/assets\/admin-date-format\.js"/);
