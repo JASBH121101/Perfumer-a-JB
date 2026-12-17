@@ -13,6 +13,7 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
+  assert.ok(adminHtml.includes("jbae-autofill=20261217-commercial-family-v1"), "Admin cache must refresh the commercial-family rule UI");
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
@@ -38,6 +39,10 @@ test("JBAE applies only whitelisted olfactory fields and never overwrites popula
   assert.match(adminJs, /Gourmand/u);
   assert.match(adminJs, /no añade afirmaciones de duración, intensidad o estela/u);
   assert.match(adminJs, /Se aplicaron /u);
+  assert.match(adminJs, /commercialFamily:"Familia comercial"/u);
+  assert.match(adminJs, /Regla comercial local/u);
+  assert.match(adminJs, /contenido real del frasco en ml no se deducen/u);
+  assert.match(adminJs, /buildJbaeFragranceFieldPatch\(match\)/u);
 });
 
 test("JBAE route fails closed without its service binding and does not save product data", () => {
