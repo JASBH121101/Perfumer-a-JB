@@ -226,7 +226,15 @@ import {
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261212-inventory-current-value-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
+if (globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__) {
+  globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__.phase = "admin-v2-body-entered";
+  globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__.coreScriptLoad = "body-entered";
+  globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__.coreModuleBodyStartedAt = Date.now();
+}
 document.querySelectorAll('[data-date-format="dmy"]').forEach(bindDayFirstDateInput);
+if (globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__) {
+  globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__.phase = "admin-v2-date-controls-bound";
+}
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -5794,5 +5802,9 @@ $("#category-form").addEventListener("submit",async event=>{
   try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId,departmentId})});input.value="";await refresh();message("#admin-message","Categoría creada con su departamento y plantilla.");}
   catch(error){message("#admin-message",error.message,true);}
 });
+if (globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__) {
+  globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__.phase = "admin-v2-initialization-complete";
+  globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__.coreScriptLoad = "bootstrap-complete";
+}
 globalThis.__MAISON_JB_ADMIN_BOOTSTRAPPED__ = true;
 verifySession();
