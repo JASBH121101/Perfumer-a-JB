@@ -83,7 +83,7 @@ test("Synthetic Admin audit explicitly leaves real authentication and production
   assert.match(audit, /productionSalesPersistence:"PENDING"/u);
   assert.match(audit, /uiWithSyntheticFixtures:"PENDING"/u);
   assert.match(audit, /result\.certification\.uiWithSyntheticFixtures="PASS"/u);
-  assert.match(audit, /Admin password visibility works independently of the main Admin module/u);
+  assert.match(audit, /Login password visibility works independently of the main Admin module/u);
 });
 
 test("Synthetic login route uses Playwright's synchronous postDataJSON API safely", () => {
