@@ -53,7 +53,7 @@ test("JBAE results require explicit selection and an editable preview before app
   assert.match(assistant, /export function evaluateJbaeEvidenceFreshness/u);
   assert.match(assistant, /export function readJbaeResearchCache/u);
   assert.match(assistant, /export function writeJbaeResearchCache/u);
-  assert.match(assistant, /RESEARCH_CACHE_MATCH_TTL_MS = 15 \* 60 \* 1000/u);
+  assert.match(assistant, /RESEARCH_CACHE_MATCH_TTL_MS = 5 \* 60 \* 1000/u);
   assert.match(assistant, /RESEARCH_CACHE_EMPTY_TTL_MS = 2 \* 60 \* 1000/u);
   assert.match(assistant, /RESEARCH_CACHE_MAX_ENTRIES = 20/u);
 
