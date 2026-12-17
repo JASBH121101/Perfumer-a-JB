@@ -216,7 +216,7 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-cache-b2-v1&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5/u);
+  assert.match(html, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-cache-b3-v1&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v110/u);
 });
 
