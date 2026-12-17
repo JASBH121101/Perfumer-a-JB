@@ -239,24 +239,109 @@ function normalizeProfiles(accords, family) {
   return result.length >= 2 ? result.slice(0, 4) : [];
 }
 
-function normalizeEvidenceField(input) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
-  const source = input.source && typeof input.source === "object" ? input.source : {};
-  const confidence = Number(input.confidence);
+const FIELD_EVIDENCE_STATUSES = new Set([
+  "verified", "cross_checked", "reported", "unconfirmed", "not_found",
+  "unavailable", "conflict", "inferred", "invalid_response",
+  "not_reported", "value_without_field_evidence",
+]);
+const BLOCKED_FIELD_EVIDENCE_STATUSES = new Set([
+  "not_found", "unavailable", "conflict", "invalid_response", "unrecognized_status",
+]);
+
+function hasEvidenceValue(value) {
+  if (typeof value === "string") return Boolean(value.trim());
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value === "boolean") return true;
+  if (Array.isArray(value)) return value.some(hasEvidenceValue);
+  return Boolean(value && typeof value === "object" && Object.keys(value).length);
+}
+
+function normalizeEvidenceValue(value) {
+  if (typeof value === "string") return cleanText(value, 320);
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "boolean") return value;
+  if (Array.isArray(value)) {
+    return value.slice(0, 12).map(item => cleanText(String(item ?? ""), 120)).filter(Boolean);
+  }
+  return undefined;
+}
+
+function normalizeEvidenceSource(input) {
+  const source = input && typeof input === "object" && !Array.isArray(input) ? input : {};
   return Object.freeze({
-    status: cleanText(input.status, 40).toLowerCase() || "unconfirmed",
+    name: cleanText(source.name ?? source.label, 120),
+    type: cleanText(source.type, 40),
+    url: cleanText(source.url, 500),
+    attribution: cleanText(source.attribution, 240),
+    license: cleanText(source.license, 120),
+    licenseUrl: cleanText(source.licenseUrl, 500),
+    notice: cleanText(source.notice, 500),
+  });
+}
+
+function normalizeEvidenceAlternative(input) {
+  const candidate = input && typeof input === "object" && !Array.isArray(input)
+    ? input : { value: input };
+  const value = normalizeEvidenceValue(candidate.value);
+  if (value === undefined) return null;
+  const confidence = Number(candidate.confidence);
+  return Object.freeze({
+    value,
+    confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
+    observedAt: cleanText(candidate.observedAt, 80),
+    source: normalizeEvidenceSource(candidate.source),
+  });
+}
+
+function normalizeEvidenceField(input, { valuePresent = false } = {}) {
+  const fallbackStatus = valuePresent ? "value_without_field_evidence" : "not_reported";
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return Object.freeze({
+      status: fallbackStatus,
+      confidence: null,
+      observedAt: "",
+      method: "",
+      version: "",
+      note: valuePresent
+        ? "El proveedor devolvió un valor, pero no entregó evidencia individual para este atributo."
+        : "El proveedor no devolvió un valor ni un estado para este atributo; esto no equivale a una respuesta negativa.",
+      value: undefined,
+      alternatives: Object.freeze([]),
+      source: normalizeEvidenceSource(null),
+    });
+  }
+  const rawStatus = cleanText(input.status, 40).toLowerCase();
+  const status = FIELD_EVIDENCE_STATUSES.has(rawStatus)
+    ? rawStatus
+    : rawStatus ? "unrecognized_status" : fallbackStatus;
+  const confidence = Number(input.confidence);
+  const alternatives = Array.isArray(input.alternatives)
+    ? input.alternatives.slice(0, 5).map(normalizeEvidenceAlternative).filter(Boolean)
+    : [];
+  const note = cleanText(input.note, 500) || (
+    status === "value_without_field_evidence"
+      ? "El proveedor devolvió un valor, pero no entregó evidencia individual para este atributo."
+      : status === "not_reported"
+        ? "El proveedor no devolvió un valor ni un estado para este atributo; esto no equivale a una respuesta negativa."
+        : status === "conflict"
+          ? "Hay fuentes o valores en conflicto; no se debe aplicar este atributo automáticamente."
+          : ""
+  );
+  return Object.freeze({
+    status,
     confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
     observedAt: cleanText(input.observedAt, 80),
-    note: cleanText(input.note, 500),
-    source: Object.freeze({
-      name: cleanText(source.name ?? source.label, 120),
-      url: cleanText(source.url, 500),
-      attribution: cleanText(source.attribution, 240),
-      license: cleanText(source.license, 120),
-      licenseUrl: cleanText(source.licenseUrl, 500),
-      notice: cleanText(source.notice, 500),
-    }),
+    method: cleanText(input.method, 80),
+    version: cleanText(input.version, 80),
+    note,
+    value: normalizeEvidenceValue(input.value),
+    alternatives: Object.freeze(alternatives),
+    source: normalizeEvidenceSource(input.source),
   });
+}
+
+function hasBlockedFieldEvidence(match, field) {
+  return BLOCKED_FIELD_EVIDENCE_STATUSES.has(match?.fieldEvidence?.[field]?.status);
 }
 
 /**
