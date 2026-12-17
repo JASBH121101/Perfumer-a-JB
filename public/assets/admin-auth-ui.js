@@ -1,8 +1,61 @@
-import {
-  clearAdminSessionToken,
-  readAdminSessionToken,
-  saveAdminSessionToken,
-} from "./admin-session.js?v=20261122-remember-me-v2";
+// Standalone classic-script login controller. Keep password login independent
+// from the Admin ES-module graph so a failed dashboard import cannot block access.
+const SESSION_TOKEN_KEY = "jb_session_token";
+const REMEMBERED_SESSION_TOKEN_KEY = "jb_remembered_session_token";
+const REMEMBER_SESSION_PREFERENCE_KEY = "jb_remember_admin_session";
+
+function safeStorage(name) {
+  try { return globalThis[name] ?? null; } catch { return null; }
+}
+
+function readStored(storage, key) {
+  try {
+    const value = storage?.getItem?.(key);
+    return typeof value === "string" && value ? value : null;
+  } catch { return null; }
+}
+
+function removeStored(storage, key) {
+  try { storage?.removeItem?.(key); } catch {}
+}
+
+function readAdminSessionToken() {
+  return readStored(safeStorage("localStorage"), REMEMBERED_SESSION_TOKEN_KEY)
+    || readStored(safeStorage("sessionStorage"), SESSION_TOKEN_KEY);
+}
+
+function saveAdminSessionToken(token, rememberMe = false) {
+  if (typeof token !== "string" || !token.trim() || token.length > 128) return false;
+  const normalized = token.trim();
+  const temporary = safeStorage("sessionStorage");
+  const persistent = safeStorage("localStorage");
+
+  if (rememberMe) {
+    try {
+      if (!persistent?.setItem) throw new Error("Persistent storage unavailable");
+      persistent.setItem(REMEMBERED_SESSION_TOKEN_KEY, normalized);
+      persistent.setItem(REMEMBER_SESSION_PREFERENCE_KEY, "true");
+      removeStored(temporary, SESSION_TOKEN_KEY);
+      return true;
+    } catch {
+      removeStored(persistent, REMEMBERED_SESSION_TOKEN_KEY);
+      removeStored(persistent, REMEMBER_SESSION_PREFERENCE_KEY);
+    }
+  }
+
+  try {
+    if (!temporary?.setItem) return false;
+    temporary.setItem(SESSION_TOKEN_KEY, normalized);
+    removeStored(persistent, REMEMBERED_SESSION_TOKEN_KEY);
+    removeStored(persistent, REMEMBER_SESSION_PREFERENCE_KEY);
+    return !rememberMe;
+  } catch { return false; }
+}
+
+function clearAdminSessionToken() {
+  removeStored(safeStorage("sessionStorage"), SESSION_TOKEN_KEY);
+  removeStored(safeStorage("localStorage"), REMEMBERED_SESSION_TOKEN_KEY);
+}
 
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 let apiRoot = null;
