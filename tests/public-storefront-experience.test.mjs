@@ -128,7 +128,7 @@ test("public occasion discovery uses one linear fragrance feed with synchronized
   assert.ok(store.includes("6500"));
   assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionTitle|renderGroup|buildOccasionDiscoveryGroups/u);
   assert.doesNotMatch(occasionCarouselCss, /maison-occasion-tabs|maison-occasion-tab/u);
-  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-clean-carousel-v1"));
+  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-media-stage-v2"));
   assert.match(html, /clean-fragrance-carousel-v1/u);
 });
  
