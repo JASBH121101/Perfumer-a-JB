@@ -17,18 +17,18 @@ test("async owner setup and independent login never call form.reset after awaiti
   assert.ok(loginStart >= 0);
   const loginHandler = authSource.slice(loginStart);
 
-  assert.match(setupHandler, /const formElement\\s*=\\s*event\\.currentTarget;/u);
-  assert.match(setupHandler, /new FormData\\(formElement\\)/u);
-  assert.doesNotMatch(setupHandler, /\\.reset\\s*\\(/u);
-  assert.match(setupHandler, /querySelectorAll\\('input\\[type="password"\\]'\\)/u);
+  assert.ok(setupHandler.includes("const formElement=event.currentTarget"));
+  assert.ok(setupHandler.includes("new FormData(formElement)"));
+  assert.ok(!setupHandler.includes(".reset("));
+  assert.ok(setupHandler.includes("querySelectorAll('input[type=\"password\"]')"));
 
-  assert.match(loginHandler, /new FormData\\(form\\)/u);
-  assert.doesNotMatch(loginHandler, /\\.reset\\s*\\(/u);
-  assert.match(loginHandler, /readAdminSessionToken\\(\\) !== login\\.sessionToken/u);
-  assert.match(loginHandler, /new URL\\("auth\\/me", apiRoot\\)/u);
-  assert.match(loginHandler, /passwordInput\\.value = ""/u);
-  assert.match(loginHandler, /window\\.location\\.reload\\(\\)/u);
-  assert.doesNotMatch(source, /\\$\\("#login-form"\\)\\.addEventListener\\("submit"/u);
+  assert.ok(loginHandler.includes("new FormData(form)"));
+  assert.ok(!loginHandler.includes(".reset("));
+  assert.ok(loginHandler.includes("readAdminSessionToken() !== login.sessionToken"));
+  assert.ok(loginHandler.includes('new URL("auth/me", apiRoot)'));
+  assert.ok(loginHandler.includes('passwordInput.value = ""'));
+  assert.ok(loginHandler.includes("window.location.reload()"));
+  assert.ok(!source.includes('$("#login-form").addEventListener("submit"'));
 });
 
 const adminMarkup = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
