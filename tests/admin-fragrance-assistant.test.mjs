@@ -6,6 +6,9 @@ import {
   buildJbaeResearchCacheDescriptor,
   evaluateJbaeEvidenceFreshness,
   rankJbaeEvidenceSources,
+  buildJbaeResearchQueryCacheKey,
+  readJbaeResearchCache,
+  writeJbaeResearchCache,
   buildJbaeFragranceFieldPatch,
   normalizeJbaeFragranceMatch,
 } from "../public/assets/admin-fragrance-assistant.mjs";
@@ -336,4 +339,26 @@ test("Research Engine B2 creates a stable versioned cache descriptor without per
   assert.equal(descriptor.version, "2.0.0-b2");
   assert.ok(descriptor.fields.concentration);
   assert.throws(() => buildJbaeResearchCacheDescriptor({ name: "Only name", fieldEvidence: {} }), /brand and fragrance identity/u);
+});
+
+
+test("Research Engine B2 cache is versioned, local-only, bounded by expiry and safely degrades when storage fails", () => {
+  const values = new Map();
+  const storage = {
+    get length() { return values.size; },
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+    key(index) { return [...values.keys()][index] ?? null; },
+  };
+  const now = Date.parse("2026-12-17T12:00:00Z");
+  const key = buildJbaeResearchQueryCacheKey("Honor & Glory", "Lattafa");
+  const payload = { engine: "JBAE", matches: [{ name: "Honor & Glory", brand: "Lattafa" }] };
+  assert.match(key, /2\\.0\\.0-b2:lattafa::honor glory/u);
+  assert.equal(writeJbaeResearchCache(storage, key, payload, now), true);
+  assert.deepEqual(readJbaeResearchCache(storage, key, now)?.payload, payload);
+  assert.equal(readJbaeResearchCache(storage, key, now + 25 * 60 * 60 * 1000), null);
+  assert.equal(writeJbaeResearchCache(storage, key, { engine: "OTHER", matches: [] }, now), false);
+  assert.equal(readJbaeResearchCache({ getItem() { throw new Error("blocked"); } }, key, now), null);
+  assert.throws(() => buildJbaeResearchQueryCacheKey("x"), /query is required/u);
 });
