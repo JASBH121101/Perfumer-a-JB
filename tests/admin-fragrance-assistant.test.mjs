@@ -376,7 +376,7 @@ test("Research Engine B2 local cache is versioned, expires after 24 hours and de
   const now = Date.parse("2026-12-17T12:00:00Z");
   const key = buildJbaeResearchQueryCacheKey("Honor & Glory", "Lattafa");
   const payload = { engine: "JBAE", matches: [{ name: "Honor & Glory", brand: "Lattafa" }] };
-  assert.match(key, String.raw`/2\.0\.0-b2:lattafa::honor glory/u`);
+  assert.ok(key.includes("2.0.0-b2:lattafa::honor glory"));
   assert.equal(writeJbaeResearchCache(storage, key, payload, now), true);
   assert.deepEqual(readJbaeResearchCache(storage, key, now)?.payload, payload);
   assert.equal(readJbaeResearchCache(storage, key, now + 25 * 60 * 60 * 1000), null);
