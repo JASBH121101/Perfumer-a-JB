@@ -23,6 +23,7 @@ const viewports = [
   { name: "tablet-768", width: 768, height: 1024 },
   { name: "mobile-390", width: 390, height: 844 },
   { name: "mobile-360", width: 360, height: 800 },
+  { name: "mobile-320", width: 320, height: 720 },
   { name: "mobile-short-667", width: 390, height: 667 },
 ];
 const browser = await chromium.launch({ headless: true });
@@ -192,12 +193,36 @@ try {
         const advisorInputStyle = advisorInput ? getComputedStyle(advisorInput) : null;
         const advisorFab = document.querySelector("#advisor-fab");
         const advisorFabRect = advisorFab?.getBoundingClientRect();
+        const advisorFabStyle = advisorFab ? getComputedStyle(advisorFab) : null;
         const occasionSlideRect = activeOccasionSlide?.getBoundingClientRect();
         const occasionMedia = activeOccasionSlide?.querySelector(".maison-occasion-slide__media");
         const occasionMediaRect = occasionMedia?.getBoundingClientRect();
         const occasionMediaStyle = occasionMedia ? getComputedStyle(occasionMedia) : null;
         const occasionImageButton = activeOccasionSlide?.querySelector(".maison-occasion-slide__image-open");
         const occasionImageButtonRect = occasionImageButton?.getBoundingClientRect();
+        const occasionCarouselTargets = [
+          fragranceCta,
+          occasion?.querySelector(".maison-occasion-carousel__controls"),
+          occasionImageButton,
+        ].filter(Boolean);
+        const advisorFabCarouselOverlapCount = advisorFabRect
+          ? occasionCarouselTargets.filter(target => {
+              const targetRect = target.getBoundingClientRect();
+              return targetRect.width > 0 && targetRect.height > 0 &&
+                advisorFabRect.left < targetRect.right && advisorFabRect.right > targetRect.left &&
+                advisorFabRect.top < targetRect.bottom && advisorFabRect.bottom > targetRect.top;
+            }).length
+          : 0;
+        const advisorFabCarouselCollisionResolved = Boolean(advisorFab && (
+          advisorFabCarouselOverlapCount === 0 ||
+          (advisorFab.dataset.obstructed === "true" &&
+            advisorFabStyle?.visibility === "hidden" &&
+            advisorFab.tabIndex === -1)
+        ));
+        const occasionPosition = occasion?.querySelector(".maison-occasion-carousel__position");
+        const occasionPause = occasion?.querySelector(".maison-occasion-carousel__pause");
+        const occasionPositionStyle = occasionPosition ? getComputedStyle(occasionPosition) : null;
+        const occasionPauseStyle = occasionPause ? getComputedStyle(occasionPause) : null;
         const occasionImage = activeOccasionSlide?.querySelector(".maison-occasion-slide__image");
         const occasionImageRect = occasionImage?.getBoundingClientRect();
         const occasionImageStyle = occasionImage ? getComputedStyle(occasionImage) : null;
@@ -269,6 +294,10 @@ try {
           occasionImageFilter: occasionImageStyle?.filter || "",
           occasionProfileFontSize: Number.parseFloat(occasionProfileStyle?.fontSize || "0"),
           occasionCtaFontSize: Number.parseFloat(occasionCtaStyle?.fontSize || "0"),
+          occasionPositionFontSize: Number.parseFloat(occasionPositionStyle?.fontSize || "0"),
+          occasionPauseFontSize: Number.parseFloat(occasionPauseStyle?.fontSize || "0"),
+          advisorFabCarouselOverlapCount,
+          advisorFabCarouselCollisionResolved,
           occasionGridColumns,
           duplicateOccasionIntroVisible: Boolean(occasionIntro && getComputedStyle(occasionIntro).display !== "none"),
           advisorInputBackground: advisorInputStyle?.backgroundColor || "",
@@ -306,7 +335,11 @@ try {
             initial.occasionImageHeight >= 180 &&
             initial.occasionImageHeight <= 340),
         mobileTypographyBalanced: initial.viewportWidth > 650 ||
-          (initial.occasionProfileFontSize >= 10 && initial.occasionCtaFontSize >= 10),
+          (initial.occasionProfileFontSize >= 12 &&
+            initial.occasionCtaFontSize >= 12 &&
+            initial.occasionPositionFontSize >= 12 &&
+            initial.occasionPauseFontSize >= 12),
+        advisorFabDoesNotCoverOccasionActions: initial.advisorFabCarouselCollisionResolved,
         fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
         fragrancePhotoButtonStaysInsideItsStage: initial.occasionImageButtonWithinMedia,
         fragrancePhotoStaysInsideItsStage: initial.occasionImageWithinMedia && initial.occasionImageButtonWithinMedia,
