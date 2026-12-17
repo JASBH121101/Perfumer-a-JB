@@ -13,7 +13,7 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
-  assert.ok(adminHtml.includes("jbae-autofill=20261217-commercial-family-v1"), "Admin cache must refresh the commercial-family rule UI");
+  assert.ok(adminHtml.includes("jbae-autofill=20261217-research-evidence-v1"), "Admin cache must refresh the commercial-family rule UI");
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
