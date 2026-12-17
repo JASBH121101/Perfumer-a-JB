@@ -14,7 +14,7 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
-  assert.ok(adminHtml.includes("jbae-autofill=20261217-research-evidence-v1"), "Admin cache must refresh the commercial-family rule UI");
+  assert.ok(adminHtml.includes("jbae-autofill=20261217-research-cache-b2-v1"), "Admin cache must refresh the commercial-family rule UI");
   assert.ok(adminHtml.includes("jbae-evidence=20261217-v1"), "Admin must refresh the evidence-preview stylesheet");
   assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v103"'), "PWA shell must invalidate cached evidence UI assets");
 });
@@ -40,6 +40,13 @@ test("JBAE results require explicit selection and an editable preview before app
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
   assert.match(adminJs, /buildJbaeFragranceFieldPatch\(match\)/u);
+  assert.match(adminJs, /buildJbaeResearchQueryCacheKey/u);
+  assert.match(adminJs, /readJbaeResearchCache/u);
+  assert.match(adminJs, /writeJbaeResearchCache/u);
+  assert.match(adminJs, /data-jbae-refresh/u);
+  assert.match(adminJs, /forceRefresh:true/u);
+  assert.match(adminJs, /rankJbaeEvidenceSources/u);
+  assert.match(adminJs, /Fuente oficial/u);
   assert.match(adminJs, /key==="description"/u);
   assert.match(adminJs, /key==="timesOfDay"\|\|key==="aromaticProfiles"/u);
   assert.match(adminJs, /options.some\(option=>option.checked\)/u);

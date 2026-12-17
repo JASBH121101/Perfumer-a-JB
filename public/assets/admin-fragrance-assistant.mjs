@@ -424,6 +424,71 @@ export function buildJbaeResearchCacheDescriptor(match) {
   });
 }
 
+const JBAE_QUERY_CACHE_PREFIX = "jbae-query-cache:";
+const JBAE_QUERY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const JBAE_QUERY_CACHE_MAX_ENTRIES = 12;
+const JBAE_QUERY_CACHE_MAX_BYTES = 96 * 1024;
+
+/** Stable per-browser cache key. Version changes intentionally invalidate older entries. */
+export function buildJbaeResearchQueryCacheKey(query, brand = "") {
+  const normalizedQuery = normalizeKey(query);
+  if (normalizedQuery.length < 2) throw new TypeError("A fragrance query is required for research caching");
+  const normalizedBrand = normalizeKey(brand);
+  return JBAE_QUERY_CACHE_PREFIX + RESEARCH_ENGINE_VERSION + ":" +
+    (normalizedBrand ? normalizedBrand + "::" : "") + normalizedQuery;
+}
+
+/** Returns only a valid, unexpired JBAE entry. Storage failures degrade to a cache miss. */
+export function readJbaeResearchCache(storage, key, now = Date.now()) {
+  if (!storage || typeof storage.getItem !== "function" || typeof key !== "string" ||
+      !key.startsWith(JBAE_QUERY_CACHE_PREFIX + RESEARCH_ENGINE_VERSION + ":")) return null;
+  try {
+    const raw = storage.getItem(key);
+    if (!raw || new TextEncoder().encode(raw).byteLength > JBAE_QUERY_CACHE_MAX_BYTES) return null;
+    const entry = JSON.parse(raw);
+    const cachedAt = Date.parse(entry?.cachedAt || "");
+    if (entry?.version !== RESEARCH_ENGINE_VERSION || !Number.isFinite(cachedAt) ||
+        cachedAt > now || now - cachedAt > JBAE_QUERY_CACHE_TTL_MS ||
+        entry?.payload?.engine !== "JBAE" || !Array.isArray(entry.payload.matches)) {
+      storage.removeItem?.(key);
+      return null;
+    }
+    return Object.freeze({ payload: entry.payload, cachedAt: entry.cachedAt, ageMs: now - cachedAt });
+  } catch {
+    return null;
+  }
+}
+
+/** Stores research-only results locally; it never stores Admin tokens or product records. */
+export function writeJbaeResearchCache(storage, key, payload, now = Date.now()) {
+  if (!storage || typeof storage.setItem !== "function" || typeof key !== "string" ||
+      !key.startsWith(JBAE_QUERY_CACHE_PREFIX + RESEARCH_ENGINE_VERSION + ":") ||
+      payload?.engine !== "JBAE" || !Array.isArray(payload.matches)) return false;
+  try {
+    const entry = JSON.stringify({ version: RESEARCH_ENGINE_VERSION, cachedAt: new Date(now).toISOString(), payload });
+    if (new TextEncoder().encode(entry).byteLength > JBAE_QUERY_CACHE_MAX_BYTES) return false;
+    storage.setItem(key, entry);
+    if (typeof storage.length === "number" && typeof storage.key === "function") {
+      const entries = [];
+      for (let index = 0; index < storage.length; index++) {
+        const storedKey = storage.key(index);
+        if (!storedKey?.startsWith(JBAE_QUERY_CACHE_PREFIX)) continue;
+        try {
+          const stored = JSON.parse(storage.getItem(storedKey) || "null");
+          entries.push({ key: storedKey, cachedAt: Date.parse(stored?.cachedAt || "") || 0 });
+        } catch {
+          entries.push({ key: storedKey, cachedAt: 0 });
+        }
+      }
+      entries.sort((a, b) => b.cachedAt - a.cachedAt);
+      for (const old of entries.slice(JBAE_QUERY_CACHE_MAX_ENTRIES)) storage.removeItem(old.key);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Gives an explainable preference without auto-selecting conflicting evidence. */
 export function assessJbaeEvidenceConflict(field) {
   const ranked = rankJbaeEvidenceSources(field);

@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {
   buildJbaeCommercialDescription,
   buildJbaeResearchEvidenceReport,
+  buildJbaeResearchQueryCacheKey,
+  readJbaeResearchCache,
+  writeJbaeResearchCache,
   assessJbaeEvidenceConflict,
   buildJbaeResearchCacheDescriptor,
   evaluateJbaeEvidenceFreshness,
@@ -358,4 +361,26 @@ test("Research Engine B2 report is attached to normalized candidates with source
   assert.equal(report.fields.concentration.sources[0].sourceClass, "official");
   assert.deepEqual(report.conflictFields, ["concentration"]);
   assert.deepEqual(report.unknownDateFields, ["family"]);
+});
+
+
+test("Research Engine B2 local cache is versioned, expires after 24 hours and degrades safely without storage", () => {
+  const values = new Map();
+  const storage = {
+    get length() { return values.size; },
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+    key(index) { return [...values.keys()][index] ?? null; },
+  };
+  const now = Date.parse("2026-12-17T12:00:00Z");
+  const key = buildJbaeResearchQueryCacheKey("Honor & Glory", "Lattafa");
+  const payload = { engine: "JBAE", matches: [{ name: "Honor & Glory", brand: "Lattafa" }] };
+  assert.ok(key.includes("2.0.0-b2:lattafa::honor glory"));
+  assert.equal(writeJbaeResearchCache(storage, key, payload, now), true);
+  assert.deepEqual(readJbaeResearchCache(storage, key, now)?.payload, payload);
+  assert.equal(readJbaeResearchCache(storage, key, now + 25 * 60 * 60 * 1000), null);
+  assert.equal(writeJbaeResearchCache(storage, key, { engine: "OTHER", matches: [] }, now), false);
+  assert.equal(readJbaeResearchCache({ getItem() { throw new Error("blocked"); } }, key, now), null);
+  assert.throws(() => buildJbaeResearchQueryCacheKey("x"), /query is required/u);
 });
