@@ -257,7 +257,7 @@ test("Research Engine classifies only explicitly declared source types and never
 test("Research Engine applies attribute-specific freshness windows and flags invalid or future timestamps", () => {
   const now = Date.parse("2026-12-16T20:00:00Z");
   assert.equal(evaluateJbaeEvidenceFreshness("concentration", "2025-01-01T00:00:00Z", now).status, "aging");
-  assert.equal(evaluateJbaeEvidenceFreshness("topNotes", "2025-01-01T00:00:00Z", now).status, "fresh");
+  assert.equal(evaluateJbaeEvidenceFreshness("topNotes", "2026-06-01T00:00:00Z", now).status, "fresh");
   assert.equal(evaluateJbaeEvidenceFreshness("occasions", "2025-01-01T00:00:00Z", now).status, "stale");
   assert.equal(evaluateJbaeEvidenceFreshness("occasions", "", now).status, "unknown");
   assert.equal(evaluateJbaeEvidenceFreshness("family", "not-a-date", now).status, "invalid_timestamp");
@@ -299,7 +299,7 @@ test("Research Engine prevents stale fields from entering the autofill patch or 
     },
     evidence: {
       fields: {
-        family: { status: "reported", value: "Amaderada", observedAt: "2025-10-01T00:00:00Z", source: { type: "manufacturer", name: "Dior" } },
+        family: { status: "reported", value: "Amaderada", observedAt: "2026-05-01T00:00:00Z", source: { type: "manufacturer", name: "Dior" } },
         occasions: { status: "reported", value: ["date night"], observedAt: "2025-01-01T00:00:00Z", source: { type: "database", name: "Aggregator" } },
         baseNotes: { status: "reported", value: ["Cedro"], observedAt: "2026-12-01T00:00:00Z", source: { type: "database", name: "Index" } },
       },
