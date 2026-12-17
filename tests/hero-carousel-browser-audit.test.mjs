@@ -84,7 +84,7 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
   assert.match(audit, /advisorInputBackground === "rgb\(23, 20, 23\)"/u);
   assert.match(audit, /advisorFabWidth <= 124/u);
   assert.match(audit, /dailyCarouselCTAIsVisible/u);
-  assert.match(audit, /page\.mouse\.move\(5, 5\)/u);
+  assert.match(audit, /maison-occasion-carousel__arrow:last-child/u);
 });
 
 test("the live Chromium fixture keeps punctuation-tainted research attributes out of the minimal carousel copy", () => {
