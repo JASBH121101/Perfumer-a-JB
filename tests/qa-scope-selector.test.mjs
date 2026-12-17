@@ -178,25 +178,25 @@ test("El CSS del carrusel minimalista activa sus pruebas de contrato y auditorí
   assert.equal(result.runScopeGuard, false);
 });
 
-test("El controlador independiente de visibilidad activa la auditoría de acceso Admin y su prueba específica", () => {
+test("Los controles independientes de autenticación Admin exigen certificación integral", () => {
   const result = classifyChangedFiles(["public/assets/admin-password-visibility.js"], { availableTests });
-  assert.equal(result.full, false);
+  assert.equal(result.full, true);
   assert.deepEqual(result.unmapped, []);
-  assert.deepEqual(result.tests, [
-    "tests/admin-mobile-functional-audit.test.mjs",
-    "tests/admin-password-visibility.test.mjs",
-  ]);
+  assert.ok(result.tests.includes("tests/admin-mobile-functional-audit.test.mjs"));
+  assert.ok(result.tests.includes("tests/admin-password-visibility.test.mjs"));
   assert.equal(result.audits.adminBrowser, true);
   assert.equal(result.audits.adminMobileFunctional, true);
-  assert.equal(result.runWorker, false);
-  assert.equal(result.runDependencies, false);
+  assert.equal(result.runWorker, true);
+  assert.equal(result.runDependencies, true);
+  assert.equal(result.runBrowser, true);
+  assert.equal(result.runProjectAudit, true);
 });
 
-test("El módulo de autenticación por passkey ejecuta toda la suite de seguridad Admin", () => {
+test("El módulo de autenticación por passkey exige certificación integral", () => {
   const result = classifyChangedFiles(["public/assets/admin-passkeys.js"], { availableTests });
-  assert.equal(result.full, false);
+  assert.equal(result.full, true);
   assert.deepEqual(result.unmapped, []);
-  assert.deepEqual(result.tests, [
+  for (const path of [
     "tests/admin-access-control.test.mjs",
     "tests/admin-auth.test.mjs",
     "tests/admin-passkeys.test.mjs",
@@ -204,12 +204,13 @@ test("El módulo de autenticación por passkey ejecuta toda la suite de segurida
     "tests/admin-session.test.mjs",
     "tests/content-security-policy.test.mjs",
     "tests/security-headers.test.mjs",
-  ]);
-  assert.equal(result.auth, true);
-  assert.equal(result.admin, true);
+  ]) assert.ok(result.tests.includes(path), "Missing integral auth test: " + path);
+  assert.equal(result.auth, false, "Integral scope is distinct from a single scoped auth area");
+  assert.equal(result.audits.adminBrowser, true);
   assert.equal(result.runScopeGuard, false);
-  assert.equal(result.runPreview, false);
-  assert.equal(result.runBrowser, false);
+  assert.equal(result.runWorker, true);
+  assert.equal(result.runDependencies, true);
+  assert.equal(result.runBrowser, true);
 });
 
 test("La navegación operativa Admin ejecuta solo navegación, foco e historial relacionados", () => {
@@ -422,11 +423,15 @@ test("El helper del selector PDF ejecuta el mismo contrato unitario", () => {
   assert.equal(result.runPreview, false);
 });
 
-test("El benchmark solo corre cuando cambian sus componentes de runtime o se solicita QA integral", () => {
+test("El servidor de preview usado por los flujos críticos exige certificación integral", () => {
   const result = classifyChangedFiles(["scripts/performance-preview-server.mjs"], { availableTests });
-  assert.equal(result.full, false);
+  assert.equal(result.full, true);
   assert.equal(result.audits.performance, true);
   assert.equal(result.runEngine, true);
+  assert.equal(result.runBrowser, true);
+  assert.equal(result.runProjectAudit, true);
+  assert.equal(result.runWorker, true);
+  assert.equal(result.runDependencies, true);
 });
 
 test("Un cambio del catálogo PDF conserva sus contratos comerciales sin generar evidencia visual A4", () => {
@@ -486,26 +491,31 @@ test("La navegación interna del catálogo Admin ejecuta contratos de navegació
   assert.equal(result.sales, false);
 });
 
-test("Editar scripts de auditoría Admin/PWA/hero valida contratos sin ejecutar E2E completo", () => {
-  const cases = [
-    ["scripts/audit-admin-mobile-functional.mjs", ["tests/admin-mobile-functional-audit.test.mjs"]],
-    ["scripts/audit-admin-catalog-settings.mjs", ["tests/admin-mobile-functional-audit.test.mjs"]],
-    ["scripts/audit-admin-pwa.mjs", ["tests/admin-pwa.test.mjs"]],
-    ["scripts/audit-maison-jb-hero-centering.mjs", ["tests/maison-jb-hero-centering.test.mjs"]],
+test("Editar scripts críticos de auditoría Admin/PWA exige certificación integral", () => {
+  const critical = [
+    "scripts/audit-admin-mobile-functional.mjs",
+    "scripts/audit-admin-catalog-settings.mjs",
+    "scripts/audit-admin-pwa.mjs",
   ];
-  for (const [path, expectedTests] of cases) {
+  for (const path of critical) {
     const result = classifyChangedFiles([path], { availableTests });
-    assert.equal(result.full, false, path);
-    assert.deepEqual(result.tests, expectedTests, path);
-    assert.equal(result.runPreview, false, path);
-    assert.equal(result.runEngine, false, path);
-    assert.equal(result.runBrowser, false, path);
-    assert.equal(result.audits.adminPwa, false, path);
-    assert.equal(result.audits.adminMobileFunctional, false, path);
-    assert.equal(result.audits.adminCatalogSettings, false, path);
-    assert.equal(result.audits.storefrontLayout, false, path);
-    assert.equal(result.runScopeGuard, false, path);
+    assert.equal(result.full, true, path);
+    assert.deepEqual(result.unmapped, [], path);
+    assert.ok(result.tests.length > 0, path);
+    assert.equal(result.audits.adminPwa, true, path);
+    assert.equal(result.audits.adminMobileFunctional, true, path);
+    assert.equal(result.audits.adminCatalogSettings, true, path);
+    assert.equal(result.runBrowser, true, path);
+    assert.equal(result.runProjectAudit, true, path);
+    assert.equal(result.runWorker, true, path);
+    assert.equal(result.runDependencies, true, path);
   }
+  const hero = classifyChangedFiles(["scripts/audit-maison-jb-hero-centering.mjs"], { availableTests });
+  assert.equal(hero.full, false);
+  assert.deepEqual(hero.tests, ["tests/maison-jb-hero-centering.test.mjs"]);
+  assert.equal(hero.audits.adminPwa, false);
+  assert.equal(hero.audits.adminMobileFunctional, false);
+  assert.equal(hero.runPreview, false);
 });
 
 test("El workflow de bundle API ejecuta contrato Worker y auditoría de bundle", () => {
@@ -521,17 +531,18 @@ test("El workflow de bundle API ejecuta contrato Worker y auditoría de bundle",
   assert.equal(result.runBrowser, false);
 });
 
-test("Cambios del Worker ejecutan su contrato y bundle, no auditoría integral", () => {
+test("Cambios del Worker exigen contrato, bundle y certificación integral", () => {
   const result = classifyChangedFiles(["src/worker/index.mjs", "wrangler.api.toml"], { availableTests });
-  assert.equal(result.full, false);
-  assert.deepEqual(result.tests, [
+  assert.equal(result.full, true);
+  for (const path of [
     "tests/worker-api-hardening.test.mjs",
     "tests/worker-api.test.mjs",
     "tests/worker-photo-upload.test.mjs",
-  ]);
+  ]) assert.ok(result.tests.includes(path), "Missing Worker test: " + path);
   assert.equal(result.runWorker, true);
-  assert.equal(result.audits.workerBundle, true);
-  assert.equal(result.runBrowser, false);
+  assert.equal(result.runBrowser, true);
+  assert.equal(result.runDependencies, true);
+  assert.equal(result.runProjectAudit, true);
 });
 
 test("Manifiestos ejecutan auditoría de dependencias, sin todas las pruebas funcionales", () => {
@@ -592,14 +603,16 @@ test("Una ruta de código desconocida bloquea el CI y pide mapear el impacto, si
   assert.equal(result.runBrowser, false);
 });
 
-test("La persistencia PostgreSQL de ventas activa regresión de ventas y cartera de crédito", () => {
+test("La persistencia PostgreSQL de ventas exige regresión de ventas y certificación integral", () => {
   const result = classifyChangedFiles(["src/platform/postgres-sales-operations.mjs"], { availableTests });
-  assert.equal(result.full, false);
+  assert.equal(result.full, true);
   assert.deepEqual(result.unmapped, []);
   assert.ok(result.tests.includes("tests/sales-orders.test.mjs"));
   assert.ok(result.tests.includes("tests/credit-customers.test.mjs"));
-  assert.equal(result.sales, true);
-  assert.equal(result.runBrowser, false);
+  assert.equal(result.runBrowser, true);
+  assert.equal(result.runProjectAudit, true);
+  assert.equal(result.runWorker, true);
+  assert.equal(result.runDependencies, true);
 });
 
 test("Una prueba unitaria modificada corre por sí sola", () => {

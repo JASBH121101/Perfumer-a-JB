@@ -357,6 +357,10 @@ async function api(path, options = {}) {
   }
   if (typeof result.sessionToken === "string") {
     result._sessionRemembered = saveAdminSessionToken(result.sessionToken, result.rememberMe === true);
+    if (readAdminSessionToken() !== result.sessionToken) {
+      clearAdminSessionToken();
+      throw new Error("El servidor validó el acceso, pero el navegador no pudo guardar la sesión. Revisá el almacenamiento del sitio e intentá nuevamente.");
+    }
   }
   return result;
 }
@@ -3432,29 +3436,6 @@ $("#login-remember-me")?.addEventListener("change", event => {
   }
   renderRememberControls();
 });
-$("#login-form").addEventListener("submit",async event=>{
-  event.preventDefault();
-  const formElement=event.currentTarget;
-  const form=new FormData(formElement);
-  message("#login-message","Verificando acceso…");
-  try {
-    const rememberMe=form.get("rememberMe")==="on";
-    const loginResult=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),password:form.get("password"),rememberMe})});
-    const passwordInput=formElement.querySelector('input[name="password"]');
-    if(passwordInput) passwordInput.value="";
-    showDashboard();
-    await refresh();
-    if(rememberMe&&loginResult._sessionRemembered!==true){
-      try {
-        await api("/api/auth/remember", { method:"POST", body:JSON.stringify({ rememberMe:false }) });
-      } catch {}
-      message("#admin-message","El navegador no permitió conservar el acceso. La sesión seguirá activa solo en esta pestaña.",true);
-    }else if(rememberMe){
-      message("#admin-message","Acceso recordado en este dispositivo hasta que desactives la opción o cerrés sesión.");
-    }
-  }
-  catch(error){message("#login-message",error.message,true);}
-});
 const publicCatalogUrl = new URL("../", import.meta.url).href;
 const publicCatalogUrlField = $("#public-catalog-url");
 if (publicCatalogUrlField) publicCatalogUrlField.value = publicCatalogUrl;
@@ -5813,4 +5794,5 @@ $("#category-form").addEventListener("submit",async event=>{
   try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId,departmentId})});input.value="";await refresh();message("#admin-message","Categoría creada con su departamento y plantilla.");}
   catch(error){message("#admin-message",error.message,true);}
 });
+globalThis.__MAISON_JB_ADMIN_BOOTSTRAPPED__ = true;
 verifySession();
