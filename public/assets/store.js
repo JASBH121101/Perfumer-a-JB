@@ -1,4 +1,4 @@
-import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261216-linear-fragrance-sequence-v1";
+import { buildOccasionCarouselSequence, rankOlfactoryCarouselProducts } from "./hero-carousel-intelligence.mjs?v=20261216-linear-fragrance-sequence-v1";
 import { buildOccasionProductCopy as buildOccasionProductCopyText } from "./catalog-occasion-copy.mjs?v=20261216-copy-punctuation-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261216-public-category-labels-v1";
@@ -304,15 +304,67 @@ if (catalogueLayoutRoot && typeof MutationObserver !== "undefined") {
   });
 }
 scheduleAdvisorFabObstructionCheck();
-function renderMaisonHeroCarousel() {
-  const hero=$("#inicio");
-  const staticContent=hero?.querySelector("[data-hero-static]");
-  const carousel=hero?.querySelector("[data-hero-carousel]");
+let maisonHeroCarouselTimer = null;
+function renderMaisonHeroCarousel(products = [], storefront = {}) {
+  const hero=$("#inicio"), staticContent=hero?.querySelector("[data-hero-static]"), carousel=hero?.querySelector("[data-hero-carousel]");
   if (!hero || !staticContent || !carousel) return;
-  carousel.hidden=true;
-  carousel.replaceChildren();
-  staticContent.hidden=false;
-  hero.dataset.heroMode="static";
+  if (maisonHeroCarouselTimer !== null) { window.clearInterval(maisonHeroCarouselTimer); maisonHeroCarouselTimer = null; }
+  const enabled=storefront.heroCarousel?.enabled===true;
+  const mode=["manual","automatic","intelligent"].includes(storefront.heroCarousel?.mode)?storefront.heroCarousel.mode:"manual";
+  let selected=Array.isArray(products)?products.filter(product=>product&&String(product.id||"").trim()&&Array.isArray(product.images)&&product.images.some(image=>publicImageUrl(image))).slice(0,8):[];
+  if(mode==="intelligent"&&selected.length>1) selected=rankOlfactoryCarouselProducts(selected).products.map(item=>item.product);
+  if(!enabled||!selected.length){carousel.hidden=true;carousel.replaceChildren();staticContent.hidden=false;hero.dataset.heroMode="static";return;}
+  let activeIndex=0;
+  const fragment=document.createDocumentFragment(),intro=document.createElement("div");
+  intro.className="maison-editorial-intro";
+  const eyebrow=document.createElement("p");eyebrow.className="maison-editorial-intro__eyebrow";eyebrow.textContent="PERFUMERÍA · SELECCIÓN DE FRAGANCIAS";
+  const heading=document.createElement("h2");heading.className="maison-editorial-intro__title";
+  const line=document.createElement("span");line.textContent="Una fragancia.";
+  const emphasis=document.createElement("em");emphasis.textContent="Una firma personal.";heading.append(line,emphasis);
+  const description=document.createElement("p");description.className="maison-editorial-intro__description";
+  description.textContent="Descubrí fragancias árabes, de nicho y de diseñador. Compará presentaciones y precios, y escribinos para consultar disponibilidad y opciones de pago.";
+  const signature=document.createElement("div");signature.className="maison-editorial-intro__signature";
+  const sigA=document.createElement("span");sigA.textContent="AROMAS CON IDENTIDAD";
+  const rule=document.createElement("i");rule.setAttribute("aria-hidden","true");
+  const sigB=document.createElement("span");sigB.textContent="SELECCIÓN ESPECIAL";signature.append(sigA,rule,sigB);
+  intro.append(eyebrow,heading,description,signature);
+  const card=document.createElement("section");card.className="maison-featured-card";card.setAttribute("aria-label","Carrusel de fragancias destacadas");
+  const cardHeader=document.createElement("div");cardHeader.className="maison-featured-card__header";
+  const brand=document.createElement("div");brand.className="maison-featured-card__brand";
+  const brandName=document.createElement("span");brandName.textContent="MAISON JB";
+  const brandRule=document.createElement("i");brandRule.setAttribute("aria-hidden","true");
+  const brandSub=document.createElement("span");brandSub.textContent="SELECCIÓN DE AUTOR";brand.append(brandName,brandRule,brandSub);
+  const collection=document.createElement("span");collection.className="maison-featured-card__collection";collection.textContent="COLECCIÓN 01";
+  cardHeader.append(brand,collection);
+  const stage=document.createElement("div");stage.className="maison-featured-card__stage";
+  const previous=document.createElement("button");previous.type="button";previous.className="maison-featured-card__arrow";previous.setAttribute("aria-label","Ver fragancia anterior");previous.textContent="‹";
+  const next=document.createElement("button");next.type="button";next.className="maison-featured-card__arrow";next.setAttribute("aria-label","Ver fragancia siguiente");next.textContent="›";
+  const visual=document.createElement("div");visual.className="maison-featured-card__visual";
+  const productButton=document.createElement("button");productButton.type="button";productButton.className="maison-featured-card__product product-open";
+  const image=document.createElement("img");image.className="maison-featured-card__image";image.alt="";image.width=1000;image.height=1000;image.loading="eager";image.decoding="async";productButton.append(image);visual.append(productButton);
+  stage.append(previous,visual,next);
+  const footer=document.createElement("div");footer.className="maison-featured-card__footer";
+  const copy=document.createElement("div");copy.className="maison-featured-card__copy";
+  const kicker=document.createElement("span");kicker.className="maison-featured-card__kicker";kicker.textContent="FRAGANCIA EN FOCO";
+  const title=document.createElement("h3");title.className="maison-featured-card__title";copy.append(kicker,title);
+  const position=document.createElement("span");position.className="maison-featured-card__position";position.setAttribute("aria-live","polite");position.setAttribute("aria-atomic","true");footer.append(copy,position);
+  const progress=document.createElement("div");progress.className="maison-featured-card__progress";progress.setAttribute("role","group");progress.setAttribute("aria-label","Seleccionar fragancia");
+  const progressButtons=selected.map((product,index)=>{const button=document.createElement("button");button.type="button";button.className="maison-featured-card__progress-item";button.setAttribute("aria-label","Mostrar fragancia "+(index+1)+": "+String(product.name||"Producto"));button.addEventListener("click",()=>showSlide(index));progress.append(button);return button;});
+  function showSlide(index){
+    activeIndex=(index+selected.length)%selected.length;const product=selected[activeIndex],src=product.images.map(publicImageUrl).find(Boolean);if(!src)return;
+    image.src=src;image.alt=String(product.name||"Fragancia destacada");
+    productButton.dataset.product=String(product.slug||"");productButton.dataset.productId=String(product.id||"");
+    productButton.setAttribute("aria-label","Ver detalles de "+String(product.name||"fragancia"));
+    title.textContent=String(product.name||"Fragancia seleccionada");
+    position.textContent=String(activeIndex+1).padStart(2,"0")+" / "+String(selected.length).padStart(2,"0");
+    progressButtons.forEach((button,i)=>{const current=i===activeIndex;button.setAttribute("aria-current",String(current));button.setAttribute("aria-label",(current?"Fragancia actual: ":"Mostrar fragancia ")+String(i+1));});
+    previous.disabled=selected.length<2;next.disabled=selected.length<2;
+  }
+  previous.addEventListener("click",()=>showSlide(activeIndex-1));next.addEventListener("click",()=>showSlide(activeIndex+1));
+  card.append(cardHeader,stage,footer,progress);fragment.append(intro,card);carousel.replaceChildren(fragment);
+  carousel.hidden=false;staticContent.hidden=true;hero.dataset.heroMode="editorial-carousel";showSlide(0);
+  const interval=Number(storefront.heroCarousel?.intervalSeconds),reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
+  if(selected.length>1&&mode!=="manual"&&!reducedMotion) maisonHeroCarouselTimer=window.setInterval(()=>{if(document.hidden||carousel.matches(":hover")||carousel.contains(document.activeElement))return;showSlide(activeIndex+1);},Math.min(60,Math.max(5,Number.isFinite(interval)?interval:8))*1000);
 }
 function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
@@ -1214,6 +1266,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
     applyStorefrontSettings(data.storefront || {});
+    renderMaisonHeroCarousel(data.heroProducts || [], data.storefront || {});
     renderDepartmentNavigation(data.departments || []);
     const categorySelectionCleared = renderCategories(data.categories || []);
     const inspirationSelectionCleared = renderInspirations(data.classifications || []);
