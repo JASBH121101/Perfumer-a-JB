@@ -505,6 +505,12 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "public/assets/admin-passkeys.js") {
+        areas.add("admin-authentication");
+        addTests(TEST_GROUPS.auth);
+        continue;
+      }
+
       if (path === "public/assets/admin-password-visibility.js") {
         areas.add("admin-auth-ui");
         addTests("tests/admin-password-visibility.test.mjs", "tests/admin-mobile-functional-audit.test.mjs");
