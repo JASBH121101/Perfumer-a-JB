@@ -76,7 +76,7 @@ const PUBLIC_OCCASION_ALIASES = new Map([
   ["formal", "Formal / Ocasión especial"],
   ["formal ocasion especial", "Formal / Ocasión especial"],
   ["special occasion", "Formal / Ocasión especial"],
-  ["ocasión especial", "Formal / Ocasión especial"],
+  ["ocasion especial", "Formal / Ocasión especial"],
   ["casual", "Casual / Fin de semana"],
   ["casual fin de semana", "Casual / Fin de semana"],
   ["weekend", "Casual / Fin de semana"],
