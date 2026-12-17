@@ -41,7 +41,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
   assert.match(worker, /"\/assets\/admin-v2\.js"/);
   assert.ok(worker.includes('"/assets/admin-auth-watchdog.js"'));
-  assert.ok(!worker.includes('"/assets/admin-auth-ui.js"'));
+  const staticAssets = worker.match(/const STATIC_ASSETS=\\[([\\s\\S]*?)\\];/)?.[1] ?? "";\n  assert.ok(!staticAssets.includes('"/assets/admin-auth-ui.js"'));
   assert.ok(worker.includes('if(url.pathname==="/assets/admin-auth-ui.js")return;'));
   assert.ok(worker.includes('"/assets/admin-fragrance-assistant.mjs"'));
   assert.ok(worker.includes('"/assets/maison-jb-admin-compact.css"'));
