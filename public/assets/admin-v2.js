@@ -3406,16 +3406,6 @@ async function updateCategoryDepartment(id,departmentId) {
     message("#admin-message",error.message,true);
   }
 }
-document.querySelectorAll("[data-visibility-target]").forEach(button=>{
-  button.addEventListener("click",()=>{
-    const input=document.getElementById(button.dataset.visibilityTarget);
-    if(!input)return;
-    const show=input.type==="password";
-    input.type=show?"text":"password";
-    button.textContent=show?"Ocultar":"Mostrar";
-    button.setAttribute("aria-pressed",String(show));
-  });
-});
 $("#setup-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const formElement=event.currentTarget;
