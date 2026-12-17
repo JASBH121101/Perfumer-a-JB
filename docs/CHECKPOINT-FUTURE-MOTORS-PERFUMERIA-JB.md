@@ -1,6 +1,6 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
-**Estado:** ACTIVO · FASE A COMPLETADA · FASE B PENDIENTE  
+**Estado:** ACTIVO · FASE A COMPLETADA · FASE B EN IMPLEMENTACIÓN  
 **Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
 **Prioridad vigente del proyecto:** terminar catálogo público, Admin y flujos operativos. Las mejoras de los dos motores ya están autorizadas y avanzan en fases acotadas sin tocar repositorios de motores independientes.
@@ -79,6 +79,21 @@ Límites actuales:
 **Validación sobre el HEAD final:** suite completa Node + Worker dry-run SUCCESS; auditoría de impacto/contratos y de foco público SUCCESS; auditoría de dependencias SUCCESS; preview visual temporal detenido correctamente. PR #394 quedó fusionada solo después de que ambos workflows terminaran SUCCESS.
 
 No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **Pages producción:** deployment `23707d0d-d0ac-4698-9dfd-51bb53b891ba` (`https://23707d0d.perfumeria-jb.pages.dev`), commit `a5fccb66a97f5d72d4db965e62812e74948f4f10`, build y deploy SUCCESS. Se verificó el asset servido `assets/hero-carousel-intelligence.mjs`; contiene `PUBLIC_OCCASION_ALIASES` y `availabilityPriority`. La publicación documental posterior está en un deployment independiente y no altera ese bundle funcional.
+
+## 3.4 Segunda ola de implementación — Research Engine 2.0 (en curso)
+
+**Rama:** `feat/maison-jbae-research-evidence-20261217`  
+**Estado:** cambios en implementación y regresión; no fusionar ni desplegar hasta CI completo.
+
+- Normalización explícita de evidencia por atributo con estados: `verified`, `cross_checked`, `reported`, `unconfirmed`, `inferred`, `not_found`, `unavailable`, `conflict`, `invalid_response`, `not_reported` y `value_without_field_evidence`.
+- Conserva confianza reportada, fecha de observación, método/versión, fuente, URL, atribución, nota explicativa y hasta cinco alternativas con su fuente/confianza.
+- Distingue ausencia de dato (`not_reported`) de hallazgo negativo (`not_found`), servicio caído (`unavailable`), dato recibido sin evidencia individual y contradicción entre fuentes (`conflict`).
+- El autorrelleno y la descripción excluyen atributos en conflicto, no encontrados, no disponibles, inválidos o con estado no reconocido. No cambia precio, costo, inventario, disponibilidad ni la clasificación manual.
+- La vista previa Admin muestra estado, fuente, fecha, confianza reportada, nota, alternativas y filas informativas no editables para atributos bloqueados.
+- La documentación del Admin y el PWA se invalida con CSS query nuevo, módulo JBAE versionado y shell `perfumeria-jb-admin-shell-v103`.
+- Se amplían contratos unitarios y UI; el selector QA asigna el módulo de investigación a sus pruebas específicas y mantiene el guard de archivos sin mapa.
+
+**Criterio de cierre:** todos los casos positivos/negativos/conflicto/ausencia pasan; el navegador Admin presenta los estados sin permitir que los valores bloqueados entren al patch; los cambios manuales permanecen protegidos. Requiere CI y revisión antes de merge.
 
 ## 4. Roadmap futuro — JB Advisor Engine
 
