@@ -436,12 +436,13 @@ export function writeJbaeResearchCache(storage, query, brand, payload, now = Dat
     };
     storage.setItem(key, JSON.stringify(entry));
     const entries = [];
-    for (let index = 0; index < storage.length; index += 1) {
-      const candidateKey = storage.key(index);
-      if (!candidateKey?.startsWith(RESEARCH_CACHE_PREFIX)) continue;
+    const existingKeys = Array.from({ length: storage.length }, (_, index) => storage.key(index))
+      .filter(candidateKey => candidateKey?.startsWith(RESEARCH_CACHE_PREFIX));
+    for (const candidateKey of existingKeys) {
       try {
         const candidate = JSON.parse(storage.getItem(candidateKey) || "null");
-        if (!candidate || candidate.version !== RESEARCH_CACHE_VERSION || candidate.expiresAt <= now) {
+        if (!candidate || candidate.version !== RESEARCH_CACHE_VERSION ||
+            !Number.isFinite(candidate.expiresAt) || candidate.expiresAt <= now) {
           storage.removeItem(candidateKey);
         } else {
           entries.push({ key: candidateKey, storedAt: candidate.storedAt });
