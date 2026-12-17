@@ -562,6 +562,16 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "public/assets/jbae-research-cache.mjs") {
+        areas.add("jbae-research-cache");
+        addTests(
+          "tests/jbae-research-cache.test.mjs",
+          "tests/admin-fragrance-assistant.test.mjs",
+          "tests/admin-fragrance-assistant-ui.test.mjs",
+        );
+        continue;
+      }
+
       if (/^public\/assets\/admin[^/]*\.(js|mjs)$/u.test(path)) {
         unmapped.push(path);
         continue;
@@ -619,13 +629,6 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (path === "public/assets/storefront-inline-views.css") {
         areas.add("public-inline-view-style");
         addTests("tests/public-storefront-experience.test.mjs", "tests/fragrance-advisor.test.mjs");
-        continue;
-      }
-
-      if (path === "public/assets/maison-jb-clean-fragrance-carousel.css") {
-        areas.add("public-storefront-clean-carousel-style");
-        addTests("tests/catalog-visual-density.test.mjs", "tests/hero-carousel-browser-audit.test.mjs");
-        addAudit("storefrontVisual");
         continue;
       }
 
