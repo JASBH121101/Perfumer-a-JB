@@ -15,7 +15,6 @@ try {
 const form = document.getElementById("login-form");
 const loginMessage = document.getElementById("login-message");
 const submitButton = form?.querySelector('button[type="submit"]');
-const BOOT_STATUS = "Conectando con el servicio de administración…";
 
 function showLoginMessage(text, isError = false) {
   if (!loginMessage) return;
@@ -115,19 +114,5 @@ if (form && submitButton) {
   });
 }
 
-// The large Admin module is intentionally not a dependency of the login form.
-// If it fails to load or execute, replace the static "connecting" text with a
-// visible recovery instruction instead of leaving the PWA apparently frozen.
-if (loginMessage) {
-  window.setTimeout(() => {
-    if (
-      globalThis.__MAISON_JB_ADMIN_BOOTSTRAPPED__ !== true &&
-      loginMessage.textContent?.trim() === BOOT_STATUS
-    ) {
-      showLoginMessage(
-        "La interfaz de administración no terminó de inicializarse. Cerrá completamente MAISON JB, volvé a abrirla y probá de nuevo. No se modificaron tus credenciales ni tu huella.",
-        true,
-      );
-    }
-  }, 12000);
-}
+// Signal that the independent authentication module executed successfully.
+globalThis.__MAISON_JB_ADMIN_AUTH_UI_READY__ = true;

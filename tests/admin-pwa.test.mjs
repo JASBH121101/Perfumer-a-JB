@@ -121,7 +121,8 @@ test("PWA audit contract checks the product editor is suspended during inline re
 test("Admin PWA keeps a usable login surface visible while session discovery is pending", () => {
   assert.match(adminHtml, /<section id="login-panel" class="login-panel">/u);
   assert.doesNotMatch(adminHtml, /<section id="login-panel" class="login-panel" hidden>/u);
-  assert.match(adminHtml, /Conectando con el servicio de administración/u);
+  assert.match(adminHtml, /Preparando el acceso seguro/u);
+  assert.ok(adminHtml.includes("admin-auth-watchdog.js"));
   assert.match(adminJs, /const existingToken = readAdminSessionToken\(\);/u);
   assert.match(adminJs, /timeoutMs: 10000/u);
   assert.match(adminJs, /new AbortController\(\)/u);
