@@ -25,7 +25,7 @@
 - Carousel Intelligence consume las ocasiones y atributos de la ficha. No hace una segunda investigación ni crea afirmaciones olfativas.
 - Cloudflare confirma el despliegue privado del Worker `jbae-fragrance` versión `2c803133-aae1-41d6-9630-ccb2c2065b35` al 100%, deployment `6eceaf0a-ab94-4510-981e-969b939ca45c`, creado `2026-12-17T01:00:42Z`. El subdominio `workers.dev` y las previews siguen deshabilitados; no hay ruta pública.
 - Cloudflare confirma que `perfumeria-jb-stage` conserva el Service Binding `JBAE_FRAGRANCE` hacia `jbae-fragrance` (`environment: production`). El código desplegado de staging contiene `POST /api/admin/advisor/fragrance-search` y reenvía a `POST /v1/fragrance/search`.
-- Cloudflare Pages `perfumeria-jb` publicó el deployment de producción `b06f6b67-fd81-487a-a6af-d52f539524cb` (`https://b06f6b67.perfumeria-jb.pages.dev`) desde el commit `244710140f5da6d95261c9ff176bebfd199e57b3`; todas las etapas terminaron SUCCESS. La página `/admin/index.html` sirve los tokens `jbae-autofill=20261217-commercial-family-v1` y `jbae-fragrance-assistant=20261217-commercial-family-rules-v1`. Esto acredita publicación de assets, no una sesión autenticada.
+- Cloudflare Pages `perfumeria-jb` publicó el deployment de producción más reciente `74f45de7-7248-43a8-98f8-7b4b0f1d6af1` (`https://74f45de7.perfumeria-jb.pages.dev`) desde el commit `0a0b415acfb4389a7903f5d741889866c87297d1`; build y deploy terminaron SUCCESS. El HTML público `/admin/index.html` fue comprobado y sirve `admin-v2.js` con los tokens `jbae-autofill=20261217-commercial-family-v1` y `jbae-fragrance-assistant=20261217-commercial-family-rules-v1`. El manifiesto del deployment incluye `admin-fragrance-assistant.mjs`, `admin-v2.js` y `admin/sw.js` con shell `perfumeria-jb-admin-shell-v102`. Esto acredita publicación de assets, no una sesión autenticada.
 - Smoke test real del Service Binding, ejecutado desde un Worker temporal de casos fijos y eliminado al terminar: JBAE `0.1.4` respondió HTTP 200 a Honor & Glory, Honor y Gloria y Honour & Glory + Lattafa, todas resolviendo el registro canónico `lattafa-badee-al-oud-honor-and-glory`.
 - Smoke test `Y` + Yves Saint Laurent respondió HTTP 200 y devolvió cuatro registros distintos: Y EDP, Y EDT, Y Le Parfum y Y Elixir. No se fusionaron concentraciones/versiones.
 - Control negativo `JBQA perfume nonexistent control 2026` + Lattafa respondió HTTP 200 con `searchStatus: no_match`; los seis candidatos devueltos por el proveedor fueron rechazados por relevancia. No se investigaron atributos ni se creó ficha.
@@ -85,14 +85,11 @@ La búsqueda `Y` + Yves Saint Laurent ya está habilitada por PR #329 y desplega
 
 ### Siguientes pasos obligatorios
 
-1. **Pendiente P0:** ejecutar desde una sesión autenticada real del Admin la búsqueda `Honor & Glory` / `Lattafa`; verificar la respuesta mostrada, atribución visible y vista previa dentro del navegador. El endpoint protegido exige sesión; no se usó ni se compartió ninguna credencial.
-2. Confirmar aplicación manual solo a campos vacíos y conservar todo valor preexistente, incluidos `volumeMl`, classification, precio, costo e inventario.
-3. Validar en el formulario las reglas comerciales Árabe/Diseñador/Nicho y que marcas desconocidas queden sin propuesta.
-4. Pages ya publicó los assets del Admin desde `main`; queda comprobar el flujo de sesión autenticada en el navegador (login → buscar → vista previa → aplicar solo a vacíos) y conservar evidencia reproducible sin credenciales.
-5. PR #329 ya quedó fusionado y JBAE `0.1.4` desplegado; los smoke tests de aliases, control negativo y Y/YSL pasaron.
-6. Verificar Carousel Intelligence con las ocasiones ya guardadas, incluida la conversión `date night` → `Cita romántica`, sin una búsqueda duplicada.
-7. Ejecutar el recorrido real desde sesión autenticada del Admin para verificar respuesta en interfaz, preview, atribución y aplicación únicamente a campos vacíos. Mantener la certificación end-to-end como PENDING hasta conservar evidencia reproducible de ese recorrido.
-
+1. **Pendiente P0:** ejecutar desde una sesión autenticada real del Admin la búsqueda `Honor & Glory` / `Lattafa`; verificar respuesta mostrada, fuente/atribución y vista previa dentro del navegador.
+2. Confirmar que la vista previa presenta la familia comercial curada, y que marcas desconocidas no reciben clasificación.
+3. Aplicar la selección solo a controles vacíos; comprobar que los valores manuales existentes, ml, clasificación Original/Inspiración/Genérico, precio, costo e inventario permanecen intactos.
+4. Verificar la ficha guardada y que Carousel Intelligence recibe las ocasiones ya almacenadas (incluida `date night` → `Cita romántica`) sin repetir investigación.
+5. Mantener la certificación end-to-end como PENDING hasta conservar evidencia reproducible del recorrido Admin autenticado. Los resultados de Worker y publicación estática no sustituyen esta prueba.
 **Regla:** CI verde parcial no equivale a certificación integral. Ningún despliegue de producción ni afirmación de autorrellenado completo hasta tener evidencia reproducible del servicio real.
 
 ---
