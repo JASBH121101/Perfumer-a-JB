@@ -176,11 +176,14 @@ test("Mobile procurement controls remain compact and touch-friendly", () => {
   assert.match(css, /\.purchase-add-action button\{width:100%;min-height:44px/u);
 });
 
-test("Mobile functional QA seeds the synthetic owner session before first Admin reads", async () => {
+test("Mobile functional QA starts without a session and obtains it through the Admin login form", async () => {
   const audit = await read("scripts/audit-admin-mobile-functional.mjs");
-  assert.match(audit, /sessionStorage\.setItem\("jb_session_token", "synthetic-qa-session"\)/u);
-  assert.match(audit, /initialSyntheticSession/u);
-  assert.match(audit, /Synthetic owner session must exist before Admin makes authenticated supplier\/procurement reads/u);
+  assert.match(audit, /jb_qa_auth_bootstrap_cleaned/u);
+  assert.match(audit, /Wrong-Synthetic-Password!/u);
+  assert.match(audit, /data-visibility-target="login-secret"/u);
+  assert.match(audit, /login form before opening the dashboard/u);
+  assert.match(audit, /Authenticated session survives reload and is revalidated through \/api\/auth\/me/u);
+  assert.doesNotMatch(audit, /sessionStorage\.setItem\("jb_session_token",\s*"synthetic-qa-session"\)/u);
 });
 
 test("Synthetic preview permits only no-data Admin GET fixtures without a session", async () => {
