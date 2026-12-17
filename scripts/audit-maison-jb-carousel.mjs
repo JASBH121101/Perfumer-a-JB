@@ -285,7 +285,7 @@ try {
           (initial.advisorFabWidth <= 124 && initial.advisorFabHeight <= 44),
       };
       if (viewport.name === "mobile-390") {
-        await page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-carousel__arrow:last-child").click();
+        await page.locator("#occasion-discovery-sections .maison-occasion-carousel__arrow[aria-label="Siguiente fragancia"]").click();
         await page.waitForFunction(previousImage => {
           const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__image");
           return Boolean(active && active.currentSrc !== previousImage);
