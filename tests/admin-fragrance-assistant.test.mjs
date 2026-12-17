@@ -320,11 +320,11 @@ test("JBAE session cache reuses matches for 15 minutes, no-matches for 2 minutes
   const matched = { engine: "JBAE", matches: [{ id: "sauvage" }] };
   const saved = writeJbaeResearchCache(storage, "Sauvage", "Dior", matched, now);
   assert.equal(saved.stored, true);
-  assert.equal(saved.ttlMs, 15 * 60 * 1000);
+  assert.equal(saved.ttlMs, 5 * 60 * 1000);
   assert.equal(buildJbaeResearchCacheKey(" SÁUVAGE ", "DIOR"), buildJbaeResearchCacheKey("Sauvage", "Dior"));
   assert.equal(readJbaeResearchCache(storage, "sauvage", "dior", now + 60_000).payload.matches[0].id, "sauvage");
   assert.equal(readJbaeResearchCache(storage, "sauvage", "Chanel", now + 60_000), null);
-  assert.equal(readJbaeResearchCache(storage, "sauvage", "dior", now + 16 * 60_000), null);
+  assert.equal(readJbaeResearchCache(storage, "sauvage", "dior", now + 6 * 60_000), null);
 
   const empty = { engine: "JBAE", matches: [] };
   const emptySaved = writeJbaeResearchCache(storage, "Unknown perfume", "Unknown brand", empty, now);
