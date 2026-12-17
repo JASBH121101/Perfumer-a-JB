@@ -1,6 +1,6 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
-**Estado:** ACTIVO · FASE A EN IMPLEMENTACIÓN  
+**Estado:** ACTIVO · FASE A COMPLETADA · FASE B PENDIENTE  
 **Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
 **Prioridad vigente del proyecto:** terminar catálogo público, Admin y flujos operativos. Las mejoras de los dos motores ya están autorizadas y avanzan en fases acotadas sin tocar repositorios de motores independientes.
@@ -66,16 +66,19 @@ Límites actuales:
 - No debe presentar como hechos atributos que no existan en la ficha o que sigan sin validar.
 - Las ocasiones explícitas guardadas en Admin deben prevalecer sobre sugerencias genéricas o defaults.
 
-## 3.3 Primera ola de implementación — iniciada 17-dic-2026
+## 3.3 Primera ola implementada — Fase A completada 17-dic-2026
 
-Rama de trabajo: `feat/maison-jb-engines-phase-a-20261217`.
+**PR:** [#394 — JB Advisor identity + Carousel Intelligence](https://github.com/JASBH121101/Perfumer-a-JB/pull/394)  
+**Estado:** MERGED · [merge commit `a5fccb66a97f5d72d4db965e62812e74948f4f10`](https://github.com/JASBH121101/Perfumer-a-JB/commit/a5fccb66a97f5d72d4db965e62812e74948f4f10)
 
-- **JB Advisor Engine:** reemplazar la coincidencia parcial de `inspiredBy + inspiredBrand` por resolución de identidad exacta del perfume, marca o combinación marca+perfume. Evita que una búsqueda de “Sauvage” devuelva “Sauvage Elixir” por substring; los flankers siguen siendo candidatos distintos.
-- **Carousel Intelligence:** normalizar aliases conocidos de ocasiones (por ejemplo `Office`, `Oficina`, `Oficina / Trabajo`) a una taxonomía pública canónica; etiquetas desconocidas no entran en el carrusel público.
-- **Carousel Intelligence:** disponibilidad pasa a ser un nivel de prioridad editorial determinista (available → on_order → unknown → out_of_stock); cobertura olfativa desempata dentro del mismo nivel. No se infiere demanda ni popularidad.
-- **Regresión:** agregar casos positivos, flanker, marca exacta, nombres de ocasión equivalentes, etiquetas no soportadas y producto agotado con más metadatos que uno disponible.
+- **JB Advisor Engine:** reemplazada la coincidencia parcial por igualdad exacta en los campos `inspiredBy` y `inspiredBrand`, o por la combinación exacta marca+perfume. `Sauvage` ya no devuelve `Sauvage Elixir` por substring; los flankers quedan separados. La marca sola conserva su función de filtro para devolver las inspiraciones de esa casa.
+- **Carousel Intelligence:** aliases de ocasiones conocidos (`Office`, `Oficina`, `Oficina / Trabajo`, `Daily`, etc.) se normalizan a una taxonomía pública canónica; los tags desconocidos no entran en la secuencia pública.
+- **Carousel Intelligence:** la disponibilidad es una prioridad editorial determinista: `available` → `on_order` → desconocida → `out_of_stock`. La cobertura olfativa solo desempata dentro del mismo nivel. No se infiere demanda ni popularidad.
+- **QA:** se agregó el mapa de impacto para `src/advisor/fragrance/advisor.mjs`; la regla activa regresiones del asesor y auditoría de foco sin disparar certificación integral ni pruebas de inventario/finanzas/ventas sin relación.
 
-Estado al abrir la rama: implementación y pruebas en curso; no desplegar hasta que CI y revisión del PR terminen.
+**Validación sobre el HEAD final:** suite completa Node + Worker dry-run SUCCESS; auditoría de impacto/contratos y de foco público SUCCESS; auditoría de dependencias SUCCESS; preview visual temporal detenido correctamente. PR #394 quedó fusionada solo después de que ambos workflows terminaran SUCCESS.
+
+No se desplegó Worker ni se tocó JB Expert QA independiente como producto. La publicación de Pages se verifica por separado en Cloudflare después del merge.
 
 ## 4. Roadmap futuro — JB Advisor Engine
 
@@ -209,13 +212,12 @@ Los fallos actuales o recurrentes de auditoría visual reportados por JB Expert 
 
 ## 8. Orden de ejecución activo
 
-1. Establecer una línea base reproducible de los dos motores sobre el HEAD vigente.
-2. **Fase A en curso:** reforzar Identity Resolver del Advisor con coincidencias exactas de perfume/marca y separación de flankers; normalizar aliases de ocasiones y dar prioridad determinista a disponibilidad en Carousel.
-3. **Fase B:** completar Research Engine con evidencia por atributo, fuentes priorizadas y estados explícitos para ausencia/conflicto/error.
-4. **Fase C:** mejorar Autofill Intelligence, preview, protección de overrides manuales y aplicación reversible.
-5. **Fase D:** desarrollar Recommendation Intelligence del Carousel con razones explicables y ocasiones ya aprobadas.
-6. Mejorar la capa editorial y, solo con datos reales, señales comerciales.
-7. Certificar por separado Advisor→Admin, Admin→Carousel y flujo completo; ejecutar regresión del catálogo/Admin.
+1. **Fase A — COMPLETADA:** Identity Resolver exacto para perfume/marca y separación de flankers; taxonomía canónica de ocasiones y prioridad editorial por disponibilidad en Carousel.
+2. **Fase B — SIGUIENTE:** Research Engine con investigación por atributo, fuentes priorizadas, fecha/estado/confianza, distinción entre dato ausente, conflicto y error del proveedor, cache/frescura y evidencia rastreable.
+3. **Fase C:** Autofill Intelligence con matriz campo-fuente-confianza, preview, protección de overrides manuales, regeneración de descripción y aplicación reversible.
+4. **Fase D:** Recommendation Intelligence de Carousel con razones explicables, prioridad de ocasiones explícitas en Admin y fallbacks deterministas.
+5. Capa editorial y, solo cuando existan datos reales suficientes, señales comerciales agregadas.
+6. Certificar por separado Advisor→Admin, Admin→Carousel y flujo completo; ejecutar regresión del catálogo/Admin.
 
 ## 9. Fuera de alcance
 
@@ -224,7 +226,6 @@ Este plan no incluye:
 - ERP, Nexora u otros proyectos.
 - Entrenamiento de modelos propios ni contratación de APIs/proveedores de pago sin evaluación y aprobación.
 - Autonomía sin supervisión para modificar datos comerciales o publicar productos.
-- Cambios funcionales inmediatos, PR o despliegues derivados de este checkpoint.
 
 ## 10. Condición para continuar y cerrar
 
