@@ -9,7 +9,7 @@
 - **PR #394 — JB Advisor + Carousel Intelligence:** MERGED. El Advisor exige coincidencia exacta del perfume de inspiración y mantiene los flankers separados. Carousel Intelligence normaliza ocasiones, prioriza disponibilidad y usa cobertura olfativa como desempate.
 - **PR #396 — JB Advisor Research Evidence:** MERGED en `4cee9d893da90a3cc7de7ac2493f12428eb8de50`. Evidence Ledger por atributo, con estados explícitos, fuentes/alternativas, fecha, confianza reportada y protección ante conflictos o ausencia de evidencia.
 - **CI de PR #396:** full Node suite + Worker dry-run SUCCESS; auditoría estática/QA responsive del Admin + dependencias SUCCESS; Product Image/Framing/Storefront/PDF SUCCESS; API smoke CORS + Access SUCCESS.
-- **Admin / PWA:** publicado con Evidence Ledger preview, filas informativas no editables para atributos bloqueados, CSS versionado y shell `perfumeria-jb-admin-shell-v103`.
+- **Admin / PWA:** publicado con Evidence Ledger preview, filas informativas no editables para atributos bloqueados, CSS versionado y shell `perfumeria-jb-admin-shell-v104`.
 - **Worker JBAE:** privado `jbae-fragrance` versión `0.1.4`, 100% de tráfico. PR #394/#396 no modificaron Worker ni Service Binding.
 - **Fases de motores:** Fase A completada; Fase B1 (Evidence Ledger 1.0) completada. La Fase B2 — fuentes oficiales, caché/versionado y frescura por atributo — sigue pendiente.
 - **Pendiente end-to-end:** falta verificar el recorrido en una sesión real autenticada del propietario (login → búsqueda → preview → aplicar solo a campos vacíos). La auditoría automatizada utilizó Admin simulado; no se declara certificación end-to-end.
