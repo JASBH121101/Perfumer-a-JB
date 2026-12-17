@@ -1,0 +1,36 @@
+/* MAISON JB — Editorial featured fragrance carousel */
+#inicio[data-hero-mode="editorial-carousel"]{display:flex;flex-direction:column;align-items:center;gap:clamp(34px,5vw,58px);min-height:0;padding:clamp(54px,7vw,82px) clamp(16px,3.5vw,36px) clamp(52px,6vw,72px);overflow:hidden;background:radial-gradient(ellipse at 50% 25%,rgba(112,42,48,.13),transparent 42%),linear-gradient(180deg,#120d0c 0%,#17100f 100%)}
+#inicio[data-hero-mode="editorial-carousel"] .maison-hero-static{display:none}
+#inicio[data-hero-mode="editorial-carousel"] .maison-hero-carousel{display:flex;flex-direction:column;align-items:center;gap:clamp(30px,4vw,48px);width:min(100%,980px);min-height:0;overflow:visible;border:0;background:transparent;color:#f5eee4}
+.maison-editorial-intro{width:min(100%,860px);text-align:center}
+.maison-editorial-intro__eyebrow{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 26px;color:#cbb77f;font-size:10px;font-weight:750;letter-spacing:.25em;text-transform:uppercase}
+.maison-editorial-intro__eyebrow::before,.maison-editorial-intro__eyebrow::after{width:38px;height:1px;background:#bda76e;content:""}
+.maison-editorial-intro__title{display:grid;gap:0;margin:0;color:#f5eee4;font-family:"Bodoni MT","Didot","Times New Roman",Georgia,serif;font-size:clamp(42px,7vw,76px);font-weight:500;letter-spacing:-.045em;line-height:.98}
+.maison-editorial-intro__title em{color:#cbb477;font-weight:500}
+.maison-editorial-intro__description{max-width:720px;margin:clamp(22px,3vw,34px) auto 0;color:#bdb1a8;font-size:clamp(14px,1.7vw,18px);line-height:1.85}
+.maison-editorial-intro__signature{display:flex;align-items:center;justify-content:center;gap:22px;margin:clamp(28px,4vw,42px) 0 0;color:#c7bda9;font-size:9px;font-weight:750;letter-spacing:.24em}
+.maison-editorial-intro__signature i{width:42px;height:1px;background:rgba(203,183,127,.58)}
+.maison-featured-card{position:relative;display:grid;grid-template-rows:auto minmax(300px,1fr) auto auto;width:min(100%,900px);min-height:clamp(510px,58vw,650px);overflow:hidden;border:1px solid #bcae8d;border-radius:30px;background:linear-gradient(145deg,#f4eddf 0%,#eee5d3 100%);color:#211a16;box-shadow:0 24px 70px rgba(0,0,0,.24)}
+.maison-featured-card__header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:clamp(18px,2.6vw,28px) clamp(20px,4vw,38px) 0;color:#71644e;font-size:10px;font-weight:750;letter-spacing:.13em}
+.maison-featured-card__brand{display:flex;align-items:center;gap:12px}
+.maison-featured-card__brand i{width:24px;height:1px;background:#b8a879}
+.maison-featured-card__collection{padding:8px 11px;border:1px solid rgba(140,119,77,.35);border-radius:3px;color:#786a52;font-size:9px;letter-spacing:.08em}
+.maison-featured-card__stage{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr) 58px;align-items:center;gap:clamp(8px,2vw,22px);min-height:0;padding:16px clamp(14px,3vw,28px)}
+.maison-featured-card__visual{display:grid;place-items:center;min-width:0;height:100%;min-height:290px}
+.maison-featured-card__product{display:grid;place-items:center;width:100%;height:100%;min-height:290px;padding:0;border:0;background:transparent;cursor:pointer}
+.maison-featured-card__image{display:block;width:100%;height:100%;max-height:clamp(300px,42vw,470px);object-fit:contain;object-position:center;filter:drop-shadow(0 14px 18px rgba(34,25,19,.12))}
+.maison-featured-card__arrow{display:grid;place-items:center;width:52px;height:52px;border:1px solid rgba(115,101,77,.65);border-radius:50%;background:#756d60;color:#f5eddd;font-family:Georgia,serif;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(36,27,20,.14);transition:background .18s ease,transform .18s ease}
+.maison-featured-card__arrow:hover{background:#4a4038;transform:scale(1.04)}
+.maison-featured-card__arrow:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.maison-featured-card__footer{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:94px;padding:18px clamp(20px,4vw,38px);border-top:1px solid rgba(129,111,78,.25);background:linear-gradient(90deg,rgba(218,209,190,.56),rgba(244,237,223,.2))}
+.maison-featured-card__copy{display:grid;gap:8px;min-width:0}
+.maison-featured-card__kicker{color:#8a7959;font-size:9px;font-weight:800;letter-spacing:.19em}
+.maison-featured-card__title{overflow:hidden;margin:0;color:#2b211c;font-family:"Bodoni MT","Didot","Times New Roman",Georgia,serif;font-size:clamp(19px,2.6vw,25px);font-weight:500;text-overflow:ellipsis}
+.maison-featured-card__position{flex:none;padding-left:18px;border-left:1px solid rgba(129,111,78,.4);color:#746346;font-family:"Bodoni MT","Didot",Georgia,serif;font-size:15px;font-weight:700;letter-spacing:.08em}
+.maison-featured-card__progress{display:flex;align-items:center;gap:7px;min-height:22px;padding:0 clamp(20px,4vw,38px) 14px}
+.maison-featured-card__progress-item{flex:1;max-width:46px;height:4px;padding:0;border:0;border-radius:8px;background:rgba(165,146,108,.2);cursor:pointer;transition:background .2s ease,flex .2s ease}
+.maison-featured-card__progress-item[aria-current="true"]{flex:1.7;background:#c6aa65}
+.maison-featured-card :focus-visible{outline:2px solid #9d8149;outline-offset:4px}
+@media(max-width:640px){#inicio[data-hero-mode="editorial-carousel"]{gap:30px;padding:42px 14px 44px}#inicio[data-hero-mode="editorial-carousel"] .maison-hero-carousel{gap:28px}.maison-editorial-intro__eyebrow{gap:9px;margin-bottom:20px;font-size:8px;letter-spacing:.18em}.maison-editorial-intro__eyebrow::before,.maison-editorial-intro__eyebrow::after{width:22px}.maison-editorial-intro__title{font-size:clamp(39px,10.4vw,58px)}.maison-editorial-intro__description{margin-top:18px;font-size:14px;line-height:1.7}.maison-editorial-intro__signature{gap:12px;margin-top:24px;font-size:8px;letter-spacing:.15em}.maison-editorial-intro__signature i{width:25px}.maison-featured-card{grid-template-rows:auto minmax(280px,1fr) auto auto;min-height:0;border-radius:24px}.maison-featured-card__header{padding:17px 17px 0;font-size:8px;letter-spacing:.09em}.maison-featured-card__brand{gap:8px}.maison-featured-card__brand i{width:16px}.maison-featured-card__collection{padding:7px 8px;font-size:8px}.maison-featured-card__stage{grid-template-columns:38px minmax(0,1fr) 38px;gap:4px;padding:10px 9px}.maison-featured-card__visual,.maison-featured-card__product{min-height:290px}.maison-featured-card__image{max-height:clamp(280px,76vw,390px)}.maison-featured-card__arrow{width:36px;height:36px;font-size:24px}.maison-featured-card__footer{min-height:82px;padding:14px 17px}.maison-featured-card__title{font-size:19px}.maison-featured-card__position{padding-left:11px;font-size:13px}.maison-featured-card__progress{gap:5px;padding:0 17px 12px}}
+@media(max-width:360px){.maison-featured-card__header{gap:7px;padding-inline:12px}.maison-featured-card__brand{gap:6px}.maison-featured-card__collection{font-size:7px}.maison-featured-card__stage{grid-template-columns:32px minmax(0,1fr) 32px}.maison-featured-card__arrow{width:31px;height:31px}.maison-featured-card__footer{gap:10px;padding-inline:12px}.maison-featured-card__title{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.maison-featured-card__arrow,.maison-featured-card__progress-item{transition:none}}
