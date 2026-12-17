@@ -167,6 +167,32 @@ try {
           section.querySelector(".maison-occasion-slide:not([hidden]) .maison-occasion-slide__cta")?.textContent?.trim() === "VER FRAGANCIA");
       }, null, { timeout: 20000 });
 
+      // Let layout and ResizeObserver-driven obstruction checks settle before
+      // measuring actual pointer hit-target intersections.
+      await page.evaluate(() => new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }));
+      await page.waitForFunction(() => {
+        const fab = document.querySelector("#advisor-fab");
+        if (!fab) return false;
+        const section = document.querySelector("#occasion-discovery-sections");
+        const activeSlide = section?.querySelector(".maison-occasion-slide:not([hidden])");
+        const targets = [
+          activeSlide?.querySelector(".maison-occasion-slide__cta"),
+          section?.querySelector(".maison-occasion-carousel__controls"),
+          activeSlide?.querySelector(".maison-occasion-slide__image-open"),
+        ].filter(Boolean);
+        const fabRect = fab.getBoundingClientRect();
+        const overlaps = targets.some(target => {
+          const rect = target.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 &&
+            fabRect.left < rect.right && fabRect.right > rect.left &&
+            fabRect.top < rect.bottom && fabRect.bottom > rect.top;
+        });
+        return !overlaps || (fab.dataset.obstructed === "true" &&
+          getComputedStyle(fab).visibility === "hidden" && fab.tabIndex === -1);
+      }, null, { timeout: 5000 });
+
       const initial = await page.evaluate(() => {
         const hero = document.querySelector("#inicio");
         const staticContent = hero?.querySelector("[data-hero-static]");
