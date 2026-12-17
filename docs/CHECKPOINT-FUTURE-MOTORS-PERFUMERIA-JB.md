@@ -1,6 +1,6 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
-**Estado:** ACTIVO · FASE A COMPLETADA · FASE B EN IMPLEMENTACIÓN  
+**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 (EVIDENCE LEDGER) COMPLETADA · FASE B2 PENDIENTE  
 **Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
 **Prioridad vigente del proyecto:** terminar catálogo público, Admin y flujos operativos. Las mejoras de los dos motores ya están autorizadas y avanzan en fases acotadas sin tocar repositorios de motores independientes.
@@ -80,20 +80,34 @@ Límites actuales:
 
 No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **Pages producción:** deployment `23707d0d-d0ac-4698-9dfd-51bb53b891ba` (`https://23707d0d.perfumeria-jb.pages.dev`), commit `a5fccb66a97f5d72d4db965e62812e74948f4f10`, build y deploy SUCCESS. Se verificó el asset servido `assets/hero-carousel-intelligence.mjs`; contiene `PUBLIC_OCCASION_ALIASES` y `availabilityPriority`. La publicación documental posterior está en un deployment independiente y no altera ese bundle funcional.
 
-## 3.4 Segunda ola de implementación — Research Engine 2.0 (en curso)
+## 3.4 Segunda ola — Research Engine 2.0 · Evidence Ledger 1.0 completado
 
-**Rama:** `feat/maison-jbae-research-evidence-20261217`  
-**Estado:** cambios en implementación y regresión; no fusionar ni desplegar hasta CI completo.
+**PR:** [#396 — field-level research evidence](https://github.com/JASBH121101/Perfumer-a-JB/pull/396)  
+**Merge:** `4cee9d893da90a3cc7de7ac2493f12428eb8de50`  
+**Pages producción:** deployment `58be1584-c2dd-413b-8347-41fc04a63a2f`, URL `https://58be1584.perfumeria-jb.pages.dev`, build/deploy SUCCESS.
 
-- Normalización explícita de evidencia por atributo con estados: `verified`, `cross_checked`, `reported`, `unconfirmed`, `inferred`, `not_found`, `unavailable`, `conflict`, `invalid_response`, `not_reported` y `value_without_field_evidence`.
-- Conserva confianza reportada, fecha de observación, método/versión, fuente, URL, atribución, nota explicativa y hasta cinco alternativas con su fuente/confianza.
-- Distingue ausencia de dato (`not_reported`) de hallazgo negativo (`not_found`), servicio caído (`unavailable`), dato recibido sin evidencia individual y contradicción entre fuentes (`conflict`).
-- El autorrelleno y la descripción excluyen atributos en conflicto, no encontrados, no disponibles, inválidos o con estado no reconocido. No cambia precio, costo, inventario, disponibilidad ni la clasificación manual.
-- La vista previa Admin muestra estado, fuente, fecha, confianza reportada, nota, alternativas y filas informativas no editables para atributos bloqueados.
-- La documentación del Admin y el PWA se invalida con CSS query nuevo, módulo JBAE versionado y shell `perfumeria-jb-admin-shell-v103`.
-- Se amplían contratos unitarios y UI; el selector QA asigna el módulo de investigación a sus pruebas específicas y mantiene el guard de archivos sin mapa.
+- Normalización explícita por atributo: `verified`, `cross_checked`, `reported`, `unconfirmed`, `inferred`, `not_found`, `unavailable`, `conflict`, `invalid_response`, `not_reported` y `value_without_field_evidence`.
+- Conserva confianza reportada (el valor ausente permanece `null`, no `0%`), fecha de observación, método/versión, fuente, URL, atribución, licencia, nota y hasta cinco alternativas con su propia procedencia/confianza.
+- Distingue ausencia de dato (`not_reported`) de hallazgo negativo (`not_found`), fuente no disponible (`unavailable`), contradicción (`conflict`) y valor recibido sin evidencia individual.
+- El autorrelleno y la descripción no incluyen atributos conflictivos, no encontrados, no disponibles, inválidos o con estado no reconocido.
+- La vista previa presenta el estado y la procedencia de cada campo; los bloqueados aparecen como filas informativas no editables con sus alternativas. Los valores sin evidencia individual se muestran con advertencia y requieren revisión humana.
+- Mantiene aplicación manual y protección de campos existentes; no modifica precio, costo, inventario, disponibilidad, volumen real del frasco ni clasificación Original/Inspiración/Genérico.
+- Rota la URL del módulo JBAE, query de CSS y shell PWA v103.
+- El selector QA asigna el módulo de investigación a sus pruebas contractuales específicas; el guard de archivos sin mapa sigue activo.
 
-**Criterio de cierre:** todos los casos positivos/negativos/conflicto/ausencia pasan; el navegador Admin presenta los estados sin permitir que los valores bloqueados entren al patch; los cambios manuales permanecen protegidos. Requiere CI y revisión antes de merge.
+**Validación:** cuatro workflows requeridos SUCCESS: full Node + Worker dry-run, auditoría/QA responsive + dependencias, pruebas imágenes/framing/storefront/PDF y smoke test API/CORS/Access. Las pruebas de contrato/migración seleccionadas, auditoría responsive general, matriz de ocho módulos Admin y auditoría funcional móvil simulada terminaron correctamente. Los alcances no relacionados quedaron SKIPPED según el mapa de impacto.
+
+**Límite:** no se cambió el Worker privado ni su contrato JBAE. Tampoco se verificó una sesión real de propietario en navegador; la auditoría funcional utilizó el Admin simulado del pipeline. La certificación end-to-end del flujo autenticado permanece PENDING.
+
+### Siguiente subfase — Research Engine 2.0 (B2)
+
+- Prioridad de fuentes oficiales de marca/fabricante y etiquetado explícito de fuentes secundarias.
+- Resolver conflictos entre fuentes sin ocultar alternativas y mostrar por qué se prefiere un valor.
+- Caché y versionado de investigaciones para evitar búsquedas duplicadas.
+- Política de frescura por atributo: cuándo reconsultar y cuándo reutilizar evidencia.
+- Pruebas de proveedor caído, respuesta inválida, conflicto real y evidencia caducada.
+
+No declarar Research Engine 2.0 completo hasta implementar y certificar estas capacidades restantes.
 
 ## 4. Roadmap futuro — JB Advisor Engine
 
@@ -227,12 +241,13 @@ Los fallos actuales o recurrentes de auditoría visual reportados por JB Expert 
 
 ## 8. Orden de ejecución activo
 
-1. **Fase A — COMPLETADA:** Identity Resolver exacto para perfume/marca y separación de flankers; taxonomía canónica de ocasiones y prioridad editorial por disponibilidad en Carousel.
-2. **Fase B — SIGUIENTE:** Research Engine con investigación por atributo, fuentes priorizadas, fecha/estado/confianza, distinción entre dato ausente, conflicto y error del proveedor, cache/frescura y evidencia rastreable.
-3. **Fase C:** Autofill Intelligence con matriz campo-fuente-confianza, preview, protección de overrides manuales, regeneración de descripción y aplicación reversible.
-4. **Fase D:** Recommendation Intelligence de Carousel con razones explicables, prioridad de ocasiones explícitas en Admin y fallbacks deterministas.
-5. Capa editorial y, solo cuando existan datos reales suficientes, señales comerciales agregadas.
-6. Certificar por separado Advisor→Admin, Admin→Carousel y flujo completo; ejecutar regresión del catálogo/Admin.
+1. **Fase A — COMPLETADA:** Identity Resolver exacto, separación de flankers, taxonomía canónica de ocasiones y prioridad editorial por disponibilidad.
+2. **Fase B1 — COMPLETADA:** Evidence Ledger por atributo, estados explícitos, fuentes/alternativas, protección contra conflictos y vista previa Admin.
+3. **Fase B2 — SIGUIENTE:** prioridad de fuentes oficiales, resolución trazable de conflictos, caché/versionado, vigencia por atributo y resiliencia de proveedor.
+4. **Fase C:** Autofill Intelligence con matriz campo-fuente-confianza, preview, protección de overrides manuales, regeneración de descripción y aplicación reversible.
+5. **Fase D:** Recommendation Intelligence de Carousel con razones explicables, prioridad de ocasiones explícitas en Admin y fallbacks deterministas.
+6. Capa editorial y, solo cuando existan datos reales suficientes, señales comerciales agregadas.
+7. Certificar por separado Advisor→Admin, Admin→Carousel y flujo completo; ejecutar regresión del catálogo/Admin.
 
 ## 9. Fuera de alcance
 
