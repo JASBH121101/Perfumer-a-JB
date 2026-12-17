@@ -35,7 +35,7 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v104/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v105/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
@@ -116,4 +116,14 @@ test("Install UI communicates dismissed and failed native prompt states", () => 
 
 test("PWA audit contract checks the product editor is suspended during inline review", () => {
   assert.match(pwaAudit, /Product editor must be suspended while its inline review is active/u);
+});
+
+test("Admin PWA keeps a usable login surface visible while session discovery is pending", () => {
+  assert.match(adminHtml, /<section id="login-panel" class="login-panel">/u);
+  assert.doesNotMatch(adminHtml, /<section id="login-panel" class="login-panel" hidden>/u);
+  assert.match(adminHtml, /Conectando con el servicio de administración/u);
+  assert.match(adminJs, /const existingToken = readAdminSessionToken\(\);/u);
+  assert.match(adminJs, /timeoutMs: 10000/u);
+  assert.match(adminJs, /new AbortController\(\)/u);
+  assert.match(adminJs, /no respondió en /u);
 });
