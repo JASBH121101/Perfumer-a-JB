@@ -266,11 +266,99 @@ function normalizeEvidenceValue(value) {
   return undefined;
 }
 
+const EVIDENCE_SOURCE_TYPES = Object.freeze({
+  official: Object.freeze(["official", "manufacturer", "brand_owner", "first_party", "primary_source", "official_catalog"]),
+  secondary: Object.freeze(["database", "licensed_database", "aggregator", "secondary", "secondary_database"]),
+  community: Object.freeze(["community", "user_generated", "forum", "community_database"]),
+});
+const FIELD_FRESHNESS_MAX_AGE_DAYS = Object.freeze({
+  identity: 730, house: 730, concentration: 730,
+  family: 730, topNotes: 730, heartNotes: 730, baseNotes: 730, accords: 730,
+  audience: 365, character: 365, occasions: 365, seasons: 365,
+  intensity: 365, longevity: 365, projection: 365, sillage: 365,
+});
+const RESEARCH_CACHE_VERSION = "maison-jbae-session-v1";
+const RESEARCH_CACHE_PREFIX = "maison-jbae:research:v1:";
+const RESEARCH_CACHE_MATCH_TTL_MS = 15 * 60 * 1000;
+const RESEARCH_CACHE_EMPTY_TTL_MS = 2 * 60 * 1000;
+const RESEARCH_CACHE_MAX_ENTRIES = 20;
+
+function normalizeDeclaredSourceType(value) {
+  return cleanText(value, 40).toLowerCase().replace(/[\\s-]+/gu, "_");
+}
+
+/**
+ * Source priority uses only the explicit source.type supplied with evidence.
+ * It does not verify a domain or promote a source based on its display name.
+ */
+export function classifyJbaeEvidenceSource(source) {
+  const type = normalizeDeclaredSourceType(
+    source && typeof source === "object" ? source.type : source,
+  );
+  if (EVIDENCE_SOURCE_TYPES.official.includes(type)) {
+    return Object.freeze({
+      tier: "official_declared",
+      rank: 1,
+      label: "Fuente oficial / primaria declarada",
+      caveat: "Clasificación declarada por el proveedor; el dominio no se ha verificado automáticamente.",
+    });
+  }
+  if (EVIDENCE_SOURCE_TYPES.secondary.includes(type)) {
+    return Object.freeze({
+      tier: "secondary_declared",
+      rank: 2,
+      label: "Base de datos / agregador declarado",
+      caveat: "Fuente secundaria declarada; no equivale a confirmación del fabricante.",
+    });
+  }
+  if (EVIDENCE_SOURCE_TYPES.community.includes(type)) {
+    return Object.freeze({
+      tier: "community_declared",
+      rank: 3,
+      label: "Fuente comunitaria declarada",
+      caveat: "Dato comunitario; requiere contraste antes de considerarse fiable.",
+    });
+  }
+  return Object.freeze({
+    tier: "unclassified",
+    rank: 99,
+    label: "Tipo de fuente no declarado",
+    caveat: "No hay tipo de fuente suficiente para priorizarla.",
+  });
+}
+
+export function evaluateJbaeEvidenceFreshness(field, observedAt, now = Date.now()) {
+  const maxAgeDays = FIELD_FRESHNESS_MAX_AGE_DAYS[field] ?? 365;
+  const timestamp = typeof observedAt === "string" && observedAt.trim()
+    ? Date.parse(observedAt)
+    : NaN;
+  if (!observedAt || !String(observedAt).trim()) {
+    return Object.freeze({ status: "unknown", ageDays: null, maxAgeDays, label: "Antigüedad desconocida" });
+  }
+  if (!Number.isFinite(timestamp)) {
+    return Object.freeze({ status: "invalid_timestamp", ageDays: null, maxAgeDays, label: "Fecha de evidencia inválida" });
+  }
+  const ageMs = now - timestamp;
+  if (ageMs < -5 * 60 * 1000) {
+    return Object.freeze({ status: "future_timestamp", ageDays: null, maxAgeDays, label: "Fecha futura; revisar reloj de origen" });
+  }
+  const ageDays = Math.max(0, ageMs) / 86_400_000;
+  if (ageDays > maxAgeDays) {
+    return Object.freeze({ status: "stale", ageDays: Math.floor(ageDays), maxAgeDays, label: "Evidencia caducada" });
+  }
+  if (ageDays > maxAgeDays / 2) {
+    return Object.freeze({ status: "aging", ageDays: Math.floor(ageDays), maxAgeDays, label: "Evidencia próxima a caducar" });
+  }
+  return Object.freeze({ status: "fresh", ageDays: Math.floor(ageDays), maxAgeDays, label: "Evidencia vigente" });
+}
+
 function normalizeEvidenceSource(input) {
   const source = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  const type = cleanText(source.type, 40);
   return Object.freeze({
     name: cleanText(source.name ?? source.label, 120),
-    type: cleanText(source.type, 40),
+    type,
+    priority: classifyJbaeEvidenceSource({ type }),
     url: cleanText(source.url, 500),
     attribution: cleanText(source.attribution, 240),
     license: cleanText(source.license, 120),
@@ -279,21 +367,98 @@ function normalizeEvidenceSource(input) {
   });
 }
 
-function normalizeEvidenceAlternative(input) {
+function normalizeEvidenceAlternative(input, { field = "", now = Date.now() } = {}) {
   const candidate = input && typeof input === "object" && !Array.isArray(input)
     ? input : { value: input };
   const value = normalizeEvidenceValue(candidate.value);
   if (value === undefined) return null;
   const confidence = candidate.confidence === undefined || candidate.confidence === null ? NaN : Number(candidate.confidence);
+  const source = normalizeEvidenceSource(candidate.source);
+  const observedAt = cleanText(candidate.observedAt, 80);
   return Object.freeze({
     value,
     confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
-    observedAt: cleanText(candidate.observedAt, 80),
-    source: normalizeEvidenceSource(candidate.source),
+    observedAt,
+    freshness: evaluateJbaeEvidenceFreshness(field, observedAt, now),
+    source,
   });
 }
 
-function normalizeEvidenceField(input, { valuePresent = false } = {}) {
+export function buildJbaeResearchCacheKey(query, brand = "") {
+  const normalizedQuery = normalizeKey(query);
+  const normalizedBrand = normalizeKey(brand);
+  if (!normalizedQuery) return "";
+  return RESEARCH_CACHE_PREFIX + encodeURIComponent(normalizedQuery + "|" + normalizedBrand);
+}
+
+export function readJbaeResearchCache(storage, query, brand = "", now = Date.now()) {
+  const key = buildJbaeResearchCacheKey(query, brand);
+  if (!storage || !key) return null;
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    if (entry?.version !== RESEARCH_CACHE_VERSION ||
+        !Number.isFinite(entry.storedAt) ||
+        !Number.isFinite(entry.expiresAt) ||
+        entry.expiresAt <= now ||
+        entry?.payload?.engine !== "JBAE" ||
+        !Array.isArray(entry.payload.matches)) {
+      storage.removeItem(key);
+      return null;
+    }
+    return Object.freeze({
+      payload: entry.payload,
+      storedAt: entry.storedAt,
+      ageMs: Math.max(0, now - entry.storedAt),
+      ttlMs: entry.ttlMs,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export function writeJbaeResearchCache(storage, query, brand, payload, now = Date.now()) {
+  const key = buildJbaeResearchCacheKey(query, brand);
+  if (!storage || !key || payload?.engine !== "JBAE" || !Array.isArray(payload.matches)) {
+    return Object.freeze({ stored: false, reason: "invalid_or_unavailable" });
+  }
+  const ttlMs = payload.matches.length
+    ? RESEARCH_CACHE_MATCH_TTL_MS
+    : RESEARCH_CACHE_EMPTY_TTL_MS;
+  try {
+    const entry = {
+      version: RESEARCH_CACHE_VERSION,
+      storedAt: now,
+      expiresAt: now + ttlMs,
+      ttlMs,
+      payload,
+    };
+    storage.setItem(key, JSON.stringify(entry));
+    const entries = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const candidateKey = storage.key(index);
+      if (!candidateKey?.startsWith(RESEARCH_CACHE_PREFIX)) continue;
+      try {
+        const candidate = JSON.parse(storage.getItem(candidateKey) || "null");
+        if (!candidate || candidate.version !== RESEARCH_CACHE_VERSION || candidate.expiresAt <= now) {
+          storage.removeItem(candidateKey);
+        } else {
+          entries.push({ key: candidateKey, storedAt: candidate.storedAt });
+        }
+      } catch {
+        storage.removeItem(candidateKey);
+      }
+    }
+    entries.sort((a, b) => b.storedAt - a.storedAt);
+    for (const oldEntry of entries.slice(RESEARCH_CACHE_MAX_ENTRIES)) storage.removeItem(oldEntry.key);
+    return Object.freeze({ stored: true, ttlMs, key });
+  } catch {
+    return Object.freeze({ stored: false, reason: "storage_unavailable" });
+  }
+}
+
+function normalizeEvidenceField(input, { valuePresent = false, field = "", now = Date.now() } = {}) {
   const fallbackStatus = valuePresent ? "value_without_field_evidence" : "not_reported";
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return Object.freeze({
