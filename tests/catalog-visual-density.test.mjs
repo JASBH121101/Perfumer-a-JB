@@ -74,12 +74,13 @@ test("mobile advisor textarea uses readable dark-mode contrast and compact float
   assert.match(finalUxCss, /#advisor-fab[\s\S]*?max-width:\s*124px !important/u);
   assert.match(finalUxCss, /content:\s*"Asesor"/u);
 });
-test("clean fragrance carousel keeps product photography inside a separate clipped media stage", () => {
-  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v2/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide\s*\{[\s\S]*?grid-template-rows:\s*clamp\(320px,42vw,500px\) auto;[\s\S]*?overflow:\s*hidden;/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide__media\s*\{[\s\S]*?box-sizing:\s*border-box;[\s\S]*?height:\s*100%;[\s\S]*?overflow:\s*hidden;/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide__image-open\s*\{[\s\S]*?position:\s*relative;[\s\S]*?display:\s*block;/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide__image\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;[\s\S]*?height:\s*100% !important;[\s\S]*?object-fit:\s*contain;[\s\S]*?filter:\s*none;/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide__copy\s*\{[\s\S]*?z-index:\s*1;[\s\S]*?padding-top:\s*20px;/u);
-  assert.match(cleanCarouselCss, /@media\s*\(max-width:650px\)[\s\S]*?grid-template-rows:\s*clamp\(245px,64vw,310px\) auto;/u);
+test("clean fragrance carousel uses a strict vertical media stage with a non-overlapping copy boundary", () => {
+  assert.match(html, /maison-jb-clean-fragrance-carousel\\.css\\?v=20261217-media-stage-v3/u);
+  assert.match(cleanCarouselCss, /#occasion-discovery-sections \\.maison-occasion-slide\\s*\\{[\\s\\S]*?display:\\s*flex;[\\s\\S]*?flex-direction:\\s*column;[\\s\\S]*?overflow:\\s*hidden;/u);
+  assert.match(cleanCarouselCss, /#occasion-discovery-sections \\.maison-occasion-slide__media\\s*\\{[\\s\\S]*?flex:\\s*0 0 clamp\\(320px,42vw,460px\\);[\\s\\S]*?overflow:\\s*hidden;/u);
+  assert.match(cleanCarouselCss, /#occasion-discovery-sections \\.maison-occasion-slide__image-open\\s*\\{[\\s\\S]*?display:\\s*grid;[\\s\\S]*?overflow:\\s*hidden;/u);
+  assert.match(cleanCarouselCss, /#occasion-discovery-sections \\.maison-occasion-slide__image\\s*\\{[\\s\\S]*?position:\\s*static;[\\s\\S]*?object-fit:\\s*contain;[\\s\\S]*?filter:\\s*none !important;/u);
+  assert.match(cleanCarouselCss, /#occasion-discovery-sections \\.maison-occasion-slide__copy\\s*\\{[\\s\\S]*?flex:\\s*0 0 auto;[\\s\\S]*?border-top:/u);
+  assert.match(cleanCarouselCss, /@media \\(max-width:650px\\)[\\s\\S]*?flex-basis:\\s*clamp\\(245px,64vw,310px\\);/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide__media::before,[\\s\\S]*?content:\\s*none !important;/u);
 });
