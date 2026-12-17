@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const audit = readFileSync(new URL("../scripts/audit-maison-jb-carousel.mjs", import.meta.url), "utf8");
+const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
@@ -51,7 +52,9 @@ test("the same isolated Chromium audit verifies the public Diario carousel copy,
   assert.match(audit, /maison-occasion-slide__profiles/u);
   assert.match(audit, /maison-occasion-slide__profile/u);
   assert.match(audit, /VER FRAGANCIA/u);
-  assert.match(audit, /6500/u);
+  assert.match(store, /window\.setInterval/u);
+  assert.match(store, /6500/u);
+  assert.match(store, /focusInside \|\| manuallyPaused/u);
   assert.match(audit, /reducedMotion: "no-preference"/u);
 });
 
