@@ -1,8 +1,8 @@
 # CHECKPOINT — Motores MAISON JB + Intelligence Layer
-**Corte:** 17-dic-2026 00:56 UTC  
+**Corte:** 17-dic-2026 01:01 UTC  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
-**HEAD de MAISON JB:** `b6f01889cfc4820afea563da349ed3c2790b72a9`.  
-**Estado:** PR #384, #385 y #393 fusionados; PR #326 y #328 fusionados en JB Expert QA. Worker JBAE `0.1.3` desplegado en privado. La prueba real del Service Binding pasó; la prueba autenticada de navegador dentro del Admin sigue pendiente. No declarar certificación end-to-end integral.
+**HEAD de MAISON JB al último merge:** `b6f01889cfc4820afea563da349ed3c2790b72a9`.  
+**Estado:** PR #384, #385 y #393 fusionados; PR #326, #328 y #329 fusionados en JB Expert QA. Worker JBAE `0.1.4` desplegado en privado. Las pruebas reales del Service Binding pasan; el recorrido autenticado dentro del navegador Admin sigue pendiente. No declarar certificación end-to-end integral.
 
 ## Estado actual implementado
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | Carrusel MAISON JB — PR #384 | MERGED. Carrusel lineal, una fragancia por slide, texto y ocasión sincronizados, pausa/controles y rotación de 6,5 s. | Consume ocasiones guardadas en Admin; no investiga fragancias por su cuenta. |
 | JBAE Admin — PR #385 + PR #393 | MERGED. Normaliza campos, conserva evidencia por atributo, autorrelleno revisable, descripción comercial y regla curada de familia comercial Árabe/Diseñador/Nicho basada en marca. | La regla comercial es editorial y no se deriva de notas/acordes. La aplicación sigue siendo manual; `volumeMl` y Original/Inspiración/Genérico permanecen manuales. |
-| JBAE Fragrance Worker — PR #326 + #328 | MERGED. Worker privado `jbae-fragrance` versión `91b54e83-1bd1-48da-802f-152aa312379e`, 100% del tráfico, contrato `0.1.3`. | Búsqueda real vía Service Binding probada con aliases positivos y control negativo. Falta el recorrido desde una sesión autenticada del Admin y verificar el formulario en navegador. No certificado end-to-end. |
+| JBAE Fragrance Worker — PR #326 + #328 + #329 | MERGED. Worker privado `jbae-fragrance` versión `2c803133-aae1-41d6-9630-ccb2c2065b35`, 100% del tráfico, contrato `0.1.4`. | Pruebas reales positivas/negativas y de nombres de una letra por Service Binding en PASS. Falta el recorrido autenticado del Admin y verificar formulario/preview en navegador. No certificado end-to-end. |
 | Honor & Glory | Tres variantes reales encuentran el mismo registro canónico de Lattafa. El control negativo devuelve `no_match`; la identidad del proveedor se conserva. | Los claims siguen `unconfirmed`; la variante española puede traer candidatos adicionales, que se descartan o se revisan sin fusionarlos. |
 | Mapa de impacto QA | Corrección incorporada en main mediante commit `387f65c60a69b548723fdeeed5061d45e1554d2f`. | Debe mantenerse el bloqueo para archivos sin mapeo; no desactivar el guard. |
 
@@ -23,11 +23,14 @@
 - La descripción comercial se construye con los datos recuperados; no inventa rendimiento, precio, stock ni disponibilidad.
 - Los campos manuales y operativos (precio, costo, inventario, publicación) no se sobrescriben.
 - Carousel Intelligence consume las ocasiones y atributos de la ficha. No hace una segunda investigación ni crea afirmaciones olfativas.
-- Cloudflare confirma el despliegue privado del Worker `jbae-fragrance` versión `91b54e83-1bd1-48da-802f-152aa312379e` al 100%, deployment `14b1b7ed-93fe-4a01-8ebe-988a83e51e84`, creado `2026-12-17T00:56:20Z`. El subdominio `workers.dev` y las previews siguen deshabilitados; no hay ruta pública.
+- Cloudflare confirma el despliegue privado del Worker `jbae-fragrance` versión `2c803133-aae1-41d6-9630-ccb2c2065b35` al 100%, deployment `6eceaf0a-ab94-4510-981e-969b939ca45c`, creado `2026-12-17T01:00:42Z`. El subdominio `workers.dev` y las previews siguen deshabilitados; no hay ruta pública.
 - Cloudflare confirma que `perfumeria-jb-stage` conserva el Service Binding `JBAE_FRAGRANCE` hacia `jbae-fragrance` (`environment: production`). El código desplegado de staging contiene `POST /api/admin/advisor/fragrance-search` y reenvía a `POST /v1/fragrance/search`.
-- Smoke test real del Service Binding, ejecutado desde un Worker temporal de casos fijos y eliminado al terminar: `Honor & Glory` + `Lattafa`, `Honor y Gloria` + `Lattafa` y `Honour & Glory` + `Lattafa` respondieron HTTP 200 en JBAE `0.1.3` y encontraron el registro canónico `lattafa-badee-al-oud-honor-and-glory` — “Bade'e Al Oud Honor & Glory”, Lattafa, EDP.
+- Smoke test real del Service Binding, ejecutado desde un Worker temporal de casos fijos y eliminado al terminar: JBAE `0.1.4` respondió HTTP 200 a Honor & Glory, Honor y Gloria y Honour & Glory + Lattafa, todas resolviendo el registro canónico `lattafa-badee-al-oud-honor-and-glory`.
+- Smoke test `Y` + Yves Saint Laurent respondió HTTP 200 y devolvió cuatro registros distintos: Y EDP, Y EDT, Y Le Parfum y Y Elixir. No se fusionaron concentraciones/versiones.
+- Control negativo `JBQA perfume nonexistent control 2026` + Lattafa respondió HTTP 200 con `searchStatus: no_match`; los seis candidatos devueltos por el proveedor fueron rechazados por relevancia. No se investigaron atributos ni se creó ficha.
 - Cada atributo recuperado está marcado `unconfirmed`, con confianza reportada `0.82`, fuente `10ML Fragrance Index`, timestamp individual y URL del perfil. Ningún atributo queda certificado por la recuperación.
-- Con JBAE `0.1.3`, `Honor y Gloria` devolvió seis candidatos del proveedor: uno relevante y cinco rechazados. Las otras dos variantes devolvieron un candidato relevante cada una. La selección humana del Admin sigue obligatoria.
+- Con JBAE `0.1.4`, `Honor y Gloria` devolvió seis candidatos del proveedor: uno relevante y cinco rechazados. Las otras dos variantes devolvieron un candidato relevante cada una. La selección humana del Admin sigue obligatoria.
+- La búsqueda de una sola letra queda permitida únicamente con marca para desambiguar. Sin marca, el input sigue rechazado.
 - Las variantes inglesas `Honor & Glory` y `Honour & Glory` encontraron un único candidato en la primera consulta derivada.
 - La conectividad y la búsqueda real del Service Binding están demostradas. La ruta HTTP del Admin está presente en el Worker de staging, pero falta ejecutarla desde una sesión autenticada real y verificar el navegador/formulario.
 - La clasificación Árabe/Diseñador/Nicho ya está integrada por PR #393: registro curado por marca, separado de notas/acordes/familia olfativa. Solo Lattafa enlaza su fuente oficial; las demás reglas son editoriales del registro interno. Las marcas desconocidas no reciben propuesta.
@@ -49,15 +52,15 @@
 
 La consulta española confirmó el problema de ambigüedad: el proveedor devuelve más de un resultado relevante. El Admin debe mostrar marca, concentración y evidencia y exigir selección explícita. No debe seleccionar ni combinar candidatos de forma automática.
 
-El control negativo `JBQA perfume nonexistent control 2026` + `Lattafa` fue repetido en JBAE `0.1.3`: HTTP 200, `searchStatus: no_match`, seis candidatos devueltos por 10ML y seis rechazados por el Identity Resolver. No se investigaron atributos ni se creó ficha. Esto confirma el filtro anti-falsos-positivos en el Worker desplegado.
+El control negativo `JBQA perfume nonexistent control 2026` + `Lattafa` fue repetido en JBAE `0.1.4`: HTTP 200, `searchStatus: no_match`, seis candidatos devueltos por 10ML y seis rechazados por el Identity Resolver. No se investigaron atributos ni se creó ficha. Esto confirma el filtro anti-falsos-positivos en el Worker desplegado.
 
-La normalización conserva `Y` como identidad de un token; sin embargo, el validador HTTP `0.1.3` todavía exigía dos caracteres. La corrección para permitir una letra solo con marca está propuesta en [JB Expert QA PR #329](https://github.com/JASBH121101/JB-Expert-QA/pull/329), en CI, y no está desplegada.
+La búsqueda `Y` + Yves Saint Laurent ya está habilitada por PR #329 y desplegada en `0.1.4`. El proveedor devuelve cuatro versiones, que deben mantenerse como candidatos separados hasta que el administrador elija la concentración deseada.
 
 ### PR y cambios integrados
 
 - [MAISON JB PR #393](https://github.com/JASBH121101/Perfumer-a-JB/pull/393): MERGED en `b6f01889cfc4820afea563da349ed3c2790b72a9`. Full project tests, Auditoría QA, dependencias, Production API smoke (CORS + Access) y Product Image/Catalog tests finalizaron SUCCESS.
 - [JB Expert QA PR #328](https://github.com/JASBH121101/JB-Expert-QA/pull/328): MERGED en `014dedccdb42807d6346962f1df386edd6bd7a77`. Los seis workflows, incluido JBAE Worker build y JB Engines Certification, finalizaron SUCCESS.
-- [JB Expert QA PR #329](https://github.com/JASBH121101/JB-Expert-QA/pull/329): abierto para habilitar búsquedas de un carácter con marca, contrato propuesto `0.1.4`; CI pendiente.
+- [JB Expert QA PR #329](https://github.com/JASBH121101/JB-Expert-QA/pull/329): MERGED en `047da0ac016b33600718cfc3719983adbad1863d`. Los seis workflows asociados finalizaron SUCCESS; Worker build, Core validation, Security QA, Block 7, NPM distribution y JB Engines Certification.
 
 ### Reglas Admin incluidas en el PR de seguimiento
 
@@ -74,7 +77,7 @@ La normalización conserva `Y` como identidad de un token; sin embargo, el valid
 - PR #326 — [JBAE alias search + research fields](https://github.com/JASBH121101/JB-Expert-QA/pull/326): MERGED; workflows y build sintético en SUCCESS.
 - PR #328 — [Identity relevance gate](https://github.com/JASBH121101/JB-Expert-QA/pull/328): MERGED; seis workflows en SUCCESS, incluida certificación integral de JB Engines.
 - PR #329 — [Branded single-character search](https://github.com/JASBH121101/JB-Expert-QA/pull/329): OPEN; CI pendiente.
-- Cloudflare deployment privado actual: `14b1b7ed-93fe-4a01-8ebe-988a83e51e84`, version `91b54e83-1bd1-48da-802f-152aa312379e`, 100%, contrato `0.1.3`.
+- Cloudflare deployment privado actual: `6eceaf0a-ab94-4510-981e-969b939ca45c`, version `2c803133-aae1-41d6-9630-ccb2c2065b35`, 100%, contrato `0.1.4`.
 - PR #381: MERGED.
 - HEAD MAISON JB: `b6f01889cfc4820afea563da349ed3c2790b72a9`.
 
@@ -84,9 +87,9 @@ La normalización conserva `Y` como identidad de un token; sin embargo, el valid
 2. Confirmar aplicación manual solo a campos vacíos y conservar todo valor preexistente, incluidos `volumeMl`, classification, precio, costo e inventario.
 3. Validar en el formulario las reglas comerciales Árabe/Diseñador/Nicho y que marcas desconocidas queden sin propuesta.
 4. Desplegar la versión de Pages/Admin desde `main` y revisar que el asset cache/PWA shell v102 se sirve tras la publicación; el código está merged, la publicación visual y el flujo autenticado deben confirmarse en navegador.
-5. Esperar CI de [PR #329](https://github.com/JASBH121101/JB-Expert-QA/pull/329); si pasa, fusionar y desplegar `0.1.4` solo en el Worker privado, luego probar `Y` + `Yves Saint Laurent`.
+5. PR #329 ya quedó fusionado y JBAE `0.1.4` desplegado; los smoke tests de aliases, control negativo y Y/YSL pasaron.
 6. Verificar Carousel Intelligence con las ocasiones ya guardadas, incluida la conversión `date night` → `Cita romántica`, sin una búsqueda duplicada.
-7. Mantener la certificación end-to-end como PENDING hasta disponer de evidencia reproducible del Admin autenticado. CI verde no equivale a certificación integral.
+7. Ejecutar el recorrido real desde sesión autenticada del Admin para verificar respuesta en interfaz, preview, atribución y aplicación únicamente a campos vacíos. Mantener la certificación end-to-end como PENDING hasta conservar evidencia reproducible de ese recorrido.
 
 **Regla:** CI verde parcial no equivale a certificación integral. Ningún despliegue de producción ni afirmación de autorrellenado completo hasta tener evidencia reproducible del servicio real.
 
