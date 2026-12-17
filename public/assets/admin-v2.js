@@ -2887,9 +2887,14 @@ function renderJbaePreview(match){
       const alternativesTitle=document.createElement("small");
       alternativesTitle.textContent="Alternativas devueltas por las fuentes:";
       wrapper.append(alternativesTitle);
-      for(const alternative of item.alternatives){
+      const rankedAlternatives=rankJbaeEvidenceSources(item);
+      for(const alternative of rankedAlternatives){
         const row=document.createElement("small");
-        row.textContent=String(alternative.value)+
+        const sourceType=String(alternative.source?.type||"unknown").toLowerCase();
+        const sourceLabel=["official","manufacturer","official_brand"].includes(sourceType)?"Fuente oficial":
+          ["secondary","specialist"].includes(sourceType)?"Fuente especializada":
+          sourceType==="provider"?"Proveedor":sourceType==="community"?"Comunidad":"Fuente sin clasificar";
+        row.textContent=String(alternative.value)+" · "+sourceLabel+
           (alternative.source?.name?" · "+alternative.source.name:"")+
           (alternative.confidence!==null&&alternative.confidence!==undefined
             ?" · Confianza reportada: "+Math.round(alternative.confidence*100)+"%":"");
