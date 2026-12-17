@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import {
   buildJbaeCommercialDescription,
   buildJbaeFragranceFieldPatch,
+  buildJbaeResearchCacheKey,
+  classifyJbaeEvidenceSource,
+  evaluateJbaeEvidenceFreshness,
   normalizeJbaeFragranceMatch,
+  readJbaeResearchCache,
+  writeJbaeResearchCache,
 } from "../public/assets/admin-fragrance-assistant.mjs";
 
 test("JBAE candidate preview normalizes identity, note pyramid and evidence metadata", () => {
@@ -230,6 +235,115 @@ test("Research Engine marks attributes with no provider value or evidence as not
   assert.equal("concentration" in patch, false);
   assert.equal("topNotes" in patch, false);
   assert.equal("projectionLevel" in patch, false);
+});
+
+class MemoryStorage {
+  #values = new Map();
+  get length() { return this.#values.size; }
+  key(index) { return [...this.#values.keys()][index] ?? null; }
+  getItem(key) { return this.#values.has(key) ? this.#values.get(key) : null; }
+  setItem(key, value) { this.#values.set(String(key), String(value)); }
+  removeItem(key) { this.#values.delete(key); }
+}
+
+test("Research Engine classifies only explicitly declared source types and never trusts a source display name", () => {
+  assert.equal(classifyJbaeEvidenceSource({ type: "manufacturer", name: "Community forum" }).rank, 1);
+  assert.equal(classifyJbaeEvidenceSource({ type: "database", name: "Official Dior" }).rank, 2);
+  assert.equal(classifyJbaeEvidenceSource({ type: "community" }).rank, 3);
+  assert.equal(classifyJbaeEvidenceSource({ name: "Official manufacturer", url: "https://dior.com" }).rank, 99);
+  assert.equal(classifyJbaeEvidenceSource({ type: "unknown" }).tier, "unclassified");
+});
+
+test("Research Engine applies attribute-specific freshness windows and flags invalid or future timestamps", () => {
+  const now = Date.parse("2026-12-16T20:00:00Z");
+  assert.equal(evaluateJbaeEvidenceFreshness("concentration", "2025-01-01T00:00:00Z", now).status, "aging");
+  assert.equal(evaluateJbaeEvidenceFreshness("topNotes", "2025-01-01T00:00:00Z", now).status, "fresh");
+  assert.equal(evaluateJbaeEvidenceFreshness("occasions", "2025-01-01T00:00:00Z", now).status, "stale");
+  assert.equal(evaluateJbaeEvidenceFreshness("occasions", "", now).status, "unknown");
+  assert.equal(evaluateJbaeEvidenceFreshness("family", "not-a-date", now).status, "invalid_timestamp");
+  assert.equal(evaluateJbaeEvidenceFreshness("identity", "2027-01-01T00:00:00Z", now).status, "future_timestamp");
+});
+
+test("Research Engine suggests a source-review order without resolving a declared conflict", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Sauvage",
+    brand: "Dior",
+    attributes: { concentration: "EDP" },
+    evidence: {
+      fields: {
+        concentration: {
+          status: "conflict",
+          alternatives: [
+            { value: "EDT", confidence: 0.99, source: { name: "Aggregator", type: "database" } },
+            { value: "EDP", confidence: 0.55, source: { name: "Brand", type: "manufacturer" } },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(match.fieldEvidence.concentration.reviewPriorityHint.value, "EDP");
+  assert.match(match.fieldEvidence.concentration.reviewPriorityHint.note, /no resuelve el conflicto/u);
+  assert.equal(match.fieldEvidence.concentration.status, "conflict");
+  assert.equal("concentration" in buildJbaeFragranceFieldPatch(match), false);
+});
+
+test("Research Engine prevents stale fields from entering the autofill patch or commercial description", () => {
+  const now = Date.parse("2026-12-16T20:00:00Z");
+  const match = normalizeJbaeFragranceMatch({
+    name: "Sauvage",
+    brand: "Dior",
+    attributes: {
+      family: "Amaderada",
+      occasions: ["date night"],
+      baseNotes: ["Cedro"],
+    },
+    evidence: {
+      fields: {
+        family: { status: "reported", value: "Amaderada", observedAt: "2025-10-01T00:00:00Z", source: { type: "manufacturer", name: "Dior" } },
+        occasions: { status: "reported", value: ["date night"], observedAt: "2025-01-01T00:00:00Z", source: { type: "database", name: "Aggregator" } },
+        baseNotes: { status: "reported", value: ["Cedro"], observedAt: "2026-12-01T00:00:00Z", source: { type: "database", name: "Index" } },
+      },
+    },
+  });
+  assert.equal(match.fieldEvidence.family.freshness.status, "fresh");
+  assert.equal(match.fieldEvidence.occasions.freshness.status, "stale");
+  const patch = buildJbaeFragranceFieldPatch(match);
+  assert.equal(patch.olfactoryFamily, "Amaderada");
+  assert.equal("timesOfDay" in patch, false);
+  assert.equal(patch.baseNotes, "Cedro");
+  assert.doesNotMatch(patch.description, /date night/u);
+});
+
+test("JBAE session cache reuses matches for 15 minutes, no-matches for 2 minutes, and can be isolated by brand", () => {
+  const storage = new MemoryStorage();
+  const now = Date.parse("2026-12-16T20:00:00Z");
+  const matched = { engine: "JBAE", matches: [{ id: "sauvage" }] };
+  const saved = writeJbaeResearchCache(storage, "Sauvage", "Dior", matched, now);
+  assert.equal(saved.stored, true);
+  assert.equal(saved.ttlMs, 15 * 60 * 1000);
+  assert.equal(buildJbaeResearchCacheKey(" SÁUVAGE ", "DIOR"), buildJbaeResearchCacheKey("Sauvage", "Dior"));
+  assert.equal(readJbaeResearchCache(storage, "sauvage", "dior", now + 60_000).payload.matches[0].id, "sauvage");
+  assert.equal(readJbaeResearchCache(storage, "sauvage", "Chanel", now + 60_000), null);
+  assert.equal(readJbaeResearchCache(storage, "sauvage", "dior", now + 16 * 60_000), null);
+
+  const empty = { engine: "JBAE", matches: [] };
+  const emptySaved = writeJbaeResearchCache(storage, "Unknown perfume", "Unknown brand", empty, now);
+  assert.equal(emptySaved.ttlMs, 2 * 60 * 1000);
+  assert.equal(readJbaeResearchCache(storage, "Unknown perfume", "Unknown brand", now + 3 * 60_000), null);
+  assert.equal(writeJbaeResearchCache(storage, "bad", "", { engine: "OTHER", matches: [] }, now).stored, false);
+});
+
+test("JBAE session cache is bounded to the newest twenty entries", () => {
+  const storage = new MemoryStorage();
+  const now = Date.parse("2026-12-16T20:00:00Z");
+  for (let index = 0; index < 22; index += 1) {
+    writeJbaeResearchCache(storage, "Perfume " + index, "Brand", {
+      engine: "JBAE", matches: [{ id: String(index) }],
+    }, now + index);
+  }
+  assert.equal(readJbaeResearchCache(storage, "Perfume 0", "Brand", now + 30), null);
+  assert.ok(readJbaeResearchCache(storage, "Perfume 21", "Brand", now + 30));
+  assert.equal(storage.length, 20);
 });
 
 test("commercial family remains empty for an unregistered brand even when its accords resemble Arabic or gourmand profiles", () => {
