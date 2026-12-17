@@ -100,7 +100,7 @@ test("Install UI supports the current Web Install API and the beforeinstallpromp
 });
 
 test("Service worker registration uses an explicit Admin-only absolute scope", () => {
-  assert.match(installScript, /navigator\.serviceWorker\.register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/);
+  assert.match(installScript, /navigator\.serviceWorker\.register\(\"\/admin\/sw\.js\",\{scope:\"\/admin\/\",updateViaCache:\"none\"\}\)/);
   assert.match(installScript, /registration\.update\(\)/,
     "Admin checks for an updated PWA worker when opened");
   assert.match(installScript, /controllerchange/);
@@ -132,5 +132,6 @@ test("Admin PWA keeps a usable login surface visible while session discovery is 
   assert.match(adminJs, /new AbortController\(\)/u);
   assert.match(adminJs, /no respondió en /u);
 });
+
 
 
