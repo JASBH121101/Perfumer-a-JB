@@ -555,6 +555,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "public/assets/jbae-research-cache.mjs") {
+        areas.add("fragrance-advisor-cache");
+        addTests("tests/jbae-research-cache.test.mjs", TEST_GROUPS.fragranceAdvisor);
+        addAudit("adminMobileFunctional");
+        continue;
+      }
+
       if (path === "public/assets/admin-fragrance-assistant.mjs") {
         areas.add("admin-fragrance-research");
         addTests(TEST_GROUPS.fragranceAdvisor);
