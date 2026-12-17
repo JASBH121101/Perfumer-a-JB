@@ -34,7 +34,7 @@ test("storefront uses filters for commercial line navigation instead of a second
   assert.doesNotMatch(store, /COMMERCIAL_LINE_RENDER_ORDER|renderCommercialLineSections/u);
 });
 
-test("occasion discovery is a unique linear fragrance sequence using owner tags and curated defaults", () => {
+test("occasion discovery uses Carousel Intelligence and the clean editorial fragrance treatment", () => {
   const html = read("public/index.html");
   const store = read("public/assets/store.js");
   const intelligence = read("public/assets/hero-carousel-intelligence.mjs");
@@ -45,7 +45,15 @@ test("occasion discovery is a unique linear fragrance sequence using owner tags 
   assert.ok(occasions > toolbar && occasions < inventory && occasions < house);
   assert.match(store, /buildOccasionCarouselSequence/u);
   assert.match(store, /const product = entry\.product/u);
-  assert.match(store, /buildOccasionProductCopy/u);
+  assert.match(store, /const product = entry\\.product/u);
+  assert.match(store, /catalogTagValues\\(\\[/u);
+  assert.match(store, /maison-occasion-slide__profiles/u);
+  assert.match(store, /action\\.textContent = "VER FRAGANCIA"/u);
+  assert.match(store, /startAutoplay/u);
+  assert.match(store, /window\\.setInterval/u);
+  assert.match(store, /6500/u);
+  assert.match(store, /focusInside \\|\\| manuallyPaused/u);
+  assert.doesNotMatch(store, /maison-occasion-slide__(?:description|occasion|price)/u);
   assert.match(store, /position\.textContent/u);
   assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionDescriptions/u);
   assert.match(intelligence, /CURATED_STARTER_OCCASIONS/u);
