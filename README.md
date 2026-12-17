@@ -6,14 +6,14 @@
 
 ## Estado operativo vigente — actualización 17-dic-2026
 
-**Último merge funcional:** PR #408 · `443757a0ee9af399e195180751061a5bc99c63a7`  
+**Último merge funcional:** PR #411 · `446206eb833386a130d317ec37233e97879b0363`  
 **Pages producción:** [deployment verificado](https://98afeb21.perfumeria-jb.pages.dev/) · build/deploy SUCCESS.
 
-- **Catálogo y carrusel:** PR #406 y #409 fusionadas. Carrusel con foto, etiquetas olfativas y «VER FRAGANCIA»; encuadre corregido con stage independiente, `object-fit: contain` y sin sombra rectangular. Pages despliega ambas mejoras.
+- **Catálogo y carrusel:** PR #406, #409 y #411 fusionadas. Carrusel con foto, etiquetas olfativas y «VER FRAGANCIA»; usa flujo vertical estricto, marco fotográfico separado, imagen contenida con `object-fit: contain`, sin sombra rectangular ni pseudo-elementos que crucen la unión con las etiquetas. La auditoría Chromium comprueba los límites imagen/marco/contenido en PC, tablet y móvil.
 - **Admin / ocasiones:** PR #412 fusionada. NEXORA v12 acepta `timesOfDay` como arreglo multiselect en Perfumes y Body Mist, alineado con el editor; regresiones para arrays, duplicados y opciones inválidas.
 - **JB Advisor Engine:** Identity Resolver, Evidence Ledger, políticas de prioridad/frescura y diagnósticos B2 por atributo integrados (#394, #396, #398, #400, #401, #404).
 - **Caché JBAE:** PR #402 introdujo localStorage; PR #408 añadió IndexedDB como almacenamiento principal, fallback localStorage, revalidación B2 y conservación de «Actualizar investigación».
-- **QA:** los HEAD candidatos #409, #412 y #408 pasaron sus workflows aplicables: suite Node/Worker dry-run, JB Expert QA según mapa de impacto, auditoría de dependencias, imagen/Storefront/PDF y smoke test API/CORS/Access.
+- **QA:** los HEAD candidatos #409, #412, #408 y #411 pasaron sus workflows aplicables. Para #411: suite completa Node + Worker dry-run, JB Expert QA/responsive/visual, auditoría de dependencias y pruebas de imagen/Storefront/PDF: SUCCESS.
 - **Coste y alcance:** sin APIs pagas, nuevas suscripciones ni infraestructura de pago. PR #408 y #412 no modifican Worker JBAE, Service Binding ni datos de Neon/R2.
 - **Pendiente manual:** login real del propietario → búsqueda → cache hit → actualización manual → preview → aplicar solo a campos vacíos. CI utiliza Admin simulado; no se declara certificado ese flujo autenticado.
 - **Límites de caché:** permanece local al navegador. No sincroniza dispositivos ni hace reconsulta automática en segundo plano. PR #397 y #407 se cerraron como variantes supersedidas.
