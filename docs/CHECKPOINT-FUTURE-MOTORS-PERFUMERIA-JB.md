@@ -78,7 +78,7 @@ Límites actuales:
 
 **Validación sobre el HEAD final:** suite completa Node + Worker dry-run SUCCESS; auditoría de impacto/contratos y de foco público SUCCESS; auditoría de dependencias SUCCESS; preview visual temporal detenido correctamente. PR #394 quedó fusionada solo después de que ambos workflows terminaran SUCCESS.
 
-No se desplegó Worker ni se tocó JB Expert QA independiente como producto. La publicación de Pages se verifica por separado en Cloudflare después del merge.
+No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **Pages producción:** deployment `23707d0d-d0ac-4698-9dfd-51bb53b891ba` (`https://23707d0d.perfumeria-jb.pages.dev`), commit `a5fccb66a97f5d72d4db965e62812e74948f4f10`, build y deploy SUCCESS. Se verificó el asset servido `assets/hero-carousel-intelligence.mjs`; contiene `PUBLIC_OCCASION_ALIASES` y `availabilityPriority`. La publicación documental posterior está en un deployment independiente y no altera ese bundle funcional.
 
 ## 4. Roadmap futuro — JB Advisor Engine
 
