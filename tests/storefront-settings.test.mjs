@@ -11,7 +11,7 @@ test("storefront defaults to the ordinary JB catalogue with no active campaign",
   assert.deepEqual(resolvePublicStorefrontSettings({}, new Date("2026-11-20T12:00:00.000Z")), {
     template: "luxury",
     curatedCollections: [],
-    heroCarousel: { enabled: false, productIds: [], mode: "manual", intervalSeconds: 8 },
+    heroCarousel: { enabled: false, productIds: [], mode: "manual", intervalSeconds: 4 },
     campaign: { id: "none", name: "", active: false },
   });
 });
@@ -130,11 +130,11 @@ test("hero carousel preserves selected products and exposes only its enabled pub
   assert.equal(settings.heroCarouselEnabled, true);
   assert.deepEqual(settings.heroProductIds, ["perfume-1", "perfume-2"]);
   assert.deepEqual(resolvePublicStorefrontSettings(settings).heroCarousel, {
-    enabled: true, productIds: ["perfume-1", "perfume-2"], mode: "manual", intervalSeconds: 8,
+    enabled: true, productIds: ["perfume-1", "perfume-2"], mode: "manual", intervalSeconds: 4,
   });
   const disabled = normalizeStorefrontSettings({ heroCarouselEnabled: false, heroProductIds: ["perfume-1"] });
   assert.deepEqual(resolvePublicStorefrontSettings(disabled).heroCarousel, {
-    enabled: false, productIds: ["perfume-1"], mode: "manual", intervalSeconds: 8,
+    enabled: false, productIds: ["perfume-1"], mode: "manual", intervalSeconds: 4,
   });
 });
 
@@ -144,7 +144,7 @@ test("an enabled hero with no selected products stays disabled publicly and fall
     heroCarouselEnabled: true,
     heroProductIds: [],
   });
-  assert.deepEqual(result.heroCarousel, { enabled: false, productIds: [], mode: "manual", intervalSeconds: 8 });
+  assert.deepEqual(result.heroCarousel, { enabled: false, productIds: [], mode: "manual", intervalSeconds: 4 });
 });
 
 test("hero carousel validates its toggle, maximum size, unique safe product IDs", () => {
@@ -154,8 +154,9 @@ test("hero carousel validates its toggle, maximum size, unique safe product IDs"
   assert.throws(() => normalizeStorefrontSettings({ heroProductIds: ["perfume-1", "perfume-1"] }), /duplicados/u);
   assert.throws(() => normalizeStorefrontSettings({ heroProductIds: ["bad id"] }), /no es válido/u);
   assert.throws(() => normalizeStorefrontSettings({ heroCarouselMode: "random" }), /modo del carrusel/u);
-  assert.throws(() => normalizeStorefrontSettings({ heroCarouselIntervalSeconds: 4 }), /entre 5 y 60/u);
-  assert.throws(() => normalizeStorefrontSettings({ heroCarouselIntervalSeconds: 61 }), /entre 5 y 60/u);
+  assert.throws(() => normalizeStorefrontSettings({ heroCarouselIntervalSeconds: 3 }), /entre 4 y 60/u);
+  assert.equal(normalizeStorefrontSettings({ heroCarouselIntervalSeconds: 4 }).heroCarouselIntervalSeconds, 4);
+  assert.throws(() => normalizeStorefrontSettings({ heroCarouselIntervalSeconds: 61 }), /entre 4 y 60/u);
 });
 test("hero carousel supports owner-selected manual, automatic and intelligent modes", () => {
   for (const mode of ["manual", "automatic", "intelligent"]) {
