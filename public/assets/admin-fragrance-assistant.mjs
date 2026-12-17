@@ -284,7 +284,7 @@ const RESEARCH_CACHE_EMPTY_TTL_MS = 2 * 60 * 1000;
 const RESEARCH_CACHE_MAX_ENTRIES = 20;
 
 function normalizeDeclaredSourceType(value) {
-  return cleanText(value, 40).toLowerCase().replace(/[\\s-]+/gu, "_");
+  return cleanText(value, 40).toLowerCase().replace(/[\s-]+/gu, "_");
 }
 
 /**
