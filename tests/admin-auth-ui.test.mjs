@@ -56,7 +56,7 @@ test("The monolithic dashboard does not register a second password-login submit 
 test("The PWA shell rotates, precaches the watchdog and leaves the login controller network-only", async () => {
   const worker = await read("../public/admin/sw.js");
   assert.ok(worker.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v108"'));
-  assert.ok(!worker.includes('"/assets/admin-auth-ui.js"'));
+  const staticAssets = worker.match(/const STATIC_ASSETS=\\[([\\s\\S]*?)\\];/)?.[1] ?? "";\n  assert.ok(!staticAssets.includes('"/assets/admin-auth-ui.js"'));
   assert.ok(worker.includes('"/assets/admin-auth-watchdog.js"'));
   assert.ok(worker.includes('if(url.pathname==="/assets/admin-auth-ui.js")return;'));
   assert.ok(worker.includes('"/assets/admin-passkeys.js"'));
