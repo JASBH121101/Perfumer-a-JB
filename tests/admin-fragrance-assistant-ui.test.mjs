@@ -14,9 +14,9 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
-  assert.ok(adminHtml.includes("jbae-autofill=20261217-research-evidence-v1"), "Admin cache must refresh the commercial-family rule UI");
-  assert.ok(adminHtml.includes("jbae-evidence=20261217-v1"), "Admin must refresh the evidence-preview stylesheet");
-  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v103"'), "PWA shell must invalidate cached evidence UI assets");
+  assert.ok(adminHtml.includes("jbae-autofill=20261217-research-evidence-b2-free-v1"), "Admin cache must refresh the commercial-family rule UI");
+  assert.ok(adminHtml.includes("jbae-evidence=20261217-b2-free-v1"), "Admin must refresh the evidence-preview stylesheet");
+  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v104"'), "PWA shell must invalidate cached Research Engine B2 assets");
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
@@ -36,6 +36,14 @@ test("JBAE results require explicit selection and an editable preview before app
   assert.match(adminJs, /not_reported/u);
   assert.match(adminJs, /value_without_field_evidence/u);
   assert.match(adminJs, /jbae-evidence-blocked/u);
+
+  assert.match(adminJs, /readJbaeResearchCache/u);
+  assert.match(adminJs, /writeJbaeResearchCache/u);
+  assert.match(adminJs, /forceRefresh/u);
+  assert.match(adminJs, /data-jbae-refresh/u);
+  assert.match(adminJs, /Prioridad de revisión/u);
+  assert.match(adminJs, /Evidencia caducada/u);
+  assert.match(adminJs, /Fuente oficial \/ primaria declarada/u);
 });
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
@@ -69,6 +77,7 @@ test("JBAE preview has responsive Dark Luxury styling and accessible status anno
   assert.match(adminCss, /background:#111114;color:#F3EEE9/u);
   assert.match(adminCss, /\.jbae-evidence-blocked\{/u);
   assert.match(adminCss, /\.jbae-evidence-summary\{/u);
+  assert.match(adminCss, /grid-template-columns:minmax\\(0,1fr\\) minmax\\(0,1fr\\) auto auto/u);
 });
 
 
