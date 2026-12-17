@@ -115,13 +115,11 @@ test("brand Hero stays static while one data-driven occasion section sits betwee
 
 test("public occasion discovery uses one linear fragrance feed with synchronized editorial copy and accessible controls", () => {
   assert.ok(store.includes("buildOccasionCarouselSequence(Array.isArray(products) ? products : [],"));
-  assert.ok(store.includes("function buildOccasionProductCopy(product, occasions = [])"));
   assert.ok(store.includes('className = "maison-occasion-slide"'));
-  assert.ok(store.includes('className = "maison-occasion-slide__occasion"'));
-  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent/u);
-  assert.match(store, /maison-occasion-slide__description-toggle/u);
-  assert.match(store, /descriptionToggle\.textContent = willExpand \? "Ver menos" : "Ver más"/u);
-  assert.match(store, /expandedDescriptionIndex !== null/u);
+  assert.ok(store.includes('className = "maison-occasion-slide__profiles"'));
+  assert.ok(store.includes('className = "maison-occasion-slide__profile"'));
+  assert.ok(store.includes('action.textContent = "VER FRAGANCIA"'));
+  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent|maison-occasion-slide__description|maison-occasion-slide__occasion|priceText\(product\)/u);
   assert.ok(store.includes("position.textContent"));
   assert.ok(store.includes("pause.addEventListener"));
   assert.ok(store.includes("new IntersectionObserver"));
@@ -130,8 +128,8 @@ test("public occasion discovery uses one linear fragrance feed with synchronized
   assert.ok(store.includes("6500"));
   assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionTitle|renderGroup|buildOccasionDiscoveryGroups/u);
   assert.doesNotMatch(occasionCarouselCss, /maison-occasion-tabs|maison-occasion-tab/u);
-  assert.ok(html.includes("catalog-occasion-carousel.css?v=20261216-linear-fragrance-carousel-v1"));
-  assert.match(html, /linear-fragrance-carousel-v1/u);
+  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-clean-carousel-v1"));
+  assert.match(html, /clean-fragrance-carousel-v1/u);
 });
  
 test("floating advisor action opens an integrated advisor view without occupying hero space", () => {
