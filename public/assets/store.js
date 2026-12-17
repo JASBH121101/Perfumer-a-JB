@@ -296,14 +296,27 @@ window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive:
 // page load. Re-check the fixed advisor whenever that layout changes so it never
 // obscures a filter or a product action.
 const catalogueLayoutRoot = $("#catalogo");
-if (catalogueLayoutRoot && typeof MutationObserver !== "undefined") {
-  const catalogueLayoutObserver = new MutationObserver(scheduleAdvisorFabObstructionCheck);
-  catalogueLayoutObserver.observe(catalogueLayoutRoot, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["hidden", "class", "style"],
-  });
+const occasionLayoutRoot = $("#occasion-discovery-sections");
+if (typeof MutationObserver !== "undefined") {
+  // The occasion carousel is outside #catalogo. Observe both independent roots
+  // so the FAB check reruns when slides, controls or hit targets are reflowed.
+  const obstructionLayoutObserver = new MutationObserver(scheduleAdvisorFabObstructionCheck);
+  for (const root of [catalogueLayoutRoot, occasionLayoutRoot].filter(Boolean)) {
+    obstructionLayoutObserver.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden", "class", "style"],
+    });
+  }
+}
+if (occasionLayoutRoot && typeof ResizeObserver !== "undefined") {
+  const occasionResizeObserver = new ResizeObserver(scheduleAdvisorFabObstructionCheck);
+  occasionResizeObserver.observe(occasionLayoutRoot);
+  // Image load/decode can change hit-target geometry without a DOM mutation.
+  occasionLayoutRoot.addEventListener("load", event => {
+    if (event.target instanceof HTMLImageElement) scheduleAdvisorFabObstructionCheck();
+  }, true);
 }
 scheduleAdvisorFabObstructionCheck();
 function renderMaisonHeroCarousel() {
