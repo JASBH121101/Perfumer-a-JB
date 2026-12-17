@@ -1,3 +1,4 @@
+(() => {
 // Standalone classic-script login controller. Keep password login independent
 // from the Admin ES-module graph so a failed dashboard import cannot block access.
 const SESSION_TOKEN_KEY = "jb_session_token";
@@ -169,3 +170,5 @@ if (form && submitButton) {
 
 // Signal that the independent authentication module executed successfully.
 globalThis.__MAISON_JB_ADMIN_AUTH_UI_READY__ = true;
+
+})();
