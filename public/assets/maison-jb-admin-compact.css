@@ -78,6 +78,10 @@
 .jbae-preview-field small{display:block;font-size:10px;line-height:1.4;font-weight:500;color:#CFC1C5;overflow-wrap:anywhere}
 .jbae-evidence-warning{color:#E6C96F!important;border-left:2px solid rgba(212,175,55,.55);padding-left:7px}
 .jbae-evidence-summary{display:block;padding:8px 10px;border:1px solid rgba(212,175,55,.22);border-radius:8px;background:rgba(212,175,55,.06);color:#E6C96F;font-size:10px;line-height:1.45}
+.jbae-evidence-blocked{padding:8px 10px;border:1px solid rgba(212,175,55,.26);border-radius:8px;background:rgba(90,13,28,.16)}
+.jbae-evidence-blocked>span{color:#F0D98B;font-size:11px;font-weight:750}
+.jbae-evidence-blocked small{display:block;margin-top:4px;color:#D8C9CE;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.jbae-evidence-blocked a{font-size:10px}
 .jbae-preview-field:has([data-jbae-field="topNotes"]),.jbae-preview-field:has([data-jbae-field="heartNotes"]),.jbae-preview-field:has([data-jbae-field="baseNotes"]){grid-column:span 1}
 .jbae-assistant [data-jbae-apply]{justify-self:start;min-height:42px}
 @media(max-width:767px){
