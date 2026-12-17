@@ -15,6 +15,6 @@ test("MAISON JB availability filter defaults to the inclusive Todas option", () 
 test("MAISON JB Admin loads the current evidence-aware JBAE assistant asset", () => {
   const script = admin.match(/<script[^>]+admin-v2\.js[^>]*>/u)?.[0] || "";
   assert.ok(script, "Admin application script must exist");
-  assert.match(script, /jbae-autofill=20261217-research-cache-b2-v1/u);
+  assert.match(script, /jbae-autofill=20261217-research-evidence-v1&jbae-local-cache=20261217-b2-local-cache-v1/u);
   assert.match(script, /jbae-fragrance-assistant=20261217-commercial-family-rules-v1/u);
 });
