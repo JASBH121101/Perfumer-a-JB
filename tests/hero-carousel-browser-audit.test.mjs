@@ -66,6 +66,10 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
     "occasionSlideHeight",
     "occasionProfileFontSize",
     "occasionCtaFontSize",
+    "occasionPositionFontSize",
+    "occasionPauseFontSize",
+    "advisorFabCarouselOverlapCount",
+    "advisorFabDoesNotCoverOccasionActions",
     "duplicateOccasionIntroVisible",
     "mobileAdvisorContrast",
     "mobileAdvisorFabCompact",
@@ -97,8 +101,11 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
   assert.match(audit, /occasionSlideHeight <= 600/u);
   assert.match(audit, /occasionGridColumns/u);
   assert.match(audit, /occasionImageHeight >= 180/u);
-  assert.match(audit, /occasionProfileFontSize >= 10/u);
-  assert.match(audit, /occasionCtaFontSize >= 10/u);
+  assert.match(audit, /occasionProfileFontSize >= 12/u);
+  assert.match(audit, /occasionCtaFontSize >= 12/u);
+  assert.match(audit, /occasionPositionFontSize >= 12/u);
+  assert.match(audit, /occasionPauseFontSize >= 12/u);
+  assert.match(audit, /advisorFabDoesNotCoverOccasionActions/u);
   assert.match(audit, /duplicateIntroRemoved: !initial\.duplicateOccasionIntroVisible/u);
   assert.match(audit, /advisorInputBackground === "rgb\(23, 20, 23\)"/u);
   assert.match(audit, /advisorFabWidth <= 124/u);
