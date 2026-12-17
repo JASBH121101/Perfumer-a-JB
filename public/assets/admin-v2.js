@@ -2622,7 +2622,8 @@ function renderTemplateFields(categoryId, values={}){
       '<div class="jbae-assistant__search">'+
       '<label>Perfume original<input type="search" maxlength="120" autocomplete="off" data-jbae-query value="'+String(values.inspiredBy||"").replace(/&/gu,"&amp;").replace(/"/gu,"&quot;").replace(/</gu,"&lt;")+'" placeholder="Ej. Invictus"></label>'+
       '<label>Marca original (opcional)<input type="text" maxlength="80" autocomplete="off" data-jbae-brand value="'+String(values.inspiredBrand||"").replace(/&/gu,"&amp;").replace(/"/gu,"&quot;").replace(/</gu,"&lt;")+'" placeholder="Ej. Rabanne"></label>'+
-      '<button type="button" class="button button-outline" data-jbae-search>Buscar coincidencias</button></div>'+
+      '<button type="button" class="button button-outline" data-jbae-search>Buscar coincidencias</button>'+
+      '<button type="button" class="button button-ghost" data-jbae-refresh title="Ignorar caché de sesión y consultar JBAE otra vez">Consultar de nuevo</button></div>'+
       '<p class="jbae-assistant__status muted" data-jbae-status role="status" aria-live="polite">La búsqueda requiere que el servicio JBAE esté configurado. No modifica ni guarda el producto.</p>'+
       '<div class="jbae-assistant__results" data-jbae-results aria-label="Coincidencias del motor olfativo"></div>'+
       '<section class="jbae-assistant__preview" data-jbae-preview hidden aria-label="Vista previa editable de datos olfativos">'+
