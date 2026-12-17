@@ -555,6 +555,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "public/assets/admin-fragrance-assistant.mjs") {
+        areas.add("admin-fragrance-research");
+        addTests(TEST_GROUPS.fragranceAdvisor);
+        addAudit("adminMobileFunctional");
+        continue;
+      }
+
       if (/^public\/assets\/admin[^/]*\.(js|mjs)$/u.test(path)) {
         unmapped.push(path);
         continue;

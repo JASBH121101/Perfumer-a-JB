@@ -1,5 +1,5 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
-import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261217-commercial-family-rules-v1";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261217-research-evidence-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -2717,6 +2717,7 @@ function renderJbaePreview(match){
   };
   const textareas=new Set(["topNotes","heartNotes","baseNotes","aromaticProfiles","timesOfDay","description"]);
   host.replaceChildren();
+  const renderedEvidenceKeys=new Set();
   for(const [key,label] of Object.entries(labels)){
     if(patch[key]===undefined||patch[key]===null||patch[key]==="")continue;
     const wrapper=document.createElement("label");
@@ -2731,6 +2732,7 @@ function renderJbaePreview(match){
     if(control instanceof HTMLTextAreaElement)control.rows=Math.max(2,Math.min(7,value.split("\n").length));
     wrapper.append(caption,control);
     const fieldEvidence=match.fieldEvidence?.[evidenceKeys[key]];
+    if(fieldEvidence&&evidenceKeys[key])renderedEvidenceKeys.add(evidenceKeys[key]);
     const commercialRule=key==="commercialFamily"?match.commercialFamilyEvidence:null;
     if(commercialRule){
       const detail=document.createElement("small");
@@ -2748,10 +2750,51 @@ function renderJbaePreview(match){
         }catch{}
       }
     }else if(fieldEvidence){
+      const evidenceLabels={
+        verified:"Verificado por fuente",
+        cross_checked:"Contraste entre fuentes",
+        reported:"Reportado por fuente",
+        unconfirmed:"Sin confirmar",
+        not_found:"La fuente no encontró el dato",
+        unavailable:"Fuente no disponible",
+        conflict:"Fuentes en conflicto",
+        inferred:"Inferido a partir de otros datos",
+        invalid_response:"Respuesta inválida",
+        not_reported:"Sin dato reportado",
+        value_without_field_evidence:"Valor sin evidencia individual",
+        unrecognized_status:"Estado de evidencia no reconocido"
+      };
+      const status=String(fieldEvidence.status||"unconfirmed");
+      const sourceName=fieldEvidence.source?.name||"Sin fuente individual";
       const detail=document.createElement("small");
-      const sourceName=fieldEvidence.source?.name||"Fuente no identificada";
-      detail.textContent="Evidencia: "+String(fieldEvidence.status||"unconfirmed").replace(/_/gu," ")+" · "+sourceName;
+      detail.textContent="Evidencia: "+(evidenceLabels[status]||evidenceLabels.unrecognized_status)+" · "+sourceName;
+      if(fieldEvidence.observedAt)detail.textContent+=" · Consultado: "+fieldEvidence.observedAt;
+      if(fieldEvidence.confidence!==null&&fieldEvidence.confidence!==undefined){
+        detail.textContent+=" · Confianza reportada: "+Math.round(fieldEvidence.confidence*100)+"%";
+      }
       wrapper.append(detail);
+      if(fieldEvidence.note){
+        const note=document.createElement("small");
+        note.textContent=fieldEvidence.note;
+        wrapper.append(note);
+      }
+      if(["not_found","unavailable","conflict","invalid_response","unrecognized_status"].includes(status)){
+        const blocked=document.createElement("small");
+        blocked.className="jbae-evidence-warning";
+        blocked.textContent="Este atributo no se propone para autorrelleno ni se utiliza en la descripción generada.";
+        wrapper.append(blocked);
+      }
+      if(status==="value_without_field_evidence"){
+        const warning=document.createElement("small");
+        warning.className="jbae-evidence-warning";
+        warning.textContent="El valor se puede revisar, pero no tiene trazabilidad individual; requiere confirmación humana.";
+        wrapper.append(warning);
+      }
+      if(fieldEvidence.alternatives?.length){
+        const alternatives=document.createElement("small");
+        alternatives.textContent="Alternativas recibidas: "+fieldEvidence.alternatives.map(item=>String(item.value)).join(" / ");
+        wrapper.append(alternatives);
+      }
       const sourceUrl=fieldEvidence.source?.url;
       if(sourceUrl){
         try{
@@ -2772,10 +2815,95 @@ function renderJbaePreview(match){
     }
     host.append(wrapper);
   }
+  const blockedEvidenceLabels={
+    not_found:"La fuente no encontró el dato",
+    unavailable:"La fuente no estuvo disponible",
+    conflict:"Fuentes en conflicto",
+    invalid_response:"Respuesta inválida del proveedor",
+    unrecognized_status:"Estado de evidencia no reconocido"
+  };
+  const blockedFieldLabels={
+    identity:"Identidad de fragancia",house:"Marca",concentration:"Concentración",family:"Familia olfativa",
+    topNotes:"Notas de salida",heartNotes:"Notas de corazón",baseNotes:"Notas de fondo",
+    accords:"Acordes",audience:"Público",character:"Carácter",occasions:"Ocasiones",
+    seasons:"Temporadas",intensity:"Intensidad",longevity:"Longevidad",
+    projection:"Proyección",sillage:"Estela"
+  };
+  for(const [field,item] of Object.entries(match.fieldEvidence||{})){
+    const status=item?.status;
+    if(!blockedEvidenceLabels[status]||renderedEvidenceKeys.has(field))continue;
+    const wrapper=document.createElement("div");
+    wrapper.className="jbae-preview-field jbae-evidence-blocked";
+    const caption=document.createElement("span");
+    caption.textContent=blockedFieldLabels[field]||field;
+    const state=document.createElement("small");
+    state.textContent=blockedEvidenceLabels[status]+" · No se aplicará automáticamente.";
+    wrapper.append(caption,state);
+    if(item.note){
+      const note=document.createElement("small");
+      note.textContent=item.note;
+      wrapper.append(note);
+    }
+    if(item.observedAt){
+      const observed=document.createElement("small");
+      observed.textContent="Consultado: "+item.observedAt;
+      wrapper.append(observed);
+    }
+    if(item.alternatives?.length){
+      const alternativesTitle=document.createElement("small");
+      alternativesTitle.textContent="Alternativas devueltas por las fuentes:";
+      wrapper.append(alternativesTitle);
+      for(const alternative of item.alternatives){
+        const row=document.createElement("small");
+        row.textContent=String(alternative.value)+
+          (alternative.source?.name?" · "+alternative.source.name:"")+
+          (alternative.confidence!==null&&alternative.confidence!==undefined
+            ?" · Confianza reportada: "+Math.round(alternative.confidence*100)+"%":"");
+        wrapper.append(row);
+        const url=alternative.source?.url;
+        if(url){
+          try{
+            const target=new URL(url);
+            if(target.protocol==="https:"){
+              const link=document.createElement("a");
+              link.href=target.href;link.target="_blank";link.rel="noopener noreferrer";
+              link.textContent="Ver fuente de esta alternativa";
+              wrapper.append(link);
+            }
+          }catch{}
+        }
+      }
+    }
+    host.append(wrapper);
+  }
   const manualDataNote=document.createElement("small");
   manualDataNote.className="jbae-preview-note";
   manualDataNote.textContent="El tipo de producto (Original / Inspiración / Genérico) y el contenido real del frasco en ml no se deducen de esta búsqueda. Confirmalos con la ficha y la etiqueta del artículo.";
   host.append(manualDataNote);
+  const evidenceStateLabels={
+    not_reported:"Sin dato reportado",
+    value_without_field_evidence:"Valor sin evidencia individual",
+    not_found:"No encontrado",
+    unavailable:"Fuente no disponible",
+    conflict:"En conflicto",
+    invalid_response:"Respuesta inválida"
+  };
+  const fieldLabels={
+    identity:"Identidad",house:"Marca",concentration:"Concentración",family:"Familia olfativa",
+    topNotes:"Notas de salida",heartNotes:"Notas de corazón",baseNotes:"Notas de fondo",
+    accords:"Acordes",audience:"Público",character:"Carácter",occasions:"Ocasiones",
+    seasons:"Temporadas",intensity:"Intensidad",longevity:"Longevidad",
+    projection:"Proyección",sillage:"Estela"
+  };
+  const incompleteEvidence=Object.entries(match.fieldEvidence||{})
+    .filter(([,item])=>evidenceStateLabels[item.status])
+    .map(([key,item])=>fieldLabels[key]+": "+evidenceStateLabels[item.status]);
+  if(incompleteEvidence.length){
+    const summary=document.createElement("small");
+    summary.className="jbae-evidence-summary";
+    summary.textContent="Otros estados de investigación: "+incompleteEvidence.join(" · ")+".";
+    host.append(summary);
+  }
   const sourceParts=[
     match.evidenceStatus.replace(/_/gu," "),
     match.source.name,

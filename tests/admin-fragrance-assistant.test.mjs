@@ -146,6 +146,92 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.ok(patch.description.length > 80);
 });
 
+test("Research Engine distinguishes unreported values, untraceable values, unavailable fields and conflicts", () => {
+  const match = normalizeJbaeFragranceMatch({
+    id: "sauvage-evidence",
+    name: "Sauvage",
+    brand: "Dior",
+    attributes: {
+      concentration: "EDP",
+      family: "Amaderada",
+      topNotes: ["Bergamota"],
+      heartNotes: ["Pimienta"],
+      baseNotes: ["Cedro"],
+      accords: ["woody", "spicy"],
+      audience: "Masculino",
+      occasions: ["date night"],
+      seasons: ["winter"],
+      intensity: "moderate",
+      longevity: "8 hours",
+      projection: "moderate",
+      sillage: "moderate",
+    },
+    evidence: {
+      status: "unconfirmed",
+      fields: {
+        identity: { value: "Sauvage", status: "unconfirmed", confidence: 0.82, observedAt: "2026-12-17T01:00:00Z", source: { name: "Brand index", type: "official", url: "https://example.com/identity" } },
+        house: { value: "Dior", status: "reported", source: { name: "Brand index", url: "https://example.com/house" } },
+        concentration: {
+          status: "conflict",
+          note: "Las fuentes consultadas difieren entre EDP y EDT.",
+          alternatives: [
+            { value: "EDP", confidence: 0.82, source: { name: "Provider A", url: "https://example.com/a" } },
+            { value: "EDT", source: { name: "Provider B", url: "https://example.com/b" } },
+          ],
+        },
+        family: { value: "Amaderada", status: "unconfirmed", source: { name: "Brand index" } },
+        top_notes: { status: "not_found", note: "La fuente no publica notas de salida." },
+        heart_notes: { status: "unavailable", note: "El atributo no estuvo disponible en la consulta." },
+        accords: { value: ["woody", "spicy"], status: "reported", source: { name: "Provider" } },
+        audience: { value: "Masculino", status: "reported", source: { name: "Provider" } },
+        occasions: { status: "not_found", note: "No se encontraron ocasiones publicadas." },
+        seasons: { value: ["winter"], status: "reported", source: { name: "Provider" } },
+        intensity: { status: "inferred", note: "Estimado a partir del perfil; no es una afirmación directa." },
+        longevity: { value: "8 hours", status: "reported", source: { name: "Provider" } },
+        projection: { value: "moderate", status: "reported", source: { name: "Provider" } },
+        sillage: { value: "moderate", status: "reported", source: { name: "Provider" } },
+      },
+    },
+  });
+
+  assert.equal(match.fieldEvidence.concentration.status, "conflict");
+  assert.equal(match.fieldEvidence.concentration.alternatives.length, 2);
+  assert.equal(match.fieldEvidence.concentration.alternatives[1].confidence, null, "Missing confidence must stay null, not become 0%");
+  assert.equal(match.fieldEvidence.topNotes.status, "not_found");
+  assert.equal(match.fieldEvidence.heartNotes.status, "unavailable");
+  assert.equal(match.fieldEvidence.baseNotes.status, "value_without_field_evidence");
+  assert.equal(match.fieldEvidence.occasions.status, "not_found");
+  assert.equal(match.fieldEvidence.intensity.status, "inferred");
+  assert.equal(match.fieldEvidence.intensity.confidence, null, "Missing field confidence must stay null, not become 0%");
+  assert.equal(match.fieldEvidence.identity.observedAt, "2026-12-17T01:00:00Z");
+
+  const patch = buildJbaeFragranceFieldPatch(match);
+  assert.equal("concentration" in patch, false, "Conflicting concentration must not enter the autofill patch");
+  assert.equal("topNotes" in patch, false, "Not-found notes must not enter the patch");
+  assert.equal("heartNotes" in patch, false, "Unavailable notes must not enter the patch");
+  assert.equal("timesOfDay" in patch, false, "Not-found occasions must not enter the patch");
+  assert.equal(patch.baseNotes, "Cedro", "A value without field evidence stays visible for explicit human review");
+  assert.match(patch.description, /Cedro/u);
+  assert.doesNotMatch(patch.description, /Bergamota|Pimienta|date night/u);
+});
+
+test("Research Engine marks attributes with no provider value or evidence as not reported, not as negative findings", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Unknown fragrance",
+    brand: "Unknown house",
+    attributes: {},
+    evidence: { status: "unconfirmed", fields: {} },
+  });
+  assert.equal(match.fieldEvidence.concentration.status, "not_reported");
+  assert.equal(match.fieldEvidence.topNotes.status, "not_reported");
+  assert.equal(match.fieldEvidence.projection.status, "not_reported");
+  assert.match(match.fieldEvidence.topNotes.note, /no devolvió un valor ni un estado/u);
+  const patch = buildJbaeFragranceFieldPatch(match);
+  assert.equal("concentration" in patch, false);
+  assert.equal("topNotes" in patch, false);
+  assert.equal("projectionLevel" in patch, false);
+});
+
 test("commercial family remains empty for an unregistered brand even when its accords resemble Arabic or gourmand profiles", () => {
   const match = normalizeJbaeFragranceMatch({
     name: "Unknown Amber",

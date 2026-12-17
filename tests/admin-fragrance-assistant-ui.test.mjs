@@ -6,6 +6,7 @@ const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta
 const adminJs = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const adminCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
+const adminSw = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Admin exposes the JBAE search only in the perfume product template", () => {
   assert.match(adminJs, /const jbaeMarkup=categoryId==="perfumes"/u);
@@ -13,7 +14,9 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
-  assert.ok(adminHtml.includes("jbae-autofill=20261217-commercial-family-v1"), "Admin cache must refresh the commercial-family rule UI");
+  assert.ok(adminHtml.includes("jbae-autofill=20261217-research-evidence-v1"), "Admin cache must refresh the commercial-family rule UI");
+  assert.ok(adminHtml.includes("jbae-evidence=20261217-v1"), "Admin must refresh the evidence-preview stylesheet");
+  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v103"'), "PWA shell must invalidate cached evidence UI assets");
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {
@@ -27,6 +30,12 @@ test("JBAE results require explicit selection and an editable preview before app
   assert.match(adminJs, /Consultar licencia/u);
   assert.match(adminJs, /match\.source\.notice/u);
   assert.match(adminJs, /previewField\.value/u);
+  assert.match(adminJs, /blockedFieldLabels/u);
+  assert.match(adminJs, /Alternativas devueltas por las fuentes/u);
+  assert.match(adminJs, /Confianza reportada/u);
+  assert.match(adminJs, /not_reported/u);
+  assert.match(adminJs, /value_without_field_evidence/u);
+  assert.match(adminJs, /jbae-evidence-blocked/u);
 });
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
@@ -58,6 +67,8 @@ test("JBAE preview has responsive Dark Luxury styling and accessible status anno
   assert.match(adminCss, /\.jbae-assistant\{/u);
   assert.match(adminCss, /@media\(max-width:767px\)[\s\S]*?\.jbae-assistant__search\{grid-template-columns:minmax\(0,1fr\)\}/u);
   assert.match(adminCss, /background:#111114;color:#F3EEE9/u);
+  assert.match(adminCss, /\.jbae-evidence-blocked\{/u);
+  assert.match(adminCss, /\.jbae-evidence-summary\{/u);
 });
 
 
