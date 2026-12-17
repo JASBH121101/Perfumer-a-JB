@@ -78,7 +78,8 @@ test("clean fragrance carousel keeps product photography inside a separate clipp
   assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v2/u);
   assert.match(cleanCarouselCss, /\.maison-occasion-slide\s*\{[\s\S]*?grid-template-rows:\s*clamp\(320px,42vw,500px\) auto;[\s\S]*?overflow:\s*hidden;/u);
   assert.match(cleanCarouselCss, /\.maison-occasion-slide__media\s*\{[\s\S]*?box-sizing:\s*border-box;[\s\S]*?height:\s*100%;[\s\S]*?overflow:\s*hidden;/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide__image\s*\{[\s\S]*?object-fit:\s*contain;[\s\S]*?filter:\s*none;/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide__image-open\s*\{[\s\S]*?position:\s*relative;[\s\S]*?display:\s*block;/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide__image\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;[\s\S]*?height:\s*100% !important;[\s\S]*?object-fit:\s*contain;[\s\S]*?filter:\s*none;/u);
   assert.match(cleanCarouselCss, /\.maison-occasion-slide__copy\s*\{[\s\S]*?z-index:\s*1;[\s\S]*?padding-top:\s*20px;/u);
   assert.match(cleanCarouselCss, /@media\s*\(max-width:650px\)[\s\S]*?grid-template-rows:\s*clamp\(245px,64vw,310px\) auto;/u);
 });
