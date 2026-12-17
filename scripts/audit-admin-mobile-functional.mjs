@@ -32,8 +32,8 @@ const context=await browser.newContext({viewport:{width:390,height:844},deviceSc
 await context.addInitScript(()=>{
   window.__jbPrintCalls=0;
   window.print=()=>{window.__jbPrintCalls++;};
-  // Establish the QA-only owner session before the Admin module performs its first authenticated reads.
-  try { sessionStorage.setItem("jb_session_token", "synthetic-qa-session"); } catch {}
+  // Start with a clean browser: the login UI itself must establish the QA session.
+  try { sessionStorage.removeItem("jb_session_token"); localStorage.removeItem("jb_remembered_session_token"); } catch {}
 });
 try{
   const page=await context.newPage();
@@ -59,7 +59,8 @@ try{
     const expectedBootstrapFailure=url.pathname==="/api/admin/bootstrap-data"&&method==="GET"&&status===503;
     const expectedSaleReject=url.pathname==="/api/admin/sales/orders"&&method==="POST"&&[400,422].includes(status);
     const expectedCreditPaymentReject=/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(url.pathname)&&method==="POST"&&status===400;
-    if(expectedProductReject||expectedBootstrapFailure||expectedSaleReject||expectedCreditPaymentReject){
+    const expectedLoginReject=url.pathname==="/api/auth/login"&&method==="POST"&&status===401;
+    if(expectedLoginReject||expectedProductReject||expectedBootstrapFailure||expectedSaleReject||expectedCreditPaymentReject){
       result.expectedApiResponses.push({method,path:url.pathname,status});
     }else if(status>=400&&["127.0.0.1","localhost"].includes(url.hostname)){
       result.runtimeErrors.push("Unexpected HTTP "+status+" from "+url.pathname);
@@ -101,6 +102,14 @@ try{
       await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
     }else await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
   });
+  await page.route("**/api/auth/me",async route=>{
+    const authorization=route.request().headers().authorization||"";
+    if(authorization==="Bearer synthetic-qa-session"){
+      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba",isOwner:true,roleKey:"owner",permissions:["*"]}})});
+    }else{
+      await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Sesión sintética requerida."})});
+    }
+  });
   await page.route("**/api/auth/logout",route=>route.fulfill({status:200,contentType:"application/json",body:'{"success":true}'}));
   // Synthetic read-only fixtures for the new commerce module: the local visual preview
   // intentionally has no database-backed API, so these GET routes must return empty data
@@ -116,17 +125,41 @@ try{
     :route.fallback());
 
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
-  const initialSyntheticSession=await page.evaluate(()=>sessionStorage.getItem("jb_session_token"));
-  assert.equal(initialSyntheticSession,"synthetic-qa-session","Synthetic owner session must exist before Admin makes authenticated supplier/procurement reads");
+  await page.locator("#login-panel").waitFor({state:"visible",timeout:15000});
+  await page.waitForFunction(()=>document.querySelector("#setup-panel")?.hidden===true&&document.querySelector("#login-panel")?.hidden===false);
+  assert.equal(await page.locator("#dashboard").isHidden(),true,"Admin must not expose the dashboard without an authenticated session");
+
+  await page.locator('#login-form input[name="username"]').fill("qa-owner");
+  await page.locator("#login-secret").fill("Wrong-Synthetic-Password!");
+  await page.locator("#login-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#login-message")?.textContent.includes("Credenciales inválidas en laboratorio."));
+  assert.equal(await page.locator("#dashboard").isHidden(),true,"Rejected credentials must not reveal the dashboard");
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token")),null,"Rejected credentials must not create a browser session");
+  check("Admin login keeps the user on the login screen and shows the API error for invalid credentials");
+
+  const loginVisibilityToggle=page.locator('[data-visibility-target="login-secret"]');
+  await loginVisibilityToggle.click();
+  assert.deepEqual(await page.locator("#login-secret").evaluate(input=>({type:input.type,pressed:input.closest(".password-field")?.querySelector("[data-visibility-target]")?.getAttribute("aria-pressed")})),{type:"text",pressed:"true"});
+  await loginVisibilityToggle.click();
+  assert.equal(await page.locator("#login-secret").getAttribute("type"),"password");
+  assert.equal(await loginVisibilityToggle.getAttribute("aria-pressed"),"false");
+  check("Login password visibility button toggles text/password state and accessible pressed state");
+
+  await page.locator("#login-secret").fill("Synthetic-Password-123!");
+  await page.locator("#login-form button[type=submit]").click();
   await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
+  const initialSyntheticSession=await page.evaluate(()=>sessionStorage.getItem("jb_session_token"));
+  assert.equal(initialSyntheticSession,"synthetic-qa-session","The login UI must store only the synthetic owner session returned by the API");
   const resetSyntheticProducts=await page.evaluate(async()=>{
-    const response=await fetch("/__qa/reset-products",{method:"POST",headers:{Authorization:"Bearer synthetic-qa-session"}});
+    const token=sessionStorage.getItem("jb_session_token");
+    const response=await fetch("/__qa/reset-products",{method:"POST",headers:{Authorization:"Bearer "+token}});
     return {status:response.status,...await response.json()};
   });
   assert.deepEqual(resetSyntheticProducts,{status:200,success:true,reset:true},"Every CRUD audit must start with an isolated synthetic product dataset");
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
-  check("Synthetic preview opens the real Admin dashboard without production credentials");
+  check("Synthetic preview authenticates through the visible Admin login form before opening the dashboard");
+  check("Authenticated session survives reload and is revalidated through /api/auth/me");
   check("Synthetic product dataset is isolated and empty before CRUD tests");
   await page.screenshot({path:resolve(screenshots,"dashboard-mobile.png"),fullPage:true});
   const quickActions=page.locator(".admin-home-mobile-actions");
