@@ -114,7 +114,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 
 **Validación actual:** workflow de QA de PR #398 SUCCESS; suite de contratos/migración SUCCESS; mapa de impacto reconocido. Auditoría de dependencias SKIPPED por no haber cambios en manifiestos. Los pasos visuales ajenos al cambio quedaron SKIPPED por alcance.
 
-**Pendiente real:** no existe aún caché persistente ni reconsulta automática. El descriptor no almacena resultados. La siguiente entrega debe elegir almacenamiento gratuito ya disponible (si existe binding autorizado y límites de cuota claros) o mantener caché local no persistente; nunca crear una suscripción o servicio de pago.
+**Pendiente real después de PR #398:** el descriptor no almacenaba resultados ni conectaba las políticas al Admin. PR #399 añade caché local persistente en el navegador; todavía no existe caché compartida entre dispositivos ni reconsulta automática en segundo plano. No se añadirá una suscripción o servicio de pago.
 
 ### Research Engine 2.0 — integración Admin y caché local (PR #399)
 
