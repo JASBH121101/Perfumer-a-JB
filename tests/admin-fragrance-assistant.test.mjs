@@ -304,6 +304,8 @@ test("Research Engine B2 prioritizes official evidence without discarding second
   });
   assert.equal(ranked[0].value, "EDT");
   assert.equal(ranked[0].sourceClass, "official");
+  assert.equal(ranked.find(item => item.value === "EDP").sourceClass, "secondary");
+  assert.equal(ranked.find(item => item.value === "Parfum").sourceClass, "community");
   assert.equal(ranked.length, 3, "All source alternatives must remain available");
 });
 
@@ -383,4 +385,19 @@ test("Research Engine B2 local cache is versioned, expires after 24 hours and de
   assert.equal(writeJbaeResearchCache(storage, key, { engine: "OTHER", matches: [] }, now), false);
   assert.equal(readJbaeResearchCache({ getItem() { throw new Error("blocked"); } }, key, now), null);
   assert.throws(() => buildJbaeResearchQueryCacheKey("x"), /query is required/u);
+});
+
+test("Research Engine B2 keeps provider, specialist, community, editorial and manual source classes distinct", () => {
+  const ranked = rankJbaeEvidenceSources({
+    value: "provider", source: { type: "provider" },
+    alternatives: [
+      { value: "specialist", source: { type: "specialist" } },
+      { value: "editorial", source: { type: "editorial_inference" } },
+      { value: "manual", source: { type: "manual" } },
+      { value: "unknown", source: { type: "other" } },
+    ],
+  });
+  assert.deepEqual(Object.fromEntries(ranked.map(item => [item.value, item.sourceClass])), {
+    specialist: "secondary", provider: "provider", editorial: "editorial_inference", manual: "manual", unknown: "unclassified",
+  });
 });
