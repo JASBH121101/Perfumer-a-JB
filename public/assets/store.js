@@ -341,7 +341,7 @@ function renderMaisonHeroCarousel(products = [], storefront = {}) {
   const next=document.createElement("button");next.type="button";next.className="maison-featured-card__arrow";next.setAttribute("aria-label","Ver fragancia siguiente");next.textContent="›";
   const visual=document.createElement("div");visual.className="maison-featured-card__visual";
   const productButton=document.createElement("button");productButton.type="button";productButton.className="maison-featured-card__product product-open";
-  const image=document.createElement("img");image.className="maison-featured-card__image";image.alt="";image.width=1000;image.height=1000;image.loading="eager";image.decoding="async";productButton.append(image);visual.append(productButton);
+  const image=document.createElement("img");image.className="maison-featured-card__image";image.alt="";image.width=1000;image.height=1000;image.loading="eager";image.decoding="async";productButton.append(image);productButton.addEventListener("click",()=>{if(!productButton.dataset.product)return;window.dispatchEvent(new CustomEvent("jb:analytics-track",{detail:{type:"product_click",productId:productButton.dataset.productId||null}}));void showDetail(productButton.dataset.product);});visual.append(productButton);
   stage.append(previous,visual,next);
   const footer=document.createElement("div");footer.className="maison-featured-card__footer";
   const copy=document.createElement("div");copy.className="maison-featured-card__copy";
