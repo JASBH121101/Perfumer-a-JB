@@ -197,6 +197,11 @@ try {
           ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__title")) : null;
         const occasionDescriptionStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__description")
           ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__description")) : null;
+        const occasionLabelStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__occasion")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__occasion")) : null;
+        const occasionToggleStyle = descriptionToggle ? getComputedStyle(descriptionToggle) : null;
+        const occasionGridColumns = activeOccasionSlide
+          ? getComputedStyle(activeOccasionSlide).gridTemplateColumns : "";
         return {
           heroMode: hero?.dataset.heroMode || "",
           heroVisible: Boolean(hero && hero.getClientRects().length && getComputedStyle(hero).display !== "none"),
@@ -238,6 +243,9 @@ try {
           occasionImageHeight: occasionImageRect?.height || 0,
           occasionTitleFontSize: Number.parseFloat(occasionTitleStyle?.fontSize || "0"),
           occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
+          occasionLabelFontSize: Number.parseFloat(occasionLabelStyle?.fontSize || "0"),
+          occasionToggleFontSize: Number.parseFloat(occasionToggleStyle?.fontSize || "0"),
+          occasionGridColumns,
           duplicateOccasionIntroVisible: Boolean(occasionIntro && getComputedStyle(occasionIntro).display !== "none"),
           descriptionToggleVisible: Boolean(descriptionToggle && !descriptionToggle.hidden),
           advisorInputBackground: advisorInputStyle?.backgroundColor || "",
@@ -269,10 +277,16 @@ try {
         availabilityDefaultVisible: initial.availabilitySelectedLabel === "Todas" &&
           initial.availabilitySelectedValue === "" && initial.availabilitySelectWidth >= 56 &&
           initial.availabilitySelectColor !== "rgba(0, 0, 0, 0)" && initial.availabilitySelectOpacity > 0,
-        mobileOccasionCarouselCompact: initial.viewportWidth > 650 ||
-          (initial.occasionSlideHeight <= 290 && initial.occasionImageHeight <= 230),
+        mobileOccasionCarouselReadable: initial.viewportWidth > 650 ||
+          (initial.occasionGridColumns.trim().split(/\\s+/u).length === 1 &&
+            initial.occasionSlideHeight <= 600 &&
+            initial.occasionImageHeight >= 140 &&
+            initial.occasionImageHeight <= 180),
         mobileTypographyBalanced: initial.viewportWidth > 650 ||
-          (initial.occasionTitleFontSize <= 23 && initial.occasionDescriptionFontSize <= 11),
+          (initial.occasionTitleFontSize <= 28 &&
+            initial.occasionDescriptionFontSize >= 15 &&
+            initial.occasionLabelFontSize >= 12 &&
+            initial.occasionToggleFontSize >= 12),
         duplicateIntroRemoved: !initial.duplicateOccasionIntroVisible,
         descriptionHasVerMas: initial.descriptionToggleVisible,
         mobileAdvisorContrast: initial.viewportWidth > 650 ||
