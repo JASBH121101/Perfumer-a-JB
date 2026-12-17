@@ -188,7 +188,7 @@ test("carousel canonicalizes English and legacy occasion aliases into one public
   const groups = buildOccasionDiscoveryGroups(products, { minimumProducts: 1, maxGroups: 12 });
   assert.deepEqual(
     groups.map(group => group.label).sort((a, b) => a.localeCompare(b, "es")),
-    ["Diario", "Oficina / Trabajo"],
+    ["Diario", "Oficina / Trabajo", "Universidad"],
   );
   const officeGroup = groups.find(group => group.label === "Oficina / Trabajo");
   assert.equal(officeGroup.products.length, 3);
