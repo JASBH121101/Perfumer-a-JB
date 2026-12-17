@@ -27,7 +27,7 @@ export const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   heroCarouselEnabled: false,
   heroProductIds: Object.freeze([]),
   heroCarouselMode: "manual",
-  heroCarouselIntervalSeconds: 8,
+  heroCarouselIntervalSeconds: 4,
 });
 
 function normalizeCuratedCollections(value) {
@@ -126,8 +126,8 @@ export function normalizeStorefrontSettings(input = {}) {
     throw new TypeError("El modo del carrusel debe ser manual, automático o inteligente");
   }
   const heroCarouselIntervalSeconds = input.heroCarouselIntervalSeconds ?? DEFAULT_STOREFRONT_SETTINGS.heroCarouselIntervalSeconds;
-  if (!Number.isInteger(heroCarouselIntervalSeconds) || heroCarouselIntervalSeconds < 5 || heroCarouselIntervalSeconds > 60) {
-    throw new TypeError("El intervalo del carrusel debe ser un número entero entre 5 y 60 segundos");
+  if (!Number.isInteger(heroCarouselIntervalSeconds) || heroCarouselIntervalSeconds < 4 || heroCarouselIntervalSeconds > 60) {
+    throw new TypeError("El intervalo del carrusel debe ser un número entero entre 4 y 60 segundos");
   }
   const startsAt = normalizeTimestamp(input.startsAt, "La fecha de inicio");
   const endsAt = normalizeTimestamp(input.endsAt, "La fecha de finalización");

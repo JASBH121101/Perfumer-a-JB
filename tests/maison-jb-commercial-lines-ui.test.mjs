@@ -50,7 +50,7 @@ test("occasion discovery uses Carousel Intelligence and the clean editorial frag
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
   assert.match(store, /startAutoplay/u);
   assert.match(store, /window\.setInterval/u);
-  assert.match(store, /6500/u);
+  assert.match(store, /4000/u);
   assert.match(store, /focusInside \|\| manuallyPaused/u);
   assert.doesNotMatch(store, /maison-occasion-slide__(?:description|occasion|price)/u);
   assert.match(store, /position\.textContent/u);

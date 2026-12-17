@@ -31,14 +31,14 @@
         <button class="button button-dark" type="submit">Crear mi acceso</button><p id="setup-message" class="form-message" role="status"></p>
       </form>
     </section>
-    <section id="login-panel" class="login-panel" hidden>
+    <section id="login-panel" class="login-panel">
       <p class="eyebrow">ACCESO PRIVADO</p><h1>Panel de administración</h1><p class="muted">Acceso exclusivo de la administración de MAISON JB.</p>
       <form id="login-form" class="stack-form">
         <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}"></label>
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <label class="checkbox-row login-remember-row"><input id="login-remember-me" name="rememberMe" type="checkbox"> Recordar mi sesión en este dispositivo</label>
         <p class="muted login-remember-note">Activá esta opción solo en un dispositivo personal. El navegador recordará el acceso, pero el servidor cerrará la sesión tras 10 minutos sin actividad. Nunca se guarda tu contraseña.</p>
-        <button class="button button-dark" type="submit">Iniciar sesión</button><button id="passkey-login-button" class="button button-outline" type="button" hidden>Usar huella, rostro o PIN del dispositivo</button><p id="login-message" class="form-message" role="status"></p>
+        <button class="button button-dark" type="submit">Iniciar sesión</button><button id="passkey-login-button" class="button button-outline" type="button" hidden>Usar huella, rostro o PIN del dispositivo</button><p id="login-message" class="form-message" role="status">Conectando con el servicio de administración…</p>
       </form>
     </section>
     <section id="dashboard" hidden>
@@ -1310,7 +1310,7 @@
                     </select>
                   </label>
                   <label>Intervalo automático (segundos)
-                    <input id="storefront-hero-carousel-interval" name="heroCarouselIntervalSeconds" type="number" min="5" max="60" step="1" value="8">
+                    <input id="storefront-hero-carousel-interval" name="heroCarouselIntervalSeconds" type="number" min="4" max="60" step="1" value="4">
                   </label>
                 </div>
                 <p class="muted">El modo inteligente solo ordena los perfumes que seleccionaste y explica qué datos registrados influyeron. Si faltan datos, mantiene el orden manual; nunca inventa notas.</p>
@@ -1585,7 +1585,7 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-cache-b2-v1&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&saved-photo-cleanup=20261216-v1&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261217-commercial-family-rules-v1&jbae-source-rights=20261215-v2&credits-payment-action=20261215-v1&jbae-first=20261215-v1&photo-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&credit-inline-fallback=20261215-v2&registration-ux=20261215-v3"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-cache-b2-v1&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&saved-photo-cleanup=20261216-v1&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261217-commercial-family-rules-v1&jbae-source-rights=20261215-v2&credits-payment-action=20261215-v1&jbae-first=20261215-v1&photo-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&credit-inline-fallback=20261215-v2&registration-ux=20261215-v3&admin-boot-recovery=20261217-v1"></script>
   <script type="module" src="../assets/admin-product-wizard.js?v=20261216-occasion-multiselect-v1"></script>
   <script type="module" src="../assets/admin-passkeys.js?v=20261212-passkeys-v1"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261213-expense-installments-v1"></script>

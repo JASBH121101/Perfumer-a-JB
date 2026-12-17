@@ -62,7 +62,7 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.doesNotMatch(store, /maison-occasion-slide__description|maison-occasion-slide__occasion/u);
   assert.ok(store.includes("imageOpen.dataset.imagePreview = cover"));
   assert.ok(store.includes("() => activateSlide(activeSlideIndex + 1)"));
-  assert.ok(store.includes("6500"));
+  assert.ok(store.includes("4000"));
   assert.ok(store.includes('pause.textContent = manuallyPaused ? "Reanudar" : "Pausar"'));
   assert.ok(store.includes("new IntersectionObserver"));
   assert.ok(store.includes('window.matchMedia?.("(prefers-reduced-motion: reduce)")'));

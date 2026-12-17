@@ -317,14 +317,18 @@ let activeImageUploads = 0;
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function api(path, options = {}) {
   if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
+  const { timeoutMs = 0, ...fetchOptions } = options;
   const route = String(path).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
   const token = readAdminSessionToken();
   const pathRequiresAccess = /^\/api\/(?:auth\/(?:setup|login|logout|me|remember|passkeys(?:\/|$))|admin\/)/u.test(String(path));
+  const controller = timeoutMs > 0 ? new AbortController() : null;
+  const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   let response;
   try {
     response = await fetch(endpoint, {
-      ...options,
+      ...fetchOptions,
+      ...(controller ? { signal: controller.signal } : {}),
       credentials: pathRequiresAccess ? "include" : "omit",
       headers: {
         Accept:"application/json",
@@ -334,10 +338,15 @@ async function api(path, options = {}) {
       },
     });
   } catch (error) {
+    if (controller?.signal.aborted) {
+      throw new Error("El servicio de MAISON JB no respondió en " + Math.round(timeoutMs / 1000) + " segundos. Verificá tu conexión e intentá nuevamente.");
+    }
     if (error instanceof TypeError && /fetch|network|load failed/iu.test(error.message)) {
       throw new Error("No se pudo confirmar la conexión con el servicio de MAISON JB. Verificá la conexión y revisá el producto antes de repetir el guardado.");
     }
     throw error;
+  } finally {
+    if (timeout !== null) clearTimeout(timeout);
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -480,10 +489,10 @@ function renderRememberControls() {
   if (settingsControl) settingsControl.checked = enabled;
 }
 function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; renderRememberControls(); $("#dashboard").dispatchEvent(new CustomEvent("jb:admin-session-ready")); }
-function showLogin() { $("#setup-panel").hidden=true; $("#login-panel").hidden=false; $("#dashboard").hidden=true; renderRememberControls(); }
+function showLogin() { $("#setup-panel").hidden=true; $("#login-panel").hidden=false; $("#dashboard").hidden=true; renderRememberControls(); message("#login-message",""); }
 function showSetup() { $("#setup-panel").hidden=false; $("#login-panel").hidden=true; $("#dashboard").hidden=true; }
 async function checkSetup() {
-  const result = await api("/api/auth/setup-status");
+  const result = await api("/api/auth/setup-status", { timeoutMs: 10000 });
   if (result.setupRequired) showSetup();
   else showLogin();
 }
@@ -1205,12 +1214,20 @@ async function verifySession() {
     message("#login-message",API_SETUP_MESSAGE,true);
     return;
   }
-  try {
-    const result = await api("/api/auth/me");
-    if (result.user) { showDashboard(); await refresh(); return; }
-  } catch (error) {
-    console.error("Admin session initialization failed:", error instanceof Error ? error.message : String(error));
-    if (error?.status === 401) clearAdminSessionToken();
+  const existingToken = readAdminSessionToken();
+  if (existingToken) {
+    try {
+      const result = await api("/api/auth/me", { timeoutMs: 10000 });
+      if (result.user) { showDashboard(); await refresh(); return; }
+    } catch (error) {
+      console.error("Admin session initialization failed:", error instanceof Error ? error.message : String(error));
+      if (error?.status === 401) clearAdminSessionToken();
+      else {
+        showLogin();
+        message("#login-message", error instanceof Error ? error.message : "No se pudo validar la sesión. Revisá tu conexión.", true);
+        return;
+      }
+    }
   }
   try {
     await checkSetup();
@@ -1250,7 +1267,7 @@ function buildStorefrontSettingsPayload(overrides = {}) {
     heroCarouselEnabled:typeof overrides.heroCarouselEnabled==="boolean"?overrides.heroCarouselEnabled:Boolean($("#storefront-hero-carousel-enabled")?.checked),
     heroProductIds,
     heroCarouselMode:$("#storefront-hero-carousel-mode")?.value||current.heroCarouselMode||"manual",
-    heroCarouselIntervalSeconds:Number($("#storefront-hero-carousel-interval")?.value||current.heroCarouselIntervalSeconds||8),
+    heroCarouselIntervalSeconds:Number($("#storefront-hero-carousel-interval")?.value||current.heroCarouselIntervalSeconds||4),
   };
 }
 async function saveHeroProductSelection(productId, action) {
@@ -1386,7 +1403,7 @@ function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
     template: "luxury", campaignId: "none", customCampaignName: "",
     campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
-    heroCarouselEnabled:false, heroProductIds:[], heroCarouselMode:"manual", heroCarouselIntervalSeconds:8,
+    heroCarouselEnabled:false, heroProductIds:[], heroCarouselMode:"manual", heroCarouselIntervalSeconds:4,
   };
   $("#storefront-template").value = settings.template || "luxury";
   $("#storefront-campaign").value = settings.campaignId || "none";
@@ -1400,7 +1417,7 @@ function renderStorefrontSettings() {
   if(heroMode)heroMode.value=["manual","automatic","intelligent"].includes(settings.heroCarouselMode)?settings.heroCarouselMode:"manual";
   const heroInterval=$("#storefront-hero-carousel-interval");
   if(heroInterval){
-    heroInterval.value=String(Number.isInteger(settings.heroCarouselIntervalSeconds)?settings.heroCarouselIntervalSeconds:8);
+    heroInterval.value=String(Number.isInteger(settings.heroCarouselIntervalSeconds)?settings.heroCarouselIntervalSeconds:4);
     heroInterval.disabled=heroMode?.value!=="automatic";
   }
   renderCuratedCollections();

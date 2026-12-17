@@ -125,7 +125,7 @@ test("public occasion discovery uses one linear fragrance feed with synchronized
   assert.ok(store.includes("new IntersectionObserver"));
   assert.ok(store.includes("dataset.imagePreview = cover"));
   assert.ok(store.includes("Ampliar fotografía de "));
-  assert.ok(store.includes("6500"));
+  assert.ok(store.includes("4000"));
   assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionTitle|renderGroup|buildOccasionDiscoveryGroups/u);
   assert.doesNotMatch(occasionCarouselCss, /maison-occasion-tabs|maison-occasion-tab/u);
   assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-media-stage-v3"));

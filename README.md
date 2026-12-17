@@ -290,7 +290,7 @@ Consolidar en un solo PR la experiencia compacta del Admin, mejoras del catálog
 
 ### 2.2 Carrusel del hero
 - [x] Tres modos configurables: manual, automático e inteligente.
-- [x] Intervalo automático configurable entre 5 y 60 segundos (predeterminado: 8).
+- [x] Intervalo automático configurable entre 4 y 60 segundos (predeterminado: 4).
 - [x] El modo automático conserva controles manuales y pausa cuando la pestaña está oculta, hay hover o el foco está dentro del carrusel.
 - [x] Respeta `prefers-reduced-motion`.
 - [x] El modo inteligente inicial ordena de forma determinista los productos ya seleccionados por el propietario, según la cobertura de campos olfativos registrados.

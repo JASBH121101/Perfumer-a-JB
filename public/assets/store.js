@@ -664,7 +664,7 @@ function renderOccasionDiscoverySections(products) {
         focusInside || manuallyPaused || slides.length < 2) return;
     dailyOccasionAutoplayTimer = window.setInterval(
       () => activateSlide(activeSlideIndex + 1),
-      6500
+      4000
     );
   };
   const activateSlide = nextIndex => {
