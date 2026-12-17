@@ -480,9 +480,30 @@ function normalizeEvidenceField(input, { valuePresent = false, field = "", now =
     ? rawStatus
     : rawStatus ? "unrecognized_status" : fallbackStatus;
   const confidence = input.confidence === undefined || input.confidence === null ? NaN : Number(input.confidence);
+  const observedAt = cleanText(input.observedAt, 80);
   const alternatives = Array.isArray(input.alternatives)
-    ? input.alternatives.slice(0, 5).map(normalizeEvidenceAlternative).filter(Boolean)
+    ? input.alternatives.slice(0, 5)
+      .map(item => normalizeEvidenceAlternative(item, { field, now }))
+      .filter(Boolean)
     : [];
+  const source = normalizeEvidenceSource(input.source);
+  const freshness = evaluateJbaeEvidenceFreshness(field, observedAt, now);
+  const reviewCandidates = alternatives
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) =>
+      a.item.source.priority.rank - b.item.source.priority.rank ||
+      (b.item.confidence ?? -1) - (a.item.confidence ?? -1) ||
+      a.index - b.index,
+    );
+  const reviewPriorityHint = status === "conflict" && reviewCandidates.length > 1 &&
+      reviewCandidates[0].item.source.priority.rank < reviewCandidates[1].item.source.priority.rank
+    ? Object.freeze({
+        value: reviewCandidates[0].item.value,
+        source: reviewCandidates[0].item.source.name,
+        priority: reviewCandidates[0].item.source.priority.label,
+        note: "Sugerencia de orden de revisión según el tipo declarado por el proveedor; no resuelve el conflicto ni autoriza autorrelleno.",
+      })
+    : null;
   const note = cleanText(input.note, 500) || (
     status === "value_without_field_evidence"
       ? "El proveedor devolvió un valor, pero no entregó evidencia individual para este atributo."
@@ -495,18 +516,22 @@ function normalizeEvidenceField(input, { valuePresent = false, field = "", now =
   return Object.freeze({
     status,
     confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
-    observedAt: cleanText(input.observedAt, 80),
+    observedAt,
     method: cleanText(input.method, 80),
     version: cleanText(input.version, 80),
     note,
     value: normalizeEvidenceValue(input.value),
+    freshness,
+    source,
+    reviewPriorityHint,
     alternatives: Object.freeze(alternatives),
-    source: normalizeEvidenceSource(input.source),
   });
 }
 
 function hasBlockedFieldEvidence(match, field) {
-  return BLOCKED_FIELD_EVIDENCE_STATUSES.has(match?.fieldEvidence?.[field]?.status);
+  const evidence = match?.fieldEvidence?.[field];
+  return BLOCKED_FIELD_EVIDENCE_STATUSES.has(evidence?.status) ||
+    ["stale", "invalid_timestamp", "future_timestamp"].includes(evidence?.freshness?.status);
 }
 
 /**
