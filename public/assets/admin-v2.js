@@ -1,5 +1,5 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
-import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261216-field-evidence-commercial-copy-v1";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261217-commercial-family-rules-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -2693,6 +2693,7 @@ function renderJbaePreview(match){
   const labels={
     inspiredBy:"Perfume de referencia",
     inspiredBrand:"Marca original",
+    commercialFamily:"Familia comercial",
     concentration:"Concentración",
     audience:"Público objetivo",
     olfactoryFamily:"Familia olfativa",
@@ -2730,7 +2731,23 @@ function renderJbaePreview(match){
     if(control instanceof HTMLTextAreaElement)control.rows=Math.max(2,Math.min(7,value.split("\n").length));
     wrapper.append(caption,control);
     const fieldEvidence=match.fieldEvidence?.[evidenceKeys[key]];
-    if(fieldEvidence){
+    const commercialRule=key==="commercialFamily"?match.commercialFamilyEvidence:null;
+    if(commercialRule){
+      const detail=document.createElement("small");
+      detail.textContent="Regla comercial local: "+commercialRule.sourceName+" · "+commercialRule.ruleId+". No se infiere de notas ni acordes.";
+      wrapper.append(detail);
+      if(commercialRule.sourceUrl){
+        try{
+          const target=new URL(commercialRule.sourceUrl);
+          if(target.protocol==="https:"){
+            const link=document.createElement("a");
+            link.href=target.href;link.target="_blank";link.rel="noopener noreferrer";
+            link.textContent="Consultar referencia de la marca";
+            wrapper.append(link);
+          }
+        }catch{}
+      }
+    }else if(fieldEvidence){
       const detail=document.createElement("small");
       const sourceName=fieldEvidence.source?.name||"Fuente no identificada";
       detail.textContent="Evidencia: "+String(fieldEvidence.status||"unconfirmed").replace(/_/gu," ")+" · "+sourceName;
@@ -2755,6 +2772,10 @@ function renderJbaePreview(match){
     }
     host.append(wrapper);
   }
+  const manualDataNote=document.createElement("small");
+  manualDataNote.className="jbae-preview-note";
+  manualDataNote.textContent="El tipo de producto (Original / Inspiración / Genérico) y el contenido real del frasco en ml no se deducen de esta búsqueda. Confirmalos con la ficha y la etiqueta del artículo.";
+  host.append(manualDataNote);
   const sourceParts=[
     match.evidenceStatus.replace(/_/gu," "),
     match.source.name,

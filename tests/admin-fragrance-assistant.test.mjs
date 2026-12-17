@@ -48,6 +48,7 @@ test("field patch applies template-compatible values and excludes unsupported or
   const patch = buildJbaeFragranceFieldPatch({
     name: "Invictus",
     brand: "Rabanne",
+    commercialFamily: "Diseñador",
     concentration: "EDT",
     olfactoryFamily: "Amaderada acuática",
     topNotes: ["Pomelo", "Notas marinas"],
@@ -63,6 +64,7 @@ test("field patch applies template-compatible values and excludes unsupported or
   assert.deepEqual(patch, {
     inspiredBy: "Invictus",
     inspiredBrand: "Rabanne",
+    commercialFamily: "Diseñador",
     concentration: "EDT",
     olfactoryFamily: "Amaderada acuática",
     intensityLevel: "Muy intensa",
@@ -94,7 +96,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
       accords: ["woody", "aquatic", "gourmand"],
       audience: "Unisex",
       character: "Warm and inviting",
-      occasions: ["day", "night", "office"],
+      occasions: ["day", "night", "office", "date night"],
       seasons: ["winter", "summer"],
       longevity: "8-10 hours",
       intensity: "intense",
@@ -116,7 +118,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.equal(match.concentration, "Eau de Parfum");
   assert.equal(match.audience, "Unisex");
   assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
-  assert.deepEqual(match.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo"]);
+  assert.deepEqual(match.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.deepEqual(match.climateTags, ["Invierno", "Verano"]);
   assert.equal(match.intensityLevel, "Intensa");
   assert.equal(match.projectionLevel, "Alta");
@@ -129,14 +131,32 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.equal(patch.concentration, "EDP");
   assert.equal(patch.audience, "Unisex");
   assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
-  assert.deepEqual(patch.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo"]);
+  assert.deepEqual(patch.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.equal(patch.climateTags, "Invierno, Verano");
   assert.equal(patch.intensityLevel, "Intensa");
   assert.equal(patch.projectionLevel, "Alta");
   assert.equal(patch.sillageLevel, "Alta");
   assert.equal(patch.longevity, "8–10 horas");
-  assert.equal("commercialFamily" in patch, false, "Olfactory family must not be confused with commercial category");
+  assert.equal(match.commercialFamily, "Árabe");
+  assert.equal(match.commercialFamilyEvidence.ruleId, "brand-family:arabic:v1");
+  assert.equal(match.commercialFamilyEvidence.status, "curated_rule");
+  assert.equal(patch.commercialFamily, "Árabe", "Commercial family comes from the brand registry, not olfactory notes");
+  assert.equal("volumeMl" in patch, false, "The sold bottle volume must be entered from its physical label");
+  assert.equal("classification" in patch, false, "Original/Inspiration/Generic product type stays user-controlled");
   assert.ok(patch.description.length > 80);
+});
+
+test("commercial family remains empty for an unregistered brand even when its accords resemble Arabic or gourmand profiles", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Unknown Amber",
+    brand: "Unknown Maison",
+    attributes: { family: "Amber gourmand", accords: ["arabic", "sweet", "spicy"], topNotes: ["Pineapple"] },
+  });
+  assert.equal(match.commercialFamily, "");
+  assert.equal(match.commercialFamilyEvidence, null);
+  const patch = buildJbaeFragranceFieldPatch(match);
+  assert.equal("commercialFamily" in patch, false);
+  assert.equal("volumeMl" in patch, false);
 });
 
 test("unknown and incomplete JBAE candidates are not selectable", () => {
