@@ -53,3 +53,32 @@ test("public carousel assets receive fresh cache keys", () => {
   assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-media-stage-v3&readability=20261217-12px-v1"));
   assert.ok(storefrontHtml.includes("carousel-obstruction=20261217-v2"));
 });
+
+
+test("mobile dashboard keeps the existing three product KPIs visible above secondary tools", () => {
+  const kpis = adminHtml.indexOf('class="stats-grid admin-home-kpis"');
+  const secondary = adminHtml.indexOf('class="admin-home-secondary"');
+  assert.ok(kpis >= 0 && secondary > kpis);
+  for (const id of ["stat-products", "stat-published", "stat-drafts"]) {
+    assert.ok(adminHtml.includes('id="' + id + '"'));
+  }
+  assert.ok(adminUxCss.includes(".admin-body .admin-home-kpis"));
+});
+
+test("public order configuration is grouped without removing its four existing disclosures", () => {
+  const group = adminHtml.indexOf('class="admin-card public-orders-settings-group"');
+  const toolbar = adminHtml.indexOf('class="public-orders-toolbar"', group);
+  assert.ok(group >= 0 && toolbar > group);
+  for (const id of ["delivery-settings", "payment-reconciliation", "after-sales-policy-settings", "commerce-operations"]) {
+    const position = adminHtml.indexOf('id="' + id + '"', group);
+    assert.ok(position > group && position < toolbar, "Missing order configuration disclosure: " + id);
+  }
+  assert.ok(adminUxCss.includes(".public-orders-settings-content"));
+});
+
+test("mobile order list uses two compact columns from 360px and remains one column at 320px", () => {
+  assert.ok(adminUxCss.includes("@media (max-width: 560px)"));
+  assert.ok(adminUxCss.includes("grid-template-columns: repeat(2, minmax(0, 1fr));"));
+  assert.ok(adminUxCss.includes("@media (max-width: 359px)"));
+  assert.ok(adminUxCss.includes("grid-template-columns: minmax(0, 1fr);"));
+});
