@@ -28,3 +28,6 @@
 
 /assets/admin-auth-watchdog.js
   Cache-Control: public, max-age=0, must-revalidate
+
+/assets/admin-bootstrap-diagnostics.js
+  Cache-Control: no-store, max-age=0
