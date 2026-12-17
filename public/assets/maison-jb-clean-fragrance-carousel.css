@@ -169,3 +169,74 @@
     transition: none;
   }
 }
+
+/* Media-stage integrity: keep the complete product photo inside its own row.
+   The copy divider must never cross the image or cast a shadow over the bottle. */
+#occasion-discovery-sections .maison-occasion-slide {
+  grid-template-rows: clamp(320px,42vw,500px) auto;
+  overflow: hidden;
+}
+#occasion-discovery-sections .maison-occasion-slide__media {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  padding: clamp(12px,2vw,22px);
+  overflow: hidden;
+}
+#occasion-discovery-sections .maison-occasion-slide__image-open {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+#occasion-discovery-sections .maison-occasion-slide__image {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  object-position: center;
+  transform: none;
+  filter: none;
+}
+#occasion-discovery-sections .maison-occasion-slide__image-open:hover .maison-occasion-slide__image {
+  transform: none;
+}
+#occasion-discovery-sections .maison-occasion-slide__copy {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  padding-top: 20px;
+}
+@media (max-width:650px) {
+  #occasion-discovery-sections .maison-occasion-slide {
+    grid-template-rows: clamp(245px,64vw,310px) auto;
+  }
+  #occasion-discovery-sections .maison-occasion-slide__media {
+    height: 100%;
+    min-height: 0;
+    padding: 12px 14px;
+  }
+  #occasion-discovery-sections .maison-occasion-slide__image-open,
+  #occasion-discovery-sections .maison-occasion-slide__image {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+  #occasion-discovery-sections .maison-occasion-slide__copy {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 15px 66px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  #occasion-discovery-sections .maison-occasion-slide__image {
+    transition: none;
+  }
+}
