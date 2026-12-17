@@ -59,5 +59,9 @@ test("admin UI exposes Passkey sign-in and account credential management", async
   assert.match(browser, /navigator\.credentials\.create/u);
   assert.match(browser, /navigator\.credentials\.get/u);
   assert.match(browser, /saveAdminSessionToken\(result\.sessionToken, rememberMe\)/u);
+  assert.match(browser, /readAdminSessionToken\(\) !== result\.sessionToken/u);
+  assert.match(browser, /await api\("\/api\/auth\/me"\)/u);
+  assert.ok(browser.indexOf('await api("/api/auth/me")') < browser.indexOf("window.location.reload()"));
+  assert.match(browser, /clearAdminSessionToken\(\);[\s\S]*?La llave fue verificada/u);
   assert.match(browser, /window\.confirm/u);
 });
