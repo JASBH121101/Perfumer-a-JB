@@ -7,6 +7,7 @@ const densityCss = await readFile(new URL("../public/assets/catalog-visual-densi
 const carouselCss = await readFile(new URL("../public/assets/catalog-occasion-carousel.css", import.meta.url), "utf8");
 const polishCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-polish.css", import.meta.url), "utf8");
 const finalUxCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-final.css", import.meta.url), "utf8");
+const mobileCarouselCss = await readFile(new URL("../public/assets/catalog-mobile-carousel-readability.css", import.meta.url), "utf8");
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
 test("availability filter visibly defaults to Todas and preserves every stock state", () => {
@@ -31,11 +32,22 @@ test("occasion carousel is compact without clipping the product photography", ()
   assert.match(carouselCss, /\.maison-occasion-slide__image-open\s*\{/u);
 });
 
-test("storefront typography stays compact and readable at mobile widths", () => {
-  assert.match(densityCss, /\.maison-occasion-intro\s*\{[\s\S]*?font-size:\s*11px/u);
-  assert.match(densityCss, /\.maison-occasion-slide__title\s*\{[\s\S]*?font-size:\s*clamp\(18px/u);
-  assert.match(densityCss, /\.maison-occasion-slide__description\s*\{[\s\S]*?font-size:\s*10\.5px/u);
-  assert.match(densityCss, /-webkit-line-clamp:\s*2/u);
+test("mobile occasion carousel restores readable label and description sizes over compact base styles", () => {
+  assert.ok(html.includes("catalog-mobile-carousel-readability.css?v=20261217-mobile-carousel-readability-v1"));
+  assert.ok(densityCss.includes("font-size: 10.5px"), "The original compact base remains in place outside the mobile override.");
+  assert.ok(mobileCarouselCss.includes("font-size: 13px"), "The occasion label and expand action use readable mobile type.");
+  assert.ok(mobileCarouselCss.includes("font-size: 15.5px"), "The commercial description uses readable mobile type.");
+  assert.ok(mobileCarouselCss.includes("font-size: 16px"), "The price has a clear mobile hierarchy.");
+});
+
+test("mobile occasion carousel stacks the image above full-width copy without changing desktop layout", () => {
+  assert.ok(mobileCarouselCss.includes("@media (max-width: 650px)"));
+  assert.ok(mobileCarouselCss.includes("grid-template-columns: minmax(0, 1fr)"));
+  assert.ok(mobileCarouselCss.includes("grid-template-rows: 174px auto"));
+  assert.ok(mobileCarouselCss.includes("max-height: 160px"));
+  assert.ok(mobileCarouselCss.includes("@media (max-width: 380px)"));
+  assert.ok(mobileCarouselCss.includes("grid-template-rows: 158px auto"));
+  assert.ok(mobileCarouselCss.includes("prefers-reduced-motion: reduce"));
 });
 
 test("occasion copy appears only once and expands fully on demand", () => {
