@@ -1,6 +1,6 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
-> **Checkpoint operativo vigente (17-dic-2026):** [Auditoría de motores, MAISON JB Intelligence Layer, mejoras integradas y certificación pendiente](docs/CHECKPOINT-2026-12-16-INTELLIGENCE.md). Este documento registra la línea base actual de JBAE, Carousel Intelligence y el mapa de impacto de QA. Los estados históricos que siguen más abajo no deben usarse como estado actual.
+> **Checkpoint operativo vigente (17-dic-2026):** [Mejoras de JB Advisor Engine y Carousel Intelligence dentro de Perfumería JB](docs/CHECKPOINT-FUTURE-MOTORS-PERFUMERIA-JB.md). Este documento registra las implementaciones fusionadas de carrusel, ocasiones del Admin, Research Engine B2 y caché IndexedDB, además de la validación manual que sigue pendiente. El checkpoint de inteligencia anterior se conserva como referencia histórica.
 >
 > **Roadmap activo de motores (FASE A Y B1 COMPLETADAS · POLÍTICAS B2 Y CACHÉ LOCAL INDEXEDDB INTEGRADAS · SESIÓN REAL PENDIENTE):** [Mejoras de JB Advisor Engine y Carousel Intelligence dentro de Perfumería JB](docs/CHECKPOINT-FUTURE-MOTORS-PERFUMERIA-JB.md). Las PR #394, #396, #398, #400, #401, #402, #404 y #408 están fusionadas; el flujo real con sesión del propietario permanece pendiente de validación manual. Los repositorios independientes JB Expert QA, JB Security Guard y JB Resilience Engine quedan fuera de alcance.
 
