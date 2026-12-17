@@ -183,11 +183,12 @@ try {
           activeSlide?.querySelector(".maison-occasion-slide__image-open"),
         ].filter(Boolean);
         const fabRect = fab.getBoundingClientRect();
+        const clearance = 12;
         const overlaps = targets.some(target => {
           const rect = target.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0 &&
-            fabRect.left < rect.right && fabRect.right > rect.left &&
-            fabRect.top < rect.bottom && fabRect.bottom > rect.top;
+            fabRect.left < rect.right + clearance && fabRect.right > rect.left - clearance &&
+            fabRect.top < rect.bottom + clearance && fabRect.bottom > rect.top - clearance;
         });
         return !overlaps || (fab.dataset.obstructed === "true" &&
           getComputedStyle(fab).visibility === "hidden" && fab.tabIndex === -1);
@@ -239,8 +240,25 @@ try {
                 advisorFabRect.top < targetRect.bottom && advisorFabRect.bottom > targetRect.top;
             }).length
           : 0;
+        const advisorFabCollisionClearance = 12;
+        const advisorFabCarouselClearanceOverlapCount = advisorFabRect
+          ? occasionCarouselTargets.filter(target => {
+              const targetRect = target.getBoundingClientRect();
+              return targetRect.width > 0 && targetRect.height > 0 &&
+                advisorFabRect.left < targetRect.right + advisorFabCollisionClearance &&
+                advisorFabRect.right > targetRect.left - advisorFabCollisionClearance &&
+                advisorFabRect.top < targetRect.bottom + advisorFabCollisionClearance &&
+                advisorFabRect.bottom > targetRect.top - advisorFabCollisionClearance;
+            }).length
+          : 0;
         const advisorFabCarouselCollisionResolved = Boolean(advisorFab && (
           advisorFabCarouselOverlapCount === 0 ||
+          (advisorFab.dataset.obstructed === "true" &&
+            advisorFabStyle?.visibility === "hidden" &&
+            advisorFab.tabIndex === -1)
+        ));
+        const advisorFabCarouselClearanceResolved = Boolean(advisorFab && (
+          advisorFabCarouselClearanceOverlapCount === 0 ||
           (advisorFab.dataset.obstructed === "true" &&
             advisorFabStyle?.visibility === "hidden" &&
             advisorFab.tabIndex === -1)
@@ -323,7 +341,25 @@ try {
           occasionPositionFontSize: Number.parseFloat(occasionPositionStyle?.fontSize || "0"),
           occasionPauseFontSize: Number.parseFloat(occasionPauseStyle?.fontSize || "0"),
           advisorFabCarouselOverlapCount,
+          advisorFabCarouselClearanceOverlapCount,
           advisorFabCarouselCollisionResolved,
+          advisorFabCarouselClearanceResolved,
+          advisorFabBounds: advisorFabRect ? {
+            left: advisorFabRect.left, right: advisorFabRect.right,
+            top: advisorFabRect.top, bottom: advisorFabRect.bottom,
+            width: advisorFabRect.width, height: advisorFabRect.height,
+          } : null,
+          advisorFabDataObstructed: advisorFab?.dataset.obstructed || "",
+          advisorFabVisibility: advisorFabStyle?.visibility || "",
+          advisorFabTabIndex: advisorFab?.tabIndex ?? null,
+          occasionActionBounds: occasionCarouselTargets.map(target => {
+            const rect = target.getBoundingClientRect();
+            return {
+              className: target.className?.toString?.() || target.className || "",
+              left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+              width: rect.width, height: rect.height,
+            };
+          }),
           occasionGridColumns,
           duplicateOccasionIntroVisible: Boolean(occasionIntro && getComputedStyle(occasionIntro).display !== "none"),
           advisorInputBackground: advisorInputStyle?.backgroundColor || "",
@@ -366,6 +402,7 @@ try {
             initial.occasionPositionFontSize >= 12 &&
             initial.occasionPauseFontSize >= 12),
         advisorFabDoesNotCoverOccasionActions: initial.advisorFabCarouselCollisionResolved,
+        advisorFabKeepsTwelvePixelClearanceFromOccasionActions: initial.advisorFabCarouselClearanceResolved,
         fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
         fragrancePhotoButtonStaysInsideItsStage: initial.occasionImageButtonWithinMedia,
         fragrancePhotoStaysInsideItsStage: initial.occasionImageWithinMedia && initial.occasionImageButtonWithinMedia,
@@ -394,7 +431,17 @@ try {
         checks.dailyCarouselCTAIsVisible = await cta.isVisible() && await cta.textContent() === "VER FRAGANCIA";
       }
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
-      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") + "; photoGeometry=" + JSON.stringify({ media: initial.occasionMediaBounds, image: initial.occasionImageBounds, imageButton: initial.occasionImageButtonBounds }));
+      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") + "; obstructionGeometry=" + JSON.stringify({
+        fab: initial.advisorFabBounds,
+        fabDataObstructed: initial.advisorFabDataObstructed,
+        fabVisibility: initial.advisorFabVisibility,
+        fabTabIndex: initial.advisorFabTabIndex,
+        actualOverlapCount: initial.advisorFabCarouselOverlapCount,
+        clearanceOverlapCount: initial.advisorFabCarouselClearanceOverlapCount,
+        actions: initial.occasionActionBounds,
+        media: initial.occasionMediaBounds,
+        image: initial.occasionImageBounds,
+      }));
       if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
 
       await page.screenshot({ path: resolve(screenshotRoot, viewport.name + "-static-cover.png"), fullPage: false });
