@@ -73,10 +73,14 @@ test("timesOfDay is an optional multi-select contract for perfume and body mist 
     ...perfume,
     attributes: { ...perfume.attributes, timesOfDay: ["Diario", "Ocasión inventada"] },
   }), /array of unique allowed options/u);
+  const allAllowed = ["Diario", "Oficina / Trabajo", "Salida nocturna", "Fiesta / Eventos", "Cita romántica", "Formal / Ocasión especial", "Casual / Fin de semana", "Gimnasio / Actividad deportiva"];
+  assert.deepEqual(validateNexoraPerfumeryProduct({
+    ...perfume, attributes: { ...perfume.attributes, timesOfDay: allAllowed },
+  }).attributes.timesOfDay, allAllowed);
   assert.throws(() => validateNexoraPerfumeryProduct({
     ...perfume,
-    attributes: { ...perfume.attributes, timesOfDay: ["Diario", "Oficina / Trabajo", "Salida nocturna", "Fiesta / Eventos", "Cita romántica", "Formal / Ocasión especial", "Casual / Fin de semana", "Gimnasio / Actividad deportiva", "Extra"] },
-  }), /at most 8 selections/u);
+    attributes: { ...perfume.attributes, timesOfDay: [...allAllowed, "Extra"] },
+  }), /array of unique allowed options/u);
 
   const bodyMist = validateNexoraPerfumeryProduct({
     id: "mist-1", name: "Fresh Mist", categoryId: "body-mist", productType: "body_mist",
