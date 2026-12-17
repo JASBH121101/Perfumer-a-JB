@@ -368,7 +368,13 @@ export function rankJbaeEvidenceSources(field) {
     const type = cleanText(item.source?.type, 40).toLowerCase();
     const priority = SOURCE_TYPE_PRIORITY[type] ?? SOURCE_TYPE_PRIORITY.unknown;
     const observed = Date.parse(item.observedAt || "");
-    return { ...item, sourcePriority: priority, sourceClass: priority === 0 ? "official" : priority <= 2 ? "secondary" : "unclassified", observedTimestamp: Number.isFinite(observed) ? observed : 0, originalIndex: index };
+    const sourceClass = priority === 0 ? "official"
+      : priority === 1 ? "secondary"
+        : priority === 2 ? "provider"
+          : priority === 3 ? "community"
+            : priority === 4 ? "editorial_inference"
+              : priority === 5 ? "manual" : "unclassified";
+    return { ...item, sourcePriority: priority, sourceClass, observedTimestamp: Number.isFinite(observed) ? observed : 0, originalIndex: index };
   }).sort((a, b) => a.sourcePriority - b.sourcePriority || b.observedTimestamp - a.observedTimestamp || (b.confidence ?? -1) - (a.confidence ?? -1) || a.originalIndex - b.originalIndex)
     .map(({ observedTimestamp, originalIndex, ...item }) => Object.freeze(item));
 }
