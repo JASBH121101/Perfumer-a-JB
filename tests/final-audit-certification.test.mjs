@@ -90,6 +90,6 @@ test("Uniform product cards do not clip product names, inspiration labels or des
 
 test("Hybrid payment forms load the refreshed Admin assets and PWA shell", () => {
   assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261214-product-photo-roles-v1"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-cache-b2-v1&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-cache-b3-v1&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5"));
   assert.match(worker, /perfumeria-jb-admin-shell-v110/u);
 });
