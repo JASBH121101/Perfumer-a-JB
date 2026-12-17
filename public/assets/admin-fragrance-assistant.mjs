@@ -189,7 +189,7 @@ const OCCASION_MAP = new Map([
   ["office", "Oficina / Trabajo"], ["work", "Oficina / Trabajo"], ["business", "Oficina / Trabajo"],
   ["night", "Salida nocturna"], ["night out", "Salida nocturna"], ["evening", "Salida nocturna"],
   ["party", "Fiesta / Eventos"], ["event", "Fiesta / Eventos"], ["events", "Fiesta / Eventos"],
-  ["date", "Cita romántica"], ["romantic date", "Cita romántica"], ["cita", "Cita romántica"],
+  ["date", "Cita romántica"], ["date night", "Cita romántica"], ["romantic date", "Cita romántica"], ["romantic evening", "Cita romántica"], ["cita", "Cita romántica"],
   ["formal", "Formal / Ocasión especial"], ["special occasion", "Formal / Ocasión especial"],
   ["casual", "Casual / Fin de semana"], ["weekend", "Casual / Fin de semana"],
   ["gym", "Gimnasio / Actividad deportiva"], ["sport", "Gimnasio / Actividad deportiva"], ["sporty", "Gimnasio / Actividad deportiva"],
