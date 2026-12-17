@@ -95,7 +95,7 @@ Límites que deben seguir respetándose:
 
 ### 3.2 Carousel Intelligence — estado y límites
 
-Ya existe un carrusel lineal por fragancia, con texto y ocasión sincronizados, controles de navegación/pausa y rotación automática. Consume ocasiones y atributos que ya están guardados en la ficha.
+Ya existe un carrusel lineal por fragancia con fotografía protagonista, etiquetas del perfil olfativo y acción «VER FRAGANCIA», además de controles de navegación, contador, pausa y rotación automática. La secuencia consume ocasiones y atributos ya guardados en las fichas mediante Carousel Intelligence; no investiga por su cuenta.
 
 Límites actuales:
 
@@ -138,7 +138,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 
 **Límite:** no se cambió el Worker privado ni su contrato JBAE. Tampoco se verificó una sesión real de propietario en navegador; la auditoría funcional utilizó el Admin simulado del pipeline. La certificación end-to-end del flujo autenticado permanece PENDING.
 
-### Research Engine 2.0 — B2 en implementación (PR #398)
+### Research Engine 2.0 — políticas B2 integradas (PR #398 y PR #404 MERGED)
 
 **PR:** https://github.com/JASBH121101/Perfumer-a-JB/pull/398  
 **Rama:** `feat/jbae-research-engine-b2-free`  
@@ -167,13 +167,12 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 
 ### Caché local de investigación — PR #402 MERGED · evolución IndexedDB en PR #408 MERGED · 17-dic-2026
 
-- El Admin consulta primero localStorage mediante una clave normalizada por perfume, marca y versión del motor.
-- TTL de 24 horas; máximo de 12 consultas almacenadas y 96 KiB por entrada. Se guardan exclusivamente respuestas de investigación JBAE, nunca tokens de sesión ni registros de producto.
-- Una búsqueda repetida dentro del TTL reutiliza la respuesta local. Al vencer, la siguiente búsqueda normal vuelve a JBAE.
-- El botón "Actualizar investigación" permite forzar una consulta nueva antes del vencimiento.
-- Si localStorage no está disponible o está bloqueado, el flujo continúa consultando JBAE directamente.
-- No hay llamadas automáticas en segundo plano ni sincronización entre navegadores/dispositivos. El proyecto sigue sin caché de servidor compartida.
-- No se modifican Worker, Service Binding, Neon, R2, API, autenticación ni dependencias. No se añade ningún servicio ni coste.
+- **PR #402 (base inicial):** localStorage con clave normalizada por perfume, marca y versión del motor; TTL de 24 horas, máximo de 12 entradas y 96 KiB por entrada. Conserva exclusivamente respuestas de investigación JBAE; nunca tokens de sesión ni registros comerciales.
+- **PR #408 (estado vigente):** IndexedDB es el almacenamiento principal, hasta 36 registros y retención máxima de 30 días. Solo reutiliza respuestas como frescas durante 24 horas cuando la evidencia reportada cumple la política B2 y no hay conflictos.
+- **Fallback:** si IndexedDB no está disponible, mantiene compatibilidad de lectura/escritura con el formato localStorage de PR #402 (12 claves, 96 KiB por entrada).
+- El botón «Actualizar investigación» fuerza una consulta nueva; la expiración se revalida al volver a buscar. No hay llamadas en segundo plano.
+- La caché permanece local a cada navegador y no se sincroniza entre dispositivos.
+- Se guardan respuestas de investigación, no tokens, sesiones, precios, inventario ni fichas de productos. No se añadieron APIs, servicios, dependencias ni infraestructura de pago.
 
 **Validación PR #402:** MERGED · Full Node suite + Worker dry-run SUCCESS · JB Expert QA (contratos, Admin simulado, matriz responsive de ocho módulos y auditoría funcional móvil) SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. **Pendiente manual:** validar con sesión real del propietario (login → búsqueda → segunda búsqueda desde caché → actualización manual → preview → aplicar solo a campos vacíos). No se desplegó producción. No declarar B2 completo hasta certificar además caché compartida/reconsulta de servidor, si se decide mantener ese alcance, y los casos restantes de proveedor no disponible.
 
