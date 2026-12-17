@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1">
   <script src="../assets/runtime-config.js"></script>
+  <script defer src="../assets/admin-auth-watchdog.js?v=20261217-bootstrap-watchdog-v1"></script>
   <script type="module" src="../assets/admin-auth-ui.js?v=20261217-independent-login-v3"></script>
 </head>
 <body class="admin-body">
@@ -39,7 +40,7 @@
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <label class="checkbox-row login-remember-row"><input id="login-remember-me" name="rememberMe" type="checkbox"> Recordar mi sesión en este dispositivo</label>
         <p class="muted login-remember-note">Activá esta opción solo en un dispositivo personal. El navegador recordará el acceso, pero el servidor cerrará la sesión tras 10 minutos sin actividad. Nunca se guarda tu contraseña.</p>
-        <button class="button button-dark" type="submit">Iniciar sesión</button><button id="passkey-login-button" class="button button-outline" type="button" hidden>Usar huella, rostro o PIN del dispositivo</button><p id="login-message" class="form-message" role="status">Conectando con el servicio de administración…</p>
+        <button class="button button-dark" type="submit">Iniciar sesión</button><button id="passkey-login-button" class="button button-outline" type="button" hidden>Usar huella, rostro o PIN del dispositivo</button><p id="login-message" class="form-message" role="status">Preparando el acceso seguro…</p>
       </form>
     </section>
     <section id="dashboard" hidden>
