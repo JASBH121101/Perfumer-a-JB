@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildJbaeCommercialDescription,
+  assessJbaeEvidenceConflict,
+  buildJbaeResearchCacheDescriptor,
+  evaluateJbaeEvidenceFreshness,
+  rankJbaeEvidenceSources,
   buildJbaeFragranceFieldPatch,
   normalizeJbaeFragranceMatch,
 } from "../public/assets/admin-fragrance-assistant.mjs";
@@ -280,4 +284,56 @@ test("commercial copy is based on supplied facts and does not invent longevity o
   assert.match(copy, /Vainilla/u);
   assert.match(copy, /cita romántica, salida nocturna/u);
   assert.doesNotMatch(copy, /horas|larga duración|proyección intensa|estela/u);
+});
+
+
+test("Research Engine B2 prioritizes official evidence without discarding secondary alternatives", () => {
+  const ranked = rankJbaeEvidenceSources({
+    status: "reported",
+    value: "EDP",
+    observedAt: "2026-12-10T00:00:00Z",
+    source: { name: "Secondary index", type: "secondary" },
+    alternatives: [
+      { value: "EDT", observedAt: "2026-12-11T00:00:00Z", source: { name: "Manufacturer", type: "official" } },
+      { value: "Parfum", source: { name: "Community", type: "community" } },
+    ],
+  });
+  assert.equal(ranked[0].value, "EDT");
+  assert.equal(ranked[0].sourceClass, "official");
+  assert.equal(ranked.length, 3, "All source alternatives must remain available");
+});
+
+test("Research Engine B2 never auto-resolves contradictory values even when an official source ranks first", () => {
+  const decision = assessJbaeEvidenceConflict({
+    status: "conflict",
+    value: "EDP",
+    source: { name: "Secondary", type: "secondary" },
+    alternatives: [{ value: "EDT", source: { name: "Manufacturer", type: "official" } }],
+  });
+  assert.equal(decision.conflict, true);
+  assert.equal(decision.preferredValue, undefined);
+  assert.equal(decision.requiresHumanReview, true);
+  assert.match(decision.reason, /revisión humana/u);
+});
+
+test("Research Engine B2 freshness policy is deterministic and treats unknown/future dates as stale for review", () => {
+  const now = Date.parse("2026-12-17T00:00:00Z");
+  assert.equal(evaluateJbaeEvidenceFreshness({ observedAt: "2026-12-01T00:00:00Z" }, "concentration", now).state, "fresh");
+  assert.equal(evaluateJbaeEvidenceFreshness({ observedAt: "2025-01-01T00:00:00Z" }, "concentration", now).state, "stale");
+  assert.equal(evaluateJbaeEvidenceFreshness({}, "family", now).state, "unknown_date");
+  assert.equal(evaluateJbaeEvidenceFreshness({ observedAt: "2027-01-01T00:00:00Z" }, "family", now).state, "invalid_future_date");
+});
+
+test("Research Engine B2 creates a stable versioned cache descriptor without persisting or exposing product operations", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Honor & Glory",
+    brand: "Lattafa",
+    attributes: { concentration: "EDP" },
+    evidence: { fields: { concentration: { status: "reported", value: "EDP", observedAt: "2026-12-10T00:00:00Z" } } },
+  });
+  const descriptor = buildJbaeResearchCacheDescriptor(match);
+  assert.equal(descriptor.key, "jbae-research:lattafa::honor glory");
+  assert.equal(descriptor.version, "2.0.0-b2");
+  assert.ok(descriptor.fields.concentration);
+  assert.throws(() => buildJbaeResearchCacheDescriptor({ name: "Only name", fieldEvidence: {} }), /brand and fragrance identity/u);
 });
