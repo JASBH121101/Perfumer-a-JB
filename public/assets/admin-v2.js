@@ -1,5 +1,5 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
-import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261217-commercial-family-rules-v1";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch } from "./admin-fragrance-assistant.mjs?v=20261217-research-evidence-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
