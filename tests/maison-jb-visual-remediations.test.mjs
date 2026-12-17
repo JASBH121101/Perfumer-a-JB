@@ -12,9 +12,14 @@ const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit]
   read("../scripts/audit-maison-jb-carousel.mjs"),
 ]);
 
-test("Advisor FAB yields every occasion-carousel hit target", () => {
+test("Advisor FAB yields every occasion-carousel hit target after content and image reflow", () => {
   assert.ok(store.includes('...document.querySelectorAll(".maison-occasion-slide__cta, .maison-occasion-carousel__controls, .maison-occasion-slide__image-open")'));
+  assert.ok(store.includes('const occasionLayoutRoot = $("#occasion-discovery-sections");'));
+  assert.ok(store.includes("obstructionLayoutObserver.observe(root"));
+  assert.ok(store.includes("new ResizeObserver(scheduleAdvisorFabObstructionCheck)"));
+  assert.ok(store.includes('occasionLayoutRoot.addEventListener("load"'));
   assert.match(carouselAudit, /advisorFabDoesNotCoverOccasionActions:\s*initial\.advisorFabCarouselCollisionResolved/u);
+  assert.ok(carouselAudit.includes("await page.waitForFunction"));
 });
 
 test("olfactory profile labels deduplicate accents, punctuation and casing", () => {
