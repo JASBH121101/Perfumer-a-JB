@@ -2795,6 +2795,31 @@ function renderJbaePreview(match){
         alternatives.textContent="Alternativas recibidas: "+fieldEvidence.alternatives.map(item=>String(item.value)).join(" / ");
         wrapper.append(alternatives);
       }
+      const researchField=match.researchEvidence?.fields?.[evidenceKeys[key]];
+      if(researchField){
+        const freshnessLabels={
+          fresh:"Vigencia: dentro del plazo de revisión",
+          stale:"Vigencia vencida: requiere nueva investigación",
+          unknown_date:"Vigencia desconocida: la fuente no indicó fecha",
+          invalid_future_date:"Fecha de evidencia inválida (futura)",
+        };
+        const freshness=document.createElement("small");
+        freshness.textContent=(freshnessLabels[researchField.freshness?.state]||"Vigencia sin determinar")+
+          " · Plazo de referencia: "+String(researchField.freshness?.maxAgeDays??"—")+" días.";
+        wrapper.append(freshness);
+        const sourceClassLabels={official:"Fuente oficial/fabricante",secondary:"Fuente secundaria/proveedor",unclassified:"Fuente sin clasificación"};
+        const priority=document.createElement("small");
+        priority.textContent="Prioridad de fuente: "+(sourceClassLabels[researchField.preferredSourceClass]||"Sin clasificar")+
+          (researchField.requiresHumanReview?" · Revisión humana requerida.":"");
+        wrapper.append(priority);
+        if(researchField.sources?.length>1){
+          const ranked=document.createElement("small");
+          ranked.textContent="Orden de evidencia: "+researchField.sources.map(item=>
+            (item.source?.name||"Fuente sin nombre")+" ("+String(item.value??"sin valor")+")"
+          ).join(" → ");
+          wrapper.append(ranked);
+        }
+      }
       const sourceUrl=fieldEvidence.source?.url;
       if(sourceUrl){
         try{
