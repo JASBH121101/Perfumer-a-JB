@@ -96,7 +96,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
       accords: ["woody", "aquatic", "gourmand"],
       audience: "Unisex",
       character: "Warm and inviting",
-      occasions: ["day", "night", "office"],
+      occasions: ["day", "night", "office", "date night"],
       seasons: ["winter", "summer"],
       longevity: "8-10 hours",
       intensity: "intense",
@@ -118,7 +118,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.equal(match.concentration, "Eau de Parfum");
   assert.equal(match.audience, "Unisex");
   assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
-  assert.deepEqual(match.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo"]);
+  assert.deepEqual(match.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.deepEqual(match.climateTags, ["Invierno", "Verano"]);
   assert.equal(match.intensityLevel, "Intensa");
   assert.equal(match.projectionLevel, "Alta");
@@ -131,7 +131,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.equal(patch.concentration, "EDP");
   assert.equal(patch.audience, "Unisex");
   assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
-  assert.deepEqual(patch.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo"]);
+  assert.deepEqual(patch.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.equal(patch.climateTags, "Invierno, Verano");
   assert.equal(patch.intensityLevel, "Intensa");
   assert.equal(patch.projectionLevel, "Alta");
