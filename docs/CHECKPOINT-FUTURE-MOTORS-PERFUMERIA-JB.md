@@ -1,6 +1,6 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
-**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 COMPLETADA · FASE B2 EN IMPLEMENTACIÓN (POLÍTICAS INTEGRADAS EN CANDIDATOS; CACHÉ/RECONSULTA PERSISTENTE PENDIENTE)  
+**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 COMPLETADA · FASE B2 EN IMPLEMENTACIÓN (POLÍTICAS Y CACHÉ LOCAL VERSIONADA EN RAMA; QA/INTEGRACIÓN PENDIENTE)  
 **Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
 **Prioridad vigente del proyecto:** terminar catálogo público, Admin y flujos operativos. Las mejoras de los dos motores ya están autorizadas y avanzan en fases acotadas sin tocar repositorios de motores independientes.
@@ -114,7 +114,7 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 
 **Validación actual:** workflow de QA de PR #398 SUCCESS; suite de contratos/migración SUCCESS; mapa de impacto reconocido. Auditoría de dependencias SKIPPED por no haber cambios en manifiestos. Los pasos visuales ajenos al cambio quedaron SKIPPED por alcance.
 
-**Pendiente real tras PR #400 y #401:** el informe de evidencia ya está conectado al candidato normalizado y al preview del Admin. Sigue pendiente la caché de servidor compartida entre dispositivos y la reconsulta automática en segundo plano. PR #402 implementa caché local versionada en el navegador del Admin como alternativa gratuita; no crea infraestructura ni dependencias.
+**Estado de caché tras PR en preparación:** el descriptor original no almacenaba resultados. La rama `feat/jbae-local-persistent-cache-b2` añade persistencia local IndexedDB, versionado y política automática de reconsulta al volver a buscar cuando la evidencia caduca, no tiene fecha o está en conflicto. Está pendiente de CI y revisión; no considerarla integrada hasta merge.
 
 ### Integración B2 — diagnóstico por atributo (PR #400 y PR #401 MERGED)
 
@@ -123,30 +123,21 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 - El informe resume atributos vencidos, sin fecha/fecha futura y en conflicto. No altera el valor de origen ni aplica automáticamente alternativas.
 - Se añaden pruebas de integración del informe sobre evidencia normalizada. Suite Node completa, Worker dry-run y auditoría estática/visual: SUCCESS.
 - **PR #401 MERGED:** el preview del Admin muestra vigencia, prioridad de fuente, revisión humana y orden de alternativas por atributo; conserva la aplicación manual.
-- Infraestructura comprobada: proyecto Neon existente `perfumeria-jb` en plan `free_v3`; Worker de staging `perfumeria-jb-stage` mantiene el Service Binding privado `JBAE_FRAGRANCE`. Esto confirma infraestructura ya disponible, no confirma cuota libre restante ni autoriza crear recursos nuevos.
-- No se ha creado tabla, no se ha ejecutado migración, no se ha modificado el Worker ni se ha desplegado. Caché de servidor compartida entre dispositivos y reconsulta automática siguen pendientes; no se habilitaron recursos remotos ni se alteró la ruta API.
-
-### Caché local de investigación — PR #402 MERGED · 17-dic-2026
-
-- El Admin consulta primero localStorage mediante una clave normalizada por perfume, marca y versión del motor.
-- TTL de 24 horas; máximo de 12 consultas almacenadas y 96 KiB por entrada. Se guardan exclusivamente respuestas de investigación JBAE, nunca tokens de sesión ni registros de producto.
-- Una búsqueda repetida dentro del TTL reutiliza la respuesta local. Al vencer, la siguiente búsqueda normal vuelve a JBAE.
-- El botón "Actualizar investigación" permite forzar una consulta nueva antes del vencimiento.
-- Si localStorage no está disponible o está bloqueado, el flujo continúa consultando JBAE directamente.
-- No hay llamadas automáticas en segundo plano ni sincronización entre navegadores/dispositivos. El proyecto sigue sin caché de servidor compartida.
-- No se modifican Worker, Service Binding, Neon, R2, API, autenticación ni dependencias. No se añade ningún servicio ni coste.
-
-**Validación PR #402:** MERGED · Full Node suite + Worker dry-run SUCCESS · JB Expert QA (contratos, Admin simulado, matriz responsive de ocho módulos y auditoría funcional móvil) SUCCESS · auditoría de dependencias SUCCESS · Product Image/Framing/Storefront/PDF SUCCESS · API smoke CORS + Access SUCCESS. **Pendiente manual:** validar con sesión real del propietario (login → búsqueda → segunda búsqueda desde caché → actualización manual → preview → aplicar solo a campos vacíos). No se desplegó producción. No declarar B2 completo hasta certificar además caché compartida/reconsulta de servidor, si se decide mantener ese alcance, y los casos restantes de proveedor no disponible.
+- Infraestructura comprobada: proyecto Neon existente `perfumeria-jb` en plan `free_v3`; Worker de staging `perfumeria-jb-stage` mantiene el Service Binding privado `JBAE_FRAGRANCE`. El Worker no presenta un binding KV/D1 dedicado a caché de investigación; Neon registra transferencia/actividad y no se ha verificado cuota libre suficiente.
+- **PR en preparación — caché local versionada:** `public/assets/jbae-research-cache.mjs` usa IndexedDB del navegador, sin nuevas tablas, servicios, suscripciones, API externa ni dependencias. Conserva solo respuestas exitosas con candidatos JBAE, incluida su atribución; nunca guarda sesión, credenciales, inventario, precios, costos, stock o imágenes.
+- Reutilización: máximo 24 horas y solo cuando todos los atributos reportados tengan fecha dentro de su ventana B2 y no haya conflictos. Evidencia vencida, desconocida, futura o contradictoria fuerza una nueva consulta a JBAE en la siguiente búsqueda. El resultado anterior se conserva como respaldo local por hasta 30 días, claramente marcado como vencido si el servicio no responde. Respuestas negativas y fallos no se cachean.
+- El caché es persistente **en ese navegador/dispositivo**, no compartido entre administradores o dispositivos y puede eliminarse al limpiar datos del navegador. Esto no se etiqueta como persistencia centralizada del servidor.
+- Hasta este corte no se ha creado tabla, ejecutado migración, modificado Worker, añadido binding, creado recurso Cloudflare ni desplegado. La rama y su PR deben pasar QA antes de integrarse.
 
 ### Siguiente subfase — Research Engine 2.0 (B2)
 
-- Prioridad de fuentes oficiales de marca/fabricante y etiquetado explícito de fuentes secundarias.
-- Resolver conflictos entre fuentes sin ocultar alternativas y mostrar por qué se prefiere un valor.
-- Caché y versionado de investigaciones para evitar búsquedas duplicadas.
-- Política de frescura por atributo: cuándo reconsultar y cuándo reutilizar evidencia.
-- Pruebas de proveedor caído, respuesta inválida, conflicto real y evidencia caducada.
+- Completar CI y auditorías de la caché IndexedDB; revisar fallback, caducidad, normalización de identidad y límites de almacenamiento.
+- Validar la prioridad de fuentes oficiales de marca/fabricante y el etiquetado de fuentes secundarias contra los tipos que realmente devuelve JBAE; no promover una fuente por inferencia.
+- Resolver conflictos sin ocultar alternativas y mostrar por qué se prioriza una fuente.
+- Probar reconsulta con evidencia vencida, desconocida/futura, conflicto, proveedor caído, respuesta inválida y `no_match`.
+- Mantener la atribución y la licencia de las fuentes al reutilizar resultados.
 
-No declarar Research Engine 2.0 completo hasta implementar y certificar estas capacidades restantes.
+No declarar Research Engine 2.0 completo hasta que los controles anteriores pasen, el recorrido Admin autenticado se verifique y exista evidencia reproducible.
 
 ## 4. Roadmap futuro — JB Advisor Engine
 
