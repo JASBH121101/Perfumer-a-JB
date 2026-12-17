@@ -278,7 +278,7 @@ try {
           initial.availabilitySelectedValue === "" && initial.availabilitySelectWidth >= 56 &&
           initial.availabilitySelectColor !== "rgba(0, 0, 0, 0)" && initial.availabilitySelectOpacity > 0,
         mobileOccasionCarouselReadable: initial.viewportWidth > 650 ||
-          (initial.occasionGridColumns.trim().split(/\\s+/u).length === 1 &&
+          (initial.occasionGridColumns.trim().split(/\s+/u).length === 1 &&
             initial.occasionSlideHeight <= 600 &&
             initial.occasionImageHeight >= 140 &&
             initial.occasionImageHeight <= 180),
