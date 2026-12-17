@@ -15,10 +15,17 @@ const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit,
 
 test("Advisor FAB yields every occasion-carousel hit target after content and image reflow", () => {
   assert.ok(store.includes('...document.querySelectorAll(".maison-occasion-slide__cta, .maison-occasion-carousel__controls, .maison-occasion-slide__image-open")'));
+  assert.ok(store.includes('const ADVISOR_COLLISION_CLEARANCE_PX = 12;'));
   assert.ok(store.includes('const occasionLayoutRoot = $("#occasion-discovery-sections");'));
   assert.ok(store.includes("obstructionLayoutObserver.observe(root"));
   assert.ok(store.includes("new ResizeObserver(scheduleAdvisorFabObstructionCheck)"));
+  assert.ok(store.includes("observeOccasionObstructionTargets();"));
+  assert.ok(store.includes('".maison-occasion-slide__cta",'));
+  assert.ok(store.includes("box.right + clearance"));
   assert.ok(store.includes('occasionLayoutRoot.addEventListener("load"'));
+  assert.ok(store.includes('window.addEventListener("pageshow", scheduleAdvisorFabObstructionCheck)'));
+  assert.ok(carouselAudit.includes("advisorFabKeepsTwelvePixelClearanceFromOccasionActions"));
+  assert.ok(carouselAudit.includes("advisorFabCarouselClearanceOverlapCount"));
   assert.match(carouselAudit, /advisorFabDoesNotCoverOccasionActions:\s*initial\.advisorFabCarouselCollisionResolved/u);
   assert.ok(carouselAudit.includes("await page.waitForFunction"));
 });
