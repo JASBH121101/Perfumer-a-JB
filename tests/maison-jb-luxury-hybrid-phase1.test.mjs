@@ -47,7 +47,7 @@ test("Luxury Hybrid Phase 1 uses approved palette tokens, readable contrast and 
 
 test("Phase 1 loads after existing storefront layers without changing API or product logic", () => {
   assert.match(html, /storefront-modal-scroll-lock\.css[^\n]*\n\s*<link rel="stylesheet" href="\.\/assets\/maison-jb-luxury-hybrid-phase1\.css\?v=20261212-luxury-hybrid-phase1-v3">/u);
-  assert.match(html, /<script type="module" src="\.\/assets\/store\.js\?v=20261216-linear-fragrance-carousel-v1[^"]*hero-carousel-engine=20261215-v2[^"]*"><\/script>/u);
+  assert.match(html, /<script type="module" src="\.\/assets\/store\.js\?v=20261217-clean-fragrance-carousel-v1[^"]*hero-carousel-engine=20261215-v2[^"]*"><\/script>/u);
   assert.match(html, /id="product-grid"/u);
   assert.match(html, /id="product-detail"/u);
 });
