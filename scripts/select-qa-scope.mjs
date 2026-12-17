@@ -316,6 +316,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "src/advisor/fragrance/advisor.mjs") {
+        areas.add("public-advisor-engine");
+        addTests(TEST_GROUPS.advisorUi);
+        addAudit("publicAdvisorFocus");
+        continue;
+      }
+
       if (path === "public/assets/shopify-catalog.mjs") {
         areas.add("catalog-route-state");
         addTests(TEST_GROUPS.catalogNavigation, "tests/storefront-department-navigation.test.mjs");
