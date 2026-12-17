@@ -1,8 +1,8 @@
 # CHECKPOINT — Motores MAISON JB + Intelligence Layer
-**Corte:** 17-dic-2026 01:01 UTC  
+**Corte:** 17-dic-2026 01:02 UTC  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
-**HEAD de MAISON JB al último merge:** `b6f01889cfc4820afea563da349ed3c2790b72a9`.  
-**Estado:** PR #384, #385 y #393 fusionados; PR #326, #328 y #329 fusionados en JB Expert QA. Worker JBAE `0.1.4` desplegado en privado. Las pruebas reales del Service Binding pasan; el recorrido autenticado dentro del navegador Admin sigue pendiente. No declarar certificación end-to-end integral.
+**HEAD de MAISON JB:** `b6f01889cfc4820afea563da349ed3c2790b72a9` (PR #393).  
+**Estado:** PR #384, #385 y #393 fusionados; PR #326, #328 y #329 fusionados en JB Expert QA. Worker JBAE `0.1.4` desplegado y probado en privado. Cloudflare Pages producción publicó el build actual del Admin correctamente. El recorrido autenticado dentro del navegador Admin sigue pendiente; no declarar certificación end-to-end integral.
 
 ## Estado actual implementado
 
@@ -25,6 +25,7 @@
 - Carousel Intelligence consume las ocasiones y atributos de la ficha. No hace una segunda investigación ni crea afirmaciones olfativas.
 - Cloudflare confirma el despliegue privado del Worker `jbae-fragrance` versión `2c803133-aae1-41d6-9630-ccb2c2065b35` al 100%, deployment `6eceaf0a-ab94-4510-981e-969b939ca45c`, creado `2026-12-17T01:00:42Z`. El subdominio `workers.dev` y las previews siguen deshabilitados; no hay ruta pública.
 - Cloudflare confirma que `perfumeria-jb-stage` conserva el Service Binding `JBAE_FRAGRANCE` hacia `jbae-fragrance` (`environment: production`). El código desplegado de staging contiene `POST /api/admin/advisor/fragrance-search` y reenvía a `POST /v1/fragrance/search`.
+- Cloudflare Pages `perfumeria-jb` publicó el deployment de producción `b06f6b67-fd81-487a-a6af-d52f539524cb` (`https://b06f6b67.perfumeria-jb.pages.dev`) desde el commit `244710140f5da6d95261c9ff176bebfd199e57b3`; todas las etapas terminaron SUCCESS. La página `/admin/index.html` sirve los tokens `jbae-autofill=20261217-commercial-family-v1` y `jbae-fragrance-assistant=20261217-commercial-family-rules-v1`. Esto acredita publicación de assets, no una sesión autenticada.
 - Smoke test real del Service Binding, ejecutado desde un Worker temporal de casos fijos y eliminado al terminar: JBAE `0.1.4` respondió HTTP 200 a Honor & Glory, Honor y Gloria y Honour & Glory + Lattafa, todas resolviendo el registro canónico `lattafa-badee-al-oud-honor-and-glory`.
 - Smoke test `Y` + Yves Saint Laurent respondió HTTP 200 y devolvió cuatro registros distintos: Y EDP, Y EDT, Y Le Parfum y Y Elixir. No se fusionaron concentraciones/versiones.
 - Control negativo `JBQA perfume nonexistent control 2026` + Lattafa respondió HTTP 200 con `searchStatus: no_match`; los seis candidatos devueltos por el proveedor fueron rechazados por relevancia. No se investigaron atributos ni se creó ficha.
@@ -44,6 +45,7 @@
 | `Honor & Glory` + `Lattafa` | 200 | Match canónico | 1 candidato; `matchedQuery` directo. |
 | `Honor y Gloria` + `Lattafa` | 200 | Match canónico incluido | 6 candidatos; revisar identidad antes de aplicar. |
 | `Honour & Glory` + `Lattafa` | 200 | Match canónico | 1 candidato; `matchedQuery` directo. |
+| `Y` + `Yves Saint Laurent` | 200 | Cuatro candidatos diferenciados | Y EDP, Y EDT, Y Le Parfum, Y Elixir; no se fusionan. |
 
 **Registro devuelto:** `lattafa-badee-al-oud-honor-and-glory` — Bade'e Al Oud Honor & Glory, Lattafa, EDP.  
 **Fuente:** 10ML Fragrance Index, perfil [lattafa-badee-al-oud-honor-and-glory](https://mcp.10ml.com/api/v1/perfumes/lattafa-badee-al-oud-honor-and-glory).  
@@ -86,7 +88,7 @@ La búsqueda `Y` + Yves Saint Laurent ya está habilitada por PR #329 y desplega
 1. **Pendiente P0:** ejecutar desde una sesión autenticada real del Admin la búsqueda `Honor & Glory` / `Lattafa`; verificar la respuesta mostrada, atribución visible y vista previa dentro del navegador. El endpoint protegido exige sesión; no se usó ni se compartió ninguna credencial.
 2. Confirmar aplicación manual solo a campos vacíos y conservar todo valor preexistente, incluidos `volumeMl`, classification, precio, costo e inventario.
 3. Validar en el formulario las reglas comerciales Árabe/Diseñador/Nicho y que marcas desconocidas queden sin propuesta.
-4. Desplegar la versión de Pages/Admin desde `main` y revisar que el asset cache/PWA shell v102 se sirve tras la publicación; el código está merged, la publicación visual y el flujo autenticado deben confirmarse en navegador.
+4. Pages ya publicó los assets del Admin desde `main`; queda comprobar el flujo de sesión autenticada en el navegador (login → buscar → vista previa → aplicar solo a vacíos) y conservar evidencia reproducible sin credenciales.
 5. PR #329 ya quedó fusionado y JBAE `0.1.4` desplegado; los smoke tests de aliases, control negativo y Y/YSL pasaron.
 6. Verificar Carousel Intelligence con las ocasiones ya guardadas, incluida la conversión `date night` → `Cita romántica`, sin una búsqueda duplicada.
 7. Ejecutar el recorrido real desde sesión autenticada del Admin para verificar respuesta en interfaz, preview, atribución y aplicación únicamente a campos vacíos. Mantener la certificación end-to-end como PENDING hasta conservar evidencia reproducible de ese recorrido.
