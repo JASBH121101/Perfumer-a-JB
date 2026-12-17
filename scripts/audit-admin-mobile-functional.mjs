@@ -32,8 +32,15 @@ const context=await browser.newContext({viewport:{width:390,height:844},deviceSc
 await context.addInitScript(()=>{
   window.__jbPrintCalls=0;
   window.print=()=>{window.__jbPrintCalls++;};
-  // Start with a clean browser: the login UI itself must establish the QA session.
-  try { sessionStorage.removeItem("jb_session_token"); localStorage.removeItem("jb_remembered_session_token"); } catch {}
+  // Clear authentication exactly once for this isolated browser context. The marker
+  // survives page reloads so subsequent navigation verifies the returned session.
+  try {
+    if(sessionStorage.getItem("jb_qa_auth_bootstrap_cleaned")!=="true"){
+      sessionStorage.removeItem("jb_session_token");
+      localStorage.removeItem("jb_remembered_session_token");
+      sessionStorage.setItem("jb_qa_auth_bootstrap_cleaned","true");
+    }
+  } catch {}
 });
 try{
   const page=await context.newPage();
