@@ -40,7 +40,7 @@ test("mobile Admin shell keeps responsive assets and the current PWA cache gener
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(styles, /@media\s*\(max-width:\s*650px\)/u);
   assert.match(styles, /@media\s*\(min-width:\s*651px\)\s*and\s*\(max-width:\s*900px\)/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v106/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v107/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
