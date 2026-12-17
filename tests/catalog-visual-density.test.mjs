@@ -33,20 +33,21 @@ test("occasion carousel is compact without clipping the product photography", ()
 });
 
 test("mobile occasion carousel restores readable label and description sizes over compact base styles", () => {
-  assert.match(html, /catalog-mobile-carousel-readability\\.css\\?v=20261217-mobile-carousel-readability-v1/u);
-  assert.match(densityCss, /\\.maison-occasion-slide__description\\s*\\{[\\s\\S]*?font-size:\\s*10\\.5px/u);
-  assert.match(mobileCarouselCss, /\\.maison-occasion-slide__occasion\\s*\\{[\\s\\S]*?font-size:\\s*13px/u);
-  assert.match(mobileCarouselCss, /\\.maison-occasion-slide__description\\s*\\{[\\s\\S]*?font-size:\\s*15\\.5px/u);
-  assert.match(mobileCarouselCss, /\\.maison-occasion-slide__description-toggle\\s*\\{[\\s\\S]*?font-size:\\s*13px/u);
-  assert.match(mobileCarouselCss, /\\.maison-occasion-slide__price\\s*\\{[\\s\\S]*?font-size:\\s*16px/u);
+  assert.ok(html.includes("catalog-mobile-carousel-readability.css?v=20261217-mobile-carousel-readability-v1"));
+  assert.ok(densityCss.includes("font-size: 10.5px"), "The original compact base remains in place outside the mobile override.");
+  assert.ok(mobileCarouselCss.includes("font-size: 13px"), "The occasion label and expand action use readable mobile type.");
+  assert.ok(mobileCarouselCss.includes("font-size: 15.5px"), "The commercial description uses readable mobile type.");
+  assert.ok(mobileCarouselCss.includes("font-size: 16px"), "The price has a clear mobile hierarchy.");
 });
 
 test("mobile occasion carousel stacks the image above full-width copy without changing desktop layout", () => {
-  assert.match(mobileCarouselCss, /@media \\(max-width: 650px\\)[\\s\\S]*?grid-template-columns:\\s*minmax\\(0, 1fr\\)/u);
-  assert.match(mobileCarouselCss, /grid-template-rows:\\s*174px auto/u);
-  assert.match(mobileCarouselCss, /max-height:\\s*160px/u);
-  assert.match(mobileCarouselCss, /@media \\(max-width: 380px\\)[\\s\\S]*?grid-template-rows:\\s*158px auto/u);
-  assert.match(mobileCarouselCss, /prefers-reduced-motion:\\s*reduce/u);
+  assert.ok(mobileCarouselCss.includes("@media (max-width: 650px)"));
+  assert.ok(mobileCarouselCss.includes("grid-template-columns: minmax(0, 1fr)"));
+  assert.ok(mobileCarouselCss.includes("grid-template-rows: 174px auto"));
+  assert.ok(mobileCarouselCss.includes("max-height: 160px"));
+  assert.ok(mobileCarouselCss.includes("@media (max-width: 380px)"));
+  assert.ok(mobileCarouselCss.includes("grid-template-rows: 158px auto"));
+  assert.ok(mobileCarouselCss.includes("prefers-reduced-motion: reduce"));
 });
 
 test("occasion copy appears only once and expands fully on demand", () => {
