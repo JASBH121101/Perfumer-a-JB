@@ -59,7 +59,7 @@ test("Admin sales and profit surfaces use the Dark Luxury palette", () => {
 
 test("public carousel assets receive fresh cache keys", () => {
   assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-media-stage-v3&readability=20261217-12px-v1"));
-  assert.ok(storefrontHtml.includes("carousel-obstruction=20261217-v2"));
+  assert.ok(storefrontHtml.includes("carousel-obstruction=20261217-v3"));
 });
 
 
