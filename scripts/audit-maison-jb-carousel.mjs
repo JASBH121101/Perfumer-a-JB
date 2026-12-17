@@ -260,6 +260,10 @@ try {
             occasionImageButtonRect.bottom <= occasionMediaRect.bottom + 1),
           occasionCopyBelowMedia: Boolean(occasionMediaRect && occasionCopyRect &&
             occasionCopyRect.top >= occasionMediaRect.bottom - 1),
+          occasionImageClearsCopyBoundary: Boolean(occasionImageRect && occasionCopyRect &&
+            occasionImageRect.bottom <= occasionCopyRect.top + 1),
+          occasionSlideDisplay: activeOccasionSlide ? getComputedStyle(activeOccasionSlide).display : "",
+          occasionSlideFlexDirection: activeOccasionSlide ? getComputedStyle(activeOccasionSlide).flexDirection : "",
           occasionMediaOverflowY: occasionMediaStyle?.overflowY || "",
           occasionImageObjectFit: occasionImageStyle?.objectFit || "",
           occasionImageFilter: occasionImageStyle?.filter || "",
@@ -305,7 +309,9 @@ try {
         fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
         fragrancePhotoButtonStaysInsideItsStage: initial.occasionImageButtonWithinMedia,
         fragrancePhotoStaysInsideItsStage: initial.occasionImageWithinMedia && initial.occasionImageButtonWithinMedia,
-        copyBeginsAfterPhotoStage: initial.occasionCopyBelowMedia,\n        photoCannotOverlapAromaticLabels: initial.occasionImageClearsCopyBoundary,\n        carouselUsesStrictVerticalFlow: initial.occasionSlideDisplay === "flex" && initial.occasionSlideFlexDirection === "column",
+        copyBeginsAfterPhotoStage: initial.occasionCopyBelowMedia,
+        photoCannotOverlapAromaticLabels: initial.occasionImageClearsCopyBoundary,
+        carouselUsesStrictVerticalFlow: initial.occasionSlideDisplay === "flex" && initial.occasionSlideFlexDirection === "column",
         photoUsesContainedSizing: initial.occasionImageObjectFit === "contain",
         photoHasNoRectangleDropShadow: initial.occasionImageFilter === "none",
         photoStageClipsOverflow: initial.occasionMediaOverflowY === "hidden",
