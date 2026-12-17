@@ -1,6 +1,6 @@
 # CHECKPOINT — Mejoras futuras de los motores de Perfumería JB
 
-**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 (EVIDENCE LEDGER) COMPLETADA · FASE B2 PENDIENTE  
+**Estado:** ACTIVO · FASE A COMPLETADA · FASE B1 COMPLETADA · FASE B2 EN IMPLEMENTACIÓN (POLÍTICAS INTEGRADAS EN CANDIDATOS; CACHÉ/RECONSULTA PERSISTENTE PENDIENTE)  
 **Última actualización:** 17-dic-2026  
 **Alcance:** exclusivamente los dos motores integrados en el repositorio Perfumería JB.  
 **Prioridad vigente del proyecto:** terminar catálogo público, Admin y flujos operativos. Las mejoras de los dos motores ya están autorizadas y avanzan en fases acotadas sin tocar repositorios de motores independientes.
@@ -115,6 +115,15 @@ No se desplegó Worker ni se tocó JB Expert QA independiente como producto. **P
 **Validación actual:** workflow de QA de PR #398 SUCCESS; suite de contratos/migración SUCCESS; mapa de impacto reconocido. Auditoría de dependencias SKIPPED por no haber cambios en manifiestos. Los pasos visuales ajenos al cambio quedaron SKIPPED por alcance.
 
 **Pendiente real:** no existe aún caché persistente ni reconsulta automática. El descriptor no almacena resultados. La siguiente entrega debe elegir almacenamiento gratuito ya disponible (si existe binding autorizado y límites de cuota claros) o mantener caché local no persistente; nunca crear una suscripción o servicio de pago.
+
+### Integración B2 — diagnóstico por atributo (PR en curso)
+
+- Se conecta el informe B2 al resultado de `normalizeJbaeFragranceMatch` mediante `researchEvidence`.
+- Cada atributo normalizado expone estado, vigencia, conflicto, clase de fuente prioritaria, alternativas ordenadas y requisito de revisión humana.
+- El informe resume atributos vencidos, sin fecha/fecha futura y en conflicto. No altera el valor de origen ni aplica automáticamente alternativas.
+- Se añaden pruebas de integración del informe sobre evidencia real normalizada.
+- Infraestructura comprobada: proyecto Neon existente `perfumeria-jb` en plan `free_v3`; Worker de staging `perfumeria-jb-stage` mantiene el Service Binding privado `JBAE_FRAGRANCE`. Esto confirma infraestructura ya disponible, no confirma cuota libre restante ni autoriza crear recursos nuevos.
+- No se ha creado tabla, no se ha ejecutado migración, no se ha modificado el Worker ni se ha desplegado. Caché persistente y reconsulta siguen pendientes hasta revisar cuota disponible y ruta API segura.
 
 ### Siguiente subfase — Research Engine 2.0 (B2)
 

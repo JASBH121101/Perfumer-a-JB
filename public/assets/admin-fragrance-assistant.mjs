@@ -384,6 +384,33 @@ export function evaluateJbaeEvidenceFreshness(field, fieldName, now = Date.now()
   return Object.freeze({ state: ageDays > maxAgeDays ? "stale" : "fresh", maxAgeDays, ageDays, recheck: ageDays > maxAgeDays });
 }
 
+/** Builds the B2 report consumed by normalized candidates and Admin preview integrations. */
+export function buildJbaeResearchEvidenceReport(fieldEvidence, now = Date.now()) {
+  const fields = {};
+  for (const [fieldName, field] of Object.entries(fieldEvidence ?? {})) {
+    const rankedSources = rankJbaeEvidenceSources(field);
+    const conflict = assessJbaeEvidenceConflict(field);
+    const freshness = evaluateJbaeEvidenceFreshness(field, fieldName, now);
+    fields[fieldName] = Object.freeze({
+      status: field?.status ?? "not_reported",
+      freshness,
+      conflict: conflict.conflict,
+      preferredSourceClass: conflict.preferredSourceClass,
+      requiresHumanReview: conflict.requiresHumanReview || freshness.recheck,
+      reason: conflict.reason,
+      sources: Object.freeze(rankedSources),
+    });
+  }
+  return Object.freeze({
+    version: RESEARCH_ENGINE_VERSION,
+    generatedAt: new Date(now).toISOString(),
+    fields: Object.freeze(fields),
+    staleFields: Object.freeze(Object.entries(fields).filter(([, item]) => item.freshness.state === "stale").map(([name]) => name)),
+    unknownDateFields: Object.freeze(Object.entries(fields).filter(([, item]) => ["unknown_date", "invalid_future_date"].includes(item.freshness.state)).map(([name]) => name)),
+    conflictFields: Object.freeze(Object.entries(fields).filter(([, item]) => item.conflict).map(([name]) => name)),
+  });
+}
+
 /** Produces a stable, non-sensitive cache identity/version descriptor; it does not persist data. */
 export function buildJbaeResearchCacheDescriptor(match) {
   if (!match || typeof match !== "object") throw new TypeError("A normalized JBAE match is required");
@@ -558,6 +585,7 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     evidenceStatus: allowedStatuses.has(evidenceStatus) ? evidenceStatus : "unconfirmed",
     confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
     fieldEvidence,
+    researchEvidence: buildJbaeResearchEvidenceReport(fieldEvidence),
     source: Object.freeze({
       name: cleanText(source.name ?? source.label, 120),
       url: cleanText(source.url, 500),
