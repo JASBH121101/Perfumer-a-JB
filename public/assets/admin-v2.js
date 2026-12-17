@@ -1425,7 +1425,7 @@ function renderStorefrontSettings() {
   syncStorefrontCampaignFields();
 }
 async function refresh() {
-  const result=await api("/api/admin/bootstrap-data");
+  const result=await api("/api/admin/bootstrap-data",{timeoutMs:15000});
   data=result;
   canReadFinancialData=result.canReadFinancialData===true;
   document.querySelectorAll("[data-financial-only]").forEach(element=>{element.hidden=!canReadFinancialData;});
@@ -3406,15 +3406,19 @@ async function updateCategoryDepartment(id,departmentId) {
     message("#admin-message",error.message,true);
   }
 }
-document.querySelectorAll("[data-visibility-target]").forEach(button=>{
-  button.addEventListener("click",()=>{
-    const input=document.getElementById(button.dataset.visibilityTarget);
-    if(!input)return;
-    const show=input.type==="password";
-    input.type=show?"text":"password";
-    button.textContent=show?"Ocultar":"Mostrar";
-    button.setAttribute("aria-pressed",String(show));
-  });
+// Delegate visibility controls so the same behavior works for the login, initial
+// owner setup, and any password field added later by an Admin module.
+document.addEventListener("click",event=>{
+  const origin=event.target;
+  const button=origin instanceof Element?origin.closest("[data-visibility-target]"):null;
+  if(!(button instanceof HTMLButtonElement))return;
+  const input=document.getElementById(button.dataset.visibilityTarget||"");
+  if(!(input instanceof HTMLInputElement)||input.disabled)return;
+  const show=input.type==="password";
+  input.type=show?"text":"password";
+  button.textContent=show?"Ocultar":"Mostrar";
+  button.setAttribute("aria-pressed",String(show));
+  button.setAttribute("aria-label",show?"Ocultar contraseña":"Mostrar contraseña");
 });
 $("#setup-form").addEventListener("submit",async event=>{
   event.preventDefault();
@@ -3422,15 +3426,23 @@ $("#setup-form").addEventListener("submit",async event=>{
   const form=new FormData(formElement);
   message("#setup-message","Creando acceso…");
   try {
-    await api("/api/auth/setup",{method:"POST",body:JSON.stringify({
+    const setupResult=await api("/api/auth/setup",{method:"POST",timeoutMs:15000,body:JSON.stringify({
       displayName:form.get("displayName"),
       username:form.get("username"),
       password:form.get("password"),
       passwordConfirmation:form.get("passwordConfirmation")
     })});
+    if(!setupResult?.owner||!readAdminSessionToken()){
+      throw new Error("El acceso se creó, pero el navegador no pudo guardar la sesión. Volvé a iniciar sesión.");
+    }
     formElement.querySelectorAll('input[type="password"]').forEach(input => { input.value = ""; });
     showDashboard();
-    await refresh();
+    try {
+      await refresh();
+    } catch(error) {
+      showLogin();
+      message("#login-message","El acceso se creó correctamente, pero el panel no pudo cargar. Iniciá sesión nuevamente. "+error.message,true);
+    }
   } catch(error) { message("#setup-message",error.message,true); }
 });
 $("#login-remember-me")?.addEventListener("change", event => {
@@ -3446,14 +3458,28 @@ $("#login-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const formElement=event.currentTarget;
   const form=new FormData(formElement);
+  const submit=formElement.querySelector('button[type="submit"]');
+  if(submit?.disabled)return;
+  if(submit)submit.disabled=true;
   message("#login-message","Verificando acceso…");
   try {
     const rememberMe=form.get("rememberMe")==="on";
-    const loginResult=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),password:form.get("password"),rememberMe})});
+    const loginResult=await api("/api/auth/login",{method:"POST",timeoutMs:15000,body:JSON.stringify({username:form.get("username"),password:form.get("password"),rememberMe})});
+    if(!loginResult?.user||!readAdminSessionToken()){
+      throw new Error("El servidor respondió, pero no se pudo guardar una sesión válida en este navegador. Revisá el almacenamiento del dispositivo e intentá nuevamente.");
+    }
     const passwordInput=formElement.querySelector('input[name="password"]');
-    if(passwordInput) passwordInput.value="";
+    if(passwordInput)passwordInput.value="";
     showDashboard();
-    await refresh();
+    try {
+      await refresh();
+    } catch(error) {
+      // Do not leave the user on an empty dashboard with an error hidden inside
+      // the login panel. Return to the visible login screen with the real cause.
+      showLogin();
+      message("#login-message","Acceso verificado, pero el panel no pudo cargar. "+error.message,true);
+      return;
+    }
     if(rememberMe&&loginResult._sessionRemembered!==true){
       try {
         await api("/api/auth/remember", { method:"POST", body:JSON.stringify({ rememberMe:false }) });
@@ -3463,7 +3489,11 @@ $("#login-form").addEventListener("submit",async event=>{
       message("#admin-message","Acceso recordado en este dispositivo hasta que desactives la opción o cerrés sesión.");
     }
   }
-  catch(error){message("#login-message",error.message,true);}
+  catch(error){
+    showLogin();
+    message("#login-message",error instanceof Error?error.message:"No se pudo completar el inicio de sesión.",true);
+  }
+  finally{if(submit)submit.disabled=false;}
 });
 const publicCatalogUrl = new URL("../", import.meta.url).href;
 const publicCatalogUrlField = $("#public-catalog-url");
