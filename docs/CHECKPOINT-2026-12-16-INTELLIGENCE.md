@@ -1,7 +1,7 @@
 # CHECKPOINT — Motores MAISON JB + Intelligence Layer
 **Corte:** 17-dic-2026 01:02 UTC  
 **Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
-**HEAD de MAISON JB:** `b6f01889cfc4820afea563da349ed3c2790b72a9` (PR #393).  
+**Último merge funcional de MAISON JB:** `b6f01889cfc4820afea563da349ed3c2790b72a9` (PR #393); los commits posteriores en `main` actualizan el checkpoint y su evidencia de despliegue.  
 **Estado:** PR #384, #385 y #393 fusionados; PR #326, #328 y #329 fusionados en JB Expert QA. Worker JBAE `0.1.4` desplegado y probado en privado. Cloudflare Pages producción publicó el build actual del Admin correctamente. El recorrido autenticado dentro del navegador Admin sigue pendiente; no declarar certificación end-to-end integral.
 
 ## Estado actual implementado
