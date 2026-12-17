@@ -25,6 +25,7 @@ const TEST_GROUPS = {
     "tests/accessibility-color-contrast.test.mjs",
   ],
   adminCore: [
+    "tests/admin-password-visibility.test.mjs",
     "tests/admin-engine.test.mjs",
     "tests/admin-form.test.mjs",
     "tests/admin-form-containment.test.mjs",
@@ -501,6 +502,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (path.startsWith("public/assets/product-image-")) {
         areas.add("product-images");
         addTests(IMAGE_TESTS);
+        continue;
+      }
+
+      if (path === "public/assets/admin-password-visibility.js") {
+        areas.add("admin-auth-ui");
+        addTests("tests/admin-password-visibility.test.mjs", "tests/admin-mobile-functional-audit.test.mjs");
+        addAudit("adminBrowser", "adminMobileFunctional");
         continue;
       }
 
