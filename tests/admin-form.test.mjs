@@ -253,10 +253,10 @@ test("all active storefront and admin text fields start without example placehol
     ["admin", adminMarkup],
     ["storefront", storefrontMarkup],
   ]) {
-    assert.doesNotMatch(markup, /\\bplaceholder\\s*=/iu, name + " markup must not contain input examples");
+    assert.doesNotMatch(markup, /\bplaceholder\\s*=/iu, name + " markup must not contain input examples");
   }
-  assert.doesNotMatch(source, /\\bplaceholder\\s*=|const placeholders\\s*=/iu, "active admin renderer must not inject examples");
-  assert.doesNotMatch(legacyAdminSource, /\\bplaceholder\\s*=/iu, "legacy admin renderer must not inject examples");
+  assert.doesNotMatch(source, /\bplaceholder\\s*=|const placeholders\\s*=/iu, "active admin renderer must not inject examples");
+  assert.doesNotMatch(legacyAdminSource, /\bplaceholder\\s*=/iu, "legacy admin renderer must not inject examples");
   assert.doesNotMatch(adminMarkup, /name="username"[^>]*value=/u, "owner username must start empty");
 });
 
@@ -376,10 +376,10 @@ test("occasion checkbox groups survive Admin field rerenders and preserve an exp
 
 
 test("Admin registration text inputs and textareas never contain example placeholders", () => {
-  assert.doesNotMatch(adminMarkup, /\\bplaceholder\\s*=/iu);
-  assert.doesNotMatch(source, /\\bplaceholder\\s*=/iu);
+  assert.doesNotMatch(adminMarkup, /\bplaceholder\\s*=/iu);
+  assert.doesNotMatch(source, /\bplaceholder\\s*=/iu);
   for (const modulePath of ["admin-commerce-operations.js","admin-public-orders.js","admin-security-management.js"]) {
     const moduleSource=readFileSync(new URL("../public/assets/"+modulePath,import.meta.url),"utf8");
-    assert.doesNotMatch(moduleSource,/\\.placeholder\\s*=/u,modulePath+" must not inject example text");
+    assert.doesNotMatch(moduleSource,/\.placeholder\\s*=/u,modulePath+" must not inject example text");
   }
 });
