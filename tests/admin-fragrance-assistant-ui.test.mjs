@@ -28,7 +28,7 @@ test("JBAE persistent cache uses IndexedDB and preserves manual refresh plus leg
   assert.match(adminJs, /Se conserva el último resultado guardado/u);
   assert.match(adminHtml, /jbae-indexeddb=20261217-b2-cache-v2/u);
   assert.match(adminSw, /jbae-research-cache\.mjs/u);
-  assert.match(adminSw, /perfumeria-jb-admin-shell-v111/u);
+  assert.match(adminSw, /perfumeria-jb-admin-shell-v112/u);
 });
 
 test("JBAE results require explicit selection and an editable preview before applying", () => {

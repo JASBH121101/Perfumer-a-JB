@@ -2705,9 +2705,10 @@ function renderJbaeMatches(matches){
     const title=document.createElement("strong");
     title.textContent=match.name;
     const detail=document.createElement("span");
-    detail.textContent=[match.brand,match.concentration].filter(Boolean).join(" · ");
+    detail.textContent=[match.brand,match.concentration?getConcentrationLabel(match.concentration):""].filter(Boolean).join(" · ");
     const status=document.createElement("small");
-    status.textContent="Evidencia: "+match.evidenceStatus.replace(/_/gu," ");
+    const evidenceLabels={verified:"Verificado",cross_checked:"Contraste entre fuentes",reported:"Reportado por fuente",unconfirmed:"Sin confirmar",not_found:"Sin coincidencias",unavailable:"Investigación incompleta"};
+    status.textContent="Estado: "+(evidenceLabels[match.evidenceStatus]||"Sin confirmar");
     button.append(title,detail,status);
     fragment.append(button);
   });
@@ -2846,13 +2847,6 @@ function renderJbaePreview(match){
         priority.textContent="Prioridad de fuente: "+(sourceClassLabels[researchField.preferredSourceClass]||"Sin clasificar")+
           (researchField.requiresHumanReview?" · Revisión humana requerida.":"");
         wrapper.append(priority);
-        if(researchField.sources?.length>1){
-          const ranked=document.createElement("small");
-          ranked.textContent="Orden de evidencia: "+researchField.sources.map(item=>
-            (item.source?.name||"Fuente sin nombre")+" ("+String(item.value??"sin valor")+")"
-          ).join(" → ");
-          wrapper.append(ranked);
-        }
       }
       const sourceUrl=fieldEvidence.source?.url;
       if(sourceUrl){

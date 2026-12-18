@@ -1,6 +1,6 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
 import { deliverySettings } from "./admin-delivery-settings.js?v=20261209-delivery-settings-v7";
-import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1";
+import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261218-empty-date-fields-v1";
 
 const $ = selector => document.querySelector(selector);
 const dashboard = $("#dashboard");
