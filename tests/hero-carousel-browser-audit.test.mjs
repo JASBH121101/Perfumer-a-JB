@@ -172,5 +172,5 @@ test("desktop, tablet and mobile visual QA enforce legible typography and balanc
   assert.match(audit, /occasionNotesFontSize >= 14/u);
   assert.match(audit, /occasionMediaColumnRatio >= 0\.38/u);
   assert.match(audit, /occasionMediaColumnRatio <= 0\.52/u);
-  assert.match(audit, /occasionDescriptionFontSize >= 14/u);
+  assert.match(audit, /occasionDescriptionFontSize >= \(initial\\.viewportWidth > 1100 \? 16 : 15\)/u);
 });
