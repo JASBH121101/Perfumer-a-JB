@@ -249,9 +249,11 @@ test("storefront requests the current compact responsive stylesheet", () => {
 
 const legacyAdminSource = readFileSync(new URL("../public/assets/admin.js", import.meta.url), "utf8");
 
-test("Admin registration text fields start without example placeholders", () => {
+test("All static and dynamic Admin registration text fields start empty", () => {
   assert.ok(!adminMarkup.includes("placeholder="));
   assert.doesNotMatch(adminMarkup,/type="(?:text|search|email|tel)"[^>]*value="/u,"Admin text inputs must start empty");
+  assert.doesNotMatch(adminMarkup,/id="supplier-country"[^>]*value=/u);
+  assert.doesNotMatch(adminMarkup,/id="admin-passkey-name"[^>]*value=/u);
   assert.ok(!source.includes('placeholder="'));
   assert.ok(!source.includes(".placeholder ="));
   assert.ok(!legacyAdminSource.includes("placeholder="));
