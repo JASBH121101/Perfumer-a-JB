@@ -334,6 +334,14 @@ try {
     compactCardGeometry,
   );
   report.measurements.compactMobileProductCard = compactCardGeometry;
+  check(
+    compactCardGeometry.imageOpenPosition === "absolute" &&
+    compactCardGeometry.imageOpenInsideVisual &&
+    compactCardGeometry.imageOpenWithinVisual &&
+    !compactCardGeometry.imageOpenInfoOverlap,
+    "Product image zoom button stays inside the photo and never overlaps product details",
+    compactCardGeometry,
+  );
 
   // Exercise the real photo viewer with a local SVG fixture; no product data is mutated.
   const imageViewer = page.locator("#product-image-viewer-catalogo");
