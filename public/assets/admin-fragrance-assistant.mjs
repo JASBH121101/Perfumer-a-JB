@@ -122,7 +122,7 @@ function cleanList(value, maxItems = 24, maxLength = 80) {
 }
 
 const FRAGRANCE_NOTE_TRANSLATIONS = new Map([
-  ["lavender","Lavanda"],["mirabelle","Ciruela mirabel"],["pink pepper","Pimienta rosa"],
+  ["lavender","Lavanda"],["mirabelle","Ciruela mirabel"],["pink pepper","Pimienta rosa"],["crème brûlée","Crema quemada"],
   ["cocoa","Cacao"],["cacao","Cacao"],["nutmeg","Nuez moscada"],["davana","Davana"],
   ["bergamot","Bergamota"],["lemon","Limón"],["lime","Lima"],["orange","Naranja"],
   ["mandarin","Mandarina"],["grapefruit","Pomelo"],["apple","Manzana"],["pear","Pera"],
@@ -634,7 +634,14 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     "spicy": "Especiada",
   })[normalizeKey(rawOlfactoryFamily)] || rawOlfactoryFamily;
   const audience = normalizeAudience(attributes.audience ?? attributes.gender ?? nested.audience ?? value.audience ?? value.gender);
-  const characterTraits = cleanList(attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character, 6, 100).join(", ");
+  const rawCharacterTraits = cleanList(attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character, 6, 100);
+  const characterTraits = rawCharacterTraits.map(item => ({
+    "warm and inviting":"Cálido y envolvente",
+    "fresh and clean":"Fresco y limpio",
+    "sweet and spicy":"Dulce y especiado",
+    "soft and elegant":"Suave y elegante",
+    "bold and intense":"Intenso y marcado",
+  })[normalizeKey(item)] || item).join(", ");
   const accords = cleanList(attributes.accords ?? value.accords, 12, 100);
   const aromaticProfiles = normalizeProfiles(accords, olfactoryFamily);
   const timesOfDay = mapKnownValues(attributes.occasions ?? attributes.timesOfDay ?? value.occasions, OCCASION_MAP);
