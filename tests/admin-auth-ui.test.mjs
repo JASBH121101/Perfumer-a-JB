@@ -14,7 +14,7 @@ test("Admin loads a classic startup watchdog and classic login before the dashbo
   assert.ok(runtimeIndex >= 0);
   assert.ok(watchdogIndex > runtimeIndex);
   assert.ok(loginIndex > watchdogIndex);
-  assert.match(html, /<script defer src="\.\.\/assets\/admin-auth-ui\.js\?v=20261217-classic-login-v1"><\/script>/u);
+  assert.match(html, /<script defer src="\.\.\/assets\/admin-auth-ui\.js\?v=20261218-api-response-diagnostics-v2"><\/script>/u);
   assert.doesNotMatch(html, /type="module" src="\.\.\/assets\/admin-auth-ui\.js/u);
   assert.ok(dashboardIndex > loginIndex);
   assert.ok(html.includes("Preparando el acceso seguro…"));
