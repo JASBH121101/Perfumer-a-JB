@@ -39,7 +39,7 @@ test("JBAE results require explicit selection and a concise Spanish preview befo
   assert.match(adminJs, /result\\?\\.engine!=="JBAE"\\|\\|!Array\\.isArray\\(result\\.matches\\)/u);
   assert.match(adminJs, /data-jbae-match-index/u);
   assert.ok(adminJs.includes("function renderJbaePreview(match)"));
-  assert.match(adminJs, /control\\.dataset\\.jbaeField=key/u);
+  assert.match(adminJs, /control\.dataset\.jbaeField=key/u);
   assert.match(adminJs, /data-jbae-apply/u);
   assert.match(adminJs, /appendEvidenceLink/u);
   assert.match(adminJs, /overallEvidenceLabels/u);
