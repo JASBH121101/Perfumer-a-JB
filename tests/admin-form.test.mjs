@@ -250,6 +250,7 @@ const legacyAdminSource = readFileSync(new URL("../public/assets/admin.js", impo
 
 test("Admin registration text fields start without example placeholders", () => {
   assert.ok(!adminMarkup.includes("placeholder="));
+  assert.doesNotMatch(adminMarkup,/type="(?:text|search|email|tel)"[^>]*value="/u,"Admin text inputs must start empty");
   assert.ok(!source.includes('placeholder="'));
   assert.ok(!source.includes(".placeholder ="));
   assert.ok(!legacyAdminSource.includes("placeholder="));
