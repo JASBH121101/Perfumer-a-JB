@@ -35,17 +35,18 @@ test("JBAE persistent cache uses IndexedDB and preserves manual refresh plus leg
   assert.match(adminSw, /perfumeria-jb-admin-shell-v112/u);
 });
 
-test("JBAE results require explicit selection and an editable preview before applying", () => {
-  assert.match(adminJs, /result\?\.engine!=="JBAE"\|\|!Array\.isArray\(result\.matches\)/u);
+test("JBAE results require explicit selection and a concise Spanish preview before applying", () => {
+  assert.match(adminJs, /result\\?\\.engine!=="JBAE"\\|\\|!Array\\.isArray\\(result\\.matches\\)/u);
   assert.match(adminJs, /data-jbae-match-index/u);
-  assert.match(adminJs, /function renderJbaePreview\(match\)/u);
-  assert.match(adminJs, /control\.dataset\.jbaeField=key/u);
+  assert.match(adminJs, /function renderJbaePreview\\(match\\)/u);
+  assert.match(adminJs, /control\\.dataset\\.jbaeField=key/u);
   assert.match(adminJs, /data-jbae-apply/u);
-  assert.match(adminJs, /match\.source\.license/u);
-  assert.match(adminJs, /match\.source\.licenseUrl/u);
-  assert.match(adminJs, /Consultar licencia/u);
-  assert.match(adminJs, /match\.source\.notice/u);
-  assert.match(adminJs, /previewField\.value/u);
+  assert.match(adminJs, /appendEvidenceLink/u);
+  assert.match(adminJs, /overallEvidenceLabels/u);
+  assert.match(adminJs, /Estado: /u);
+  assert.match(adminJs, /Investigación: /u);
+  assert.doesNotMatch(adminJs, /Alternativas recibidas|Otros estados de investigación|Confianza reportada|match\\.source\\.notice/u);
+  assert.match(adminJs, /previewField\\.value/u);
 });
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
