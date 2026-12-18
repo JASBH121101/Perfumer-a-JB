@@ -87,7 +87,8 @@ test("mobile advisor textarea uses readable dark-mode contrast and compact float
   assert.match(finalUxCss, /content:\s*"Asesor"/u);
 });
 test("clean fragrance carousel uses a strict vertical media stage with a non-overlapping copy boundary", () => {
-  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-desktop-editorial-v1"));
+  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-carousel-visibility-typography-v2"));
+  assert.ok(cleanCarouselCss.includes(".maison-occasion-slide[hidden] {\\n  display: none !important;"));
   assert.ok(cleanCarouselCss.includes("display: flex;"));
   assert.ok(cleanCarouselCss.includes("flex-direction: column;"));
   assert.ok(cleanCarouselCss.includes("flex: 0 0 clamp(320px,42vw,460px);"));
@@ -100,5 +101,7 @@ test("clean fragrance carousel uses a strict vertical media stage with a non-ove
   assert.ok(cleanCarouselCss.includes("border-top: 1px solid rgba(212,175,55,.28);"));
   assert.ok(cleanCarouselCss.includes(".maison-occasion-slide__media::before"));
   assert.ok(cleanCarouselCss.includes("content: none !important;"));
+  assert.ok(cleanCarouselCss.includes("font-size: clamp(16px, 1.18vw, 18px);"));
+  assert.ok(cleanCarouselCss.includes("font-size: 15px;"));
 });
 
