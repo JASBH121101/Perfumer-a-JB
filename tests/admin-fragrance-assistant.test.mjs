@@ -125,7 +125,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
 
   assert.equal(match.concentration, "Eau de Parfum");
   assert.equal(match.audience, "Unisex");
-  assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Dulce"]);
+  assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
   assert.deepEqual(match.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.deepEqual(match.climateTags, ["Invierno", "Verano"]);
   assert.equal(match.intensityLevel, "Intensa");
@@ -142,7 +142,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   const patch = buildJbaeFragranceFieldPatch(match);
   assert.equal(patch.concentration, "EDP");
   assert.equal(patch.audience, "Unisex");
-  assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Dulce"]);
+  assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
   assert.deepEqual(patch.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.equal(patch.climateTags, "Invierno, Verano");
   assert.equal(patch.intensityLevel, "Intensa");
@@ -156,6 +156,34 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.equal("volumeMl" in patch, false, "The sold bottle volume must be entered from its physical label");
   assert.equal("classification" in patch, false, "Original/Inspiration/Generic product type stays user-controlled");
   assert.ok(patch.description.length > 80);
+});
+
+test("JBAE keeps Gourmand distinct from Dulce and never derives aromatic profiles from technical family", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Asad Bourbon",
+    brand: "Lattafa",
+    attributes: {
+      family: "Gourmand",
+      accords: ["gourmand", "sweet", "green", "smoky"],
+      topNotes: ["Cocoa", "Cardamom", "Caramel"],
+      character: "A boozy, vanilla-heavy cousin of Asad",
+    },
+    evidence: { status: "unconfirmed" },
+  });
+
+  assert.equal(match.olfactoryFamily, "Gourmand");
+  assert.deepEqual(match.aromaticProfiles, ["Gourmand", "Dulce", "Verde", "Ahumado"]);
+  assert.deepEqual(match.topNotes, ["Cacao", "Cardamomo", "Caramelo"]);
+  assert.equal(match.characterTraits, "Una variante de Asad con notas licorosas y un marcado protagonismo de vainilla.");
+
+  const familyOnly = normalizeJbaeFragranceMatch({
+    name: "Family Only",
+    brand: "Unknown House",
+    attributes: { family: "Gourmand" },
+    evidence: { status: "unconfirmed" },
+  });
+  assert.equal(familyOnly.olfactoryFamily, "Gourmand");
+  assert.deepEqual(familyOnly.aromaticProfiles, []);
 });
 
 test("Research Engine distinguishes unreported values, untraceable values, unavailable fields and conflicts", () => {
