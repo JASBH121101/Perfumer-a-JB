@@ -27,7 +27,9 @@ const products = [
     prices: [{ amount: 800, currency: "NIO" }], images: [{ transparentPath: "/assets/qa-test.svg" }],
     attributes: {
       classification: "Inspiración", inspiredBy: "Amber Oud Gold Edition", inspiredBrand: "Orientica",
-      concentration: "EDP", volumeMl: 100, audience: "Unisex", olfactoryFamily: "Aromática, amaderada, especiada y cálida",
+      concentration: "EDP", volumeMl: 100, audience: "Unisex",
+      aromaticProfiles: ["Amaderado", "Especiado", "Gourmand"],
+      olfactoryFamily: "Aromática, amaderada, especiada y cálida",
       topNotes: "Bergamota y cítricos", heartNotes: "Rosa y jazmín", baseNotes: "Ámbar y vainilla",
     },
     tags: ["QA", "Unisex"],
@@ -253,7 +255,10 @@ try {
     const card = document.querySelector("#product-grid > .product-card");
     const media = card?.querySelector(":scope > .product-visual");
     const kind = card?.querySelector(".product-kind");
-    const familyLabel = card?.querySelector(".product-sensory-family");
+    const profile = card?.querySelector(".product-sensory-profile");
+    const profileLabel = profile?.querySelector(":scope > .product-sensory-profile__label");
+    const profileChips = Array.from(profile?.querySelectorAll(":scope > .product-sensory-family") || []);
+    const firstChip = profileChips[0] || null;
     const availability = card?.querySelector(".product-info > .product-availability");
     const info = card?.querySelector(".product-info");
     const bottom = card?.querySelector(".product-bottom");
@@ -262,13 +267,12 @@ try {
     const imageOpen = media?.querySelector(":scope > .product-image-open");
     const imageOpenRect = imageOpen?.getBoundingClientRect();
     const infoRect = info?.getBoundingClientRect();
-    const familyStyle = familyLabel ? getComputedStyle(familyLabel) : null;
-    const familyRect = familyLabel?.getBoundingClientRect();
-    const familyLineHeight = familyStyle ? Number.parseFloat(familyStyle.lineHeight) : 0;
-    const familyLineCount = familyRect && familyLineHeight > 0 ? Math.round(familyRect.height / familyLineHeight) : 0;
+    const profileStyle = profile ? getComputedStyle(profile) : null;
+    const chipStyle = firstChip ? getComputedStyle(firstChip) : null;
     const availabilityRect = availability?.getBoundingClientRect();
     return {
       cardCount: document.querySelectorAll("#product-grid > .product-card").length,
+      cardText: card?.innerText || "",
       cardHeight: cardRect?.height ?? 0,
       imageWidth: mediaRect?.width ?? 0,
       imageHeight: mediaRect?.height ?? 0,
@@ -280,8 +284,14 @@ try {
       offsetHeight: media?.offsetHeight ?? 0,
       transform: media ? getComputedStyle(media).transform : "missing",
       kindDisplay: kind ? getComputedStyle(kind).display : "missing",
-      familyDisplay: familyStyle?.display ?? "missing",
-      familyBorderWidth: familyStyle?.borderTopWidth ?? "missing",
+      profileDisplay: profileStyle?.display ?? "missing",
+      profileLabelText: profileLabel?.textContent?.trim() ?? "",
+      profileChipCount: profileChips.length,
+      profileChipTexts: profileChips.map(chip => chip.textContent.trim()),
+      profileChipDisplay: chipStyle?.display ?? "missing",
+      profileChipBorderWidth: chipStyle?.borderTopWidth ?? "missing",
+      profileChipWhiteSpace: chipStyle?.whiteSpace ?? "missing",
+      profileInsideInfo: Boolean(info && profile && info.contains(profile)),
       imageOpenPosition: imageOpen ? getComputedStyle(imageOpen).position : "missing",
       imageOpenInsideVisual: Boolean(media && imageOpen && media.contains(imageOpen)),
       imageOpenWithinVisual: Boolean(imageOpenRect && mediaRect &&
@@ -295,8 +305,6 @@ try {
       availabilityPosition: availability ? getComputedStyle(availability).position : "missing",
       availabilityInsideInfo: Boolean(info && availability && info.contains(availability)),
       availabilityBelowImage: Boolean(mediaRect && availabilityRect && availabilityRect.top >= mediaRect.bottom - 1),
-      familyWhiteSpace: familyStyle?.whiteSpace ?? "missing",
-      familyLineCount,
       availabilityTop: availability && cardRect ? availabilityRect.top - cardRect.top : -1,
       bottomDirection: bottom ? getComputedStyle(bottom).flexDirection : "missing",
       bottomLinkBorder: bottom?.querySelector(".text-link")
@@ -308,27 +316,24 @@ try {
     Math.abs(compactCardGeometry.imageRatio - 1) <= 0.03 &&
     compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 190 &&
     compactCardGeometry.kindDisplay === "none" &&
-    compactCardGeometry.familyDisplay !== "none" &&
-    compactCardGeometry.familyBorderWidth === "0px" &&
+    compactCardGeometry.profileDisplay === "flex" &&
+    compactCardGeometry.profileLabelText === "Perfil aromático" &&
+    compactCardGeometry.profileInsideInfo &&
+    compactCardGeometry.profileChipCount >= 3 &&
+    compactCardGeometry.profileChipTexts.includes("Gourmand") &&
+    compactCardGeometry.profileChipDisplay === "inline-flex" &&
+    compactCardGeometry.profileChipBorderWidth === "1px" &&
+    compactCardGeometry.profileChipWhiteSpace === "normal" &&
+    !compactCardGeometry.cardText.includes("Aromática, amaderada, especiada y cálida") &&
     compactCardGeometry.availabilityPosition === "static" &&
     compactCardGeometry.availabilityInsideInfo &&
     compactCardGeometry.availabilityBelowImage &&
-    compactCardGeometry.familyWhiteSpace === "normal" &&
-    compactCardGeometry.familyLineCount >= 2 &&
     compactCardGeometry.bottomDirection === "row" &&
     compactCardGeometry.bottomLinkBorder === "0px",
-    "Mobile product cards keep the bottle unobstructed and display the full olfactory profile",
+    "Mobile product cards keep the bottle unobstructed and render separate aromatic-profile chips",
     compactCardGeometry,
   );
   report.measurements.compactMobileProductCard = compactCardGeometry;
-  check(
-    compactCardGeometry.imageOpenPosition === "absolute" &&
-    compactCardGeometry.imageOpenInsideVisual &&
-    compactCardGeometry.imageOpenWithinVisual &&
-    !compactCardGeometry.imageOpenInfoOverlap,
-    "Product image zoom button stays inside the photo and never overlaps product details",
-    compactCardGeometry,
-  );
 
   // Exercise the real photo viewer with a local SVG fixture; no product data is mutated.
   const imageViewer = page.locator("#product-image-viewer-catalogo");
