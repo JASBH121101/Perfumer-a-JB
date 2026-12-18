@@ -121,10 +121,34 @@ function cleanList(value, maxItems = 24, maxLength = 80) {
   }).slice(0, maxItems);
 }
 
+const FRAGRANCE_NOTE_TRANSLATIONS = new Map([
+  ["lavender","Lavanda"],["mirabelle","Ciruela mirabel"],["pink pepper","Pimienta rosa"],
+  ["cocoa","Cacao"],["cacao","Cacao"],["nutmeg","Nuez moscada"],["davana","Davana"],
+  ["bergamot","Bergamota"],["lemon","Limón"],["lime","Lima"],["orange","Naranja"],
+  ["mandarin","Mandarina"],["grapefruit","Pomelo"],["apple","Manzana"],["pear","Pera"],
+  ["peach","Durazno"],["plum","Ciruela"],["blackcurrant","Grosella negra"],
+  ["red berries","Frutos rojos"],["pineapple","Piña"],["jasmine","Jazmín"],
+  ["rose","Rosa"],["orange blossom","Flor de azahar"],["tuberose","Nardo"],
+  ["lily of the valley","Muguete"],["geranium","Geranio"],["violet","Violeta"],
+  ["cinnamon","Canela"],["cardamom","Cardamomo"],["saffron","Azafrán"],
+  ["ginger","Jengibre"],["clove","Clavo de olor"],["vanilla","Vainilla"],
+  ["tonka bean","Haba tonka"],["amber","Ámbar"],["musk","Almizcle"],
+  ["white musk","Almizcle blanco"],["cedar","Cedro"],["sandalwood","Sándalo"],
+  ["patchouli","Pachulí"],["vetiver","Vetiver"],["oud","Oud"],["agarwood","Madera de oud"],
+  ["leather","Cuero"],["incense","Incienso"],["benzoin","Benjuí"],
+  ["cashmere wood","Madera de cachemira"],["guaiac wood","Madera de guayaco"],
+  ["sea notes","Notas marinas"],["marine notes","Notas marinas"],["aquatic notes","Notas acuáticas"],
+  ["pink peppercorn","Pimienta rosa"],["black pepper","Pimienta negra"],
+]);
+function translateFragranceNote(value) {
+  const original=cleanText(String(value??""),80);
+  if(!original)return "";
+  return FRAGRANCE_NOTE_TRANSLATIONS.get(normalizeKey(original))||original;
+}
 function cleanNotes(value) {
-  return cleanList(value, 24, 80).filter(item =>
-    !/^(?:not available|unavailable|unknown|not reported|n\\/?a|none|no data|sin dato|no disponible|desconocido)$/iu.test(normalizeKey(item)),
-  );
+  return cleanList(value, 24, 80)
+    .filter(item => !/^(?:not available|unavailable|unknown|not reported|n\\/?a|none|no data|sin dato|no disponible|desconocido)$/iu.test(normalizeKey(item)))
+    .map(translateFragranceNote);
 }
 
 function normalizeAudience(value) {
