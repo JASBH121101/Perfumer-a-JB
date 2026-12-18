@@ -838,7 +838,7 @@ test("MAISON JB mobile product cards remove redundant rows and keep the full det
   assert.match(compactCardsCss, /height: calc\(50vw - 20px\) !important;[\s\S]*?max-height: none !important;[\s\S]*?align-self: start/u);
   assert.match(compactCardsCss, /\.product-kind\s*\{\s*display: none !important;/u);
   assert.match(compactCardsCss, /\.product-sensory-profile__label/u);
-  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?border: 0;[\s\S]*?white-space: normal/u);
+  assert.match(compactCardsCss, /\.product-sensory-profile\s*\{[\s\S]*?display: flex;[\s\S]*?flex-wrap: wrap/u);\n  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?display: inline-flex;[\s\S]*?border: 1px solid rgba\(212, 175, 55, \.45\);[\s\S]*?white-space: normal/u);
   assert.match(compactCardsCss, /product-info > \.product-availability\s*\{[\s\S]*?position: static !important;/u);
   assert.match(compactCardsCss, /\.product-key-notes,[\s\S]*?\.product-card-specs,[\s\S]*?\.product-card-stock\s*\{\s*display: none !important;/u);
   assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
