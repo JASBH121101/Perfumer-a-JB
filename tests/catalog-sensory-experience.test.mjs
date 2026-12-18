@@ -57,6 +57,8 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent/u);
   assert.ok(store.includes('className = "maison-occasion-carousel"'));
   assert.ok(store.includes('className = "maison-occasion-slide"'));
+  assert.ok(store.includes('document.createElement("div");'));
+  assert.doesNotMatch(store, /createElement\("article"\)[\s\S]{0,100}maison-occasion-slide/u);
   assert.ok(store.includes('className = "maison-occasion-slide__profiles"'));
   assert.ok(store.includes('className = "maison-occasion-slide__profile"'));
   assert.ok(store.includes('action.textContent = "VER FRAGANCIA"'));
@@ -64,6 +66,8 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.match(store, /product\?\.description/u);
   assert.match(cleanCarouselCss, /grid-template-columns:\s*minmax\(0, 44%\) minmax\(0, 1fr\)/u);
   assert.match(cleanCarouselCss, /maison-occasion-slide__description[\s\S]*?-webkit-line-clamp:\s*5/u);
+  assert.match(cleanCarouselCss, /grid-template-rows:\s*minmax\(560px, auto\)/u);
+  assert.match(cleanCarouselCss, /carouselEditorialDescriptionNotClipped|display:\s*block;[\s\S]*?overflow:\s*visible/u);
   assert.match(cleanCarouselCss, /@media \(max-width: 650px\)[\s\S]*?maison-occasion-slide__description[\s\S]*?display: none !important/u);
   assert.ok(store.includes("imageOpen.dataset.imagePreview = cover"));
   assert.ok(store.includes("() => activateSlide(activeSlideIndex + 1)"));
