@@ -44,3 +44,17 @@ Mejorar la experiencia móvil y de escritorio de todos los formularios del Admin
 - La PR se mantiene en borrador y apilada sobre la PR #426.
 - Sin cambios en `main`, Cloudflare Pages, Worker, Neon o R2.
 - No se realizaron escrituras de ventas, pagos ni inventario.
+
+## Seguimiento de auditoría — 18-12-2026
+
+- El primer ciclo de CI encontró expectativas antiguas en pruebas de versiones de assets, textos del resumen JBAE y ayudas de notas olfativas. Se actualizaron para validar el contrato vigente, no el texto/versionado anterior.
+- Se eliminó el último placeholder dinámico detectado en la recepción de transferencias (admin-locations.js). La orientación ahora aparece fuera del cuadro de texto.
+- Se limpiaron expresiones residuales en los controles dinámicos de liquidación de casos comerciales (admin-commerce-operations.js) que quedaron después de retirar placeholders.
+- Se ajustaron las pruebas de JB Fragrance al resumen español actual y se conservaron las comprobaciones de selección explícita y de no sobrescritura de campos ya completados.
+- Los workflows de suite completa y JB Expert QA agregaron como destino permitido la rama base de esta PR apilada: fix/maison-jb-carousel-admin-visual-20261217. La configuración anterior solo contemplaba main y otros destinos, por lo que no disparaba esos workflows para esta PR.
+- En el commit de aplicación bbb6e39, las pruebas de fotografías/catálogo y el smoke test de API terminaron en SUCCESS. Después se modificaron únicamente los filtros de workflows; todavía no se observa una ejecución de la suite completa ni de JB Expert QA sobre el HEAD final 19ac963.
+- No se ejecutó el Worker dry-run, no se hicieron pruebas visuales reales Android/escritorio y no se certifican todavía los contratos transaccionales de ventas, pagos, compras, entradas y gastos.
+
+## Estado de certificación
+
+**PENDING** — Los cambios de código y las correcciones de pruebas están en la rama aislada, pero la PR sigue en borrador. La certificación completa requiere una ejecución válida de npm test, el Worker dry-run y la auditoría funcional/visual. No fusionar ni desplegar mientras esos puntos sigan pendientes.
