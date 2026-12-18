@@ -326,7 +326,7 @@ function renderDeliverySection(host, order, delivery) {
     destination.name = "destinationArea";
     destination.required = true;
     destination.maxLength = 100;
-    destination.placeholder = "Ej. Granada";
+    destination
     destinationLabel.append(destination);
     const zoneLabel = node("label", "", "Zona configurada");
     const zone = node("select");
@@ -425,7 +425,7 @@ function renderDeliverySection(host, order, delivery) {
       publicMessage.maxLength = 240;
       publicMessage.rows = 2;
       publicMessage.required = true;
-      publicMessage.placeholder = "Mensaje breve y seguro para el cliente";
+      publicMessage
       publicLabel.append(publicMessage);
       const isPublicLabel = node("label", "checkbox-row", "Publicar este evento en el seguimiento");
       const isPublic = node("input");
@@ -514,7 +514,7 @@ function renderReservation(reservation) {
     input.required = true;
     input.minLength = 4;
     input.maxLength = 120;
-    input.placeholder = "Ej. REC-2026-0001";
+    input
     label.append(input);
     const button = node("button", "button button-dark", "Verificar y reponer stock");
     button.type = "submit";
@@ -665,7 +665,7 @@ function renderDetail(order, reservation, delivery) {
     reason.minLength = 3;
     reason.maxLength = 500;
     reason.rows = 2;
-    reason.placeholder = "Registrá por qué se cambia el estado";
+    reason
     reasonLabel.append(reason);
     const submit = node("button", "button button-dark", "Actualizar estado");
     submit.type = "submit";
