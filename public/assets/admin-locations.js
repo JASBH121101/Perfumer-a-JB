@@ -184,7 +184,7 @@ if (panel) {
           const reason = document.createElement("textarea");
           reason.rows = 2;
           reason.maxLength = 500;
-          reason.setAttribute("aria-label", "Motivo de faltante para " + item.productName);
+          reason.setAttribute("aria-label", "Motivo del faltante para " + item.productName);
           const reasonHelp = node("small", "Completá el motivo si la cantidad recibida es menor que la enviada.");
           label.append(input, reason, reasonHelp);
           receiptFields.append(label);
