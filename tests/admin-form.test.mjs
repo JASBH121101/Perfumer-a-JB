@@ -110,7 +110,7 @@ test("admin form renders the requested olfactory profile as a separate section",
   assert.match(source, /Notas de salida/u);
   assert.match(source, /Notas de corazón/u);
   assert.match(source, /Notas de fondo/u);
-  assert.match(source, /Una nota por línea/u);
+  assert.match(source, /Escribí una nota y presioná Enter para agregar la siguiente/u);
   assert.match(source, /serializeOlfactoryNotes/u);
   assert.match(adminStyles, /grid-template-columns:minmax\(0,1fr\)/u);
 });
