@@ -780,11 +780,9 @@ const server = createServer(async (request, response) => {
 
     if (pathname === "/assets/runtime-config.js") {
       const apiBase = "http://" + host + ":" + port + "/api/";
-      // QA-only synthetic session: this file is served exclusively by the isolated local preview.
-      // The preview API returns synthetic Admin/catalog fixtures and permits only authenticated, in-memory product creation.
+      // The isolated preview supplies configuration only. Audits must authenticate through the visible login form.
       const body = "window.PERFUMERIA_CONFIG = Object.freeze({ apiBaseUrl: " +
         JSON.stringify(apiBase) + " });" +
-        "try { sessionStorage.setItem('jb_session_token', 'synthetic-qa-session'); } catch {}" +
         String.fromCharCode(10);
       response.writeHead(200, {
         "content-type": "text/javascript; charset=utf-8",
