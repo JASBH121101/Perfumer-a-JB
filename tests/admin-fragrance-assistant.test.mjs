@@ -132,6 +132,10 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.equal(match.projectionLevel, "Alta");
   assert.equal(match.sillageLevel, "Alta");
   assert.equal(match.longevityOption, "8–10 horas");
+  assert.deepEqual(match.topNotes, ["Piña", "Crema quemada"]);
+  assert.deepEqual(match.heartNotes, ["Canela"]);
+  assert.deepEqual(match.baseNotes, ["Vainilla", "Sándalo"]);
+  assert.equal(match.characterTraits, "Cálido y envolvente");
   assert.equal(match.fieldEvidence.identity.source.name, "10ML");
   assert.equal(match.fieldEvidence.topNotes.status, "unconfirmed");
 
