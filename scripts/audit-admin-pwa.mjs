@@ -120,7 +120,23 @@ try{
       Object.defineProperty(window.navigator,"install",{configurable:true,value:install});
     });
     const modernPage=await modernContext.newPage();
+    await modernPage.route("**/api/auth/login",async route=>{
+      let body={};
+      try{body=route.request().postDataJSON()||{};}catch{}
+      if(body.username==="qa-owner"&&body.password==="Synthetic-Password-123!"){
+        await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
+      }else{
+        await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
+      }
+    });
     await modernPage.goto(adminUrl,{waitUntil:"load",timeout:30000});
+    await modernPage.locator("#login-panel").waitFor({state:"visible",timeout:10000});
+    await modernPage.locator('#login-form [name="username"]').fill("qa-owner");
+    await modernPage.locator('#login-form [name="password"]').fill("Synthetic-Password-123!");
+    await modernPage.locator('#login-form button[type="submit"]').click();
+    await modernPage.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
+    assert.equal(await modernPage.evaluate(()=>sessionStorage.getItem("jb_session_token")),"synthetic-qa-session","Install audit must enter Admin through the visible synthetic login form.");
+    check("Modern install flow authenticates through the visible login form");
     const modernButton=modernPage.locator("[data-admin-pwa-install]");
     await modernButton.waitFor({state:"visible",timeout:5000}).catch(async error=>{
       const state=await modernPage.evaluate(()=>({
