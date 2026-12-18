@@ -159,7 +159,10 @@ const FRAGRANCE_NOTE_TRANSLATIONS = new Map([
   ["fig leaf","Hoja de higuera"],["fig leaves","Hojas de higuera"],
   ["cashmere","Cachemira"],["cashmere musk","Almizcle de cachemira"],
 ]);
-const LIKELY_ENGLISH_NOTE_WORDS = /\\b(wood|woods|flower|flowers|blossom|pepper|berry|berries|fruit|fruits|leaf|leaves|root|roots|seed|seeds|petal|petals|musk|vanilla|amber|coconut|cream|sugar|caramel|spice|spices|powder|salt|sea|ocean|water|fresh|green|sweet|warm|dry|earthy|woody|aquatic|citrus|floral|fruity|gourmand|herbal|aromatic|ozonic|mineral|moss|leather|suede|cedar|sandal|patchouli|vetiver|cardamom|cinnamon|nutmeg|clove|ginger|orange|lemon|lime|grapefruit|mandarin|apple|pear|peach|plum|cherry|fig|jasmine|rose|iris|violet|lavender|cocoa|coffee|chocolate|honey|almond|hazelnut|pistachio|rum|whiskey|cognac|tobacco|incense|myrrh|labdanum|benzoin|balsam|resin|cypress|rosemary|sage|thyme|mint|basil|anise|fennel|juniper|coriander|heliotrope|orchid|freesia|magnolia|lilac|peony|chamomile|oak|ambergris|ozone|smoke|raspberry|strawberry|blackberry|blueberry|mango|lychee|melon|watermelon|pineapple)\\b/iu;
+const LIKELY_ENGLISH_NOTE_WORDS = new RegExp(
+  "\\b(wood|woods|flower|flowers|blossom|pepper|berry|berries|fruit|fruits|leaf|leaves|root|roots|seed|seeds|petal|petals|musk|vanilla|amber|coconut|cream|sugar|caramel|spice|spices|powder|salt|sea|ocean|water|fresh|green|sweet|warm|dry|earthy|woody|aquatic|citrus|floral|fruity|gourmand|herbal|aromatic|ozonic|mineral|moss|leather|suede|cedar|sandal|patchouli|vetiver|cardamom|cinnamon|nutmeg|clove|ginger|orange|lemon|lime|grapefruit|mandarin|apple|pear|peach|plum|cherry|fig|jasmine|rose|iris|violet|lavender|cocoa|coffee|chocolate|honey|almond|hazelnut|pistachio|rum|whiskey|cognac|tobacco|incense|myrrh|labdanum|benzoin|balsam|resin|cypress|rosemary|sage|thyme|mint|basil|anise|fennel|juniper|coriander|heliotrope|orchid|freesia|magnolia|lilac|peony|chamomile|oak|ambergris|ozone|smoke|raspberry|strawberry|blackberry|blueberry|mango|lychee|melon|watermelon|pineapple)\\b",
+  "iu"
+);
 
 function translateFragranceNote(value) {
   const original=cleanText(String(value??""),80);
