@@ -417,7 +417,8 @@ test("JBAE localizes common English notes, fragrance family and removes unavaila
   assert.deepEqual(match.topNotes, ["Lavanda", "Ciruela mirabel", "Pimienta rosa"]);
   assert.deepEqual(match.heartNotes, ["Cacao", "Nuez moscada", "Davana"]);
   assert.deepEqual(match.baseNotes, ["Vainilla", "Sándalo"]);
-  assert.deepEqual(match.aromaticProfiles, ["Dulce", "Amaderado"]);
+  assert.ok(match.aromaticProfiles.every(value => ["Cítrico","Dulce","Amaderado","Aromático","Fresco","Acuático","Especiado","Floral","Frutal","Avainillado","Ambarado","Atalcado","Cuero","Almizclado"].includes(value)));
+  assert.deepEqual(match.aromaticProfiles, ["Dulce", "Amaderado", "Avainillado"]);
   const patch = buildJbaeFragranceFieldPatch(match);
   assert.doesNotMatch(patch.description, /Not available|N\\/A|Boozy vanilla|gourmand/iu);
 });
