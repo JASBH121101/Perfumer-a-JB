@@ -146,8 +146,9 @@ function translateFragranceNote(value) {
   return FRAGRANCE_NOTE_TRANSLATIONS.get(normalizeKey(original))||original;
 }
 function cleanNotes(value) {
+  const blocked = new Set(["not available","unavailable","unknown","not reported","n a","none","no data","sin dato","no disponible","desconocido"]);
   return cleanList(value, 24, 80)
-    .filter(item => !/^(?:not available|unavailable|unknown|not reported|n\\/?a|none|no data|sin dato|no disponible|desconocido)$/iu.test(normalizeKey(item)))
+    .filter(item => !blocked.has(normalizeKey(item)))
     .map(translateFragranceNote);
 }
 
