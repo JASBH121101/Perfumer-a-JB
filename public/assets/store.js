@@ -797,7 +797,7 @@ function renderOccasionDiscoverySections(products) {
     editorialTitle.textContent = String(product?.name || "Fragancia");
     copy.append(editorialEyebrow, editorialTitle);
 
-    const commercialDescription = String(product?.description ?? "").replace(/\\s+/gu, " ").trim();
+    const commercialDescription = String(product?.description ?? "").replace(/\s+/gu, " ").trim();
     if (commercialDescription) {
       const description = document.createElement("p");
       description.className = "maison-occasion-slide__description";
