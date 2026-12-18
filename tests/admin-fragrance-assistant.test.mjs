@@ -125,7 +125,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
 
   assert.equal(match.concentration, "Eau de Parfum");
   assert.equal(match.audience, "Unisex");
-  assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
+  assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Dulce"]);
   assert.deepEqual(match.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.deepEqual(match.climateTags, ["Invierno", "Verano"]);
   assert.equal(match.intensityLevel, "Intensa");
@@ -138,7 +138,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   const patch = buildJbaeFragranceFieldPatch(match);
   assert.equal(patch.concentration, "EDP");
   assert.equal(patch.audience, "Unisex");
-  assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
+  assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Dulce"]);
   assert.deepEqual(patch.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.equal(patch.climateTags, "Invierno, Verano");
   assert.equal(patch.intensityLevel, "Intensa");
@@ -400,4 +400,24 @@ test("Research Engine B2 keeps provider, specialist, community, editorial and ma
   assert.deepEqual(Object.fromEntries(ranked.map(item => [item.value, item.sourceClass])), {
     specialist: "secondary", provider: "provider", editorial: "editorial_inference", manual: "manual", unknown: "unclassified",
   });
+});
+
+test("JBAE localizes common English notes, fragrance family and removes unavailable placeholders", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Asad Bourbon", brand: "Lattafa",
+    attributes: {
+      family: "Boozy vanilla",
+      topNotes: ["Lavender", "Mirabelle", "Pink pepper", "Not available"],
+      heartNotes: ["Cocoa", "Nutmeg", "Davana", "N/A"],
+      baseNotes: ["Vanilla", "Sandalwood"],
+      accords: ["gourmand", "woody"],
+    },
+  });
+  assert.equal(match.olfactoryFamily, "Vainilla licorosa");
+  assert.deepEqual(match.topNotes, ["Lavanda", "Ciruela mirabel", "Pimienta rosa"]);
+  assert.deepEqual(match.heartNotes, ["Cacao", "Nuez moscada", "Davana"]);
+  assert.deepEqual(match.baseNotes, ["Vainilla", "Sándalo"]);
+  assert.deepEqual(match.aromaticProfiles, ["Dulce", "Amaderado"]);
+  const patch = buildJbaeFragranceFieldPatch(match);
+  assert.doesNotMatch(patch.description, /Not available|N\\/A|Boozy vanilla|gourmand/iu);
 });
