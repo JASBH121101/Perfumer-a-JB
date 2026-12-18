@@ -182,7 +182,7 @@ test("Mobile functional QA starts unauthenticated and obtains its session throug
   assert.ok(audit.includes("Wrong-Password-123!"));
   assert.ok(audit.includes('data-visibility-target="login-secret"'));
   assert.ok(audit.includes("Synthetic-Password-123!"));
-  assert.ok(audit.includes("visible login form before opening the dashboard"));
+  assert.ok(audit.includes("visible Admin login form before opening the dashboard"));
   assert.ok(audit.includes("Authenticated session survives reload and is revalidated through /api/auth/me"));
 });
 

@@ -61,7 +61,7 @@ test("Functional audit covers eight navigation modules, modal, forms, PDF and ex
   assert.match(audit, /Logout clears the synthetic session/);
   assert.match(audit, /Admin login keeps the user on the login screen and shows the API error for invalid credentials/u);
   assert.match(audit, /Synthetic preview authenticates through the visible Admin login form before opening the dashboard/u);
-  assert.match(audit, /Authenticated session survives reload and is revalidated through \\/api\\/auth\\/me/u);
+  assert.ok(audit.includes("Authenticated session survives reload and is revalidated through /api/auth/me"));
   assert.match(audit, /External requests were observed/);
   assert.match(audit, /Runtime errors \(including unexpected HTTP responses\):/);
   assert.match(audit, /expectedApiResponses\.some\(item=>item\.method==="POST"&&item\.path==="\/api\/admin\/products"&&item\.status===401\)/);

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { getCatalogCategoryLabel } from "../public/assets/catalog-options.js";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");

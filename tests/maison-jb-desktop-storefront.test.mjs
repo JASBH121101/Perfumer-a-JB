@@ -36,7 +36,7 @@ test("single-page catalog hides pagination and multi-page responses reveal it", 
 
 test("desktop cards, imagery and footer use the MAISON JB luxury layout", () => {
   assert.match(desktop, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/u);
-  assert.match(desktop, /aspect-ratio:\s*4\s*\/\s*5/u);
+  assert.match(desktop, /aspect-ratio:\s*4\s*\/\s*4\.5/u);
   assert.match(desktop, /background:\s*#5A0D1C/u);
   assert.match(desktop, /background:\s*#30242A/u);
 });
