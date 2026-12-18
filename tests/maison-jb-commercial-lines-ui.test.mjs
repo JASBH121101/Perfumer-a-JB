@@ -34,10 +34,11 @@ test("storefront uses filters for commercial line navigation instead of a second
   assert.doesNotMatch(store, /COMMERCIAL_LINE_RENDER_ORDER|renderCommercialLineSections/u);
 });
 
-test("occasion discovery uses Carousel Intelligence and the clean editorial fragrance treatment", () => {
+test("occasion discovery uses Carousel Intelligence and separates olfactory profiles from fragrance notes", () => {
   const html = read("public/index.html");
   const store = read("public/assets/store.js");
   const intelligence = read("public/assets/hero-carousel-intelligence.mjs");
+  const carouselCss = read("public/assets/maison-jb-clean-fragrance-carousel.css");
   const toolbar = html.indexOf('class="catalog-tools"');
   const inventory = html.indexOf('id="product-grid"');
   const occasions = html.indexOf('id="occasion-discovery-sections"');
@@ -51,6 +52,17 @@ test("occasion discovery uses Carousel Intelligence and the clean editorial frag
   const carouselProfileRenderer = store.slice(carouselProfileStart, carouselActionStart);
   assert.ok(carouselProfileStart >= 0 && carouselActionStart > carouselProfileStart);
   assert.doesNotMatch(carouselProfileRenderer, /attributes\.olfactoryFamily/u);
+  assert.ok(store.includes('import { parseOlfactoryNotes } from "./olfactory-notes.js?'));
+  assert.ok(store.includes("const noteValues = parseOlfactoryNotes(["));
+  assert.ok(store.includes("attributes.topNotes"));
+  assert.ok(store.includes("attributes.heartNotes"));
+  assert.ok(store.includes("attributes.baseNotes"));
+  assert.ok(store.includes('profileLabel.textContent = "Perfil olfativo"'));
+  assert.ok(store.includes('notesLabel.textContent = "Notas olfativas"'));
+  assert.ok(store.includes('notes.textContent = noteValues.join(" · ")'));
+  assert.ok(carouselCss.includes(".maison-occasion-slide__sensory {"));
+  assert.ok(carouselCss.includes(".maison-occasion-slide__sensory-label {"));
+  assert.ok(carouselCss.includes(".maison-occasion-slide__notes {"));
   assert.match(store, /maison-occasion-slide__profiles/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
   assert.match(store, /startAutoplay/u);
