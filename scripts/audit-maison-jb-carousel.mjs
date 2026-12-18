@@ -276,6 +276,32 @@ try {
         const occasionCtaStyle = fragranceCta ? getComputedStyle(fragranceCta) : null;
         const occasionGridColumns = activeOccasionSlide
           ? getComputedStyle(activeOccasionSlide).gridTemplateColumns : "";
+        const occasionVisibleSlideCount = occasionSlides.filter(slide =>
+          !slide.hidden && getComputedStyle(slide).display !== "none" &&
+          slide.getBoundingClientRect().width > 0 && slide.getBoundingClientRect().height > 0
+        ).length;
+        const occasionSlideMediaBounds = occasionMediaRect ? {
+          left: occasionMediaRect.left, right: occasionMediaRect.right,
+          top: occasionMediaRect.top, bottom: occasionMediaRect.bottom,
+          width: occasionMediaRect.width, height: occasionMediaRect.height,
+        } : null;
+        const occasionSlideCopyBounds = occasionCopyRect ? {
+          left: occasionCopyRect.left, right: occasionCopyRect.right,
+          top: occasionCopyRect.top, bottom: occasionCopyRect.bottom,
+          width: occasionCopyRect.width, height: occasionCopyRect.height,
+        } : null;
+        const occasionDescriptionStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__description")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__description")) : null;
+        const occasionNotesStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__notes")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__notes")) : null;
+        const occasionTitleStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__title")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__title")) : null;
+        const occasionEyebrowStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__eyebrow")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__eyebrow")) : null;
+        const occasionProfileFontSize = profileTag ? Number.parseFloat(getComputedStyle(profileTag).fontSize) : 0;
+        const occasionColumnWidths = occasionGridColumns.split(" ").map(value => Number.parseFloat(value)).filter(Number.isFinite);
+        const occasionMediaColumnRatio = occasionColumnWidths.length === 2 && occasionColumnWidths.reduce((sum, value) => sum + value, 0) > 0
+          ? occasionColumnWidths[0] / occasionColumnWidths.reduce((sum, value) => sum + value, 0) : 0;
         return {
           heroMode: hero?.dataset.heroMode || "",
           heroVisible: Boolean(hero && hero.getClientRects().length && getComputedStyle(hero).display !== "none"),
@@ -367,6 +393,15 @@ try {
             };
           }),
           occasionGridColumns,
+          occasionVisibleSlideCount,
+          occasionMediaColumnRatio,
+          occasionSlideMediaBounds,
+          occasionSlideCopyBounds,
+          occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
+          occasionNotesFontSize: Number.parseFloat(occasionNotesStyle?.fontSize || "0"),
+          occasionTitleFontSize: Number.parseFloat(occasionTitleStyle?.fontSize || "0"),
+          occasionEyebrowFontSize: Number.parseFloat(occasionEyebrowStyle?.fontSize || "0"),
+          occasionProfileFontSize,
           duplicateOccasionIntroVisible: Boolean(occasionIntro && getComputedStyle(occasionIntro).display !== "none"),
           advisorInputBackground: advisorInputStyle?.backgroundColor || "",
           advisorInputTextColor: advisorInputStyle?.color || "",
