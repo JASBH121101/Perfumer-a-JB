@@ -148,11 +148,28 @@ const FRAGRANCE_NOTE_TRANSLATIONS = new Map([
   ["apple blossom","Flor de manzano"],["orange peel","Cáscara de naranja"],
   ["lemon peel","Cáscara de limón"],["green apple","Manzana verde"],
   ["pink pepper","Pimienta rosa"],["pink peppercorn","Pimienta rosa"],
+  ["bourbon vanilla","Vainilla Bourbon"],["madagascar vanilla","Vainilla de Madagascar"],
+  ["tahitian vanilla","Vainilla de Tahití"],["vanilla absolute","Absoluto de vainilla"],
+  ["calabrian bergamot","Bergamota de Calabria"],["sicilian bergamot","Bergamota siciliana"],
+  ["bergamot peel","Cáscara de bergamota"],["bergamot zest","Ralladura de bergamota"],
+  ["white flowers","Flores blancas"],["white floral notes","Notas florales blancas"],
+  ["black tea","Té negro"],["green tea","Té verde"],["tea leaves","Hojas de té"],
+  ["mint leaves","Hojas de menta"],["cedar leaves","Hojas de cedro"],
+  ["orange flower","Flor de azahar"],["orange flowers","Flores de azahar"],
+  ["fig leaf","Hoja de higuera"],["fig leaves","Hojas de higuera"],
+  ["cashmere","Cachemira"],["cashmere musk","Almizcle de cachemira"],
 ]);
+const LIKELY_ENGLISH_NOTE_WORDS = /\\b(wood|woods|flower|flowers|blossom|pepper|berry|berries|fruit|fruits|leaf|leaves|root|roots|seed|seeds|petal|petals|musk|vanilla|amber|coconut|cream|sugar|caramel|spice|spices|powder|salt|sea|ocean|water|fresh|green|sweet|warm|dry|earthy|woody|aquatic|citrus|floral|fruity|gourmand|herbal|aromatic|ozonic|mineral|moss|leather|suede|cedar|sandal|patchouli|vetiver|cardamom|cinnamon|nutmeg|clove|ginger|orange|lemon|lime|grapefruit|mandarin|apple|pear|peach|plum|cherry|fig|jasmine|rose|iris|violet|lavender|cocoa|coffee|chocolate|honey|almond|hazelnut|pistachio|rum|whiskey|cognac|tobacco|incense|myrrh|labdanum|benzoin|balsam|resin|cypress|rosemary|sage|thyme|mint|basil|anise|fennel|juniper|coriander|heliotrope|orchid|freesia|magnolia|lilac|peony|chamomile|oak|ambergris|ozone|smoke|raspberry|strawberry|blackberry|blueberry|mango|lychee|melon|watermelon|pineapple)\\b/iu;
+
 function translateFragranceNote(value) {
   const original=cleanText(String(value??""),80);
   if(!original)return "";
-  return FRAGRANCE_NOTE_TRANSLATIONS.get(normalizeKey(original))||original;
+  const key=normalizeKey(original);
+  const translated=FRAGRANCE_NOTE_TRANSLATIONS.get(key);
+  if(translated)return translated;
+  // Never leak an unrecognized English note into the Spanish product form.
+  if(LIKELY_ENGLISH_NOTE_WORDS.test(key))return "";
+  return original;
 }
 
 const CHARACTER_TRANSLATIONS = new Map([
