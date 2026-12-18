@@ -179,5 +179,5 @@ test("carousel audit measures desktop editorial text clipping and readability", 
   assert.ok(audit.includes("occasionDescriptionOverflow"));
   assert.ok(audit.includes("occasionEyebrowFontSize"));
   assert.ok(audit.includes("carouselEditorialDescriptionNotClipped"));
-  assert.ok(audit.includes("carouselEditorialTypographyLegible"));
+  assert.ok(audit.includes("desktopTypographyMeetsLegibilityFloor"));
 });
