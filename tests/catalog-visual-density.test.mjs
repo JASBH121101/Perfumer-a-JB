@@ -24,6 +24,9 @@ test("availability filter visibly defaults to Todas and preserves every stock st
   ]) assert.ok(selector.includes(option), "Missing availability option: " + option);
   assert.match(densityCss, /#availability-filter\s*\{[\s\S]*?-webkit-text-fill-color:\s*#F3EEE9/u);
   assert.match(densityCss, /min-width:\s*72px/u);
+  assert.match(compactFiltersCss, /@media \(min-width:\s*651px\) and \(max-width:\s*900px\)/u);
+  assert.match(compactFiltersCss, /availability-filter-wrap\s*\{[\s\S]*?grid-template-columns:\s*max-content minmax\(96px, 1fr\)/u);
+  assert.match(compactFiltersCss, /#availability-filter\s*\{[\s\S]*?min-width:\s*96px/u);
 });
 
 test("occasion carousel is compact without clipping the product photography", () => {
