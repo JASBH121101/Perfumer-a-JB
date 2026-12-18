@@ -31,7 +31,7 @@ try{
   page.on("pageerror",error=>result.runtimeErrors.push(error.message));
   page.on("request",request=>{
     const url=new URL(request.url());
-    if(url.pathname.startsWith("/api/")&&!["GET","HEAD","OPTIONS"].includes(request.method()))result.apiMutations.push({method:request.method(),path:url.pathname});
+    if(url.pathname.startsWith("/api/")&&!["GET","HEAD","OPTIONS"].includes(request.method())&&url.pathname!=="/api/auth/login")result.apiMutations.push({method:request.method(),path:url.pathname});
   });
   await page.goto(adminUrl,{waitUntil:"load",timeout:30000});
   await page.waitForFunction(()=>Boolean(document.querySelector('link[rel="manifest"]')));
@@ -93,6 +93,26 @@ try{
   assert.ok(manifest.icons.some(icon=>icon.embedded&&icon.status===200&&icon.type?.includes("image/png")&&icon.sizes==="192x192"&&icon.width===192&&icon.height===192),"A valid 192x192 PNG install icon must decode");
   assert.ok(manifest.icons.some(icon=>icon.embedded&&icon.status===200&&icon.type?.includes("image/png")&&icon.sizes==="512x512"&&icon.width===512&&icon.height===512),"A valid 512x512 PNG install icon must decode");
   check("Manifest and icons load",manifest);
+
+  // The install controls live inside the authenticated dashboard. Authenticate this
+  // legacy-browser context with an in-memory owner so the event is tested in its
+  // actual visible UI state, without touching production credentials or data.
+  await page.route("**/api/auth/login",async route=>{
+    let body={};
+    try{body=route.request().postDataJSON()||{};}catch{}
+    if(body.username==="qa-owner"&&body.password==="Synthetic-Password-123!"){
+      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
+    }else{
+      await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
+    }
+  });
+  await page.locator("#login-panel").waitFor({state:"visible",timeout:10000});
+  await page.locator('#login-form [name="username"]').fill("qa-owner");
+  await page.locator('#login-form [name="password"]').fill("Synthetic-Password-123!");
+  await page.locator('#login-form button[type="submit"]').click();
+  await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token")),"synthetic-qa-session","Legacy install audit must enter Admin through the visible synthetic login form.");
+  check("Legacy install flow authenticates through the visible login form");
 
   // Exercise the modern Web Install API with a deterministic browser stub.
   const modernContext=await browser.newContext({
