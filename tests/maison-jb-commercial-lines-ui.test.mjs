@@ -98,6 +98,7 @@ test("product detail keeps each approved MAISON JB commercial line", () => {
 
 test("aromatic profiles retain their premium color identities in Admin and public cards", () => {
   const admin = read("public/assets/admin-v2.js");
+  const taxonomy = read("public/assets/aromatic-profiles.mjs");
   const adminCss = read("public/assets/admin-mobile-pwa.css");
   const store = read("public/assets/store.js");
   const publicCss = read("public/assets/catalog-experience.css");
@@ -107,6 +108,7 @@ test("aromatic profiles retain their premium color identities in Admin and publi
     assert.ok(publicCss.includes('.product-sensory-family[data-profile="' + key + '"]'));
   }
   assert.match(admin, /aromaticProfiles/u);
-  assert.match(admin, /Gourmand/u);
+  assert.match(admin, /AROMATIC_PROFILE_OPTIONS/u);
+  assert.match(taxonomy, /"Gourmand"/u);
   assert.match(store, /profileLabel\.textContent = "Perfil aromático"/u);
 });
