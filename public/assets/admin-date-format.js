@@ -170,7 +170,6 @@ export function bindDayFirstDateInput(input) {
     field.pattern = "[0-9]*";
     field.required = required;
     field.setAttribute("aria-label", labelText);
-    field.setAttribute("placeholder", part === "year" ? "AAAA" : part === "day" ? "DD" : "MM");
     field.title = labelText;
     return field;
   };
