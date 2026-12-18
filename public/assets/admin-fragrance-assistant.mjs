@@ -130,7 +130,7 @@ const FRAGRANCE_NOTE_TRANSLATIONS = new Map([
   ["leather","Cuero"],["incense","Incienso"],["benzoin","Benjuí"],
   ["cashmere wood","Madera de cachemira"],["guaiac wood","Madera de guayaco"],
   ["sea notes","Notas marinas"],["marine notes","Notas marinas"],["aquatic notes","Notas acuáticas"],
-  ["pink peppercorn","Pimienta rosa"],["black pepper","Pimienta negra"],,
+  ["pink peppercorn","Pimienta rosa"],["black pepper","Pimienta negra"],
   ["caramel","Caramelo"],["praline","Praliné"],["coffee","Café"],["chocolate","Chocolate"],
   ["coconut","Coco"],["milk","Leche"],["almond","Almendra"],["hazelnut","Avellana"],
   ["pistachio","Pistacho"],["honey","Miel"],["rum","Ron"],["whiskey","Whisky"],
