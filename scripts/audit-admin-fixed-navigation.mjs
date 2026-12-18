@@ -57,7 +57,7 @@ await page.locator('#login-form [name="password"]').fill("Synthetic-Password-123
 await page.locator('#login-form button[type="submit"]').click();
 await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
 assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token")),"synthetic-qa-session","Admin audit must persist its session through the visible login form.");
-      check("Admin navigation audit authenticates through the visible password form",{viewport:viewport.name,theme});
+      assertCheck("Admin navigation audit authenticates through the visible password form",{viewport:viewport.name,theme});
       // Deterministic interaction checks: honor reduced-motion mode across all Admin stylesheets.
       await page.addStyleTag({content:"html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important}"});
 
