@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { AROMATIC_PROFILE_OPTIONS } from "../public/assets/aromatic-profiles.mjs";
 import {
   getNexoraPerfumeryTemplate, getNexoraPerfumerySourceDefinition, getNexoraPerfumeryEngineInfo,
   projectNexoraPublicProduct, searchNexoraPerfumeryCatalog, validateNexoraPerfumeryProduct,
@@ -16,13 +17,14 @@ const perfume = {
 
 test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
   const result = getNexoraPerfumeryTemplate();
-  assert.equal(result.version, 12);
+  assert.equal(result.version, 13);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.type === "text" && item.searchable));
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "aromaticProfiles" && item.type === "multiselect" && item.minSelections === 2 && item.maxSelections === 4));
   const aromaticProfiles = result.categories[0].groups[0].fields.find(item => item.key === "aromaticProfiles");
   assert.equal(aromaticProfiles.type, "multiselect");
-  assert.deepEqual(aromaticProfiles.options, ["Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado", "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado"]);
+  assert.deepEqual(aromaticProfiles.options, AROMATIC_PROFILE_OPTIONS);
+  assert.equal(aromaticProfiles.options.length, 24);
   assert.equal(aromaticProfiles.minSelections, 2);
   assert.equal(aromaticProfiles.maxSelections, 4);
   assert.equal(aromaticProfiles.showPublic, true);
@@ -105,6 +107,20 @@ test("validates perfume and keeps source price currency intact", () => {
   assert.equal(result.attributes.volumeMl, 100);
 });
 
+
+test("all 24 canonical aromatic profiles are accepted by the NEXORA server contract", () => {
+  for (const profile of AROMATIC_PROFILE_OPTIONS) {
+    const companion = profile === AROMATIC_PROFILE_OPTIONS[0]
+      ? AROMATIC_PROFILE_OPTIONS[1]
+      : AROMATIC_PROFILE_OPTIONS[0];
+    const selected = [profile, companion];
+    const result = validateNexoraPerfumeryProduct({
+      ...perfume,
+      attributes: { ...perfume.attributes, aromaticProfiles: selected },
+    });
+    assert.deepEqual(result.attributes.aromaticProfiles, selected, "NEXORA rejected canonical profile: " + profile);
+  }
+});
 
 test("aromatic profiles are optional for legacy perfumes and validate unique allowed options", () => {
   const legacy = validateNexoraPerfumeryProduct(perfume);

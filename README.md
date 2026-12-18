@@ -1,12 +1,12 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
-> **Checkpoint operativo vigente (17-dic-2026):** [Mejoras de JB Advisor Engine y Carousel Intelligence dentro de Perfumería JB](docs/CHECKPOINT-FUTURE-MOTORS-PERFUMERIA-JB.md). Este documento registra las implementaciones fusionadas de carrusel, ocasiones del Admin, Research Engine B2 y caché IndexedDB, además de la validación manual que sigue pendiente. El checkpoint de inteligencia anterior se conserva como referencia histórica.
+> **Checkpoint operativo vigente (18-dic-2026):** [Contrato aromático NEXORA y accesibilidad del carrusel](docs/checkpoints/2026-12-18-aromatic-profile-contract-and-carousel-accessibility.md). Documenta la causa del rechazo de perfiles aromáticos (24 opciones canónicas en Admin frente a 14 permitidas por la plantilla del servidor), las pruebas de aceptación completas y la continuación segura de las mejoras pendientes del carrusel.
 >
-> **Roadmap activo de motores (FASE A Y B1 COMPLETADAS · POLÍTICAS B2 Y CACHÉ LOCAL INDEXEDDB INTEGRADAS · SESIÓN REAL PENDIENTE):** [Mejoras de JB Advisor Engine y Carousel Intelligence dentro de Perfumería JB](docs/CHECKPOINT-FUTURE-MOTORS-PERFUMERIA-JB.md). Las PR #394, #396, #398, #400, #401, #402, #404 y #408 están fusionadas; el flujo real con sesión del propietario permanece pendiente de validación manual. Los repositorios independientes JB Expert QA, JB Security Guard y JB Resilience Engine quedan fuera de alcance.
+> **Roadmap activo:** PR #429 separó los perfiles aromáticos de la familia olfativa; PR #430 consolidó el carrusel de escritorio y los estados de cartera; PR #432 corrigió la visibilidad de diapositivas y la legibilidad responsive. La sesión real del propietario y la persistencia comercial en producción siguen sujetas a validación manual. Los repositorios independientes JB Expert QA, JB Security Guard y JB Resilience Engine quedan fuera de alcance.
 
-## Estado operativo vigente — actualización 17-dic-2026
+## Estado operativo vigente — actualización 18-dic-2026
 
-**Último merge funcional:** PR #411 · `446206eb833386a130d317ec37233e97879b0363`  
+**Último merge funcional en `main`:** PR #432 · `bad3f071930957b9c484f20ce01fd6a221ebe8eb`.  
 **Pages producción:** [deployment verificado](https://c64111a6.perfumeria-jb.pages.dev/) · build/deploy SUCCESS.
 
 - **Catálogo y carrusel:** PR #406, #409 y #411 fusionadas. Carrusel con foto, etiquetas olfativas y «VER FRAGANCIA»; usa flujo vertical estricto, marco fotográfico separado, imagen contenida con `object-fit: contain`, sin sombra rectangular ni pseudo-elementos que crucen la unión con las etiquetas. La auditoría Chromium comprueba los límites imagen/marco/contenido en PC, tablet y móvil.
