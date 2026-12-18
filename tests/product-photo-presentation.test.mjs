@@ -5,7 +5,7 @@ const read=path=>readFile(new URL("../"+path,import.meta.url),"utf8");
 test("Product registration does not require a bottle-model or background exception",async()=>{
  const [html,admin]=await Promise.all([read("public/admin/index.html"),read("public/assets/admin-v2.js")]);
  assert.doesNotMatch(html,/name="bottleModel"|product-bottle-model-field/u);
- assert.doesNotMatch(admin,/attributes\\.bottleModel|elements\\.bottleModel/u);
+ assert.doesNotMatch(admin,/attributes\.bottleModel|elements\.bottleModel/u);
  assert.doesNotMatch(html,/editor de etiquetas|diseñar etiqueta|imprimir etiqueta/iu);
 });
 test("Admin assigns primary, ambient and additional photo roles and persists them with R2 image metadata",async()=>{
