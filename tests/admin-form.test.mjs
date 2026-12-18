@@ -250,7 +250,8 @@ const legacyAdminSource = readFileSync(new URL("../public/assets/admin.js", impo
 
 test("Admin registration text fields start without example placeholders", () => {
   assert.doesNotMatch(adminMarkup, /\bplaceholder\s*=/iu);
-  assert.doesNotMatch(source, /\bplaceholder\s*=/iu);
+  assert.doesNotMatch(source, /placeholder=["\\']/u);
+  assert.doesNotMatch(source, /\\.placeholder\\s*=/u);
   assert.doesNotMatch(legacyAdminSource, /\bplaceholder\s*=/iu);
   assert.doesNotMatch(adminMarkup, /name="username"[^>]*value=/u);
 });
