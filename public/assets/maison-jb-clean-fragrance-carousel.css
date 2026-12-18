@@ -499,3 +499,124 @@
     display: none !important;
   }
 }
+
+
+/* Certified visibility: CSS layout rules must never override the native hidden
+   state. This was the cause of multiple fragrance slides appearing at once. */
+#occasion-discovery-sections .maison-occasion-slide[hidden] {
+  display: none !important;
+}
+
+@media (min-width: 651px) {
+  #occasion-discovery-sections .maison-occasion-slide:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 46%) minmax(0, 54%);
+    grid-template-rows: minmax(420px, clamp(420px, 34vw, 500px));
+    align-items: stretch;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__media {
+    min-height: 420px;
+    padding: clamp(20px, 2.6vw, 36px);
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__copy {
+    justify-content: center;
+    gap: clamp(16px, 1.8vw, 24px);
+    padding: clamp(30px, 3.2vw, 52px) clamp(30px, 3.6vw, 56px) 84px;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__eyebrow {
+    font-size: 13px;
+    letter-spacing: .16em;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__title {
+    font-size: clamp(30px, 2.7vw, 42px);
+    line-height: 1.14;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__description {
+    max-width: 58ch;
+    font-size: clamp(16px, 1.18vw, 18px);
+    line-height: 1.7;
+    -webkit-line-clamp: 5;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__sensory-label {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__profile {
+    font-size: 13px;
+    line-height: 1.35;
+    padding: 7px 12px;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__notes {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__cta {
+    min-height: 48px;
+    padding: 13px 24px;
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 651px) and (max-width: 1100px) {
+  #occasion-discovery-sections .maison-occasion-slide:not([hidden]) {
+    grid-template-columns: minmax(0, 44%) minmax(0, 56%);
+    grid-template-rows: minmax(390px, auto);
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__media {
+    min-height: 390px;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__copy {
+    padding: 26px 24px 78px;
+    gap: 15px;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__description {
+    font-size: 15px;
+  }
+}
+
+/* Mobile and narrow phones retain the stacked composition with readable copy. */
+@media (max-width: 650px) {
+  #occasion-discovery-sections .maison-occasion-slide:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__eyebrow {
+    display: block !important;
+    font-size: 11px;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__title {
+    display: block !important;
+    font-size: clamp(22px, 6vw, 27px);
+    line-height: 1.18;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__description {
+    display: block !important;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__notes {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  #occasion-discovery-sections .maison-occasion-slide__profile {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+}
