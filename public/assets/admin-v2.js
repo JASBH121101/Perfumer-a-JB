@@ -243,7 +243,7 @@ const API_ROOT = apiBaseUrl
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const API_SETUP_MESSAGE = "La API segura de Neon/R2 no está configurada para este entorno. No ingresés tu contraseña hasta que el servicio de API esté conectado."
 const AROMATIC_PROFILE_OPTIONS = Object.freeze([
-  "Cítrico", "Dulce", "Gourmand", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado",
+  "Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado",
   "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado",
 ]);
 const templateFields = {
@@ -2707,7 +2707,8 @@ function renderJbaeMatches(matches){
     const detail=document.createElement("span");
     detail.textContent=[match.brand,match.concentration].filter(Boolean).join(" · ");
     const status=document.createElement("small");
-    status.textContent="Evidencia: "+match.evidenceStatus.replace(/_/gu," ");
+    const evidenceLabels={verified:"Verificado",cross_checked:"Contraste entre fuentes",reported:"Reportado por fuente",unconfirmed:"Pendiente de confirmar",not_found:"Sin dato verificable",unavailable:"Investigación no disponible",conflict:"Fuentes contradictorias",invalid_response:"Respuesta inválida"};
+    status.textContent="Estado: "+(evidenceLabels[match.evidenceStatus]||"Revisión necesaria");
     button.append(title,detail,status);
     fragment.append(button);
   });
@@ -5533,7 +5534,6 @@ $("#product-form").addEventListener("submit",async event=>{
       ["Línea comercial",payload.commercialLineId||"Sin asignar · catálogo general"],
       ["Producto destacado",payload.isFeatured?"Sí":"No"],
       ["Orden en catálogo",String(payload.sortOrder)],
-      ["Modelo de frasco",payload.attributes.bottleModel==="signature-dark"?"Signature Dark":payload.attributes.bottleModel==="signature-clear"?"Signature Clear":"Sin especificar"],
       ["Fotografías",editingImages.length+" en total · "+pendingImages+" nuevas · "+editingImages.filter(item=>item.role==="primary").length+" principal(es) · "+editingImages.filter(item=>item.role==="ambient").length+" ambiental(es)"],
       ["Movimiento de stock",payload.stockMovementReason||"Sin movimiento adicional"],
       ["Etiquetas",payload.tags.join(", ")||"Ninguna"],
