@@ -107,6 +107,7 @@ test("admin UI exposes Passkey sign-in and account credential management", async
   assert.match(html, /admin-passkeys\.js/u);
   assert.match(browser, /navigator\.credentials\.create/u);
   assert.match(browser, /navigator\.credentials\.get/u);
+  assert.match(browser, /Las llaves de acceso están vinculadas al dominio donde se registran/u);
   assert.match(browser, /response\.redirected/u);
   assert.match(browser, /admin_api_intercepted/u);
   assert.match(browser, /admin_api_network_or_access/u);
