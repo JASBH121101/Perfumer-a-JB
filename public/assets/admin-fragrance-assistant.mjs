@@ -417,7 +417,7 @@ function hasBlockedFieldEvidence(match, field) {
 }
 
 
-export const RESEARCH_ENGINE_VERSION = "2.0.0-b2";
+export const RESEARCH_ENGINE_VERSION = "2.1.0-b1";
 const EVIDENCE_FRESHNESS_DAYS = Object.freeze({
   identity: 365, house: 365, concentration: 180, family: 180,
   topNotes: 180, heartNotes: 180, baseNotes: 180, accords: 180,
