@@ -1,22 +1,23 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
-> **Checkpoint operativo vigente (18-dic-2026):** [Contrato aromático NEXORA y accesibilidad del carrusel](docs/checkpoints/2026-12-18-aromatic-profile-contract-and-carousel-accessibility.md). Registra la causa del error de perfiles aromáticos, la sincronización del contrato de 24 valores y la auditoría responsive/teclado del carrusel.
+> **Checkpoint operativo vigente (18-dic-2026):** [Contrato aromático NEXORA y accesibilidad del carrusel](docs/checkpoints/2026-12-18-aromatic-profile-contract-and-carousel-accessibility.md). Documenta la causa raíz del rechazo de perfiles, el contrato canónico de 24 valores, la corrección de NEXORA v13, las mejoras del carrusel, el QA y la publicación.
 >
-> **Roadmap activo:** PR #429 separó los perfiles aromáticos de la familia olfativa; PR #430 consolidó el carrusel de escritorio y los estados de cartera; PR #432 corrigió la visibilidad de diapositivas. Esta PR consolida el ajuste responsive/legibilidad del carrusel y el contrato de perfiles para Admin/NEXORA. La validación manual de sesión y persistencia real sigue pendiente.
+> **Roadmap activo:** PR #429 separó perfiles aromáticos de familia olfativa; PR #430 consolidó carrusel de escritorio y estados de cartera; PR #432 corrigió visibilidad de diapositivas; PR #434 consolidó y fusionó el cierre responsive, la accesibilidad y el contrato aromático. Las PR #431 y #435 quedaron cerradas como supersedidas.
 
 ## Estado operativo vigente — actualización 18-dic-2026
 
-**Último merge funcional en `main`:** PR #432 · `bad3f071930957b9c484f20ce01fd6a221ebe8eb`.  
-**Pages producción:** [deployment verificado](https://c64111a6.perfumeria-jb.pages.dev/) · build/deploy SUCCESS.
+**Último merge funcional en `main`:** PR #434 · `de3b4c5304bf0e0ee8518fe5a2fe9f251b243c0c`.  
+**Pages producción:** [deployment #766c7000 verificado](https://766c7000.perfumeria-jb.pages.dev/) · deploy SUCCESS.  
+**Worker `perfumeria-jb-stage`:** versión 112 · `bc061ff6-601d-4cee-b403-709f2cd18899` · 100% activa; el source map desplegado confirma NEXORA v13 y las 24 opciones canónicas.
 
-- **Catálogo y carrusel:** PR #406, #409 y #411 fusionadas. Carrusel con foto, etiquetas olfativas y «VER FRAGANCIA»; usa flujo vertical estricto, marco fotográfico separado, imagen contenida con `object-fit: contain`, sin sombra rectangular ni pseudo-elementos que crucen la unión con las etiquetas. La auditoría Chromium comprueba los límites imagen/marco/contenido en PC, tablet y móvil.
-- **Admin / ocasiones:** PR #412 fusionada. NEXORA v12 acepta `timesOfDay` como arreglo multiselect en Perfumes y Body Mist, alineado con el editor; regresiones para arrays, duplicados y opciones inválidas.
-- **JB Advisor Engine:** Identity Resolver, Evidence Ledger, políticas de prioridad/frescura y diagnósticos B2 por atributo integrados (#394, #396, #398, #400, #401, #404).
-- **Caché JBAE:** PR #402 introdujo localStorage; PR #408 añadió IndexedDB como almacenamiento principal, fallback localStorage, revalidación B2 y conservación de «Actualizar investigación».
-- **QA:** los HEAD candidatos #409, #412, #408 y #411 pasaron sus workflows aplicables. Para #411: suite completa Node + Worker dry-run, JB Expert QA/responsive/visual, auditoría de dependencias y pruebas de imagen/Storefront/PDF: SUCCESS.
-- **Coste y alcance:** sin APIs pagas, nuevas suscripciones ni infraestructura de pago. PR #408 y #412 no modifican Worker JBAE, Service Binding ni datos de Neon/R2.
-- **Pendiente manual:** login real del propietario → búsqueda → cache hit → actualización manual → preview → aplicar solo a campos vacíos. CI utiliza Admin simulado; no se declara certificado ese flujo autenticado.
-- **Límites de caché:** permanece local al navegador. No sincroniza dispositivos ni hace reconsulta automática en segundo plano. PR #397 y #407 se cerraron como variantes supersedidas.
+- **Registro de productos:** NEXORA v13 comparte `AROMATIC_PROFILE_OPTIONS` con Admin, acepta los 24 perfiles, conserva Gourmand como valor independiente de Dulce y mantiene el límite de 2–4 selecciones únicas.
+- **Carrusel y responsive:** una sola diapositiva activa, tipografía/clipping revisados, filtros adaptados a tablet 651–820 px, `inert`/`aria-hidden` sincronizados y navegación con flechas de teclado. Chromium revisó 14 viewports.
+- **QA pre-merge PR #434:** suite del proyecto y Worker dry-run SUCCESS; JB Expert QA SUCCESS. La auditoría Admin móvil registró 75/75 checks y navegación del catálogo 48/48.
+- **QA post-merge:** build del Worker y publicación del bundle SUCCESS; JB Expert QA post-merge iniciado sobre el merge commit.
+- **Seguridad y datos:** sin migraciones ni escrituras reales de prueba en Neon/R2; sin cambios a precios, stock, clientes, ventas, pagos o credenciales.
+- **Pendiente manual:** inicio de sesión real del propietario y comprobación desde la PWA instalada de guardar un producto real. Los checks automatizados usan fixtures locales y no certifican esas dos acciones reales.
+
+## Historial previo (referencia; no usar como estado actual)
 
 ## Historial previo (referencia; no usar como estado actual)
 
