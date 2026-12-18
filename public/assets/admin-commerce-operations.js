@@ -176,7 +176,7 @@ function renderCases() {
       const form=node("form","commerce-case-transition");
       const select=node("select");select.name="status";select.setAttribute("aria-label","Nuevo estado del caso");
       for(const status of next)option(select,status,CASE_LABELS[status]||status);
-      const note=node("input");note.name="note";note.maxLength=1000;note.placeholder="Nota interna (opcional)";
+      const note=node("input");note.name="note";note.maxLength=1000;note
       const submit=node("button","button button-outline","Actualizar estado");submit.type="submit";
       form.dataset.caseId=record.id;form.append(select,note,submit);actions.append(form);
     }
@@ -185,8 +185,8 @@ function renderCases() {
       form.dataset.caseId=record.id;
       const type=node("select");type.name="settlementType";type.setAttribute("aria-label","Tipo de liquidación");
       for(const [value,label] of Object.entries(SETTLEMENT_LABELS))option(type,value,label);
-      const amount=node("input");amount.name="amount";amount.type="number";amount.min="0.01";amount.step="0.01";amount.required=true;amount.placeholder="Importe";
-      const reference=node("input");reference.name="reference";reference.maxLength=160;reference.placeholder="Referencia (opcional)";
+      const amount=node("input");amount.name="amount";amount.type="number";amount.min="0.01";amount.step="0.01";amount.required=true;amount
+      const reference=node("input");reference.name="reference";reference.maxLength=160;reference
       const submit=node("button","button button-outline","Registrar liquidación");submit.type="submit";
       form.append(type,amount,reference,submit);actions.append(form);
     }
