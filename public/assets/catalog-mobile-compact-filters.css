@@ -348,3 +348,34 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
     max-width: 100%;
   }
 }
+
+
+/* Tablet-edge filters: avoid compressing the availability select at 651–720px. */
+@media (min-width: 651px) and (max-width: 720px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap {
+    grid-column: 1 / -1 !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .inspiration-filter-wrap,
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .category-filter-wrap,
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .family-filter-wrap,
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: auto !important;
+    align-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 8px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select {
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    font-size: 12px;
+    padding-right: 18px;
+  }
+}
