@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - deploy/maison-jb-passkey-origin-hotfix
     paths:
       - ".github/workflows/build-worker-bundle.yml"
       - "src/**"
@@ -28,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
@@ -61,7 +62,7 @@ jobs:
       # Deploy automatically after a main push that changes this workflow, src, or dependencies.
       # Manual workflow_dispatch remains available with deploy_to_cloudflare=true.
       - name: Deploy tested Worker to Cloudflare
-        if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy_to_cloudflare == true)) }}
+        if: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy_to_cloudflare == true))) || (github.ref == 'refs/heads/deploy/maison-jb-passkey-origin-hotfix' && github.event_name == 'push') }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ddfbc84938d4d2795dd70d524b4197c9
