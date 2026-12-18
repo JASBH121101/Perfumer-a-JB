@@ -6,7 +6,7 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const occasionCss = await readFile(new URL("../public/assets/catalog-occasion-carousel.css", import.meta.url), "utf8");
-const desktopEditorialCss = await readFile(new URL("../public/assets/maison-jb-desktop-occasion-editorial.css", import.meta.url), "utf8");
+const cleanCarouselCss = await readFile(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
 
 test("Storefront keeps search, origin, category, classification and availability as independent toolbar filters", () => {
   assert.match(html, /id="search"/u);
@@ -62,9 +62,9 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.ok(store.includes('action.textContent = "VER FRAGANCIA"'));
   assert.match(store, /maison-occasion-slide__description/u);
   assert.match(store, /product\?\.description/u);
-  assert.match(desktopEditorialCss, /grid-template-columns:\s*minmax\(0, 44%\) minmax\(0, 1fr\)/u);
-  assert.match(desktopEditorialCss, /maison-occasion-slide__description[\s\S]*?-webkit-line-clamp:\s*5/u);
-  assert.match(desktopEditorialCss, /@media \(max-width: 650px\)[\s\S]*?maison-occasion-slide__description[\s\S]*?display: none !important/u);
+  assert.match(cleanCarouselCss, /grid-template-columns:\s*minmax\(0, 44%\) minmax\(0, 1fr\)/u);
+  assert.match(cleanCarouselCss, /maison-occasion-slide__description[\s\S]*?-webkit-line-clamp:\s*5/u);
+  assert.match(cleanCarouselCss, /@media \(max-width: 650px\)[\s\S]*?maison-occasion-slide__description[\s\S]*?display: none !important/u);
   assert.ok(store.includes("imageOpen.dataset.imagePreview = cover"));
   assert.ok(store.includes("() => activateSlide(activeSlideIndex + 1)"));
   assert.ok(store.includes("4000"));
@@ -86,7 +86,7 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.doesNotMatch(profileStyle, /border-radius:999px/u);
   assert.ok(html.includes('<option value="" selected>Todas</option>'));
   assert.ok(html.includes("clean-fragrance-carousel-v1"));
-  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-media-stage-v3"));
+  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-desktop-editorial-v1"));
 });
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {
   const cardStart = store.indexOf("function renderProducts(");
