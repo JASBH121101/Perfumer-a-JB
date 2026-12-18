@@ -2,13 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const read=path=>readFile(new URL("../"+path,import.meta.url),"utf8");
-test("Admin stores one of the two real MAISON JB bottle models without adding a label editor",async()=>{
+test("Product registration does not require a bottle-model or background exception",async()=>{
  const [html,admin]=await Promise.all([read("public/admin/index.html"),read("public/assets/admin-v2.js")]);
- assert.match(html,/id="product-bottle-model" name="bottleModel"/u);
- assert.match(html,/value="signature-dark"/u);assert.match(html,/value="signature-clear"/u);
- assert.match(html,/vinil adhesivo ya aplicado forma parte del frasco/u);
- assert.match(admin,/attributes\.bottleModel=bottleModel/u);
- assert.match(admin,/form\.elements\.bottleModel\.value=product\?\.attributes\?\.bottleModel\|\|""/u);
+ assert.doesNotMatch(html,/name="bottleModel"|product-bottle-model-field/u);
+ assert.doesNotMatch(admin,/attributes\\.bottleModel|elements\\.bottleModel/u);
  assert.doesNotMatch(html,/editor de etiquetas|diseñar etiqueta|imprimir etiqueta/iu);
 });
 test("Admin assigns primary, ambient and additional photo roles and persists them with R2 image metadata",async()=>{
