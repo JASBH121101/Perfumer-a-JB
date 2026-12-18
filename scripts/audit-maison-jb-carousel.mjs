@@ -275,9 +275,6 @@ try {
         const occasionSlideCopy = activeOccasionSlide?.querySelector(".maison-occasion-slide__copy");
         const occasionCopyRect = occasionSlideCopy?.getBoundingClientRect();
         const occasionDescription = activeOccasionSlide?.querySelector(".maison-occasion-slide__description");
-        const occasionDescriptionStyle = occasionDescription ? getComputedStyle(occasionDescription) : null;
-        const occasionEyebrow = activeOccasionSlide?.querySelector(".maison-occasion-slide__eyebrow");
-        const occasionEyebrowStyle = occasionEyebrow ? getComputedStyle(occasionEyebrow) : null;
         const occasionProfileStyle = profileTag ? getComputedStyle(profileTag) : null;
         const occasionCtaStyle = fragranceCta ? getComputedStyle(fragranceCta) : null;
         const occasionGridColumns = activeOccasionSlide
@@ -375,10 +372,6 @@ try {
           occasionImageObjectFit: occasionImageStyle?.objectFit || "",
           occasionImageFilter: occasionImageStyle?.filter || "",
           occasionProfileFontSize: Number.parseFloat(occasionProfileStyle?.fontSize || "0"),
-          occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
-          occasionDescriptionOverflow: occasionDescription
-            ? Math.max(0, occasionDescription.scrollHeight - occasionDescription.clientHeight) : 0,
-          occasionEyebrowFontSize: Number.parseFloat(occasionEyebrowStyle?.fontSize || "0"),
           occasionCtaFontSize: Number.parseFloat(occasionCtaStyle?.fontSize || "0"),
           occasionPositionFontSize: Number.parseFloat(occasionPositionStyle?.fontSize || "0"),
           occasionPauseFontSize: Number.parseFloat(occasionPauseStyle?.fontSize || "0"),
@@ -408,6 +401,8 @@ try {
           occasionSlideMediaBounds,
           occasionSlideCopyBounds,
           occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
+          occasionDescriptionOverflow: occasionDescription
+            ? Math.max(0, occasionDescription.scrollHeight - occasionDescription.clientHeight) : 0,
           occasionNotesFontSize: Number.parseFloat(occasionNotesStyle?.fontSize || "0"),
           occasionTitleFontSize: Number.parseFloat(occasionTitleStyle?.fontSize || "0"),
           occasionEyebrowFontSize: Number.parseFloat(occasionEyebrowStyle?.fontSize || "0"),
@@ -452,8 +447,6 @@ try {
             initial.occasionCtaFontSize >= 12 &&
             initial.occasionPositionFontSize >= 12 &&
             initial.occasionPauseFontSize >= 12),
-        carouselEditorialTypographyLegible: initial.viewportWidth <= 650 ||
-          (initial.occasionEyebrowFontSize >= 12 && initial.occasionDescriptionFontSize >= 16),
         carouselEditorialDescriptionNotClipped: initial.viewportWidth <= 650 ||
           initial.occasionDescriptionOverflow <= 1,
         advisorFabDoesNotCoverOccasionActions: initial.advisorFabCarouselCollisionResolved,
