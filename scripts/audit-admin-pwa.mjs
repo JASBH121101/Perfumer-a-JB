@@ -101,23 +101,38 @@ try{
   });
   try{
     await modernContext.addInitScript(()=>{
-      // The audit must model a fresh browser, not inherit Chromium's display-mode state.
+      // Model a fresh browser explicitly; Playwright may expose standalone state on
+      // either the media query or the Navigator instance.
       const nativeMatchMedia=window.matchMedia.bind(window);
-      window.matchMedia=query=>query==="(display-mode: standalone)"
-        ? {matches:false}
-        : nativeMatchMedia(query);
-      Object.defineProperty(Navigator.prototype,"standalone",{configurable:true,value:false});
-      Object.defineProperty(Navigator.prototype,"install",{
+      Object.defineProperty(window,"matchMedia",{
         configurable:true,
-        value:async function(){
-          window.__jbWebInstallCalls=(window.__jbWebInstallCalls||0)+1;
-        }
+        writable:true,
+        value:query=>query==="(display-mode: standalone)"
+          ? {matches:false,media:query}
+          : nativeMatchMedia(query)
       });
+      Object.defineProperty(Navigator.prototype,"standalone",{configurable:true,value:false});
+      Object.defineProperty(window.navigator,"standalone",{configurable:true,value:false});
+      const install=async function(){
+        window.__jbWebInstallCalls=(window.__jbWebInstallCalls||0)+1;
+      };
+      Object.defineProperty(Navigator.prototype,"install",{configurable:true,value:install});
+      Object.defineProperty(window.navigator,"install",{configurable:true,value:install});
     });
     const modernPage=await modernContext.newPage();
     await modernPage.goto(adminUrl,{waitUntil:"load",timeout:30000});
     const modernButton=modernPage.locator("[data-admin-pwa-install]");
-    await modernButton.waitFor({state:"visible",timeout:5000});
+    await modernButton.waitFor({state:"visible",timeout:5000}).catch(async error=>{
+      const state=await modernPage.evaluate(()=>({
+        hidden:document.querySelector("[data-admin-pwa-install]")?.hidden,
+        displayModeStandalone:window.matchMedia("(display-mode: standalone)").matches,
+        navigatorStandalone:navigator.standalone===true,
+        prototypeInstall:typeof Navigator.prototype.install,
+        instanceInstall:typeof navigator.install,
+        scripts:[...document.scripts].map(script=>script.src).filter(src=>src.includes("admin-pwa-install"))
+      }));
+      throw new Error("Modern install test environment is not a fresh installable browser: "+JSON.stringify(state)+"; "+error.message);
+    });
     await modernButton.click();
     const modernResult=await modernPage.evaluate(()=>({
       calls:window.__jbWebInstallCalls||0,
