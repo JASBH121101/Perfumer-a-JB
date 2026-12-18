@@ -12,6 +12,10 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /const jbaeMarkup=categoryId==="perfumes"/u);
   assert.match(adminJs, /data-jbae-query/u);
   assert.match(adminJs, /data-jbae-brand/u);
+  const jbaeMarkup=adminJs.slice(adminJs.indexOf("const jbaeMarkup="),adminJs.indexOf("const markup=",adminJs.indexOf("const jbaeMarkup=")));
+  assert.match(jbaeMarkup,/data-jbae-query value=""/u);
+  assert.match(jbaeMarkup,/data-jbae-brand value=""/u);
+  assert.doesNotMatch(jbaeMarkup,/placeholder=/u);
   assert.match(adminJs, /data-jbae-search/u);
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
   assert.ok(adminHtml.includes("jbae-autofill=20261217-research-cache-b3-v1"), "Admin cache must refresh the commercial-family rule UI");
@@ -63,7 +67,8 @@ test("JBAE applies only whitelisted olfactory fields and never overwrites popula
   assert.match(adminJs, /options.some\(option=>option.checked\)/u);
   assert.match(adminJs, /String\(target.value\|\|""\).trim\(\)/u);
   assert.match(adminJs, /fieldEvidence=match.fieldEvidence/u);
-  assert.match(adminJs, /Gourmand/u);
+  assert.doesNotMatch(adminJs.slice(adminJs.indexOf("const AROMATIC_PROFILE_OPTIONS"), adminJs.indexOf("const templateFields")), /Gourmand/u);
+  assert.match(adminJs, /AROMATIC_PROFILE_OPTIONS/u);
   assert.match(adminJs, /no añade afirmaciones de duración, intensidad o estela/u);
   assert.match(adminJs, /Se aplicaron /u);
   assert.match(adminJs, /commercialFamily:"Familia comercial"/u);
