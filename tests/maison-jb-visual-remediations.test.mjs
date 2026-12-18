@@ -97,3 +97,14 @@ test("mobile Admin audit expands grouped order settings before interacting with 
   assert.ok(parentOpen >= 0 && childOpen > parentOpen);
   assert.ok(mobileAdminAudit.includes('document.querySelector(".public-orders-settings-group")?.open === true'));
 });
+
+
+test("published carousel keeps editorial copy unclipped and all public labels at a readable size", () => {
+  assert.match(carouselCss, /grid-template-rows:\s*minmax\(560px, auto\)/u);
+  assert.match(carouselCss, /maison-occasion-slide__description\s*\{[\s\S]*?overflow:\s*visible/u);
+  assert.match(carouselCss, /product-sensory-family[\s\S]*?font-size:\s*12px !important/u);
+  assert.match(carouselCss, /filter-control-label[\s\S]*?font-size:\s*12px !important/u);
+  assert.ok(store.includes('document.createElement("div");'));
+  assert.ok(carouselAudit.includes("carouselEditorialDescriptionNotClipped"));
+  assert.ok(carouselAudit.includes("carouselEditorialTypographyLegible"));
+});
