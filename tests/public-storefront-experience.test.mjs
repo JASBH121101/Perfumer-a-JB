@@ -980,6 +980,6 @@ test("product availability is pinned to the photo corner with an inline fallback
   assert.ok(sharing.includes("top:10px;"));
   assert.ok(sharing.includes("right:10px;"));
   assert.ok(compact.includes("product-visual > .product-availability"));
-  assert.ok(compact.includes("top:8px !important;"));
-  assert.ok(compact.includes("right:8px !important;"));
+  assert.ok(compact.includes("top: 8px !important;"));
+  assert.ok(compact.includes("right: 8px !important;"));
 });
