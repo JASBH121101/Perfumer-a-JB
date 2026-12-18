@@ -9,6 +9,8 @@ const polishCss = await readFile(new URL("../public/assets/maison-jb-copy-adviso
 const finalUxCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-final.css", import.meta.url), "utf8");
 const mobileCarouselCss = await readFile(new URL("../public/assets/catalog-mobile-carousel-readability.css", import.meta.url), "utf8");
 const cleanCarouselCss = await readFile(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
+const compactCardsCss = await readFile(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
+const compactFiltersCss = await readFile(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
 
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
@@ -106,3 +108,9 @@ test("clean fragrance carousel uses a strict vertical media stage with a non-ove
   assert.ok(cleanCarouselCss.includes("font-size: 15px;"));
 });
 
+
+
+test("public catalog labels never fall below the 12px readability floor", () => {
+  assert.match(compactCardsCss, /product-sensory-family[\s\S]*?font-size:\s*12px !important/u);
+  assert.match(compactFiltersCss, /filter-control-label[\s\S]*?font-size:\s*12px !important/u);
+});
