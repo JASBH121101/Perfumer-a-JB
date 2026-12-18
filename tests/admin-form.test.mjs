@@ -34,6 +34,7 @@ test("async owner setup and independent login never call form.reset after awaiti
 const adminMarkup = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const storefrontMarkup = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const adminStyles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+const adminMobileStyles = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 
 test("product form includes an accessible multi-image gallery and individual retry controls", () => {
   assert.match(adminMarkup, /id="product-images"[^>]*multiple/u);
@@ -385,4 +386,13 @@ test("Admin registration text inputs and textareas stay empty without example pl
     const moduleSource=readFileSync(new URL("../public/assets/"+modulePath,import.meta.url),"utf8");
     assert.ok(!moduleSource.includes(".placeholder ="),modulePath+" must not inject example text");
   }
+});
+
+
+test("aromatic profiles show an unmistakable checked state and all Admin form grids are compact", () => {
+  assert.match(adminMobileStyles,/aromatic-profile-option input:checked\+span::after/u);
+  assert.match(adminMobileStyles,/content:"✓"/u);
+  assert.match(adminMobileStyles,/min-height:42px/);
+  assert.match(adminMobileStyles,/\.admin-body form\.form-grid\{gap:10px\}/u);
+  assert.match(adminMobileStyles,/\.admin-body form\.stack-form\{gap:10px\}/u);
 });
