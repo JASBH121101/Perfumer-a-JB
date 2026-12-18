@@ -123,9 +123,45 @@ jobs:
               if (typeof setup.json?.setupRequired !== "boolean") {
                 fail("setup-status did not return a boolean setupRequired field for " + origin);
               }
+              if (setup.json?.setupRequired !== false) {
+                fail("The live owner account must already be initialized for " + origin);
+              }
               if (setup.response.headers.get("access-control-allow-origin") !== origin) {
                 fail("setup-status response is missing CORS allow-origin for " + origin);
               }
+
+              // This creates only a five-minute, hashed WebAuthn challenge; it does not
+              // authenticate a user or write a sale. It verifies the real passkey ceremony
+              // can be initialized for each storefront relying-party origin.
+              const passkeyOptionsResponse = await fetch(base + "/auth/passkeys/login/options", {
+                method: "POST",
+                headers: {
+                  Origin: origin,
+                  Accept: "application/json",
+                  "Content-Type": "application/json",
+                },
+                body: "{}",
+                signal: AbortSignal.timeout(15000),
+              });
+              let passkeyOptions;
+              try { passkeyOptions = await passkeyOptionsResponse.json(); } catch { passkeyOptions = null; }
+              const expectedRpId = new URL(origin).hostname;
+              if (passkeyOptionsResponse.status !== 200 ||
+                  typeof passkeyOptions?.flowId !== "string" ||
+                  typeof passkeyOptions?.options?.challenge !== "string" ||
+                  passkeyOptions?.options?.rpId !== expectedRpId) {
+                fail("Live Passkey login ceremony could not initialize for " + origin);
+              }
+              if (passkeyOptionsResponse.headers.get("access-control-allow-origin") !== origin) {
+                fail("Passkey login options response is missing CORS allow-origin for " + origin);
+              }
+              console.log(JSON.stringify({
+                path: "/auth/passkeys/login/options",
+                status: passkeyOptionsResponse.status,
+                rpId: passkeyOptions?.options?.rpId ?? null,
+                hasFlowId: typeof passkeyOptions?.flowId === "string",
+                hasChallenge: typeof passkeyOptions?.options?.challenge === "string",
+              }));
 
               const catalog = await request("/catalog", { headers: { Origin: origin, Accept: "application/json" } });
               if (catalog.response.status !== 200 || catalog.json?.success !== true) {
@@ -191,6 +227,26 @@ jobs:
               }
               if ((sessionRoute.response.headers.get("content-type") || "").includes("text/html")) {
                 fail("Cloudflare Access intercepted /auth/me instead of allowing application auth for " + origin);
+              }
+
+              const salesReadRoute = await request("/admin/sales/orders", {
+                headers: { Origin: origin, Accept: "application/json" },
+              });
+              if (salesReadRoute.response.status !== 401 || salesReadRoute.json?.error !== "authentication_required") {
+                fail("Unauthenticated sales-order reads must remain protected for " + origin);
+              }
+
+              const salesWriteRoute = await request("/admin/sales/orders", {
+                method: "POST",
+                headers: {
+                  Origin: origin,
+                  Accept: "application/json",
+                  "Content-Type": "application/json",
+                },
+                body: "{}",
+              });
+              if (salesWriteRoute.response.status !== 401 || salesWriteRoute.json?.error !== "authentication_required") {
+                fail("Unauthenticated sales-order writes must be rejected before any database mutation for " + origin);
               }
 
               const adminRoute = await request("/admin/bootstrap-data", { headers: { Origin: origin, Accept: "application/json" } });
