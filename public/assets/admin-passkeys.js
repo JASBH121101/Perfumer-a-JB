@@ -107,10 +107,38 @@ async function api(path, { method = "GET", body } = {}) {
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
-  const result = await response.json().catch(() => ({}));
+  const contentType = String(response.headers?.get?.("content-type") || "").toLowerCase();
+  const isJson = contentType.includes("application/json") || /\+json(?:\s*;|$)/u.test(contentType);
+  let redirectedAcrossOrigins = false;
+  try {
+    redirectedAcrossOrigins = Boolean(response.url && new URL(response.url).origin !== endpoint.origin);
+  } catch {
+    redirectedAcrossOrigins = true;
+  }
+  if (response.redirected || redirectedAcrossOrigins || !isJson) {
+    const error = new Error("La API de autenticación devolvió una página web o redirigió la solicitud. Cloudflare Access puede estar solicitando una verificación. Abrí el dominio del Worker en este mismo navegador, completá Access si aparece y luego volvé al Admin.");
+    error.status = response.status;
+    error.code = "admin_api_intercepted";
+    throw error;
+  }
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    const error = new Error("La API de autenticación devolvió una respuesta JSON inválida. Volvé a intentar.");
+    error.status = response.status;
+    error.code = "admin_api_invalid_json";
+    throw error;
+  }
+  if (!result || typeof result !== "object" || Array.isArray(result)) {
+    throw new Error("La API de autenticación devolvió un formato inesperado.");
+  }
   if (!response.ok) {
     if (response.status === 401 && token && !path.includes("/login/")) clearAdminSessionToken();
-    throw new Error(result.message || "No se pudo completar la operación.");
+    const error = new Error(result.message || "No se pudo completar la operación.");
+    error.status = response.status;
+    error.code = result.error || "admin_api_request_failed";
+    throw error;
   }
   return result;
 }
