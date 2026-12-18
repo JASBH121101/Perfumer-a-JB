@@ -184,7 +184,6 @@ if (panel) {
           const reason = document.createElement("textarea");
           reason.rows = 2;
           reason.maxLength = 500;
-          reason.placeholder = "Motivo del faltante (obligatorio si no llega todo)";
           reason.setAttribute("aria-label", "Motivo de faltante para " + item.productName);
           label.append(input, reason);
           receiptFields.append(label);

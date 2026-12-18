@@ -298,3 +298,9 @@ test("legacy product stock reductions are allocated across locations without con
   assert.match(migration, /quantity::BIGINT - location_row\.reserved_quantity::BIGINT/u);
   assert.match(migration, /active_sales_reserved \+ transfer_reserved/u);
 });
+
+
+test("inventory receiving reason textboxes start empty without example placeholders", async () => {
+  const source = await readFile(new URL("../public/assets/admin-locations.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /reason\.placeholder\s*=|setAttribute\(["']placeholder["']/u);
+});
