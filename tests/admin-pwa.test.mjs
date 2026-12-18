@@ -139,4 +139,7 @@ test("Modern install audit emulates a fresh, non-standalone browser deterministi
   assert.ok(pwaAudit.includes('Object.defineProperty(window.navigator,"standalone",{configurable:true,value:false})'));
   assert.ok(pwaAudit.includes('Object.defineProperty(window.navigator,"install",{configurable:true,value:install})'));
   assert.ok(pwaAudit.includes("Modern install test environment is not a fresh installable browser"));
+  assert.ok(pwaAudit.includes('modernPage.locator("#login-panel").waitFor({state:"visible",timeout:10000})'));
+  assert.ok(pwaAudit.includes('sessionStorage.getItem("jb_session_token")'));
+  assert.ok(pwaAudit.includes("Modern install flow authenticates through the visible login form"));
 });
