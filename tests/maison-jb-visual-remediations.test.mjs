@@ -39,10 +39,15 @@ test("occasion-carousel microcopy and controls have a 13px minimum", () => {
   assert.match(carouselCss, /\.maison-occasion-slide__profile,[\s\S]*?\.maison-occasion-carousel__pause\s*\{\s*font-size:\s*13px;/u);
   assert.ok(carouselAudit.includes("initial.occasionProfileFontSize >= 13"));
   assert.ok(carouselAudit.includes("initial.occasionPauseFontSize >= 13"));
+  assert.ok(carouselAudit.includes("initial.occasionSensoryLabelFontSize >= 13"));
+  assert.ok(carouselAudit.includes("initial.occasionNotesFontSize >= 14"));
 });
 
 test("responsive carousel audit covers narrow 320px mobile screens", () => {
   assert.ok(carouselAudit.includes('{ name: "mobile-320", width: 320, height: 720 }'));
+  assert.ok(carouselAudit.includes('{ name: "mobile-breakpoint-650", width: 650, height: 900 }'));
+  assert.ok(carouselAudit.includes('{ name: "desktop-breakpoint-651", width: 651, height: 900 }'));
+  assert.ok(carouselAudit.includes('{ name: "wide-1920", width: 1920, height: 1080 }'));
   assert.ok(carouselAudit.includes("advisorFabCarouselOverlapCount"));
 });
 
