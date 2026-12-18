@@ -1,3 +1,5 @@
+import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
+
 const OLFACTORY_NOTE_FIELDS = Object.freeze(["topNotes", "heartNotes", "baseNotes"]);
 const OCCASION_OPTIONS = Object.freeze([
   "Diario",
@@ -9,21 +11,11 @@ const OCCASION_OPTIONS = Object.freeze([
   "Casual / Fin de semana",
   "Gimnasio / Actividad deportiva",
 ]);
-const AROMATIC_PROFILE_MAP = new Map([
-  ["citrus", "Cítrico"], ["citrusy", "Cítrico"], ["citrico", "Cítrico"], ["citrica", "Cítrico"],
-  ["gourmand", "Dulce"], ["sweet", "Dulce"], ["dulce", "Dulce"],
-  ["woody", "Amaderado"], ["wood", "Amaderado"], ["amaderado", "Amaderado"], ["amaderada", "Amaderado"],
-  ["aromatic", "Aromático"], ["aromatica", "Aromático"],
-  ["fresh", "Fresco"], ["fresca", "Fresco"], ["fresco", "Fresco"],
-  ["aquatic", "Acuático"], ["aquatic notes", "Acuático"], ["marine", "Acuático"], ["acuatico", "Acuático"],
-  ["spicy", "Especiado"], ["warm spicy", "Especiado"], ["especiado", "Especiado"],
-  ["floral", "Floral"], ["fruity", "Frutal"], ["frutal", "Frutal"],
-  ["vanilla", "Avainillado"], ["vanillic", "Avainillado"], ["vainilla", "Avainillado"],
-  ["amber", "Ambarado"], ["ambery", "Ambarado"], ["ambarado", "Ambarado"],
-  ["powdery", "Atalcado"], ["atalcado", "Atalcado"],
-  ["leather", "Cuero"], ["leathery", "Cuero"], ["cuero", "Cuero"],
-  ["musky", "Almizclado"], ["musk", "Almizclado"], ["almizclado", "Almizclado"],
-]);
+function normalizeProfiles(accords) {
+  // Profiles come only from provider accords. The technical olfactory family
+  // is a separate field and must never be merged into these public-facing tags.
+  return normalizeAromaticProfiles(accords, 4);
+}
 
 function cleanText(value, maxLength = 240) {
   if (typeof value !== "string") return "";
@@ -138,12 +130,65 @@ const FRAGRANCE_NOTE_TRANSLATIONS = new Map([
   ["leather","Cuero"],["incense","Incienso"],["benzoin","Benjuí"],
   ["cashmere wood","Madera de cachemira"],["guaiac wood","Madera de guayaco"],
   ["sea notes","Notas marinas"],["marine notes","Notas marinas"],["aquatic notes","Notas acuáticas"],
-  ["pink peppercorn","Pimienta rosa"],["black pepper","Pimienta negra"],
+  ["pink peppercorn","Pimienta rosa"],["black pepper","Pimienta negra"],,
+  ["caramel","Caramelo"],["praline","Praliné"],["coffee","Café"],["chocolate","Chocolate"],
+  ["coconut","Coco"],["milk","Leche"],["almond","Almendra"],["hazelnut","Avellana"],
+  ["pistachio","Pistacho"],["honey","Miel"],["rum","Ron"],["whiskey","Whisky"],
+  ["cognac","Coñac"],["tobacco","Tabaco"],["oakmoss","Musgo de roble"],["moss","Musgo"],
+  ["labdanum","Lábdano"],["myrrh","Mirra"],["styrax","Estoraque"],["resins","Resinas"],
+  ["resin","Resina"],["balsam","Bálsamo"],["cypress","Ciprés"],["rosemary","Romero"],
+  ["sage","Salvia"],["thyme","Tomillo"],["mint","Menta"],["basil","Albahaca"],
+  ["anise","Anís"],["fennel","Hinojo"],["juniper","Enebro"],["coriander","Cilantro"],
+  ["clary sage","Salvia esclarea"],["ylang ylang","Ylang-ylang"],["iris","Iris"],
+  ["heliotrope","Heliotropo"],["orchid","Orquídea"],["freesia","Fresia"],
+  ["magnolia","Magnolia"],["lilac","Lila"],["peony","Peonía"],["chamomile","Manzanilla"],
+  ["oak","Roble"],["cedarwood","Cedro"],["suede","Ante"],["ambergris","Ámbar gris"],
+  ["salt","Sal"],["sea salt","Sal marina"],["ozone","Ozono"],["mineral notes","Notas minerales"],
+  ["smoke","Humo"],["lemon zest","Ralladura de limón"],["orange zest","Ralladura de naranja"],
+  ["mandarin orange","Mandarina"],["grapefruit zest","Ralladura de pomelo"],
+  ["blackcurrant bud","Brotes de grosella negra"],["raspberry","Frambuesa"],
+  ["strawberry","Fresa"],["blackberry","Mora"],["blueberry","Arándano"],["cherry","Cereza"],
+  ["fig","Higo"],["mango","Mango"],["lychee","Lichi"],["melon","Melón"],
+  ["watermelon","Sandía"],["carrot seed","Semilla de zanahoria"],
+  ["sichuan pepper","Pimienta de Sichuan"],["citrus zest","Cáscara de cítricos"],
+  ["apple blossom","Flor de manzano"],["orange peel","Cáscara de naranja"],
+  ["lemon peel","Cáscara de limón"],["green apple","Manzana verde"],
+  ["pink pepper","Pimienta rosa"],["pink peppercorn","Pimienta rosa"],
 ]);
 function translateFragranceNote(value) {
   const original=cleanText(String(value??""),80);
   if(!original)return "";
   return FRAGRANCE_NOTE_TRANSLATIONS.get(normalizeKey(original))||original;
+}
+
+const CHARACTER_TRANSLATIONS = new Map([
+  ["warm and inviting", "Cálido y envolvente"],
+  ["fresh and clean", "Fresco y limpio"],
+  ["sweet and spicy", "Dulce y especiado"],
+  ["soft and elegant", "Suave y elegante"],
+  ["bold and intense", "Intenso y marcado"],
+  ["rich and warm", "Rico y cálido"],
+  ["smooth and creamy", "Suave y cremoso"],
+  ["dark and mysterious", "Oscuro y misterioso"],
+  ["bright and refreshing", "Brillante y refrescante"],
+  ["sweet and gourmand", "Dulce y gourmand"],
+  ["warm sweet and spicy", "Cálido, dulce y especiado"],
+]);
+
+function translateCharacterTrait(value) {
+  const original=cleanText(String(value??""),100);
+  if(!original)return "";
+  const key=normalizeKey(original);
+  const exact=CHARACTER_TRANSLATIONS.get(key);
+  if(exact)return exact;
+  const boozyVanillaCousin=original.match(/^a boozy,?\s*vanilla-heavy cousin of\s+(.+)$/iu);
+  if(boozyVanillaCousin){
+    return "Una variante de " + cleanText(boozyVanillaCousin[1],60) +
+      " con notas licorosas y un marcado protagonismo de vainilla.";
+  }
+  // Do not push an unrecognized English sentence into a Spanish catalogue.
+  if(/\b(a|an|the|and|with|of|cousin|heavy|boozy|sweet|fresh|warm|woody|vanilla|spicy|soft|bold|intense)\b/iu.test(original))return "";
+  return original;
 }
 function cleanNotes(value) {
   const blocked = new Set(["not available","unavailable","unknown","not reported","n a","none","no data","sin dato","no disponible","desconocido"]);
@@ -629,22 +674,20 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     "woody aquatic": "Amaderada acuática", "aquatic woody": "Amaderada acuática",
     "woody": "Amaderada", "wood": "Amaderada", "aquatic": "Acuática",
     "citrus": "Cítrica", "citrusy": "Cítrica", "floral": "Floral",
-    "fruity": "Frutal", "gourmand": "Dulce", "sweet": "Dulce",
+    "fruity": "Frutal", "gourmand": "Gourmand", "sweet": "Dulce",
     "amber": "Ambarada", "powdery": "Atalcada", "leather": "Cuero",
     "musky": "Almizclada", "aromatic": "Aromática", "fresh": "Fresca",
-    "spicy": "Especiada", "fresh spicy": "Fresca especiada", "aromatic fougere": "Aromática fougère", "fruity gourmand": "Frutal dulce", "amber vanilla": "Ambarada avainillada",
+    "spicy": "Especiada", "fresh spicy": "Fresca especiada",
+    "aromatic fougere": "Aromática fougère", "fruity gourmand": "Frutal gourmand",
+    "amber vanilla": "Ambarada avainillada", "green": "Verde", "herbal": "Herbal",
+    "earthy": "Terrosa", "smoky": "Ahumada", "resinous": "Resinosa",
+    "creamy": "Cremosa", "mineral": "Mineral", "ozonic": "Ozónica", "mossy": "Musgosa",
   })[normalizeKey(rawOlfactoryFamily)] || rawOlfactoryFamily;
   const audience = normalizeAudience(attributes.audience ?? attributes.gender ?? nested.audience ?? value.audience ?? value.gender);
   const rawCharacterTraits = cleanList(attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character, 6, 100);
-  const characterTraits = rawCharacterTraits.map(item => ({
-    "warm and inviting":"Cálido y envolvente",
-    "fresh and clean":"Fresco y limpio",
-    "sweet and spicy":"Dulce y especiado",
-    "soft and elegant":"Suave y elegante",
-    "bold and intense":"Intenso y marcado",
-  })[normalizeKey(item)] || item).join(", ");
+  const characterTraits = rawCharacterTraits.map(translateCharacterTrait).filter(Boolean).join(", ");
   const accords = cleanList(attributes.accords ?? value.accords, 12, 100);
-  const aromaticProfiles = normalizeProfiles(accords, olfactoryFamily);
+  const aromaticProfiles = normalizeProfiles(accords);
   const timesOfDay = mapKnownValues(attributes.occasions ?? attributes.timesOfDay ?? value.occasions, OCCASION_MAP);
   const climateTags = mapKnownValues(attributes.seasons ?? attributes.climateTags ?? value.seasons, SEASON_MAP);
   const intensityLevel = normalizeIntensity(attributes.intensityLevel ?? attributes.intensity ?? value.intensityLevel ?? value.intensity);
@@ -746,9 +789,8 @@ export function buildJbaeFragranceFieldPatch(match) {
     if (sillage) patch.sillageLevel = sillage;
   }
   if (match.longevityOption && usable("longevity")) patch.longevity = match.longevityOption;
-  if (Array.isArray(match.aromaticProfiles) && match.aromaticProfiles.length >= 2 &&
-      usable("accords") && usable("family")) {
-    patch.aromaticProfiles = match.aromaticProfiles.slice(0, 4);
+  if (Array.isArray(match.aromaticProfiles) && match.aromaticProfiles.length >= 2 && usable("accords")) {
+    patch.aromaticProfiles = normalizeAromaticProfiles(match.aromaticProfiles, 4);
   }
   if (Array.isArray(match.timesOfDay) && match.timesOfDay.length && usable("occasions")) {
     patch.timesOfDay = match.timesOfDay.slice(0, 8);
