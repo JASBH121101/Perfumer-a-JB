@@ -371,7 +371,7 @@ test("Research Engine B2 creates a stable versioned cache descriptor without per
   });
   const descriptor = buildJbaeResearchCacheDescriptor(match);
   assert.equal(descriptor.key, "jbae-research:lattafa::honor glory");
-  assert.equal(descriptor.version, "2.0.0-b2");
+  assert.equal(descriptor.version, "2.1.0-b1");
   assert.ok(descriptor.fields.concentration);
   assert.throws(() => buildJbaeResearchCacheDescriptor({ name: "Only name", fieldEvidence: {} }), /brand and fragrance identity/u);
 });
@@ -389,7 +389,7 @@ test("Research Engine B2 report is attached to normalized candidates with source
     },
     family: { status: "reported", value: "Woody", source: { name: "Provider", type: "provider" } },
   }, now);
-  assert.equal(report.version, "2.0.0-b2");
+  assert.equal(report.version, "2.1.0-b1");
   assert.equal(report.fields.concentration.conflict, true);
   assert.equal(report.fields.concentration.requiresHumanReview, true);
   assert.equal(report.fields.concentration.sources[0].sourceClass, "official");
@@ -410,7 +410,7 @@ test("Research Engine B2 local cache is versioned, expires after 24 hours and de
   const now = Date.parse("2026-12-17T12:00:00Z");
   const key = buildJbaeResearchQueryCacheKey("Honor & Glory", "Lattafa");
   const payload = { engine: "JBAE", matches: [{ name: "Honor & Glory", brand: "Lattafa" }] };
-  assert.ok(key.includes("2.0.0-b2:lattafa::honor glory"));
+  assert.ok(key.includes("2.1.0-b1:lattafa::honor glory"));
   assert.equal(writeJbaeResearchCache(storage, key, payload, now), true);
   assert.deepEqual(readJbaeResearchCache(storage, key, now)?.payload, payload);
   assert.equal(readJbaeResearchCache(storage, key, now + 25 * 60 * 60 * 1000), null);
@@ -435,7 +435,7 @@ test("Research Engine B2 keeps provider, specialist, community, editorial and ma
 });
 
 
-test("JBAE maps unsupported gourmand profile to the allowed Spanish Dulce option and removes unavailable notes", () => {
+test("JBAE preserves Gourmand as a distinct allowed Spanish aromatic profile and removes unavailable notes", () => {
   const match=normalizeJbaeFragranceMatch({
     name:"Honor & Glory",brand:"Lattafa",
     attributes:{
@@ -445,12 +445,12 @@ test("JBAE maps unsupported gourmand profile to the allowed Spanish Dulce option
       baseNotes:["Vanilla"],
     },
   });
-  assert.deepEqual(match.aromaticProfiles,["Amaderado","Dulce"]);
+  assert.deepEqual(match.aromaticProfiles,["Amaderado","Gourmand"]);
   assert.deepEqual(match.topNotes,["Pimienta rosa"]);
   assert.deepEqual(match.heartNotes,[]);
   assert.deepEqual(match.baseNotes,["Vainilla"]);
   const patch=buildJbaeFragranceFieldPatch(match);
-  assert.deepEqual(patch.aromaticProfiles,["Amaderado","Dulce"]);
+  assert.deepEqual(patch.aromaticProfiles,["Amaderado","Gourmand"]);
   assert.equal(patch.topNotes,"Pimienta rosa");
   assert.equal("heartNotes" in patch,false);
 });
