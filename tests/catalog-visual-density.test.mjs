@@ -102,3 +102,9 @@ test("clean fragrance carousel uses a strict vertical media stage with a non-ove
   assert.ok(cleanCarouselCss.includes("content: none !important;"));
 });
 
+
+
+test("public catalog labels never fall below the 12px readability floor", () => {
+  assert.match(compactCardsCss, /product-sensory-family[\s\S]*?font-size:\s*12px !important/u);
+  assert.match(compactFiltersCss, /filter-control-label[\s\S]*?font-size:\s*12px !important/u);
+});
