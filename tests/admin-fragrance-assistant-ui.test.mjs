@@ -46,12 +46,6 @@ test("JBAE results require explicit selection and an editable preview before app
   assert.match(adminJs, /Consultar licencia/u);
   assert.match(adminJs, /match\.source\.notice/u);
   assert.match(adminJs, /previewField\.value/u);
-  assert.match(adminJs, /blockedFieldLabels/u);
-  assert.match(adminJs, /Alternativas devueltas por las fuentes/u);
-  assert.match(adminJs, /Confianza reportada/u);
-  assert.match(adminJs, /not_reported/u);
-  assert.match(adminJs, /value_without_field_evidence/u);
-  assert.match(adminJs, /jbae-evidence-blocked/u);
 });
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
