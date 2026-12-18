@@ -301,6 +301,8 @@ test("legacy product stock reductions are allocated across locations without con
 
 
 test("inventory receiving reason textboxes start empty without example placeholders", async () => {
+  const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../public/assets/admin-locations.js", import.meta.url), "utf8");
+  assert.match(source, /Motivo del faltante/u);
   assert.doesNotMatch(source, /reason\.placeholder\s*=|setAttribute\(["']placeholder["']/u);
 });

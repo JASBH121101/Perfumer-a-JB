@@ -181,11 +181,12 @@ if (panel) {
           input.step = "1";
           input.value = String(item.quantity);
           input.setAttribute("data-received-product", item.productId);
+          const reasonLabel = node("small", "Motivo del faltante");
           const reason = document.createElement("textarea");
           reason.rows = 2;
           reason.maxLength = 500;
-          reason.setAttribute("aria-label", "Motivo de faltante para " + item.productName);
-          label.append(input, reason);
+          reason.setAttribute("aria-label", "Motivo del faltante para " + item.productName);
+          label.append(input, reasonLabel, reason);
           receiptFields.append(label);
           return { productId: item.productId, quantity: item.quantity, input, reason };
         });
