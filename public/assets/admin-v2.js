@@ -5171,7 +5171,7 @@ $("#attribute-fields").addEventListener("change",event=>{
         ?"Elegí al menos "+minimum+" perfiles para completar la clasificación."
         :count>=maximum
           ?"Ya seleccionaste el máximo permitido. Podés quitar una etiqueta para cambiarla."
-          :"Elegí las familias que mejor describen cómo se percibe esta fragancia.";
+          :"Elegí las facetas aromáticas que mejor describen la percepción de esta fragancia.";
     }
   }
 });
