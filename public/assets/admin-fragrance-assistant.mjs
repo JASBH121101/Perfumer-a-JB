@@ -208,7 +208,7 @@ function cleanNotes(value) {
   const blocked = new Set(["not available","unavailable","unknown","not reported","n a","none","no data","sin dato","no disponible","desconocido"]);
   return cleanList(value, 24, 80)
     .filter(item => !blocked.has(normalizeKey(item)))
-    .map(translateFragranceNote);
+    .map(translateFragranceNote).filter(Boolean);
 }
 
 function normalizeAudience(value) {
