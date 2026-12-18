@@ -18,13 +18,20 @@ if (!["http:", "https:"].includes(targetUrl.protocol) || !["127.0.0.1", "localho
 }
 
 const viewports = [
-  { name: "desktop-1366", width: 1366, height: 768 },
-  { name: "wide-1920", width: 1920, height: 1080 },
-  { name: "tablet-768", width: 768, height: 1024 },
-  { name: "mobile-390", width: 390, height: 844 },
-  { name: "mobile-360", width: 360, height: 800 },
   { name: "mobile-320", width: 320, height: 720 },
-  { name: "mobile-short-667", width: 390, height: 667 },
+  { name: "mobile-360", width: 360, height: 800 },
+  { name: "mobile-390", width: 390, height: 844 },
+  { name: "mobile-390-short", width: 390, height: 667 },
+  { name: "mobile-480", width: 480, height: 900 },
+  { name: "mobile-breakpoint-650", width: 650, height: 900 },
+  { name: "desktop-breakpoint-651", width: 651, height: 900 },
+  { name: "tablet-768", width: 768, height: 1024 },
+  { name: "tablet-820", width: 820, height: 1180 },
+  { name: "small-desktop-1024", width: 1024, height: 768 },
+  { name: "laptop-1280", width: 1280, height: 800 },
+  { name: "desktop-1366", width: 1366, height: 768 },
+  { name: "desktop-1536", width: 1536, height: 960 },
+  { name: "wide-1920", width: 1920, height: 1080 },
 ];
 const browser = await chromium.launch({ headless: true });
 const results = [];
@@ -64,6 +71,7 @@ try {
               id: "daily-yara-candy",
               slug: "daily-yara-candy",
               name: "Yara Candy",
+              description: "Una fragancia gourmand y frutal con una salida luminosa, un corazón floral y un fondo cálido de vainilla.",
               categoryName: "Fragancias",
               productType: "perfume",
               price: { amount: 750, currency: "NIO" },
@@ -83,6 +91,7 @@ try {
               id: "daily-fresh",
               slug: "daily-fresh",
               name: "Fresh Daily",
+              description: "Una fragancia fresca y cítrica para el día a día, con una sensación limpia y un fondo suave de almizcle.",
               categoryName: "Fragancias",
               productType: "perfume",
               price: { amount: 800, currency: "NIO" },
@@ -267,6 +276,31 @@ try {
         const occasionPause = occasion?.querySelector(".maison-occasion-carousel__pause");
         const occasionPositionStyle = occasionPosition ? getComputedStyle(occasionPosition) : null;
         const occasionPauseStyle = occasionPause ? getComputedStyle(occasionPause) : null;
+        const occasionEyebrow = activeOccasionSlide?.querySelector(".maison-occasion-slide__eyebrow");
+        const occasionTitle = activeOccasionSlide?.querySelector(".maison-occasion-slide__title");
+        const occasionDescription = activeOccasionSlide?.querySelector(".maison-occasion-slide__description");
+        const occasionSensoryLabel = activeOccasionSlide?.querySelector(".maison-occasion-slide__sensory-label");
+        const occasionNotes = activeOccasionSlide?.querySelector(".maison-occasion-slide__notes");
+        const occasionEyebrowStyle = occasionEyebrow ? getComputedStyle(occasionEyebrow) : null;
+        const occasionTitleStyle = occasionTitle ? getComputedStyle(occasionTitle) : null;
+        const occasionDescriptionStyle = occasionDescription ? getComputedStyle(occasionDescription) : null;
+        const occasionSensoryLabelStyle = occasionSensoryLabel ? getComputedStyle(occasionSensoryLabel) : null;
+        const occasionNotesStyle = occasionNotes ? getComputedStyle(occasionNotes) : null;
+        const occasionSlideVisibility = occasionSlides.map(slide => {
+          const style = getComputedStyle(slide);
+          const rect = slide.getBoundingClientRect();
+          return {
+            hidden: slide.hidden,
+            ariaHidden: slide.getAttribute("aria-hidden"),
+            inert: slide.inert === true,
+            display: style.display,
+            visibility: style.visibility,
+            width: rect.width,
+            height: rect.height,
+            visible: style.display !== "none" && style.visibility !== "hidden" &&
+              rect.width > 0 && rect.height > 0,
+          };
+        });
         const occasionImage = activeOccasionSlide?.querySelector(".maison-occasion-slide__image");
         const occasionImageRect = occasionImage?.getBoundingClientRect();
         const occasionImageStyle = occasionImage ? getComputedStyle(occasionImage) : null;
@@ -299,6 +333,12 @@ try {
           dailyActiveProfiles: [...(activeOccasionSlide?.querySelectorAll(".maison-occasion-slide__profile") || [])].map(node => node.textContent.trim()).filter(Boolean),
           dailyHasFragranceCta: fragranceCta?.textContent?.trim() === "VER FRAGANCIA",
           dailyCarouselSlides: occasionSlides.length,
+          dailyVisibleSlideCount: occasionSlideVisibility.filter(slide => slide.visible).length,
+          dailyHiddenSlidesActuallyRemoved: occasionSlideVisibility
+            .filter(slide => slide.hidden)
+            .every(slide => slide.display === "none" && slide.width <= 0 && slide.height <= 0 &&
+              slide.ariaHidden === "true" && slide.inert),
+          dailySlideVisibility: occasionSlideVisibility,
           dailyOnlyProducts: occasionSlides.every(slide => !/Universidad/u.test(slide.innerText)),
           dailyMinimalSlideCopy: Boolean(profileTag && fragranceCta) &&
             !activeOccasionSlide?.querySelector(".maison-occasion-slide__description, .maison-occasion-slide__occasion, .maison-occasion-slide__price"),
@@ -346,6 +386,16 @@ try {
           occasionCtaFontSize: Number.parseFloat(occasionCtaStyle?.fontSize || "0"),
           occasionPositionFontSize: Number.parseFloat(occasionPositionStyle?.fontSize || "0"),
           occasionPauseFontSize: Number.parseFloat(occasionPauseStyle?.fontSize || "0"),
+          occasionEyebrowFontSize: Number.parseFloat(occasionEyebrowStyle?.fontSize || "0"),
+          occasionTitleFontSize: Number.parseFloat(occasionTitleStyle?.fontSize || "0"),
+          occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
+          occasionSensoryLabelFontSize: Number.parseFloat(occasionSensoryLabelStyle?.fontSize || "0"),
+          occasionNotesFontSize: Number.parseFloat(occasionNotesStyle?.fontSize || "0"),
+          occasionMediaCopyWidthRatio: occasionMediaRect && occasionCopyRect && occasionCopyRect.width > 0
+            ? Number((occasionMediaRect.width / occasionCopyRect.width).toFixed(3)) : 0,
+          occasionMediaCopyTopDelta: occasionMediaRect && occasionCopyRect
+            ? Math.abs(occasionMediaRect.top - occasionCopyRect.top) : 0,
+          occasionCopyWidth: occasionCopyRect?.width || 0,
           advisorFabCarouselOverlapCount,
           advisorFabCarouselClearanceOverlapCount,
           advisorFabCarouselCollisionResolved,
@@ -402,11 +452,35 @@ try {
             initial.occasionSlideHeight <= 600 &&
             initial.occasionImageHeight >= 180 &&
             initial.occasionImageHeight <= 340),
+        carouselShowsExactlyOneSlide: initial.dailyVisibleSlideCount === 1 &&
+          initial.dailyHiddenSlidesActuallyRemoved &&
+          initial.dailySlideVisibility.length === initial.dailyCarouselSlides,
         mobileTypographyBalanced: initial.viewportWidth > 650 ||
-          (initial.occasionProfileFontSize >= 12 &&
-            initial.occasionCtaFontSize >= 12 &&
-            initial.occasionPositionFontSize >= 12 &&
-            initial.occasionPauseFontSize >= 12),
+          (initial.occasionProfileFontSize >= 13 &&
+            initial.occasionCtaFontSize >= 13 &&
+            initial.occasionPositionFontSize >= 13 &&
+            initial.occasionPauseFontSize >= 13 &&
+            initial.occasionSensoryLabelFontSize >= 13 &&
+            initial.occasionNotesFontSize >= 14),
+        desktopTypographyReadable: initial.viewportWidth <= 650 ||
+          (initial.occasionEyebrowFontSize >= 12 &&
+            initial.occasionTitleFontSize >= 28 &&
+            initial.occasionDescriptionFontSize >= 15 &&
+            initial.occasionSensoryLabelFontSize >= 13 &&
+            initial.occasionProfileFontSize >= 13 &&
+            initial.occasionNotesFontSize >= 14 &&
+            initial.occasionCtaFontSize >= 13 &&
+            initial.occasionPositionFontSize >= 13 &&
+            initial.occasionPauseFontSize >= 13),
+        desktopCompositionBalanced: initial.viewportWidth <= 650 ||
+          (initial.occasionMediaCopyWidthRatio >= 0.65 &&
+            initial.occasionMediaCopyWidthRatio <= 0.95 &&
+            initial.occasionMediaCopyTopDelta <= 24 &&
+            initial.occasionSlideHeight >= 420),
+        mobileCompositionBalanced: initial.viewportWidth > 650 ||
+          (initial.occasionCopyBelowMedia &&
+            initial.occasionMediaCopyWidthRatio >= 0.85 &&
+            initial.occasionMediaCopyWidthRatio <= 1.15),
         advisorFabDoesNotCoverOccasionActions: initial.advisorFabCarouselCollisionResolved,
         advisorFabKeepsTwelvePixelClearanceFromOccasionActions: initial.advisorFabCarouselClearanceResolved,
         fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
@@ -431,16 +505,31 @@ try {
         mobileAdvisorFabCompact: initial.viewportWidth > 650 ||
           (initial.advisorFabWidth <= 124 && initial.advisorFabHeight <= 44),
       };
-      if (viewport.name === "mobile-390") {
-        await page.locator('#occasion-discovery-sections .maison-occasion-carousel__arrow[aria-label="Siguiente fragancia"]').click();
-        await page.waitForFunction(previousImage => {
-          const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__image");
-          return Boolean(active && active.currentSrc !== previousImage);
-        }, initial.activeDailyImageSource, { timeout: 3000 });
-        checks.dailyCarouselNextControlChangesFragrance = true;
-        const cta = page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__cta");
-        checks.dailyCarouselCTAIsVisible = await cta.isVisible() && await cta.textContent() === "VER FRAGANCIA";
-      }
+      const nextFragrance = page.locator('#occasion-discovery-sections .maison-occasion-carousel__arrow[aria-label="Siguiente fragancia"]');
+      const previousFragrance = page.locator('#occasion-discovery-sections .maison-occasion-carousel__arrow[aria-label="Fragancia anterior"]');
+      await nextFragrance.click();
+      await page.waitForFunction(previousImage => {
+        const section = document.querySelector("#occasion-discovery-sections");
+        const active = section?.querySelector(".maison-occasion-slide:not([hidden]) .maison-occasion-slide__image");
+        const position = section?.querySelector(".maison-occasion-carousel__position")?.textContent?.trim();
+        const visible = [...(section?.querySelectorAll(".maison-occasion-slide") || [])]
+          .filter(slide => getComputedStyle(slide).display !== "none" &&
+            slide.getBoundingClientRect().width > 0 && slide.getBoundingClientRect().height > 0).length;
+        return Boolean(active && active.currentSrc !== previousImage && position === "02 / 02" && visible === 1);
+      }, initial.activeDailyImageSource, { timeout: 4000 });
+      checks.dailyCarouselNextControlChangesFragrance = true;
+      checks.dailyCarouselKeepsOneSlideAfterNext = await page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden])").count() === 1;
+      const cta = page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__cta");
+      checks.dailyCarouselCTAIsVisible = await cta.isVisible() && (await cta.textContent())?.trim() === "VER FRAGANCIA";
+      await previousFragrance.click();
+      await page.waitForFunction(initialImage => {
+        const section = document.querySelector("#occasion-discovery-sections");
+        const active = section?.querySelector(".maison-occasion-slide:not([hidden]) .maison-occasion-slide__image");
+        const position = section?.querySelector(".maison-occasion-carousel__position")?.textContent?.trim();
+        return Boolean(active && active.currentSrc === initialImage && position === "01 / 02");
+      }, initial.activeDailyImageSource, { timeout: 4000 });
+      checks.dailyCarouselPreviousControlChangesFragrance = true;
+      checks.dailyCarouselKeepsOneSlideAfterPrevious = await page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden])").count() === 1;
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
       if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") + "; obstructionGeometry=" + JSON.stringify({
         fab: initial.advisorFabBounds,
