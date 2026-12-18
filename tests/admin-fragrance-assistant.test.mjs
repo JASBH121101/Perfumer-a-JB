@@ -401,3 +401,24 @@ test("Research Engine B2 keeps provider, specialist, community, editorial and ma
     specialist: "secondary", provider: "provider", editorial: "editorial_inference", manual: "manual", unknown: "unclassified",
   });
 });
+
+
+test("JBAE maps unsupported gourmand profile to the allowed Spanish Dulce option and removes unavailable notes", () => {
+  const match=normalizeJbaeFragranceMatch({
+    name:"Honor & Glory",brand:"Lattafa",
+    attributes:{
+      accords:["woody","gourmand"],
+      topNotes:["Not available","Pink pepper"],
+      heartNotes:["Unknown"],
+      baseNotes:["Vanilla"],
+    },
+  });
+  assert.deepEqual(match.aromaticProfiles,["Amaderado","Dulce"]);
+  assert.deepEqual(match.topNotes,["Pimienta rosa"]);
+  assert.deepEqual(match.heartNotes,[]);
+  assert.deepEqual(match.baseNotes,["Vainilla"]);
+  const patch=buildJbaeFragranceFieldPatch(match);
+  assert.deepEqual(patch.aromaticProfiles,["Amaderado","Dulce"]);
+  assert.equal(patch.topNotes,"Pimienta rosa");
+  assert.equal("heartNotes" in patch,false);
+});
