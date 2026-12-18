@@ -147,3 +147,18 @@ test("the explicit QA scope selector recognizes the hero audit and desktop brand
   assert.match(scope, /maison-jb-desktop-storefront\.css/u);
   assert.match(desktopCss, /\.hero\.hero-image\.hero-brand/u);
 });
+
+test("occasion carousel audit tests the single-active-slide contract, visual balance and all responsive sizes", () => {
+  assert.ok(audit.includes("dailyVisibleSlideCount"));
+  assert.ok(audit.includes("dailyHiddenSlidesActuallyRemoved"));
+  assert.ok(audit.includes("carouselShowsExactlyOneSlide"));
+  assert.ok(audit.includes("desktopTypographyReadable"));
+  assert.ok(audit.includes("desktopCompositionBalanced"));
+  assert.ok(audit.includes("mobileCompositionBalanced"));
+  assert.ok(audit.includes("dailyCommercialDescriptionResponsive"));
+  for (const width of ["320", "360", "390", "480", "650", "651", "768", "820", "1024", "1280", "1366", "1536", "1920"]) {
+    assert.ok(audit.includes("width: " + width + ","), "Missing responsive viewport width " + width);
+  }
+  assert.ok(audit.includes("dailyCarouselPreviousControlChangesFragrance"));
+  assert.ok(audit.includes("dailyCarouselNextControlChangesFragrance"));
+});
