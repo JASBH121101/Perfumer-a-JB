@@ -106,5 +106,5 @@ test("published carousel keeps editorial copy unclipped and all public labels at
   assert.match(carouselCss, /filter-control-label[\s\S]*?font-size:\s*12px !important/u);
   assert.ok(store.includes('document.createElement("div");'));
   assert.ok(carouselAudit.includes("carouselEditorialDescriptionNotClipped"));
-  assert.ok(carouselAudit.includes("carouselEditorialTypographyLegible"));
+  assert.ok(carouselAudit.includes("desktopTypographyMeetsLegibilityFloor"));
 });
