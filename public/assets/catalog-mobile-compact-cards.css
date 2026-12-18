@@ -98,12 +98,15 @@
 
   /* Keep the aromatic profile readable at two-column mobile card width. */
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-profile {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     width: 100%;
     min-width: 0;
-    gap: 2px;
+    gap: 4px;
   }
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-profile__label {
+    flex: 0 0 100%;
     color: #D4AF37;
     font-size: 11px;
     font-weight: 750;
@@ -112,20 +115,20 @@
     text-transform: uppercase;
   }
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-family {
-    display: block;
-    width: 100%;
+    display: inline-flex;
+    width: auto;
     max-width: 100%;
     min-height: 0;
     margin: 0;
-    padding: 0;
+    padding: 3px 7px;
     overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+    border: 1px solid rgba(212, 175, 55, .45);
+    border-radius: 999px;
+    background: rgba(90, 13, 28, .24);
     color: #D8D0D2;
-    font-size: 12px;
-    font-weight: 550;
-    line-height: 1.35;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.25;
     overflow-wrap: anywhere;
     text-overflow: clip;
     white-space: normal;

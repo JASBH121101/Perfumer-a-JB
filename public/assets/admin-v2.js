@@ -1,5 +1,6 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
-import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, rankJbaeEvidenceSources, RESEARCH_ENGINE_VERSION } from "./admin-fragrance-assistant.mjs?v=20261217-research-cache-b3-v1";
+import { AROMATIC_PROFILE_OPTIONS, normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, rankJbaeEvidenceSources, RESEARCH_ENGINE_VERSION } from "./admin-fragrance-assistant.mjs?v=20261217-spanish-profile-b1";
 import { createJbaeResearchCache, isJbaeResearchCacheReusable } from "./jbae-research-cache.mjs?v=20261217-indexeddb-b2-v2";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
@@ -242,10 +243,6 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const API_SETUP_MESSAGE = "La API segura de Neon/R2 no está configurada para este entorno. No ingresés tu contraseña hasta que el servicio de API esté conectado."
-const AROMATIC_PROFILE_OPTIONS = Object.freeze([
-  "Cítrico", "Dulce", "Amaderado", "Aromático", "Fresco", "Acuático", "Especiado",
-  "Floral", "Frutal", "Avainillado", "Ambarado", "Atalcado", "Cuero", "Almizclado",
-]);
 const templateFields = {
   perfumes: [
     ["classification","Clasificación comercial","select",["Original","Inspiración","Genérico"]],
@@ -2496,16 +2493,18 @@ function syncAromaticProfilePicker(picker){
   const intro=picker.querySelector(".aromatic-profile-picker__intro");
   if(intro)intro.textContent=selectedCount===1
     ?"Falta una selección: elegí al menos 2 perfiles o dejá todos sin seleccionar."
-    :"Elegí las familias que mejor describen cómo se percibe esta fragancia.";
+    :"Seleccioná facetas aromáticas; la familia olfativa específica es un dato técnico independiente."
   const help=picker.querySelector(".aromatic-profiles-help");
-  if(help)help.textContent="Podés elegir entre "+minimum+" y "+maximum+" perfiles. Tocá cada etiqueta para seleccionarla.";
+  if(help)help.textContent="Estas etiquetas se muestran en el catálogo. La familia olfativa específica se registra por separado."
 }
 function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
   // La categoría / estilo comercial no depende de que el perfume sea Original, Inspiración o Genérico.
   const isOlfactoryNoteField=OLFACTORY_NOTE_FIELDS.has(key);
-  const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
+  const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key])
+    : key==="aromaticProfiles" ? normalizeAromaticProfiles(values[key],4)
+    : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
   const existingProduct=editingId?data.products.find(item=>String(item.id)===String(editingId)):null;
   const legacyUnassignedFamily=isCommercialFamily&&existingProduct&&!existingProduct.attributes?.commercialFamily
@@ -2542,9 +2541,9 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
     }).join("");
     return `<fieldset class="aromatic-profile-picker field-wide" aria-describedby="aromatic-profiles-help">
       <legend>${escapeHtml(label)}</legend>
-      <p class="aromatic-profile-picker__intro">Elegí las familias que mejor describen cómo se percibe esta fragancia.</p>
+      <p class="aromatic-profile-picker__intro">Seleccioná de 2 a 4 facetas aromáticas; no reemplazan la familia olfativa específica.</p>
       <div class="aromatic-profile-options" data-min-selections="${escapeHtml(minimum)}" data-max-selections="${escapeHtml(maximum)}">${optionsMarkup}</div>
-      <small id="aromatic-profiles-help" class="muted aromatic-profiles-help">Podés elegir entre ${escapeHtml(minimum)} y ${escapeHtml(maximum)} perfiles. Tocá cada etiqueta para seleccionarla.</small>
+      <small id="aromatic-profiles-help" class="muted aromatic-profiles-help">Estas etiquetas se muestran en las tarjetas y el carrusel. La familia olfativa específica es un dato técnico independiente.</small>
       <output class="aromatic-profile-picker__count" data-aromatic-profile-count aria-live="polite">${selectedValues.length} de ${escapeHtml(maximum)} seleccionados</output>
     </fieldset>`;
   }
@@ -2576,7 +2575,10 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
   const min=Number.isFinite(definition?.minimum)?' min="'+escapeHtml(definition.minimum)+'"':inputType==="number"?' min="0"':"";
   const max=Number.isFinite(definition?.maximum)?' max="'+escapeHtml(definition.maximum)+'"':"";
   const step=inputType==="number"?' step="any"':"";
-  return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${inputType}"${min}${max}${step}${required} value="${escapeHtml(value)}"></label>`;
+  const fieldHelp=key==="olfactoryFamily"
+    ? '<small class="muted">Clasificación técnica independiente. No se muestra como etiqueta en las tarjetas ni en el carrusel.</small>'
+    : "";
+  return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${inputType}"${min}${max}${step}${required} value="${escapeHtml(value)}"></label>${fieldHelp}`;
 }
 function resolveTemplateFieldTuples(categoryId){
   const storedTemplate=(data.productTemplates||[]).find(item=>String(item?.id)===String(categoryId)&&item?.isActive!==false);
@@ -2607,10 +2609,18 @@ function resolveTemplateFieldTuples(categoryId){
       const occasionIndex=fields.findIndex(([key])=>key==="timesOfDay");
       fields.splice(occasionIndex<0?fields.length:occasionIndex,0,durationField);
     }
-    if(!fields.some(([key])=>key==="aromaticProfiles")){
-      const aromaticField=["aromaticProfiles","Perfil aromático","multiselect",[...AROMATIC_PROFILE_OPTIONS],false,{minSelections:2,maxSelections:4}];
+    const aromaticField=fields.find(([key])=>key==="aromaticProfiles");
+    if(aromaticField){
+      // Stored template options may be old; keep them synchronized with the canonical taxonomy.
+      aromaticField[1]="Perfil aromático";
+      aromaticField[2]="multiselect";
+      aromaticField[3]=[...AROMATIC_PROFILE_OPTIONS];
+      aromaticField[4]=false;
+      aromaticField[5]={...(aromaticField[5]||{}),minSelections:2,maxSelections:4};
+    }else{
+      const nextField=["aromaticProfiles","Perfil aromático","multiselect",[...AROMATIC_PROFILE_OPTIONS],false,{minSelections:2,maxSelections:4}];
       const profileIndex=fields.findIndex(([key])=>key==="olfactoryFamily");
-      fields.splice(profileIndex<0?fields.length:profileIndex,0,aromaticField);
+      fields.splice(profileIndex<0?fields.length:profileIndex,0,nextField);
     }
   }
   return fields;
@@ -5161,7 +5171,7 @@ $("#attribute-fields").addEventListener("change",event=>{
         ?"Elegí al menos "+minimum+" perfiles para completar la clasificación."
         :count>=maximum
           ?"Ya seleccionaste el máximo permitido. Podés quitar una etiqueta para cambiarla."
-          :"Elegí las familias que mejor describen cómo se percibe esta fragancia.";
+          :"Elegí las facetas aromáticas que mejor describen la percepción de esta fragancia.";
     }
   }
 });

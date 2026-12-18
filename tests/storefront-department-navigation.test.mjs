@@ -59,3 +59,17 @@ test("public API and SQL repository accept only scoped department and product fi
   assert.match(repository, /commercialFamily/u);
   assert.match(repository, /categoryValues\.push\(\.\.\.productIds\)/u);
 });
+
+test("catalog mobile navigation audit validates separate aromatic-profile chips", async () => {
+  const audit = await read("scripts/audit-catalog-product-navigation.mjs");
+  const storefront = await read("public/assets/store.js");
+  assert.match(audit, /aromaticProfiles:\s*\["Amaderado",\s*"Especiado",\s*"Gourmand"\]/u);
+  assert.match(audit, /product-sensory-profile__label/u);
+  assert.match(audit, /profileLabelText === "Perfil aromático"/u);
+  assert.match(audit, /profileChipCount >= 3/u);
+  assert.match(audit, /profileChipTexts\.includes\("Gourmand"\)/u);
+  assert.match(audit, /profileChipBorderWidth === "1px"/u);
+  assert.match(storefront, /profileLabel\.textContent = "Perfil aromático"/u);
+  assert.match(storefront, /tag\.className = "product-sensory-family"/u);
+  assert.doesNotMatch(audit, /familyLineCount\s*>=\s*2/u);
+});

@@ -125,7 +125,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
 
   assert.equal(match.concentration, "Eau de Parfum");
   assert.equal(match.audience, "Unisex");
-  assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Dulce"]);
+  assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
   assert.deepEqual(match.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.deepEqual(match.climateTags, ["Invierno", "Verano"]);
   assert.equal(match.intensityLevel, "Intensa");
@@ -142,7 +142,7 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   const patch = buildJbaeFragranceFieldPatch(match);
   assert.equal(patch.concentration, "EDP");
   assert.equal(patch.audience, "Unisex");
-  assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Dulce"]);
+  assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
   assert.deepEqual(patch.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.equal(patch.climateTags, "Invierno, Verano");
   assert.equal(patch.intensityLevel, "Intensa");
@@ -156,6 +156,34 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
   assert.equal("volumeMl" in patch, false, "The sold bottle volume must be entered from its physical label");
   assert.equal("classification" in patch, false, "Original/Inspiration/Generic product type stays user-controlled");
   assert.ok(patch.description.length > 80);
+});
+
+test("JBAE keeps Gourmand distinct from Dulce and never derives aromatic profiles from technical family", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Asad Bourbon",
+    brand: "Lattafa",
+    attributes: {
+      family: "Gourmand",
+      accords: ["gourmand", "sweet", "green", "smoky"],
+      topNotes: ["Cocoa", "Cardamom", "Caramel"],
+      character: "A boozy, vanilla-heavy cousin of Asad",
+    },
+    evidence: { status: "unconfirmed" },
+  });
+
+  assert.equal(match.olfactoryFamily, "Gourmand");
+  assert.deepEqual(match.aromaticProfiles, ["Gourmand", "Dulce", "Verde", "Ahumado"]);
+  assert.deepEqual(match.topNotes, ["Cacao", "Cardamomo", "Caramelo"]);
+  assert.equal(match.characterTraits, "Una variante de Asad con notas licorosas y un marcado protagonismo de vainilla.");
+
+  const familyOnly = normalizeJbaeFragranceMatch({
+    name: "Family Only",
+    brand: "Unknown House",
+    attributes: { family: "Gourmand" },
+    evidence: { status: "unconfirmed" },
+  });
+  assert.equal(familyOnly.olfactoryFamily, "Gourmand");
+  assert.deepEqual(familyOnly.aromaticProfiles, []);
 });
 
 test("Research Engine distinguishes unreported values, untraceable values, unavailable fields and conflicts", () => {
@@ -343,7 +371,7 @@ test("Research Engine B2 creates a stable versioned cache descriptor without per
   });
   const descriptor = buildJbaeResearchCacheDescriptor(match);
   assert.equal(descriptor.key, "jbae-research:lattafa::honor glory");
-  assert.equal(descriptor.version, "2.0.0-b2");
+  assert.equal(descriptor.version, "2.1.0-b1");
   assert.ok(descriptor.fields.concentration);
   assert.throws(() => buildJbaeResearchCacheDescriptor({ name: "Only name", fieldEvidence: {} }), /brand and fragrance identity/u);
 });
@@ -361,7 +389,7 @@ test("Research Engine B2 report is attached to normalized candidates with source
     },
     family: { status: "reported", value: "Woody", source: { name: "Provider", type: "provider" } },
   }, now);
-  assert.equal(report.version, "2.0.0-b2");
+  assert.equal(report.version, "2.1.0-b1");
   assert.equal(report.fields.concentration.conflict, true);
   assert.equal(report.fields.concentration.requiresHumanReview, true);
   assert.equal(report.fields.concentration.sources[0].sourceClass, "official");
@@ -382,7 +410,7 @@ test("Research Engine B2 local cache is versioned, expires after 24 hours and de
   const now = Date.parse("2026-12-17T12:00:00Z");
   const key = buildJbaeResearchQueryCacheKey("Honor & Glory", "Lattafa");
   const payload = { engine: "JBAE", matches: [{ name: "Honor & Glory", brand: "Lattafa" }] };
-  assert.ok(key.includes("2.0.0-b2:lattafa::honor glory"));
+  assert.ok(key.includes("2.1.0-b1:lattafa::honor glory"));
   assert.equal(writeJbaeResearchCache(storage, key, payload, now), true);
   assert.deepEqual(readJbaeResearchCache(storage, key, now)?.payload, payload);
   assert.equal(readJbaeResearchCache(storage, key, now + 25 * 60 * 60 * 1000), null);
@@ -407,7 +435,7 @@ test("Research Engine B2 keeps provider, specialist, community, editorial and ma
 });
 
 
-test("JBAE maps unsupported gourmand profile to the allowed Spanish Dulce option and removes unavailable notes", () => {
+test("JBAE preserves Gourmand as a distinct allowed Spanish aromatic profile and removes unavailable notes", () => {
   const match=normalizeJbaeFragranceMatch({
     name:"Honor & Glory",brand:"Lattafa",
     attributes:{
@@ -417,12 +445,25 @@ test("JBAE maps unsupported gourmand profile to the allowed Spanish Dulce option
       baseNotes:["Vanilla"],
     },
   });
-  assert.deepEqual(match.aromaticProfiles,["Amaderado","Dulce"]);
+  assert.deepEqual(match.aromaticProfiles,["Amaderado","Gourmand"]);
   assert.deepEqual(match.topNotes,["Pimienta rosa"]);
   assert.deepEqual(match.heartNotes,[]);
   assert.deepEqual(match.baseNotes,["Vainilla"]);
   const patch=buildJbaeFragranceFieldPatch(match);
-  assert.deepEqual(patch.aromaticProfiles,["Amaderado","Dulce"]);
+  assert.deepEqual(patch.aromaticProfiles,["Amaderado","Gourmand"]);
   assert.equal(patch.topNotes,"Pimienta rosa");
   assert.equal("heartNotes" in patch,false);
+});
+
+test("JBAE translates known English note phrases and suppresses unknown English notes", () => {
+  const match=normalizeJbaeFragranceMatch({
+    name:"Language Safety Sample",
+    brand:"Test House",
+    attributes:{
+      topNotes:["Bourbon vanilla","Mysterious woodland petals","Oud"],
+      heartNotes:["Calabrian bergamot","Fresh green leaves"],
+    },
+  });
+  assert.deepEqual(match.topNotes,["Vainilla Bourbon","Oud"]);
+  assert.deepEqual(match.heartNotes,["Bergamota de Calabria"]);
 });

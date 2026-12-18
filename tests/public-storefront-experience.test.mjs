@@ -780,7 +780,7 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
   assert.match(desktopStorefrontCss, /catalog-heading-actions #open-order-dialog/u);
   assert.match(mobileStorefrontCss, /#site-header\.maison-header\s*\{\s*display: none !important;/u);
   assert.match(mobileStorefrontCss, /\.catalog-heading-actions \.maison-mobile-menu summary/u);
-  assert.match(store, /catalogTagValues\(attributes\.aromaticProfiles, 4\)/u);
+  assert.match(store, /normalizeAromaticProfiles\(attributes\.aromaticProfiles, 4\)/u);
   assert.match(store, /product-sensory-family/u);
   assert.match(store, /product-key-notes/u);
   assert.match(mobileStorefrontCss, /\.product-aromatic-profile:nth-child\(n\+4\)\s*\{\s*display: none;/u);
@@ -811,6 +811,23 @@ test("MAISON JB image zoom hit area is isolated and the tablet menu stays out of
   assert.match(catalogNavigationAudit, /Escape closes the mobile navigation and restores focus/u);
 });
 
+test("public product cards and the occasion carousel render only canonical aromatic profiles", () => {
+  const cardStart = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const cardEnd = store.indexOf("\nfunction renderOccasionDiscoverySections", cardStart);
+  const cardRenderer = store.slice(cardStart, cardEnd);
+  assert.ok(cardStart >= 0 && cardEnd > cardStart);
+  assert.match(cardRenderer, /normalizeAromaticProfiles\(attributes\.aromaticProfiles, 4\)/u);
+  assert.doesNotMatch(cardRenderer, /attributes\.olfactoryFamily/u);
+  assert.match(cardRenderer, /profileLabel\.textContent = "Perfil aromático"/u);
+  assert.match(cardRenderer, /for \(const aromaticProfile of aromaticProfiles\)/u);
+
+  const carouselStart = store.indexOf("const profileValues = normalizeAromaticProfiles(attributes.aromaticProfiles, 4);");
+  assert.ok(carouselStart >= 0);
+  const carouselProfileSource = store.slice(carouselStart, carouselStart + 500);
+  assert.doesNotMatch(carouselProfileSource, /attributes\.olfactoryFamily/u);
+  assert.match(store, /className = "maison-occasion-slide__profiles"/u);
+});
+
 test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
   assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-availability-profile-v2/u);
   assert.match(html, /card-status-profile=20261216-v1/u);
@@ -821,7 +838,8 @@ test("MAISON JB mobile product cards remove redundant rows and keep the full det
   assert.match(compactCardsCss, /height: calc\(50vw - 20px\) !important;[\s\S]*?max-height: none !important;[\s\S]*?align-self: start/u);
   assert.match(compactCardsCss, /\.product-kind\s*\{\s*display: none !important;/u);
   assert.match(compactCardsCss, /\.product-sensory-profile__label/u);
-  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?border: 0;[\s\S]*?white-space: normal/u);
+  assert.match(compactCardsCss, /\.product-sensory-profile\s*\{[\s\S]*?display: flex;[\s\S]*?flex-wrap: wrap/u);
+  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?display: inline-flex;[\s\S]*?border: 1px solid rgba\(212, 175, 55, \.45\);[\s\S]*?white-space: normal/u);
   assert.match(compactCardsCss, /product-info > \.product-availability\s*\{[\s\S]*?position: static !important;/u);
   assert.match(compactCardsCss, /\.product-key-notes,[\s\S]*?\.product-card-specs,[\s\S]*?\.product-card-stock\s*\{\s*display: none !important;/u);
   assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
@@ -834,12 +852,15 @@ test("Chromium measures compact mobile card height, square image, readable profi
   assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 190/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.kindDisplay === "none"/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyBorderWidth === "0px"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileLabelText === "Perfil aromático"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipCount >= 3/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipTexts\.includes\("Gourmand"\)/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipBorderWidth === "1px"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipWhiteSpace === "normal"/u);
+  assert.match(catalogNavigationAudit, /!compactCardGeometry\.cardText\.includes\("Aromática, amaderada, especiada y cálida"\)/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "static"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityInsideInfo/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityBelowImage/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyWhiteSpace === "normal"/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyLineCount >= 2/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.bottomDirection === "row"/u);
 });
 
