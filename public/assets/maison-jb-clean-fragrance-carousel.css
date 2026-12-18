@@ -596,3 +596,23 @@
   #occasion-discovery-sections .maison-occasion-slide__sensory-label { font-size:12px; }
   #occasion-discovery-sections .maison-occasion-slide__notes { font-size:13px; line-height:1.5; }
 }
+
+
+/* Global public-catalog readability floor verified by JB Expert QA. */
+body[data-storefront-template][data-storefront-campaign] p.eyebrow,
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label,
+body[data-storefront-template][data-storefront-campaign] .product-sensory-family,
+body[data-storefront-template][data-storefront-campaign] .product-sensory-profile__label,
+#occasion-discovery-sections .maison-occasion-slide__eyebrow,
+#occasion-discovery-sections .maison-occasion-slide__sensory-label {
+  font-size: 12px !important;
+  line-height: 1.3;
+}
+#advisor-fab { font-size:12px !important; }
+#advisor-fab .advisor-fab-label {
+  font-size:12px !important;
+  line-height:1.2 !important;
+}
+@media (max-width:650px) {
+  #advisor-fab .advisor-fab-label::after { content:none; }
+}
