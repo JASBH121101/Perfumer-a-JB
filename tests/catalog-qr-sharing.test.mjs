@@ -37,7 +37,7 @@ test("Service worker precaches the new sharing UI and local QR encoder", () => {
     "/assets/catalog-share-qr.js",
     "/assets/qrcode-generator.js",
   ]) assert.ok(serviceWorker.includes('"' + asset + '"'), "Missing PWA cache asset " + asset);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v110/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v111/u);
 });
 
 test("public storefront loads availability presentation and sharing styles", () => {
