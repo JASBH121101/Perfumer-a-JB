@@ -313,3 +313,13 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-
   body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label{font-size:9px}
   body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select{font-size:9px;padding-right:11px}
 }
+
+
+/* Keep filter labels readable on small phones without changing the two-row grid. */
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label {
+  font-size:12px !important;
+  line-height:1.2;
+}
+@media (max-width:380px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label { font-size:12px !important; }
+}
