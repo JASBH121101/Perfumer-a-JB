@@ -38,7 +38,7 @@ test("JBAE persistent cache uses IndexedDB and preserves manual refresh plus leg
 test("JBAE results require explicit selection and a concise Spanish preview before applying", () => {
   assert.match(adminJs, /result\\?\\.engine!=="JBAE"\\|\\|!Array\\.isArray\\(result\\.matches\\)/u);
   assert.match(adminJs, /data-jbae-match-index/u);
-  assert.match(adminJs, /function renderJbaePreview\\(match\\)/u);
+  assert.ok(adminJs.includes("function renderJbaePreview(match)"));
   assert.match(adminJs, /control\\.dataset\\.jbaeField=key/u);
   assert.match(adminJs, /data-jbae-apply/u);
   assert.match(adminJs, /appendEvidenceLink/u);
@@ -56,7 +56,7 @@ test("JBAE applies only whitelisted olfactory fields and never overwrites popula
   assert.match(adminJs, /data-jbae-refresh/u);
   assert.match(adminJs, /forceRefresh:true/u);
   assert.match(adminJs, /rankJbaeEvidenceSources/u);
-  assert.match(adminJs, /Fuente oficial/u);
+  assert.match(adminJs, /Consultar fuente/u);
   assert.match(adminJs, /key==="description"/u);
   assert.match(adminJs, /key==="timesOfDay"\|\|key==="aromaticProfiles"/u);
   assert.match(adminJs, /options.some\(option=>option.checked\)/u);
@@ -64,11 +64,11 @@ test("JBAE applies only whitelisted olfactory fields and never overwrites popula
   assert.match(adminJs, /fieldEvidence=match.fieldEvidence/u);
   assert.doesNotMatch(adminJs.slice(adminJs.indexOf("const AROMATIC_PROFILE_OPTIONS"), adminJs.indexOf("const templateFields")), /Gourmand/u);
   assert.match(adminJs, /AROMATIC_PROFILE_OPTIONS/u);
-  assert.match(adminJs, /no añade afirmaciones de duración, intensidad o estela/u);
+  assert.match(adminJs, /Borrador basado en los datos disponibles/u);
   assert.match(adminJs, /Se aplicaron /u);
   assert.match(adminJs, /commercialFamily:"Familia comercial"/u);
-  assert.match(adminJs, /Regla comercial local/u);
-  assert.match(adminJs, /contenido real del frasco en ml no se deducen/u);
+  assert.match(adminJs, /Clasificación local MAISON JB/u);
+  assert.match(adminJs, /contenido real del frasco en ml se confirman manualmente con la etiqueta/u);
   assert.match(adminJs, /buildJbaeFragranceFieldPatch\(match\)/u);
 });
 
