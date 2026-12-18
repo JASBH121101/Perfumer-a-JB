@@ -401,3 +401,30 @@ test("Research Engine B2 keeps provider, specialist, community, editorial and ma
     specialist: "secondary", provider: "provider", editorial: "editorial_inference", manual: "manual", unknown: "unclassified",
   });
 });
+
+
+test("JBAE translates common fragrance notes and descriptive facets into Spanish before autofill", () => {
+  const match = normalizeJbaeFragranceMatch({
+    name: "Asad Bourbon",
+    brand: "Lattafa",
+    attributes: {
+      concentration: "Eau de Parfum",
+      family: "Boozy vanilla",
+      character: ["warm", "sweet", "sophisticated"],
+      accords: ["sweet", "vanilla", "woody"],
+      topNotes: ["lavender", "mirabelle", "pink pepper", "unmapped botanical"],
+      heartNotes: ["cocoa", "nutmeg", "davana"],
+      baseNotes: ["sandalwood", "vanilla"],
+    },
+  });
+  assert.equal(match.olfactoryFamily, "Vainilla licorosa");
+  assert.equal(match.characterTraits, "Cálido, Dulce, Sofisticado");
+  assert.deepEqual(match.topNotes, ["Lavanda", "Mirabel", "Pimienta rosa"]);
+  assert.deepEqual(match.heartNotes, ["Cacao", "Nuez moscada", "Davana"]);
+  assert.deepEqual(match.baseNotes, ["Sándalo", "Vainilla"]);
+  assert.equal(match.omittedNoteCount, 1);
+  const patch = buildJbaeFragranceFieldPatch(match);
+  assert.match(patch.description, /Vainilla licorosa/u);
+  assert.match(patch.description, /Lavanda/u);
+  assert.doesNotMatch(patch.description, /unmapped botanical|Boozy vanilla|sophisticated/u);
+});

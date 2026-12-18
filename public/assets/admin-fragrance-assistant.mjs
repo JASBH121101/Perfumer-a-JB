@@ -125,6 +125,84 @@ function cleanNotes(value) {
   return cleanList(value, 24, 80);
 }
 
+const NOTE_TRANSLATIONS = new Map([
+  ["lavender","Lavanda"],["lavanda","Lavanda"],["mirabelle","Mirabel"],["mirabelle plum","Ciruela mirabel"],
+  ["pink pepper","Pimienta rosa"],["pink peppercorn","Pimienta rosa"],["cocoa","Cacao"],["cacao","Cacao"],
+  ["nutmeg","Nuez moscada"],["davana","Davana"],["bergamot","Bergamota"],["lemon","Limón"],["lime","Lima"],
+  ["orange","Naranja"],["mandarin","Mandarina"],["grapefruit","Toronja"],["pomelo","Pomelo"],
+  ["apple","Manzana"],["pear","Pera"],["plum","Ciruela"],["blackcurrant","Grosella negra"],["currant","Grosella"],
+  ["jasmine","Jazmín"],["rose","Rosa"],["violet","Violeta"],["iris","Iris"],["cinnamon","Canela"],
+  ["vanilla","Vainilla"],["tonka bean","Haba tonka"],["benzoin","Benjuí"],["patchouli","Pachulí"],
+  ["cedar","Cedro"],["cedarwood","Cedro"],["sandalwood","Sándalo"],["musk","Almizcle"],["coffee","Café"],
+  ["chocolate","Chocolate"],["caramel","Caramelo"],["honey","Miel"],["tobacco","Tabaco"],["leather","Cuero"],
+  ["incense","Incienso"],["frankincense","Olíbano"],["olibanum","Olíbano"],["myrrh","Mirra"],["oud","Oud"],
+  ["agarwood","Madera de oud"],["saffron","Azafrán"],["cardamom","Cardamomo"],["ginger","Jengibre"],
+  ["pepper","Pimienta"],["black pepper","Pimienta negra"],["clove","Clavo"],["star anise","Anís estrellado"],
+  ["mint","Menta"],["rosemary","Romero"],["basil","Albahaca"],["thyme","Tomillo"],["cypress","Ciprés"],
+  ["vetiver","Vetiver"],["oakmoss","Musgo de roble"],["moss","Musgo"],["ambroxan","Ambroxán"],
+  ["amberwood","Madera de ámbar"],["cashmere wood","Madera de cachemira"],["marine notes","Notas marinas"],
+  ["sea notes","Notas marinas"],["ozonic notes","Notas ozónicas"],["aldehydes","Aldehídos"],
+  ["coconut","Coco"],["orange blossom","Flor de azahar"],["tuberose","Nardo"],["ylang ylang","Ylang-ylang"],
+  ["geranium","Geranio"],["lily of the valley","Muguete"],["laurel","Laurel"],["grey amber","Ámbar gris"],
+  ["ambergris","Ámbar gris"],["guaiac wood","Madera de guayaco"],["notas marinas","Notas marinas"],
+  ["ámbar gris","Ámbar gris"],["madera de guayaco","Madera de guayaco"],["flor de azahar","Flor de azahar"],
+]);
+const SPANISH_NOTE_ALLOWLIST = new Set(["davana","iris","vetiver","oud","mimosa","laurel","pomelo","romero","menta","cedro","rosa","azahar","nardo","geranio","musgo","almizcle","vainilla","canela","tabaco","coco","cacao"]);
+function normalizeSpanishNoteName(value) {
+  const text=cleanText(String(value ?? ""),80);
+  if(!text)return "";
+  const key=normalizeKey(text);
+  const translated=NOTE_TRANSLATIONS.get(key);
+  if(translated)return translated;
+  if(SPANISH_NOTE_ALLOWLIST.has(key)||/[áéíóúñ]/iu.test(text))return text;
+  return "";
+}
+function normalizeSpanishNoteList(value) {
+  const accepted=[],seen=new Set();
+  let omitted=0;
+  for(const raw of cleanNotes(value)){
+    const translated=normalizeSpanishNoteName(raw);
+    if(!translated){omitted++;continue;}
+    const key=normalizeKey(translated);
+    if(seen.has(key))continue;
+    seen.add(key);accepted.push(translated);
+  }
+  return {notes:accepted,omitted};
+}
+const OLFACTORY_FAMILY_TRANSLATIONS = new Map([
+  ["boozy vanilla","Vainilla licorosa"],["vanilla gourmand","Gourmand avainillado"],
+  ["woody aromatic","Amaderada aromática"],["aromatic woody","Amaderada aromática"],
+  ["citrus aromatic","Cítrica aromática"],["floral fruity","Floral frutal"],["amber woody","Ambarada amaderada"],
+  ["fresh aquatic","Fresca acuática"],["aquatic fresh","Fresca acuática"],["woody aquatic","Amaderada acuática"],
+  ["woody","Amaderada"],["woodsy","Amaderada"],["citrus","Cítrica"],["citrusy","Cítrica"],
+  ["floral","Floral"],["fruity","Frutal"],["gourmand","Gourmand"],["aquatic","Acuática"],
+  ["fresh","Fresca"],["aromatic","Aromática"],["amber","Ambarada"],["oriental","Oriental"],
+  ["spicy","Especiada"],["vanilla","Avainillada"],["leathery","Cuero"],["powdery","Atalcada"],
+]);
+const CHARACTER_TRANSLATIONS = new Map([
+  ["warm","Cálido"],["sweet","Dulce"],["sophisticated","Sofisticado"],["elegant","Elegante"],
+  ["sensual","Sensual"],["fresh","Fresco"],["spicy","Especiado"],["creamy","Cremoso"],["rich","Intenso"],
+  ["bold","Intenso"],["seductive","Seductor"],["clean","Limpio"],["woody","Amaderado"],
+  ["aromatic","Aromático"],["smooth","Suave"],["dark","Profundo"],["mysterious","Misterioso"],
+  ["powdery","Atalcado"],["fruity","Frutal"],["floral","Floral"],
+]);
+function normalizeSpanishOlfactoryFamily(value) {
+  const text=cleanText(value,100);
+  if(!text)return "";
+  const key=normalizeKey(text);
+  return OLFACTORY_FAMILY_TRANSLATIONS.get(key) || (/[áéíóúñ]/iu.test(text) ? text : "");
+}
+function normalizeSpanishCharacterTraits(value) {
+  const accepted=[],seen=new Set();
+  for(const item of cleanList(value,6,100)){
+    const key=normalizeKey(item);
+    const translated=CHARACTER_TRANSLATIONS.get(key) || (/[áéíóúñ]/iu.test(item) ? item : "");
+    if(!translated||seen.has(normalizeKey(translated)))continue;
+    seen.add(normalizeKey(translated));accepted.push(translated);
+  }
+  return accepted.join(", ");
+}
+
 function normalizeAudience(value) {
   const key = normalizeKey(value);
   if (/\b(unisex|all genders|para todos)\b/u.test(key)) return "Unisex";
@@ -592,14 +670,16 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
   const evidenceStatus = cleanText(input.evidence?.status ?? input.status ?? "unconfirmed", 40).toLowerCase();
   const allowedStatuses = new Set(["verified", "cross_checked", "reported", "unconfirmed", "not_found", "unavailable"]);
   const concentration = cleanText(attributes.concentration ?? nested.concentration ?? value.concentration, 40);
-  const notes = {
-    topNotes: cleanNotes(attributes.topNotes ?? attributes.top_notes ?? pyramid.top ?? value.topNotes),
-    heartNotes: cleanNotes(attributes.heartNotes ?? attributes.middleNotes ?? attributes.heart_notes ?? attributes.middle_notes ?? pyramid.heart ?? value.heartNotes),
-    baseNotes: cleanNotes(attributes.baseNotes ?? attributes.base_notes ?? pyramid.base ?? value.baseNotes),
+  const translatedNotes = {
+    top: normalizeSpanishNoteList(attributes.topNotes ?? attributes.top_notes ?? pyramid.top ?? value.topNotes),
+    heart: normalizeSpanishNoteList(attributes.heartNotes ?? attributes.middleNotes ?? attributes.heart_notes ?? attributes.middle_notes ?? pyramid.heart ?? value.heartNotes),
+    base: normalizeSpanishNoteList(attributes.baseNotes ?? attributes.base_notes ?? pyramid.base ?? value.baseNotes),
   };
-  const olfactoryFamily = cleanText(attributes.olfactoryFamily ?? attributes.scentFamily ?? attributes.family ?? attributes.scent_family ?? nested.family ?? value.family, 100);
+  const notes = { topNotes: translatedNotes.top.notes, heartNotes: translatedNotes.heart.notes, baseNotes: translatedNotes.base.notes };
+  const omittedNoteCount=translatedNotes.top.omitted+translatedNotes.heart.omitted+translatedNotes.base.omitted;
+  const olfactoryFamily = normalizeSpanishOlfactoryFamily(attributes.olfactoryFamily ?? attributes.scentFamily ?? attributes.family ?? attributes.scent_family ?? nested.family ?? value.family);
   const audience = normalizeAudience(attributes.audience ?? attributes.gender ?? nested.audience ?? value.audience ?? value.gender);
-  const characterTraits = cleanList(attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character, 6, 100).join(", ");
+  const characterTraits = normalizeSpanishCharacterTraits(attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character);
   const accords = cleanList(attributes.accords ?? value.accords, 12, 100);
   const aromaticProfiles = normalizeProfiles(accords, olfactoryFamily);
   const timesOfDay = mapKnownValues(attributes.occasions ?? attributes.timesOfDay ?? value.occasions, OCCASION_MAP);
@@ -641,6 +721,7 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     audience,
     olfactoryFamily,
     characterTraits,
+    omittedNoteCount,
     accords,
     aromaticProfiles,
     timesOfDay,

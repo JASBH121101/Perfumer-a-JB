@@ -6,6 +6,7 @@ const html = await readFile(new URL("../public/admin/index.html", import.meta.ur
 const css = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const js = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
+const uxCss = await readFile(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
 
 test("Block 2 groups product data, photos and publication fields without removing controls", () => {
   const start = html.indexOf('<section id="product-editor"');
@@ -62,13 +63,13 @@ test("Block 2 improves validation and save feedback without losing product form 
 });
 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
-  assert.ok(html.includes("admin-mobile-pwa.css?v=20261214-product-photo-roles-v1"));
-  assert.ok(html.includes("admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1"));
+  assert.ok(html.includes("admin-mobile-pwa.css?v=20261218-form-system-v1"));
+  assert.ok(html.includes("admin-mobile-ux.css?v=20261218-form-system-v1"));
   assert.ok(html.includes("admin-product-wizard.js?v=20261216-occasion-multiselect-v1"));
   assert.ok(worker.includes("\"/assets/admin-mobile-ux.css\""));
   assert.ok(worker.includes("\"/assets/admin-product-wizard.js\""));
-  assert.ok(html.includes("admin-v2.js?v=20261216-multi-occasion-picker-v1"));
-  assert.match(worker, /perfumeria-jb-admin-shell-v111/u);
+  assert.ok(html.includes("admin-v2.js?v=20261218-form-system-v1"));
+  assert.match(worker, /perfumeria-jb-admin-shell-v112/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });
 
@@ -94,4 +95,22 @@ test("Mobile product editor stacks above the fixed Admin navigation while Save s
   assert.ok(block.includes("position:absolute;"));
   assert.ok(block.includes("inset-block-end:0;"));
   assert.ok(css.includes(".admin-body .admin-nav{\n    position:fixed;\n    z-index:90;"));
+});
+
+
+test("New product entry no longer asks for a bottle model or sends that unsupported field", () => {
+  assert.doesNotMatch(html, /product-bottle-model-field|name="bottleModel"/u);
+  assert.doesNotMatch(js, /bottleModel/u);
+});
+test("Admin textboxes remain blank and JBAE search does not preload product examples", () => {
+  assert.doesNotMatch(html, /\bplaceholder\s*=/iu);
+  assert.doesNotMatch(js, /placeholder="Ej\.|placeholder="Una nota por línea"/u);
+  assert.match(js, /data-jbae-query><\/label>/u);
+  assert.match(js, /data-jbae-brand><\/label>/u);
+});
+test("Aromatic profile selection has a visible gold check marker and compact two-column layout", () => {
+  assert.match(uxCss, /input:checked\+span::after\{[\s\S]*?content:"✓"/u);
+  assert.match(uxCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(js, /invalidAromaticProfiles/u);
+  assert.match(js, /new Set\(\(Array\.isArray\(fieldOptions\)\?fieldOptions:\[\]\)\.map\(String\)\)/u);
 });

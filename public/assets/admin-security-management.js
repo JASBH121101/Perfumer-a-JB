@@ -139,7 +139,6 @@ function renderBackups(backups) {
       evidence.maxLength = 1000;
       evidence.minLength = 20;
       evidence.dataset.backupEvidence = backup.id;
-      evidence.placeholder = "Evidencia manual de restauración (mínimo 20 caracteres)";
       evidence.setAttribute("aria-label", "Evidencia de restauración del respaldo " + backup.reference);
       const verify = node("button", "button button-outline", "Registrar verificación manual");
       verify.type = "button";

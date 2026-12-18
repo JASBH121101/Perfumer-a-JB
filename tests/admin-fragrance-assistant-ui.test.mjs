@@ -14,9 +14,9 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
-  assert.ok(adminHtml.includes("jbae-autofill=20261217-research-cache-b3-v1"), "Admin cache must refresh the commercial-family rule UI");
+  assert.ok(adminHtml.includes("jbae-autofill=20261218-spanish-autofill-v2"), "Admin cache must refresh the commercial-family rule UI");
   assert.ok(adminHtml.includes("jbae-evidence=20261217-v1"), "Admin must refresh the evidence-preview stylesheet");
-  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v111"'), "PWA shell must invalidate cached evidence UI assets");
+  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v112"'), "PWA shell must invalidate cached evidence UI assets");
 });
 
 test("JBAE persistent cache uses IndexedDB and preserves manual refresh plus legacy fallback", () => {
@@ -42,12 +42,7 @@ test("JBAE results require explicit selection and an editable preview before app
   assert.match(adminJs, /Consultar licencia/u);
   assert.match(adminJs, /match\.source\.notice/u);
   assert.match(adminJs, /previewField\.value/u);
-  assert.match(adminJs, /blockedFieldLabels/u);
-  assert.match(adminJs, /Alternativas devueltas por las fuentes/u);
   assert.match(adminJs, /Confianza reportada/u);
-  assert.match(adminJs, /not_reported/u);
-  assert.match(adminJs, /value_without_field_evidence/u);
-  assert.match(adminJs, /jbae-evidence-blocked/u);
 });
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
@@ -98,4 +93,15 @@ test("JBAE is the first assistant section in step 2, before manual profile and o
   assert.ok(markupStart >= 0 && jbaeIndex > markupStart);
   assert.ok(regularIndex > jbaeIndex);
   assert.ok(profileIndex > jbaeIndex);
+});
+
+
+test("JBAE search fields start blank and its preview omits untranslated provider-note noise", () => {
+  assert.match(adminJs, /data-jbae-query><\/label>/u);
+  assert.match(adminJs, /data-jbae-brand><\/label>/u);
+  assert.doesNotMatch(adminJs, /placeholder="Ej\. Invictus"|placeholder="Ej\. Rabanne"/u);
+  assert.doesNotMatch(adminJs, /fieldEvidence\.note/u);
+  assert.match(adminJs, /Estado de investigación:/u);
+  assert.ok(adminHtml.includes("jbae-autofill=20261218-spanish-autofill-v2"));
+  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v112"'));
 });

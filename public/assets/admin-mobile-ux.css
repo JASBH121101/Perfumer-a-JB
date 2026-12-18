@@ -320,3 +320,25 @@
     font-size: 19px;
   }
 }
+
+/* MAISON JB — shared compact Dark Luxury form system for every Admin module. */
+.admin-body #dashboard form{display:grid;gap:10px;min-width:0}
+.admin-body #dashboard :is(.form-grid,.field-grid,.stack-form,.inline-form,.payment-reconciliation-filters){gap:10px}
+.admin-body #dashboard form label:not(.checkbox-row){display:grid;gap:5px;min-width:0;color:#E8DDE1;font-size:13px;line-height:1.35}
+.admin-body #dashboard :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([type=submit]):not([type=reset]):not([type=button]):not([type=range]),select,textarea){box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:9px 11px;border:1px solid #493740;border-radius:9px;background:#1E1E1E;color:#F3EEE9;font:inherit;font-size:14px;line-height:1.4;box-shadow:inset 0 1px 2px rgba(0,0,0,.18);accent-color:#D4AF37}
+.admin-body #dashboard textarea{min-height:72px;resize:vertical}
+.admin-body #dashboard :is(input,select,textarea)::placeholder{color:transparent!important;opacity:0!important}
+.admin-body #dashboard :is(input,select,textarea):focus-visible{border-color:#D4AF37;outline:2px solid rgba(212,175,55,.62);outline-offset:2px;box-shadow:0 0 0 3px rgba(212,175,55,.10)}
+.admin-body #dashboard :is(input,select,textarea)[aria-invalid="true"]{border-color:#D66B70;box-shadow:0 0 0 2px rgba(214,107,112,.14)}
+.admin-body #dashboard :is(input,select,textarea):disabled{opacity:.55;cursor:not-allowed}
+.admin-body #dashboard form :is(button,.button){min-height:42px}
+.admin-body #dashboard .form-message{min-height:0;margin:2px 0 0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.admin-body #product-editor .aromatic-profile-picker{gap:9px;padding:11px;border-color:#493740;background:#1E1E1E}
+.admin-body #product-editor .aromatic-profile-picker__intro{font-size:12px;line-height:1.4}
+.admin-body #product-editor .aromatic-profile-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.admin-body #product-editor .aromatic-profile-option span{position:relative;justify-content:center;min-height:42px;padding:8px 30px 8px 9px;border-radius:8px;font-size:12px;line-height:1.2}
+.admin-body #product-editor .aromatic-profile-option input:checked+span,.admin-body #product-editor .aromatic-profile-option input:checked+span[data-profile]{border:2px solid #D4AF37!important;padding:7px 29px 7px 8px;background:#5A0D1C!important;color:#FFF7E8!important;box-shadow:inset 0 0 0 1px rgba(212,175,55,.24),0 2px 8px rgba(0,0,0,.22)}
+.admin-body #product-editor .aromatic-profile-option input:checked+span::after{content:"✓";position:absolute;top:50%;right:7px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#D4AF37;color:#38101B;font-size:11px;font-weight:900;line-height:1;transform:translateY(-50%)}
+.admin-body #product-editor .aromatic-profile-option input:focus-visible+span{outline:2px solid #D4AF37;outline-offset:2px}
+.admin-body #product-editor .aromatic-profile-picker__count{min-height:26px;padding:4px 9px;font-size:11px}
+@media(max-width:650px){.admin-body #dashboard form{gap:9px}.admin-body #dashboard form label:not(.checkbox-row){gap:4px;font-size:12px}.admin-body #dashboard :is(.form-grid,.field-grid,.stack-form,.inline-form,.payment-reconciliation-filters){gap:9px}.admin-body #dashboard textarea{min-height:68px}.admin-body #product-editor .aromatic-profile-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.admin-body #product-editor .aromatic-profile-option span{min-height:41px;font-size:11px}}
