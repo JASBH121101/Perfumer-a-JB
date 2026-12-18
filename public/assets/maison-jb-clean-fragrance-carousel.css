@@ -347,3 +347,55 @@
 #occasion-discovery-sections .maison-occasion-carousel__pause {
   font-size: 12px;
 }
+
+/* Keep the carousel's two sensory data types visually distinct. */
+#occasion-discovery-sections .maison-occasion-slide__sensory {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+#occasion-discovery-sections .maison-occasion-slide__sensory-group {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+#occasion-discovery-sections .maison-occasion-slide__sensory-label {
+  display: block;
+  margin: 0;
+  color: #D4AF37;
+  font-size: 12px;
+  font-weight: 850;
+  line-height: 1.2;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+#occasion-discovery-sections .maison-occasion-slide__profiles {
+  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+#occasion-discovery-sections .maison-occasion-slide__notes {
+  max-width: 100%;
+  margin: 0;
+  color: #D5C9CC;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  #occasion-discovery-sections .maison-occasion-slide__sensory {
+    gap: 9px;
+    align-self: stretch;
+  }
+  #occasion-discovery-sections .maison-occasion-slide__sensory-label {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  #occasion-discovery-sections .maison-occasion-slide__notes {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+}
