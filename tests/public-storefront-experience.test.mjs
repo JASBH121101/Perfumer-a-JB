@@ -780,7 +780,7 @@ test("MAISON JB mobile catalogue moves brand controls and compacts cards without
   assert.match(desktopStorefrontCss, /catalog-heading-actions #open-order-dialog/u);
   assert.match(mobileStorefrontCss, /#site-header\.maison-header\s*\{\s*display: none !important;/u);
   assert.match(mobileStorefrontCss, /\.catalog-heading-actions \.maison-mobile-menu summary/u);
-  assert.match(store, /catalogTagValues\(attributes\.aromaticProfiles, 4\)/u);
+  assert.match(store, /normalizeAromaticProfiles\(attributes\.aromaticProfiles, 4\)/u);
   assert.match(store, /product-sensory-family/u);
   assert.match(store, /product-key-notes/u);
   assert.match(mobileStorefrontCss, /\.product-aromatic-profile:nth-child\(n\+4\)\s*\{\s*display: none;/u);
@@ -809,6 +809,23 @@ test("MAISON JB image zoom hit area is isolated and the tablet menu stays out of
   assert.match(catalogNavigationAudit, /Order cart remove action returns to its empty state/u);
   assert.match(catalogNavigationAudit, /Mobile navigation opens within the viewport/u);
   assert.match(catalogNavigationAudit, /Escape closes the mobile navigation and restores focus/u);
+});
+
+test("public product cards and the occasion carousel render only canonical aromatic profiles", () => {
+  const cardStart = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const cardEnd = store.indexOf("\\nfunction renderOccasionDiscoverySections", cardStart);
+  const cardRenderer = store.slice(cardStart, cardEnd);
+  assert.ok(cardStart >= 0 && cardEnd > cardStart);
+  assert.match(cardRenderer, /normalizeAromaticProfiles\\(attributes\\.aromaticProfiles, 4\\)/u);
+  assert.doesNotMatch(cardRenderer, /attributes\\.olfactoryFamily/u);
+  assert.match(cardRenderer, /profileLabel\\.textContent = "Perfil aromático"/u);
+  assert.match(cardRenderer, /for \\(const aromaticProfile of aromaticProfiles\\)/u);
+
+  const carouselStart = store.indexOf("const profileValues = normalizeAromaticProfiles(attributes.aromaticProfiles, 4);");
+  assert.ok(carouselStart >= 0);
+  const carouselProfileSource = store.slice(carouselStart, carouselStart + 500);
+  assert.doesNotMatch(carouselProfileSource, /attributes\\.olfactoryFamily/u);
+  assert.match(store, /className = "maison-occasion-slide__profiles"/u);
 });
 
 test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
