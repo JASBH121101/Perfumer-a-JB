@@ -607,3 +607,15 @@
   .maison-occasion-slide {animation:none}
   .maison-occasion-slide__cta {transition:none}
 }
+
+
+/* Sensory tags must remain readable on narrow catalog cards. */
+body[data-storefront-template][data-storefront-campaign] .product-sensory-family,
+body[data-storefront-template][data-storefront-campaign] .product-sensory-profile__label {
+  font-size:12px;
+  line-height:1.3;
+}
+@media (max-width:360px) {
+  body[data-storefront-template][data-storefront-campaign] .product-sensory-family,
+  body[data-storefront-template][data-storefront-campaign] .product-sensory-profile__label { font-size:12px; }
+}
