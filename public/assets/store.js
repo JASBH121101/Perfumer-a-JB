@@ -748,7 +748,7 @@ function renderOccasionDiscoverySections(products) {
   slides = sequence.map((entry, slideIndex) => {
     const product = entry.product;
     const attributes = product?.attributes && typeof product.attributes === "object" ? product.attributes : {};
-    const slide = document.createElement("article");
+    const slide = document.createElement("div");
     slide.className = "maison-occasion-slide";
     slide.hidden = slideIndex !== 0;
     slide.setAttribute("role", "group");
