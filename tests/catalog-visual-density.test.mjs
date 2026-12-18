@@ -60,12 +60,12 @@ test("occasion carousel uses a minimal image, aromatic profile labels and the fr
   assert.match(store, /maison-occasion-slide__profiles/u);
   assert.match(store, /maison-occasion-slide__profile/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
-  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v3/u);
+  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261218-desktop-editorial-v1/u);
   assert.match(finalUxCss, /\.maison-occasion-intro\s*\{[\s\S]*?display:\s*none !important/u);
 });
 
 test("desktop carousel places product storytelling beside the perfume while mobile stays compact", () => {
-  assert.match(html, /maison-jb-desktop-occasion-editorial\.css\?v=20261218-desktop-editorial-v1/u);
+  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261218-desktop-editorial-v1/u);
   assert.match(store, /editorialTitle\.textContent = String\(product\?\.name/u);
   assert.match(store, /description\.textContent = commercialDescription/u);
   assert.match(cleanCarouselCss, /grid-template-columns: minmax\(0, 44%\) minmax\(0, 1fr\)/u);
