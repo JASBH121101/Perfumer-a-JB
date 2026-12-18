@@ -797,6 +797,21 @@ const server = createServer(async (request, response) => {
     }
 
     if (pathname.startsWith("/api/")) {
+      if (request.method === "POST" && pathname === "/api/auth/login") {
+        let payload = {};
+        try { payload = await readJsonBody(request); } catch {}
+        if (payload.username === "qa-owner" && payload.password === "Synthetic-Password-123!") {
+          sendJson(response, 200, {
+            success: true,
+            sessionToken: "synthetic-qa-session",
+            user: { id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba" }
+          });
+        } else {
+          sendJson(response, 401, { success: false, message: "Credenciales inválidas en laboratorio." });
+        }
+        return;
+      }
+
       if (request.method === "OPTIONS") {
         response.writeHead(204, {
           "access-control-allow-origin": "http://" + host + ":" + port,

@@ -32,8 +32,6 @@ const context=await browser.newContext({viewport:{width:390,height:844},deviceSc
 await context.addInitScript(()=>{
   window.__jbPrintCalls=0;
   window.print=()=>{window.__jbPrintCalls++;};
-  // Establish the QA-only owner session before the Admin module performs its first authenticated reads.
-  try { sessionStorage.setItem("jb_session_token", "synthetic-qa-session"); } catch {}
 });
 try{
   const page=await context.newPage();
@@ -59,7 +57,8 @@ try{
     const expectedBootstrapFailure=url.pathname==="/api/admin/bootstrap-data"&&method==="GET"&&status===503;
     const expectedSaleReject=url.pathname==="/api/admin/sales/orders"&&method==="POST"&&[400,422].includes(status);
     const expectedCreditPaymentReject=/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(url.pathname)&&method==="POST"&&status===400;
-    if(expectedProductReject||expectedBootstrapFailure||expectedSaleReject||expectedCreditPaymentReject){
+    const expectedLoginReject=url.pathname==="/api/auth/login"&&method==="POST"&&status===401;
+    if(expectedLoginReject||expectedProductReject||expectedBootstrapFailure||expectedSaleReject||expectedCreditPaymentReject){
       result.expectedApiResponses.push({method,path:url.pathname,status});
     }else if(status>=400&&["127.0.0.1","localhost"].includes(url.hostname)){
       result.runtimeErrors.push("Unexpected HTTP "+status+" from "+url.pathname);
@@ -116,9 +115,38 @@ try{
     :route.fallback());
 
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
-  const initialSyntheticSession=await page.evaluate(()=>sessionStorage.getItem("jb_session_token"));
-  assert.equal(initialSyntheticSession,"synthetic-qa-session","Synthetic owner session must exist before Admin makes authenticated supplier/procurement reads");
+  await page.locator("#login-panel").waitFor({state:"visible",timeout:10000});
+  const passwordField=page.locator("#login-secret");
+  const passwordToggle=page.locator('[data-visibility-target="login-secret"]');
+  await passwordToggle.click();
+  assert.equal(await passwordField.getAttribute("type"),"text","Standalone password visibility reveals the login password.");
+  assert.equal((await passwordToggle.innerText()).trim(),"Ocultar");
+  await passwordToggle.click();
+  assert.equal(await passwordField.getAttribute("type"),"password","Standalone password visibility hides the login password again.");
+  assert.equal((await passwordToggle.innerText()).trim(),"Mostrar");
+  check("Password visibility works before the Admin dashboard module initializes");
+  await page.locator('#login-form [name="username"]').fill("qa-owner");
+  await passwordField.fill("Wrong-Password-123!");
+  await page.locator('#login-form button[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#login-message")?.textContent.includes("Credenciales inválidas en laboratorio."),null,{timeout:10000});
+  assert.equal(await page.locator("#login-panel").isVisible(),true,"Invalid credentials must leave the login screen visible.");
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token")),null,"Invalid credentials must not create a browser session.");
+  check("Admin login keeps the user on the login screen and shows the API error for invalid credentials");
+  await passwordField.fill("Synthetic-Password-123!");
+  await page.locator('#login-form button[type="submit"]').click();
   await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
+  const initialSyntheticSession=await page.evaluate(()=>sessionStorage.getItem("jb_session_token"));
+  assert.equal(initialSyntheticSession,"synthetic-qa-session","The visible login form must persist its synthetic session before Admin reads.");
+  check("Synthetic preview authenticates through the visible Admin login form before opening the dashboard");
+  const verifiedSessionResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/auth/me" && response.request().method() === "GET" && response.status() === 200;
+  }, { timeout: 15000 });
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
+  await verifiedSessionResponse;
+  await page.waitForFunction(() => Boolean(document.querySelector("#dashboard") && !document.querySelector("#dashboard").hidden), null, { timeout: 15000 });
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("jb_session_token")), "synthetic-qa-session");
+  check("Authenticated session survives reload and is revalidated through /api/auth/me");
   const resetSyntheticProducts=await page.evaluate(async()=>{
     const response=await fetch("/__qa/reset-products",{method:"POST",headers:{Authorization:"Bearer synthetic-qa-session"}});
     return {status:response.status,...await response.json()};

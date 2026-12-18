@@ -1435,7 +1435,7 @@ function renderStorefrontSettings() {
   syncStorefrontCampaignFields();
 }
 async function refresh() {
-  const result=await api("/api/admin/bootstrap-data");
+  const result=await api("/api/admin/bootstrap-data",{timeoutMs:15000});
   data=result;
   canReadFinancialData=result.canReadFinancialData===true;
   document.querySelectorAll("[data-financial-only]").forEach(element=>{element.hidden=!canReadFinancialData;});
@@ -3273,15 +3273,23 @@ $("#setup-form").addEventListener("submit",async event=>{
   const form=new FormData(formElement);
   message("#setup-message","Creando acceso…");
   try {
-    await api("/api/auth/setup",{method:"POST",body:JSON.stringify({
+    const setupResult=await api("/api/auth/setup",{method:"POST",timeoutMs:15000,body:JSON.stringify({
       displayName:form.get("displayName"),
       username:form.get("username"),
       password:form.get("password"),
       passwordConfirmation:form.get("passwordConfirmation")
     })});
+    if(!setupResult?.owner||!readAdminSessionToken()){
+      throw new Error("El acceso se creó, pero el navegador no pudo guardar la sesión. Volvé a iniciar sesión.");
+    }
     formElement.querySelectorAll('input[type="password"]').forEach(input => { input.value = ""; });
     showDashboard();
-    await refresh();
+    try {
+      await refresh();
+    } catch(error) {
+      showLogin();
+      message("#login-message","El acceso se creó correctamente, pero el panel no pudo cargar. Iniciá sesión nuevamente. "+error.message,true);
+    }
   } catch(error) { message("#setup-message",error.message,true); }
 });
 $("#login-remember-me")?.addEventListener("change", event => {

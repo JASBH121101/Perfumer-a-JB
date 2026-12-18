@@ -59,7 +59,9 @@ test("Functional audit covers eight navigation modules, modal, forms, PDF and ex
   assert.match(audit, /Invalid backup is rejected locally/);
   assert.match(audit, /must not write to the API/);
   assert.match(audit, /Logout clears the synthetic session/);
-  assert.match(audit, /Synthetic login flow restores dashboard/);
+  assert.match(audit, /Admin login keeps the user on the login screen and shows the API error for invalid credentials/u);
+  assert.match(audit, /Synthetic preview authenticates through the visible Admin login form before opening the dashboard/u);
+  assert.match(audit, /Authenticated session survives reload and is revalidated through \\/api\\/auth\\/me/u);
   assert.match(audit, /External requests were observed/);
   assert.match(audit, /Runtime errors \(including unexpected HTTP responses\):/);
   assert.match(audit, /expectedApiResponses\.some\(item=>item\.method==="POST"&&item\.path==="\/api\/admin\/products"&&item\.status===401\)/);
@@ -86,10 +88,31 @@ test("Synthetic Admin audit explicitly leaves real authentication and production
   assert.match(audit, /Login password visibility works independently of the main Admin module/u);
 });
 
-test("Synthetic login route uses Playwright's synchronous postDataJSON API safely", () => {
-  assert.match(audit, /try\{body=route\.request\(\)\.postDataJSON\(\)\|\|\{\};\}catch\{body=\{\};\}/);
-  assert.ok(audit.includes('sessionToken:"synthetic-qa-session"'));
-  assert.doesNotMatch(audit, /postDataJSON\(\)\.catch/);
+test("Admin login is exercised through the real visible form without a pre-seeded browser session", () => {
+  assert.ok(audit.includes("Wrong-Password-123!"));
+  assert.ok(audit.includes('data-visibility-target="login-secret"'));
+  assert.ok(audit.includes("Credenciales inválidas en laboratorio."));
+  assert.ok(audit.includes("sessionStorage.getItem(\"jb_session_token\")"));
+  assert.ok(audit.includes("Synthetic-Password-123!"));
+  assert.equal(audit.includes('sessionStorage.setItem("jb_session_token", "synthetic-qa-session")'), false);
+  assert.equal(audit.includes("Synthetic owner session must exist before Admin makes authenticated supplier/procurement reads"), false);
+  assert.ok(audit.includes('page.locator(\'#login-form button[type="submit"]\').click()'));
+});
+
+test("Local preview runtime config does not inject a synthetic owner session", async () => {
+  const preview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
+  const configRoute=preview.slice(preview.indexOf('if (pathname === "/assets/runtime-config.js")'),preview.indexOf('if (pathname.startsWith("/api/"))'));
+  assert.ok(configRoute.includes("window.PERFUMERIA_CONFIG"));
+  assert.equal(configRoute.includes("sessionStorage.setItem('jb_session_token'"), false);
+});
+
+test("Admin setup and bootstrap recovery guard the returned owner session and restore the login screen after load failure", () => {
+  assert.ok(adminScript.includes('api("/api/admin/bootstrap-data",{timeoutMs:15000})'));
+  assert.ok(adminScript.includes('const setupResult=await api("/api/auth/setup",{method:"POST",timeoutMs:15000,body:JSON.stringify({'));
+  assert.ok(adminScript.includes("setupResult?.owner"));
+  assert.ok(adminScript.includes("readAdminSessionToken()"));
+  assert.ok(adminScript.includes("showLogin();"));
+  assert.ok(adminScript.includes("El acceso se creó correctamente, pero el panel no pudo cargar."));
 });
 
 test("Required forms are validated only while their containing UI is visible", () => {

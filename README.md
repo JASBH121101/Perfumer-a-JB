@@ -1,8 +1,8 @@
 # MAISON JB — Repositorio y checkpoint operativo
 
-> **Checkpoint operativo vigente (18-dic-2026):** [Contrato aromático NEXORA y accesibilidad del carrusel](docs/checkpoints/2026-12-18-aromatic-profile-contract-and-carousel-accessibility.md). Documenta la causa raíz del rechazo de perfiles, el contrato canónico de 24 valores, la corrección de NEXORA v13, las mejoras del carrusel, el QA y la publicación.
+> **Checkpoint operativo vigente (18-dic-2026):** [Autenticación Admin unificada y presentación de tarjetas](docs/checkpoints/2026-12-18-admin-auth-and-storefront-card-polish.md). Registra la consolidación de la autenticación en una sola PR, la verificación del login sin sesión precargada, la recuperación del alta del propietario y el ajuste de fotografías, densidad de tarjetas y disponibilidad.
 >
-> **Roadmap activo:** PR #429 separó perfiles aromáticos de familia olfativa; PR #430 consolidó carrusel de escritorio y estados de cartera; PR #432 corrigió visibilidad de diapositivas; PR #434 consolidó y fusionó el cierre responsive, la accesibilidad y el contrato aromático. Las PR #431 y #435 quedaron cerradas como supersedidas.
+> **Roadmap activo:** PR #429 separó perfiles aromáticos de familia olfativa; PR #430 consolidó carrusel de escritorio y estados de cartera; PR #432 corrigió visibilidad de diapositivas; PR #434 consolidó y fusionó el cierre responsive, la accesibilidad y el contrato aromático. Las PR #431 y #435 quedaron cerradas como supersedidas. La PR #414 es la única línea activa de cierre Admin/autenticación y presentación de tarjetas; los cambios útiles de #415 se consolidan aquí y no se mantienen ramas de trabajo paralelas.
 
 ## Estado operativo vigente — actualización 18-dic-2026
 
@@ -16,6 +16,7 @@
 - **QA post-merge:** build/despliegue del Worker SUCCESS; JB Expert QA post-merge SUCCESS en el merge commit (`50348983924`). Suite de proyecto + Worker dry-run SUCCESS (`50348303926`); JB Expert QA del candidato SUCCESS (`50348303556`).
 - **Seguridad y datos:** sin migraciones ni escrituras reales de prueba en Neon/R2; sin cambios a precios, stock, clientes, ventas, pagos o credenciales.
 - **Pendiente manual:** inicio de sesión real del propietario y comprobación desde la PWA instalada de guardar un producto real. Los checks automatizados usan fixtures locales y no certifican esas dos acciones reales.
+- **PR #414 — cierre consolidado:** incluye recuperación del alta/bootstrap de Admin, autenticación sintética desde el formulario visible sin token precargado, vista de registro de ventas expandida y mejora de tarjetas públicas. La etiqueta de disponibilidad se fija en la esquina superior derecha de la foto; las fotos conservan el encuadre completo y el grid de escritorio pasa a cinco columnas desde 1280 px. QA integral del nuevo HEAD pendiente.
 
 ## Historial previo (referencia; no usar como estado actual)
 

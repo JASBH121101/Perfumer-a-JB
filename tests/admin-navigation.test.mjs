@@ -65,8 +65,8 @@ test("Backup and export tools live in Settings, not in the dashboard header", ()
   assert.match(html, /class="button button-outline admin-backup-action"/u);
 });
 
-test("Sales entry is collapsed without changing the existing sale form identifier", () => {
-  const detailsStart = html.indexOf('<details class="sales-entry-details">');
+test("Sales entry is expanded by default without changing the existing sale form identifier", () => {
+  const detailsStart = html.indexOf('<details class="sales-entry-details" open>');
   const formStart = html.indexOf('<form id="sale-form"');
   const detailsEnd = html.indexOf("</details>", detailsStart);
   assert.ok(detailsStart >= 0);

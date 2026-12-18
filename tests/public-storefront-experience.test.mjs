@@ -964,3 +964,21 @@ test("MAISON JB occasion carousel gives the bottle more visual space and opens t
   assert.ok(occasionCarouselCss.includes("grid-template-columns:minmax(0,54%) minmax(0,1fr)"));
   assert.ok(occasionCarouselCss.includes("transform:scale(1.18)"));
 });
+
+test("product availability is pinned to the photo corner with an inline fallback when no photo exists", async () => {
+  const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
+  const renderer = store.slice(start, end);
+  const sharing = await readFile(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
+  const compact = await readFile(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
+  assert.ok(start >= 0 && end > start);
+  assert.ok(renderer.includes("visual.append(availabilityLabel)"));
+  assert.ok(renderer.includes("info.prepend(availabilityLabel)"));
+  assert.ok(sharing.includes(".product-visual > .product-availability{"));
+  assert.ok(sharing.includes("position:absolute;"));
+  assert.ok(sharing.includes("top:10px;"));
+  assert.ok(sharing.includes("right:10px;"));
+  assert.ok(compact.includes("product-visual > .product-availability"));
+  assert.ok(compact.includes("top:8px !important;"));
+  assert.ok(compact.includes("right:8px !important;"));
+});

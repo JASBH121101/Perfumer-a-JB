@@ -259,7 +259,7 @@ try {
     const profileLabel = profile?.querySelector(":scope > .product-sensory-profile__label");
     const profileChips = Array.from(profile?.querySelectorAll(":scope > .product-sensory-family") || []);
     const firstChip = profileChips[0] || null;
-    const availability = card?.querySelector(".product-info > .product-availability");
+    const availability = card?.querySelector(".product-visual > .product-availability");
     const info = card?.querySelector(".product-info");
     const bottom = card?.querySelector(".product-bottom");
     const cardRect = card?.getBoundingClientRect();
@@ -304,8 +304,15 @@ try {
         Math.min(imageOpenRect.bottom, infoRect.bottom) > Math.max(imageOpenRect.top, infoRect.top) + 1),
       availabilityPosition: availability ? getComputedStyle(availability).position : "missing",
       availabilityInsideInfo: Boolean(info && availability && info.contains(availability)),
-      availabilityBelowImage: Boolean(mediaRect && availabilityRect && availabilityRect.top >= mediaRect.bottom - 1),
+      availabilityInsideVisual: Boolean(media && availability && media.contains(availability)),
+      availabilityWithinImage: Boolean(availabilityRect && mediaRect &&
+        availabilityRect.left >= mediaRect.left - 1 &&
+        availabilityRect.top >= mediaRect.top - 1 &&
+        availabilityRect.right <= mediaRect.right + 1 &&
+        availabilityRect.bottom <= mediaRect.bottom + 1),
       availabilityTop: availability && cardRect ? availabilityRect.top - cardRect.top : -1,
+      availabilityTopOffset: availabilityRect && mediaRect ? availabilityRect.top - mediaRect.top : -1,
+      availabilityRightOffset: availabilityRect && mediaRect ? mediaRect.right - availabilityRect.right : -1,
       bottomDirection: bottom ? getComputedStyle(bottom).flexDirection : "missing",
       bottomLinkBorder: bottom?.querySelector(".text-link")
         ? getComputedStyle(bottom.querySelector(".text-link")).borderTopWidth : "missing",
@@ -325,9 +332,14 @@ try {
     compactCardGeometry.profileChipBorderWidth === "1px" &&
     compactCardGeometry.profileChipWhiteSpace === "normal" &&
     !compactCardGeometry.cardText.includes("Aromática, amaderada, especiada y cálida") &&
-    compactCardGeometry.availabilityPosition === "static" &&
-    compactCardGeometry.availabilityInsideInfo &&
-    compactCardGeometry.availabilityBelowImage &&
+    compactCardGeometry.availabilityPosition === "absolute" &&
+    !compactCardGeometry.availabilityInsideInfo &&
+    compactCardGeometry.availabilityInsideVisual &&
+    compactCardGeometry.availabilityWithinImage &&
+    compactCardGeometry.availabilityTopOffset >= 0 &&
+    compactCardGeometry.availabilityTopOffset <= 16 &&
+    compactCardGeometry.availabilityRightOffset >= 0 &&
+    compactCardGeometry.availabilityRightOffset <= 16 &&
     compactCardGeometry.bottomDirection === "row" &&
     compactCardGeometry.bottomLinkBorder === "0px",
     "Mobile product cards keep the bottle unobstructed and render separate aromatic-profile chips",
