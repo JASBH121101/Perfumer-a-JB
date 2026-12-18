@@ -110,7 +110,7 @@ test("admin UI exposes Passkey sign-in and account credential management", async
   assert.match(browser, /response\.redirected/u);
   assert.match(browser, /admin_api_intercepted/u);
   assert.match(browser, /admin_api_network_or_access/u);
-  assert.match(browser, /Cloudflare Access.*CORS/u);
+  assert.match(browser, /CORS.*Cloudflare Access/u);
   assert.match(browser, /content-type/u);
   assert.match(browser, /saveAdminSessionToken\(result\.sessionToken, rememberMe\)/u);
   assert.match(browser, /readAdminSessionToken\(\) !== result\.sessionToken/u);
