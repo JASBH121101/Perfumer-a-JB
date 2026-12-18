@@ -682,9 +682,26 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     "amber vanilla": "Ambarada avainillada", "green": "Verde", "herbal": "Herbal",
     "earthy": "Terrosa", "smoky": "Ahumada", "resinous": "Resinosa",
     "creamy": "Cremosa", "mineral": "Mineral", "ozonic": "Ozónica", "mossy": "Musgosa",
-  })[normalizeKey(rawOlfactoryFamily)] || rawOlfactoryFamily;
+    "amber woody": "Ambarada amaderada", "woody amber": "Amaderada ambarada",
+    "amber floral": "Ambarada floral", "amber spicy": "Ambarada especiada",
+    "amber gourmand": "Ambarada gourmand", "amber fougere": "Ambarada fougère",
+    "citrus aromatic": "Cítrica aromática", "citrus fresh": "Cítrica fresca",
+    "floral fruity": "Floral frutal", "fruity floral": "Frutal floral",
+    "floral woody": "Floral amaderada", "woody aromatic": "Amaderada aromática",
+    "woody spicy": "Amaderada especiada", "fruity sweet": "Frutal dulce",
+    "fresh aquatic": "Fresca acuática", "aquatic fresh": "Acuática fresca",
+    "aromatic spicy": "Aromática especiada", "vanilla gourmand": "Avainillada gourmand",
+    "vanilla amber": "Avainillada ambarada", "powdery floral": "Floral atalcada",
+    "leather woody": "Amaderada con cuero", "green woody": "Verde amaderada",
+  })[normalizeKey(rawOlfactoryFamily)] ||
+    (/\\b(woody|aquatic|citrus|citrusy|fruity|gourmand|amber|powdery|leather|musky|aromatic|fresh|spicy|vanilla|green|herbal|earthy|smoky|resinous|creamy|mineral|ozonic|mossy)\\b/u.test(normalizeKey(rawOlfactoryFamily))
+      ? ""
+      : rawOlfactoryFamily);
   const audience = normalizeAudience(attributes.audience ?? attributes.gender ?? nested.audience ?? value.audience ?? value.gender);
-  const rawCharacterTraits = cleanList(attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character, 6, 100);
+  const rawCharacterInput = attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character;
+  const rawCharacterTraits = Array.isArray(rawCharacterInput)
+    ? rawCharacterInput.map(item => cleanText(String(item ?? ""), 160)).filter(Boolean).slice(0, 6)
+    : [cleanText(String(rawCharacterInput ?? ""), 320)].filter(Boolean);
   const characterTraits = rawCharacterTraits.map(translateCharacterTrait).filter(Boolean).join(", ");
   const accords = cleanList(attributes.accords ?? value.accords, 12, 100);
   const aromaticProfiles = normalizeProfiles(accords);
