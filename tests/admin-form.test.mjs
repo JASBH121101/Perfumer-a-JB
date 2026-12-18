@@ -310,12 +310,16 @@ test("Admin category creation can select a product template and dynamic fields s
   assert.match(source, /body:JSON\.stringify\(\{name,templateId,departmentId\}\)/u);
 });
 
-test("perfume aromatic profiles are visible as accessible chips and survive legacy template schemas", () => {
-  assert.ok(source.includes("const AROMATIC_PROFILE_OPTIONS = Object.freeze(["));
-  for (const profile of ["Cítrico","Dulce","Amaderado","Aromático","Fresco","Acuático","Especiado","Floral","Frutal","Avainillado","Ambarado","Atalcado","Cuero","Almizclado"]) {
-    assert.ok(source.includes(JSON.stringify(profile)), "The Admin picker exposes " + profile);
-  }
-  assert.match(source, /if\(categoryId==="perfumes"\)\{[\s\S]*?if\(!fields\.some\(\(\[key\]\)=>key==="aromaticProfiles"\)\)/u);
+test("perfume aromatic profiles use the shared Spanish taxonomy and override stale stored-template options", async () => {
+  const { AROMATIC_PROFILE_OPTIONS } = await import("../public/assets/aromatic-profiles.mjs");
+  assert.deepEqual(AROMATIC_PROFILE_OPTIONS, [
+    "Cítrico","Dulce","Gourmand","Amaderado","Aromático","Fresco","Acuático","Especiado",
+    "Floral","Frutal","Avainillado","Ambarado","Atalcado","Cuero","Almizclado","Verde",
+    "Herbal","Terroso","Ahumado","Resinoso","Cremoso","Mineral","Ozónico","Musgoso",
+  ]);
+  assert.match(source, /normalizeAromaticProfiles\(values\[key\],4\)/u);
+  assert.match(source, /aromaticField\[3\]=\[\.\.\.AROMATIC_PROFILE_OPTIONS\]/u);
+  assert.match(source, /aromaticField\[5\]=\{\.\.\.\(aromaticField\[5\]\|\|\{\}\),minSelections:2,maxSelections:4\}/u);
   assert.ok(source.includes('class="aromatic-profile-picker field-wide"'));
   assert.ok(source.includes('name="attribute:aromaticProfiles" value='));
   assert.ok(source.includes("function syncAromaticProfilePicker(picker)"));
@@ -323,6 +327,7 @@ test("perfume aromatic profiles are visible as accessible chips and survive lega
   assert.ok(source.includes('data-aromatic-profile-count'));
   assert.ok(source.includes('fieldType==="multiselect" && fieldKey==="aromaticProfiles"'));
   assert.ok(source.includes('syncAromaticProfilePicker(event.target.closest(".aromatic-profile-picker"))'));
+  assert.match(source, /Clasificación técnica independiente\. No se muestra como etiqueta en las tarjetas ni en el carrusel/u);
 });
 
 const wizardSource = readFileSync(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
