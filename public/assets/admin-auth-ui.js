@@ -134,7 +134,9 @@ async function requestJson(url, { method = "GET", body, token, timeoutMs = 10000
       throw new Error("El servicio de administración no respondió en 10 segundos. Verificá tu conexión e intentá nuevamente.");
     }
     if (error instanceof TypeError) {
-      throw new Error("No se pudo conectar con el servicio de administración. Revisá la conexión entre el catálogo y la API del Worker e intentá nuevamente.");
+      const networkError = new Error("No se pudo obtener una respuesta del Worker. Puede ser un bloqueo de CORS o una verificación de Cloudflare Access. Abrí el dominio del Worker en este mismo navegador, completá Access si aparece y volvé a intentar desde el Admin.");
+      networkError.code = "admin_api_network_or_access";
+      throw networkError;
     }
     throw error;
   } finally {
