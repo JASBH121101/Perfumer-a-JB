@@ -22,7 +22,7 @@ test("static hero browser audit runs only against an isolated local preview with
 });
 
 test("static hero audit verifies the original brand cover, loaded image, geometry and overflow at PC, tablet and mobile widths", () => {
-  for (const viewport of ["desktop-1366", "wide-1920", "tablet-768", "mobile-390", "mobile-short-667"]) assert.ok(audit.includes(viewport));
+  for (const viewport of ["desktop-1366", "wide-1920", "tablet-768", "mobile-390", "mobile-390-short"]) assert.ok(audit.includes(viewport));
   for (const check of [
     "staticCoverVisible", "carouselHidden", "renderedProductSlides", "brandImageLoaded",
     "imageCentered", "imageWithinHero", "heroBeforeCatalog", "noPageHorizontalOverflow",
@@ -105,10 +105,18 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
   assert.match(audit, /initial\.viewportWidth > 650/u);
   assert.match(audit, /occasionGridColumns\.trim\(\)\.split/u);
   assert.match(audit, /occasionImageHeight >= 180/u);
-  assert.match(audit, /occasionProfileFontSize >= 12/u);
-  assert.match(audit, /occasionCtaFontSize >= 12/u);
-  assert.match(audit, /occasionPositionFontSize >= 12/u);
-  assert.match(audit, /occasionPauseFontSize >= 12/u);
+  assert.match(audit, /occasionProfileFontSize >= 13/u);
+  assert.match(audit, /occasionCtaFontSize >= 13/u);
+  assert.match(audit, /occasionPositionFontSize >= 13/u);
+  assert.match(audit, /occasionPauseFontSize >= 13/u);
+
+  assert.match(audit, /occasionSensoryLabelFontSize >= 13/u);
+  assert.match(audit, /occasionNotesFontSize >= 14/u);
+  assert.match(audit, /desktopTypographyReadable/u);
+  assert.match(audit, /desktopCompositionBalanced/u);
+  assert.match(audit, /mobileCompositionBalanced/u);
+  assert.match(audit, /carouselShowsExactlyOneSlide/u);
+  assert.match(audit, /dailyCommercialDescriptionResponsive/u);
   assert.match(audit, /advisorFabDoesNotCoverOccasionActions/u);
   assert.match(audit, /duplicateIntroRemoved: !initial\.duplicateOccasionIntroVisible/u);
   assert.match(audit, /advisorInputBackground === "rgb\(23, 20, 23\)"/u);
