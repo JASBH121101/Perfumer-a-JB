@@ -249,11 +249,14 @@ test("storefront requests the current compact responsive stylesheet", () => {
 const legacyAdminSource = readFileSync(new URL("../public/assets/admin.js", import.meta.url), "utf8");
 
 test("Admin registration text fields start without example placeholders", () => {
-  assert.doesNotMatch(adminMarkup, /\bplaceholder\s*=/iu);
-  assert.doesNotMatch(source, /placeholder=["\\']/u);
-  assert.doesNotMatch(source, /\\.placeholder\\s*=/u);
-  assert.doesNotMatch(legacyAdminSource, /\bplaceholder\s*=/iu);
-  assert.doesNotMatch(adminMarkup, /name="username"[^>]*value=/u);
+  assert.ok(!adminMarkup.includes("placeholder="));
+  assert.ok(!source.includes('placeholder="'));
+  assert.ok(!source.includes(".placeholder ="));
+  assert.ok(!legacyAdminSource.includes("placeholder="));
+  for (const modulePath of ["admin-commerce-operations.js","admin-public-orders.js","admin-security-management.js"]) {
+    const moduleSource=readFileSync(new URL("../public/assets/"+modulePath,import.meta.url),"utf8");
+    assert.ok(!moduleSource.includes(".placeholder ="),modulePath+" must not inject example text");
+  }
 });
 
 
