@@ -4160,3 +4160,11 @@
 .admin-body .admin-module :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:40px}
 .admin-body .admin-module textarea{min-height:64px}
 .admin-body .admin-inline-operation form{gap:9px}
+
+/* Compact, consistent spacing for every Admin registration grid. */
+.admin-body .admin-module form.form-grid{gap:10px}
+.admin-body .admin-module form.form-grid .form-grid{gap:9px}
+.admin-body .admin-module form.form-grid label{gap:5px}
+.admin-body .admin-module form.form-grid :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:40px}
+.admin-body .admin-module form.form-grid textarea{min-height:62px}
+.admin-body .admin-module form.form-grid .form-actions{gap:8px}
