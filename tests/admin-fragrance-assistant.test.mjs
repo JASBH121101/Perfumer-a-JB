@@ -454,3 +454,16 @@ test("JBAE preserves Gourmand as a distinct allowed Spanish aromatic profile and
   assert.equal(patch.topNotes,"Pimienta rosa");
   assert.equal("heartNotes" in patch,false);
 });
+
+test("JBAE translates known English note phrases and suppresses unknown English notes", () => {
+  const match=normalizeJbaeFragranceMatch({
+    name:"Language Safety Sample",
+    brand:"Test House",
+    attributes:{
+      topNotes:["Bourbon vanilla","Mysterious woodland petals","Oud"],
+      heartNotes:["Calabrian bergamot","Fresh green leaves"],
+    },
+  });
+  assert.deepEqual(match.topNotes,["Vainilla Bourbon","Oud"]);
+  assert.deepEqual(match.heartNotes,["Bergamota de Calabria"]);
+});
