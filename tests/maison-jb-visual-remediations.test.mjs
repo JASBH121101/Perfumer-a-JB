@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit, mobileAdminAudit] = await Promise.all([
+const [store, carouselCss, compactFilterCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit, mobileAdminAudit] = await Promise.all([
   read("../public/assets/store.js"),
   read("../public/assets/maison-jb-clean-fragrance-carousel.css"),
+  read("../public/assets/catalog-mobile-compact-filters.css"),
   read("../public/assets/admin-mobile-ux.css"),
   read("../public/index.html"),
   read("../public/admin/index.html"),
@@ -122,4 +123,12 @@ test("desktop typography and composition are mandatory responsive carousel check
   assert.ok(carouselAudit.includes("occasionDescriptionFontSize"));
   assert.ok(carouselAudit.includes('name: "desktop-breakpoint-651"'));
   assert.ok(carouselAudit.includes('name: "mobile-breakpoint-650"'));
+});
+
+
+test("tablet-width availability filter keeps a visible usable select from 651px to 900px", () => {
+  assert.match(compactFilterCss, /@media \(min-width: 651px\) and \(max-width: 900px\)/u);
+  assert.match(compactFilterCss, /grid-template-columns: max-content minmax\(96px, 1fr\)/u);
+  assert.match(compactFilterCss, /#availability-filter\s*\{[^}]*min-width: 96px/u);
+  assert.ok(storefrontHtml.includes("catalog-mobile-compact-filters.css?v=20261218-tablet-filter-row-v1"));
 });
