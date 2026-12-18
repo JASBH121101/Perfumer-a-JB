@@ -293,6 +293,7 @@ let editingCustomerId = null;
 let saleCart = [];
 let creditOverview = [];
 let creditOrders = [];
+let activeCreditOrderFilter = "pending";
 let suppliers = [];
 let purchases = [];
 let pendingPurchases = [];
@@ -4170,10 +4171,32 @@ function renderCreditPortfolio() {
   if(count)count.textContent=creditOverview.reduce((sum,row)=>sum+Number(row.orderCount||0),0)+" ventas registradas";
   if(overdue)overdue.textContent=creditOverview.reduce((sum,row)=>sum+Number(row.overdueOrders||0),0)+" vencidas";
   const dash=$("#dashboard-credit-balance");if(dash)dash.textContent=groupedCreditAmount(creditOverview,"outstanding")||"Sin saldos pendientes";
-  const countNode=$("#credit-orders-count");if(countNode)countNode.textContent=creditOrders.length+(creditOrders.length===1?" cuenta":" cuentas");
+
+  const pendingOrders=creditOrders.filter(order=>Number(order.balance||0)>0);
+  const settledOrders=creditOrders.filter(order=>Number(order.balance||0)<=0);
+  const visibleOrders=activeCreditOrderFilter==="settled"?settledOrders:pendingOrders;
+  const pendingCount=$("#credit-pending-count"),settledCount=$("#credit-settled-count");
+  if(pendingCount)pendingCount.textContent=String(pendingOrders.length);
+  if(settledCount)settledCount.textContent=String(settledOrders.length);
+  document.querySelectorAll("[data-credit-orders-filter]").forEach(button=>{
+    button.setAttribute("aria-pressed",button.dataset.creditOrdersFilter===activeCreditOrderFilter?"true":"false");
+  });
+  const countNode=$("#credit-orders-count");
+  if(countNode)countNode.textContent=visibleOrders.length+(visibleOrders.length===1?" cuenta":" cuentas");
   const table=$("#credit-orders-table");if(!table)return;
-  table.innerHTML=creditOrders.map(order=>'<tr><td data-label="Fecha">'+escapeHtml(order.soldAt)+'</td><td data-label="Cliente">'+escapeHtml(order.customerName||"—")+'</td><td data-label="Productos">'+escapeHtml(order.productName||"—")+'</td><td data-label="Total">'+formatMoney(order.total,order.currency)+'</td><td data-label="Cobrado">'+formatMoney(order.paid,order.currency)+'</td><td data-label="Pendiente">'+formatMoney(order.balance,order.currency)+'</td><td data-label="Vence">'+escapeHtml(order.dueDate||"—")+'</td><td data-label="Acciones"><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(Number(order.balance)>0?"Gestionar":"Ver pagos")+'</button></td></tr>').join("")||'<tr><td colspan="8" class="muted">Todavía no hay ventas a crédito.</td></tr>';
+  const emptyMessage=activeCreditOrderFilter==="settled"
+    ?"Todavía no hay ventas completamente pagadas."
+    :"No hay ventas con saldo pendiente.";
+  table.innerHTML=visibleOrders.map(order=>'<tr><td data-label="Fecha">'+escapeHtml(order.soldAt)+'</td><td data-label="Cliente">'+escapeHtml(order.customerName||"—")+'</td><td data-label="Productos">'+escapeHtml(order.productName||"—")+'</td><td data-label="Total">'+formatMoney(order.total,order.currency)+'</td><td data-label="Cobrado">'+formatMoney(order.paid,order.currency)+'</td><td data-label="Pendiente">'+formatMoney(order.balance,order.currency)+'</td><td data-label="Vence">'+escapeHtml(order.dueDate||"—")+'</td><td data-label="Acciones"><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(Number(order.balance)>0?"Gestionar":"Ver pagos")+'</button></td></tr>').join("")||'<tr><td colspan="8" class="muted">'+emptyMessage+'</td></tr>';
 }
+document.querySelectorAll("[data-credit-orders-filter]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    const next=button.dataset.creditOrdersFilter;
+    if(next!=="pending"&&next!=="settled")return;
+    activeCreditOrderFilter=next;
+    renderCreditPortfolio();
+  });
+});
 
 // Delegate the action from the document so it survives table re-renders and
 // remains available when the credit ledger is rebuilt after API refreshes.
