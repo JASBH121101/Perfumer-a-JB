@@ -219,3 +219,10 @@
     font-size: 11px;
   }
 }
+
+/* Minimum readable sensory labels on compact product cards. */
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-family,
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-profile__label {
+  font-size:12px !important;
+  line-height:1.25;
+}
