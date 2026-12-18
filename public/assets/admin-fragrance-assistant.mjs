@@ -122,7 +122,7 @@ function cleanList(value, maxItems = 24, maxLength = 80) {
 }
 
 const FRAGRANCE_NOTE_TRANSLATIONS = new Map([
-  ["lavender","Lavanda"],["mirabelle","Ciruela mirabel"],["pink pepper","Pimienta rosa"],["crème brûlée","Crema quemada"],
+  ["lavender","Lavanda"],["mirabelle","Ciruela mirabel"],["pink pepper","Pimienta rosa"],["creme brulee","Crema quemada"],
   ["cocoa","Cacao"],["cacao","Cacao"],["nutmeg","Nuez moscada"],["davana","Davana"],
   ["bergamot","Bergamota"],["lemon","Limón"],["lime","Lima"],["orange","Naranja"],
   ["mandarin","Mandarina"],["grapefruit","Pomelo"],["apple","Manzana"],["pear","Pera"],
@@ -632,7 +632,7 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     "fruity": "Frutal", "gourmand": "Dulce", "sweet": "Dulce",
     "amber": "Ambarada", "powdery": "Atalcada", "leather": "Cuero",
     "musky": "Almizclada", "aromatic": "Aromática", "fresh": "Fresca",
-    "spicy": "Especiada",
+    "spicy": "Especiada", "fresh spicy": "Fresca especiada", "aromatic fougere": "Aromática fougère", "fruity gourmand": "Frutal dulce", "amber vanilla": "Ambarada avainillada",
   })[normalizeKey(rawOlfactoryFamily)] || rawOlfactoryFamily;
   const audience = normalizeAudience(attributes.audience ?? attributes.gender ?? nested.audience ?? value.audience ?? value.gender);
   const rawCharacterTraits = cleanList(attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character, 6, 100);
