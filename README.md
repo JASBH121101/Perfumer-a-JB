@@ -13,7 +13,7 @@
 - **Registro de productos:** NEXORA v13 comparte `AROMATIC_PROFILE_OPTIONS` con Admin, acepta los 24 perfiles, conserva Gourmand como valor independiente de Dulce y mantiene el límite de 2–4 selecciones únicas.
 - **Carrusel y responsive:** una sola diapositiva activa, tipografía/clipping revisados, filtros adaptados a tablet 651–820 px, `inert`/`aria-hidden` sincronizados y navegación con flechas de teclado. Chromium revisó 14 viewports.
 - **QA pre-merge PR #434:** suite del proyecto y Worker dry-run SUCCESS; JB Expert QA SUCCESS. La auditoría Admin móvil registró 75/75 checks y navegación del catálogo 48/48.
-- **QA post-merge:** build del Worker y publicación del bundle SUCCESS; JB Expert QA post-merge iniciado sobre el merge commit.
+- **QA post-merge:** build/despliegue del Worker SUCCESS; JB Expert QA post-merge SUCCESS en el merge commit (`50348983924`). Suite de proyecto + Worker dry-run SUCCESS (`50348303926`); JB Expert QA del candidato SUCCESS (`50348303556`).
 - **Seguridad y datos:** sin migraciones ni escrituras reales de prueba en Neon/R2; sin cambios a precios, stock, clientes, ventas, pagos o credenciales.
 - **Pendiente manual:** inicio de sesión real del propietario y comprobación desde la PWA instalada de guardar un producto real. Los checks automatizados usan fixtures locales y no certifican esas dos acciones reales.
 

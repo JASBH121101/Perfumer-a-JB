@@ -36,4 +36,4 @@ Admin mostraba 24 perfiles canónicos desde `public/assets/aromatic-profiles.mjs
 - Los tests Admin utilizan usuario y datos sintéticos en servidor local aislado.
 - **Pendiente manual:** confirmar login real del propietario y guardar un producto real desde la PWA instalada. No se afirma que las fixtures sintéticas certifiquen la autenticación real o la persistencia productiva.
 
-**Estado de este bloque:** implementación fusionada y desplegada; QA pre-merge aprobado; QA post-merge en ejecución al momento de actualizar este checkpoint.
+**Estado final:** implementación fusionada y desplegada; suite del proyecto, Worker dry-run, JB Expert QA pre-merge y JB Expert QA post-merge en SUCCESS. La única validación restante es manual: ingreso con la credencial real del propietario y guardado de un producto real desde la PWA instalada.
