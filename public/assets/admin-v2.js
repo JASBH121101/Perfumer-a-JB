@@ -2565,7 +2565,7 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
   }
   if(type==="textarea") {
     const noteAttributes=isOlfactoryNoteField
-      ? ` rows="5" placeholder="Una nota por línea" aria-describedby="${key}-notes-help"`
+      ? ` rows="5" aria-describedby="${key}-notes-help"`
       : ' rows="3"';
     const noteHelp=isOlfactoryNoteField
       ? `<small id="${key}-notes-help" class="muted olfactory-notes-help">Escribí una nota y presioná Enter para agregar la siguiente.</small>`
@@ -2650,8 +2650,8 @@ function renderTemplateFields(categoryId, values={}){
       '<div class="jbae-assistant__heading"><p class="eyebrow">JB ADVISOR ENGINE</p><h3 id="jbae-assistant-title">Investigar perfume original</h3>'+
       '<p class="muted">Buscá la fragancia de referencia, compará coincidencias y revisá los datos antes de aplicarlos. La información externa se considera no confirmada.</p></div>'+
       '<div class="jbae-assistant__search">'+
-      '<label>Perfume original<input type="search" maxlength="120" autocomplete="off" data-jbae-query value="'+String(values.inspiredBy||"").replace(/&/gu,"&amp;").replace(/"/gu,"&quot;").replace(/</gu,"&lt;")+'" placeholder="Ej. Invictus"></label>'+
-      '<label>Marca original (opcional)<input type="text" maxlength="80" autocomplete="off" data-jbae-brand value="'+String(values.inspiredBrand||"").replace(/&/gu,"&amp;").replace(/"/gu,"&quot;").replace(/</gu,"&lt;")+'" placeholder="Ej. Rabanne"></label>'+
+      '<label>Perfume original<input type="search" maxlength="120" autocomplete="off" data-jbae-query value=""></label>'+
+      '<label>Marca original (opcional)<input type="text" maxlength="80" autocomplete="off" data-jbae-brand value=""></label>'+
       '<button type="button" class="button button-outline" data-jbae-search>Buscar coincidencias</button><button type="button" class="button button-outline" data-jbae-refresh hidden>Actualizar investigación</button></div>'+
       '<p class="jbae-assistant__status muted" data-jbae-status role="status" aria-live="polite">La búsqueda requiere que el servicio JBAE esté configurado. No modifica ni guarda el producto.</p>'+
       '<div class="jbae-assistant__results" data-jbae-results aria-label="Coincidencias del motor olfativo"></div>'+
@@ -3321,8 +3321,6 @@ function openEditor(product=null) {
   renderImagePreview();
   $("#editor-title").textContent=product?"Editar producto":"Nuevo producto";
   const preferredTemplateId=product?.categoryId||"perfumes";
-  form.elements.bottleModel.value=product?.attributes?.bottleModel||"";
-  $("#product-bottle-model-field").hidden=preferredTemplateId!=="perfumes";
   inspirationDraftValues={inspiredBy:product?.attributes?.inspiredBy||"",inspiredBrand:product?.attributes?.inspiredBrand||""};
   commercialFamilyDraftValue=product?.attributes?.commercialFamily||"";
   renderTemplateCategories(product?.catalogCategoryId||null,preferredTemplateId);
@@ -5489,9 +5487,6 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
-  const bottleModel=String(values.get("bottleModel")||"");
-  if(submittedTemplateId==="perfumes"&&["signature-dark","signature-clear"].includes(bottleModel))attributes.bottleModel=bottleModel;
-  else delete attributes.bottleModel;
   const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,commercialLineId:submittedTemplateId==="perfumes"?(values.get("commercialLineId")||null):null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
   const saveButton=form.querySelector('button[type="submit"]');
