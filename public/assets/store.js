@@ -1,5 +1,6 @@
 import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261217-clean-fragrance-carousel-v1";
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
+import { parseOlfactoryNotes } from "./olfactory-notes.js?v=20261218-separated-notes-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261216-public-category-labels-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
@@ -786,22 +787,53 @@ function renderOccasionDiscoverySections(products) {
     const copy = document.createElement("div");
     copy.className = "maison-occasion-slide__copy";
 
-    // Minimal editorial treatment: show only verified aromatic-profile labels
-    // and one clear action. Product details remain on the dedicated detail page.
+    // Keep aromatic profile and actual fragrance notes as two explicit,
+    // independent sensory groups. Never infer either group from olfactoryFamily.
     const profileValues = normalizeAromaticProfiles(attributes.aromaticProfiles, 4);
+    const noteValues = parseOlfactoryNotes([
+      attributes.topNotes,
+      attributes.heartNotes,
+      attributes.baseNotes,
+    ]).slice(0, 6);
+
+    const sensory = document.createElement("div");
+    sensory.className = "maison-occasion-slide__sensory";
+
     if (profileValues.length) {
+      const profileGroup = document.createElement("div");
+      profileGroup.className = "maison-occasion-slide__sensory-group maison-occasion-slide__sensory-group--profile";
+      const profileLabel = document.createElement("span");
+      profileLabel.className = "maison-occasion-slide__sensory-label";
+      profileLabel.textContent = "Perfil olfativo";
       const profiles = document.createElement("div");
       profiles.className = "maison-occasion-slide__profiles";
-      profiles.setAttribute("aria-label", "Perfiles olfativos");
+      profiles.setAttribute("aria-label", "Perfil olfativo");
       for (const value of profileValues) {
         const profile = document.createElement("span");
         profile.className = "maison-occasion-slide__profile";
-        profile.dataset.profile = catalogTagKey(value).replace(/\s+/gu, "-");
+        profile.dataset.profile = catalogTagKey(value).replace(/\\s+/gu, "-");
         profile.textContent = value;
         profiles.append(profile);
       }
-      copy.append(profiles);
+      profileGroup.append(profileLabel, profiles);
+      sensory.append(profileGroup);
     }
+
+    if (noteValues.length) {
+      const notesGroup = document.createElement("div");
+      notesGroup.className = "maison-occasion-slide__sensory-group maison-occasion-slide__sensory-group--notes";
+      const notesLabel = document.createElement("span");
+      notesLabel.className = "maison-occasion-slide__sensory-label";
+      notesLabel.textContent = "Notas olfativas";
+      const notes = document.createElement("p");
+      notes.className = "maison-occasion-slide__notes";
+      notes.textContent = noteValues.join(" · ");
+      notes.setAttribute("aria-label", "Notas olfativas: " + noteValues.join(", "));
+      notesGroup.append(notesLabel, notes);
+      sensory.append(notesGroup);
+    }
+
+    if (sensory.childElementCount) copy.append(sensory);
 
     const action = document.createElement("button");
     action.type = "button";
