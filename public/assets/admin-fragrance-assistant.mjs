@@ -694,7 +694,7 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     "vanilla amber": "Avainillada ambarada", "powdery floral": "Floral atalcada",
     "leather woody": "Amaderada con cuero", "green woody": "Verde amaderada",
   })[normalizeKey(rawOlfactoryFamily)] ||
-    (/\\b(woody|aquatic|citrus|citrusy|fruity|gourmand|amber|powdery|leather|musky|aromatic|fresh|spicy|vanilla|green|herbal|earthy|smoky|resinous|creamy|mineral|ozonic|mossy)\\b/u.test(normalizeKey(rawOlfactoryFamily))
+    (/\b(woody|aquatic|citrus|citrusy|fruity|gourmand|amber|powdery|leather|musky|aromatic|fresh|spicy|vanilla|green|herbal|earthy|smoky|resinous|creamy|mineral|ozonic|mossy)\b/u.test(normalizeKey(rawOlfactoryFamily))
       ? ""
       : rawOlfactoryFamily);
   const audience = normalizeAudience(attributes.audience ?? attributes.gender ?? nested.audience ?? value.audience ?? value.gender);
