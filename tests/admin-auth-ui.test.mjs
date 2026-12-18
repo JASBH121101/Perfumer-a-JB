@@ -73,7 +73,7 @@ test("Admin auth rejects HTML and Access redirects instead of treating them as s
 test("Admin auth gives an Access and CORS diagnostic when fetch is blocked before a response", async () => {
   const script = await read("../public/assets/admin-auth-ui.js");
   const start = script.indexOf("async function requestJson(");
-  const end = script.indexOf("\\n\\nif (form && submitButton)", start);
+  const end = script.indexOf("\n\nif (form && submitButton)", start);
   const functionSource = script.slice(start, end);
   const requestJson = runInNewContext("(" + functionSource + ")", {
     fetch: async () => { throw new TypeError("Failed to fetch"); },
