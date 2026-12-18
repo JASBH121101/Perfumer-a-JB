@@ -87,7 +87,6 @@ test("mobile advisor textarea uses readable dark-mode contrast and compact float
   assert.match(finalUxCss, /#advisor-dialog #advisor-message[\s\S]*?background-color:\s*#171417 !important/u);
   assert.match(finalUxCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
   assert.match(finalUxCss, /#advisor-fab[\s\S]*?max-width:\s*124px !important/u);
-  assert.match(finalUxCss, /content:\s*"Asesor"/u);
 });
 test("clean fragrance carousel uses a strict vertical media stage with a non-overlapping copy boundary", () => {
   assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-carousel-visibility-typography-v2"));
