@@ -64,6 +64,7 @@ try {
               id: "daily-yara-candy",
               slug: "daily-yara-candy",
               name: "Yara Candy",
+              description: "Fragancia gourmand frutal con salida luminosa y un fondo cálido de vainilla. Una opción dulce y envolvente para el día a día.",
               categoryName: "Fragancias",
               productType: "perfume",
               price: { amount: 750, currency: "NIO" },
@@ -83,6 +84,7 @@ try {
               id: "daily-fresh",
               slug: "daily-fresh",
               name: "Fresh Daily",
+              description: "Aroma fresco y cítrico con matices verdes y un fondo limpio de almizcle. Ideal para acompañar la rutina diaria.",
               categoryName: "Fragancias",
               productType: "perfume",
               price: { amount: 800, currency: "NIO" },
@@ -276,6 +278,32 @@ try {
         const occasionCtaStyle = fragranceCta ? getComputedStyle(fragranceCta) : null;
         const occasionGridColumns = activeOccasionSlide
           ? getComputedStyle(activeOccasionSlide).gridTemplateColumns : "";
+        const occasionVisibleSlideCount = occasionSlides.filter(slide =>
+          !slide.hidden && getComputedStyle(slide).display !== "none" &&
+          slide.getBoundingClientRect().width > 0 && slide.getBoundingClientRect().height > 0
+        ).length;
+        const occasionSlideMediaBounds = occasionMediaRect ? {
+          left: occasionMediaRect.left, right: occasionMediaRect.right,
+          top: occasionMediaRect.top, bottom: occasionMediaRect.bottom,
+          width: occasionMediaRect.width, height: occasionMediaRect.height,
+        } : null;
+        const occasionSlideCopyBounds = occasionCopyRect ? {
+          left: occasionCopyRect.left, right: occasionCopyRect.right,
+          top: occasionCopyRect.top, bottom: occasionCopyRect.bottom,
+          width: occasionCopyRect.width, height: occasionCopyRect.height,
+        } : null;
+        const occasionDescriptionStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__description")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__description")) : null;
+        const occasionNotesStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__notes")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__notes")) : null;
+        const occasionTitleStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__title")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__title")) : null;
+        const occasionEyebrowStyle = activeOccasionSlide?.querySelector(".maison-occasion-slide__eyebrow")
+          ? getComputedStyle(activeOccasionSlide.querySelector(".maison-occasion-slide__eyebrow")) : null;
+        const occasionProfileFontSize = profileTag ? Number.parseFloat(getComputedStyle(profileTag).fontSize) : 0;
+        const occasionColumnWidths = occasionGridColumns.split(" ").map(value => Number.parseFloat(value)).filter(Number.isFinite);
+        const occasionMediaColumnRatio = occasionColumnWidths.length === 2 && occasionColumnWidths.reduce((sum, value) => sum + value, 0) > 0
+          ? occasionColumnWidths[0] / occasionColumnWidths.reduce((sum, value) => sum + value, 0) : 0;
         return {
           heroMode: hero?.dataset.heroMode || "",
           heroVisible: Boolean(hero && hero.getClientRects().length && getComputedStyle(hero).display !== "none"),
@@ -301,7 +329,7 @@ try {
           dailyCarouselSlides: occasionSlides.length,
           dailyOnlyProducts: occasionSlides.every(slide => !/Universidad/u.test(slide.innerText)),
           dailyMinimalSlideCopy: Boolean(profileTag && fragranceCta) &&
-            !activeOccasionSlide?.querySelector(".maison-occasion-slide__description, .maison-occasion-slide__occasion, .maison-occasion-slide__price"),
+            !activeOccasionSlide?.querySelector(".maison-occasion-slide__occasion, .maison-occasion-slide__price"),
           dailySlideHasLoadedImage: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.complete &&
             activeOccasionSlide.querySelector(".maison-occasion-slide__image").naturalWidth > 0),
           dailyNoInternalCopy: !/Ocasión registrada en Admin|No se infieren demanda|cobertura olfativa registrada/u.test(occasionCopy),
@@ -367,6 +395,15 @@ try {
             };
           }),
           occasionGridColumns,
+          occasionVisibleSlideCount,
+          occasionMediaColumnRatio,
+          occasionSlideMediaBounds,
+          occasionSlideCopyBounds,
+          occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
+          occasionNotesFontSize: Number.parseFloat(occasionNotesStyle?.fontSize || "0"),
+          occasionTitleFontSize: Number.parseFloat(occasionTitleStyle?.fontSize || "0"),
+          occasionEyebrowFontSize: Number.parseFloat(occasionEyebrowStyle?.fontSize || "0"),
+          occasionProfileFontSize,
           duplicateOccasionIntroVisible: Boolean(occasionIntro && getComputedStyle(occasionIntro).display !== "none"),
           advisorInputBackground: advisorInputStyle?.backgroundColor || "",
           advisorInputTextColor: advisorInputStyle?.color || "",
@@ -420,6 +457,25 @@ try {
           ? initial.occasionSlideDisplay === "grid" &&
             initial.occasionGridColumns.trim().split(/\s+/u).length === 2
           : initial.occasionSlideDisplay === "flex" && initial.occasionSlideFlexDirection === "column",
+        onlyOneOccasionSlideIsActuallyVisible: initial.occasionVisibleSlideCount === 1,
+        desktopTypographyMeetsLegibilityFloor: initial.viewportWidth <= 650 ||
+          (initial.occasionTitleFontSize >= 28 &&
+            initial.occasionDescriptionFontSize >= (initial.viewportWidth > 1100 ? 16 : 15) &&
+            initial.occasionNotesFontSize >= 14 &&
+            initial.occasionEyebrowFontSize >= 12 &&
+            initial.occasionProfileFontSize >= 12 &&
+            initial.occasionCtaFontSize >= 12),
+        desktopColumnsHaveBalancedEditorialProportions: initial.viewportWidth <= 650 ||
+          (initial.occasionMediaColumnRatio >= 0.38 &&
+            initial.occasionMediaColumnRatio <= 0.52 &&
+            initial.occasionSlideMediaBounds?.height >= 380 &&
+            initial.occasionSlideCopyBounds?.height >= 380 &&
+            Math.abs(initial.occasionSlideMediaBounds.top - initial.occasionSlideCopyBounds.top) <= 2 &&
+            Math.abs(initial.occasionSlideMediaBounds.bottom - initial.occasionSlideCopyBounds.bottom) <= 2),
+        mobileTypographyMeetsLegibilityFloor: initial.viewportWidth > 650 ||
+          (initial.occasionNotesFontSize >= 13 &&
+            initial.occasionProfileFontSize >= 12 &&
+            initial.occasionCtaFontSize >= 12),
         photoUsesContainedSizing: initial.occasionImageObjectFit === "contain",
         photoHasNoRectangleDropShadow: initial.occasionImageFilter === "none",
         photoStageClipsOverflow: initial.occasionMediaOverflowY === "hidden",
