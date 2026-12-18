@@ -455,6 +455,28 @@ try {
           ? initial.occasionSlideDisplay === "grid" &&
             initial.occasionGridColumns.trim().split(/\s+/u).length === 2
           : initial.occasionSlideDisplay === "flex" && initial.occasionSlideFlexDirection === "column",
+        onlyOneOccasionSlideIsActuallyVisible: initial.occasionVisibleSlideCount === 1,
+        desktopTypographyMeetsLegibilityFloor: initial.viewportWidth <= 650 ||
+          (initial.occasionTitleFontSize >= 28 &&
+            initial.occasionDescriptionFontSize >= (initial.viewportWidth > 1100 ? 16 : 15) &&
+            initial.occasionNotesFontSize >= 14 &&
+            initial.occasionEyebrowFontSize >= 12 &&
+            initial.occasionProfileFontSize >= 12 &&
+            initial.occasionCtaFontSize >= 12),
+        desktopColumnsHaveBalancedEditorialProportions: initial.viewportWidth <= 650 ||
+          (initial.occasionMediaColumnRatio >= 0.38 &&
+            initial.occasionMediaColumnRatio <= 0.52 &&
+            initial.occasionSlideMediaBounds?.height >= 380 &&
+            initial.occasionSlideCopyBounds?.height >= 380 &&
+            Math.abs(initial.occasionSlideMediaBounds.top - initial.occasionSlideCopyBounds.top) <= 2 &&
+            Math.abs(initial.occasionSlideMediaBounds.bottom - initial.occasionSlideCopyBounds.bottom) <= 2),
+        mobileTypographyMeetsLegibilityFloor: initial.viewportWidth > 650 ||
+          (initial.occasionTitleFontSize >= 22 &&
+            initial.occasionDescriptionFontSize >= 14 &&
+            initial.occasionNotesFontSize >= 13 &&
+            initial.occasionEyebrowFontSize >= 11 &&
+            initial.occasionProfileFontSize >= 12 &&
+            initial.occasionCtaFontSize >= 12),
         photoUsesContainedSizing: initial.occasionImageObjectFit === "contain",
         photoHasNoRectangleDropShadow: initial.occasionImageFilter === "none",
         photoStageClipsOverflow: initial.occasionMediaOverflowY === "hidden",
