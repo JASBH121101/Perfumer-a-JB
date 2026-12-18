@@ -4042,8 +4042,8 @@
   display:flex;
   align-items:center;
   justify-content:center;
-  min-height:46px;
-  padding:10px 12px;
+  min-height:42px;
+  padding:8px 10px;
   border:1px solid #66545B;
   border-radius:8px;
   background:#30242A;
@@ -4156,15 +4156,17 @@
 @media(max-width:650px){.admin-body #product-editor .product-image-studio__template-grid{gap:7px}.admin-body #product-editor .product-image-studio__template{padding:5px}.admin-body #product-editor .product-image-studio__template.is-selected{padding:4px}.admin-body #product-editor .product-image-studio__template strong{font-size:11px}.admin-body #product-editor .product-image-studio__template span{font-size:9px}}
 
 /* Unified compact form rhythm across Admin registration workflows. */
-.admin-body .admin-module form.stack-form{gap:10px}
-.admin-body .admin-module :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:40px}
-.admin-body .admin-module textarea{min-height:64px}
+.admin-body form.stack-form{gap:10px}
+.admin-body :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:40px}
+.admin-body textarea{min-height:64px}
 .admin-body .admin-inline-operation form{gap:9px}
 
 /* Compact, consistent spacing for every Admin registration grid. */
-.admin-body .admin-module form.form-grid{gap:10px}
-.admin-body .admin-module form.form-grid .form-grid{gap:9px}
-.admin-body .admin-module form.form-grid label{gap:5px}
-.admin-body .admin-module form.form-grid :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:40px}
-.admin-body .admin-module form.form-grid textarea{min-height:62px}
-.admin-body .admin-module form.form-grid .form-actions{gap:8px}
+.admin-body form.form-grid{gap:10px}
+.admin-body form.form-grid .form-grid{gap:9px}
+.admin-body form.form-grid label{gap:5px}
+.admin-body form.form-grid :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:40px}
+.admin-body form.form-grid textarea{min-height:62px}
+.admin-body form.form-grid .form-actions{gap:8px}
+
+.admin-body form.inline-form{gap:8px}
