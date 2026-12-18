@@ -109,7 +109,7 @@ test("admin form renders the requested olfactory profile as a separate section",
   assert.match(source, /Notas de salida/u);
   assert.match(source, /Notas de corazón/u);
   assert.match(source, /Notas de fondo/u);
-  assert.match(source, /Una nota por línea/u);
+  assert.doesNotMatch(source, /placeholder="Una nota por línea"/u);
   assert.match(source, /serializeOlfactoryNotes/u);
   assert.match(adminStyles, /grid-template-columns:minmax\(0,1fr\)/u);
 });
@@ -362,7 +362,7 @@ test("product editor keeps availability visible and explains original-image size
   assert.match(adminMarkup, /12 MB origen · 5 MB carga/u);
   assert.match(adminMarkup, /Foto principal/u);
   assert.match(adminMarkup, /Fragancias/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1/u);
+  assert.match(adminMarkup, /admin-v2\\.js\\?v=20261218-form-system-v1/u);
   assert.match(adminMarkup, /admin-product-wizard\.js\?v=20261216-occasion-multiselect-v1/u);
 });
 

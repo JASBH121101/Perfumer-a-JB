@@ -49,7 +49,7 @@ test("responsive carousel audit covers narrow 320px mobile screens", () => {
 test("required markers stay inline with product-editor labels", () => {
   assert.match(adminUxCss, /#product-form label:has\(> \.required-mark\)\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;/u);
   assert.match(adminUxCss, /label:has\(> \.required-mark\) > \.required-mark\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;/u);
-  assert.ok(adminHtml.includes("admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1&visual-remediation=20261217-v1"));
+  assert.ok(adminHtml.includes("admin-mobile-ux.css?v=20261218-form-system-v1&visual-remediation=20261217-v1"));
 });
 
 test("Admin sales and profit surfaces use the Dark Luxury palette", () => {

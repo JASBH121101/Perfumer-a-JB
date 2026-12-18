@@ -13,7 +13,7 @@ test("Admin bootstrap diagnostics load before the core ES module and its error w
   assert.ok(watchdogIndex >= 0);
   assert.ok(diagnosticIndex > watchdogIndex);
   assert.ok(coreIndex > diagnosticIndex);
-  assert.match(html, /id="admin-core-module" type="module" src="\.\.\/assets\/admin-v2\.js\?v=20261216-multi-occasion-picker-v1/u);
+  assert.match(html, /id="admin-core-module" type="module" src="\.\.\/assets\/admin-v2\\.js\\?v=20261218-form-system-v1/u);
   assert.ok(html.includes("&bootstrap-diagnostics=20261217-v1"), "Core module URL must bust the installed browser cache for the diagnostic markers");
 });
 

@@ -5202,7 +5202,6 @@ document.addEventListener("keydown",event=>{
 });
 $("#template-category").addEventListener("change",()=>{
   syncTemplateCategoryFields();
-  $("#product-bottle-model-field").hidden=$("#template-category").selectedOptions[0]?.dataset.templateId!=="perfumes";
 });
 $("#attribute-fields").addEventListener("change",event=>{
   if(event.target.name==="attribute:classification")refreshInspirationFields();
@@ -5453,7 +5452,6 @@ $("#product-form").addEventListener("submit",async event=>{
       ["Línea comercial",payload.commercialLineId||"Sin asignar · catálogo general"],
       ["Producto destacado",payload.isFeatured?"Sí":"No"],
       ["Orden en catálogo",String(payload.sortOrder)],
-      ["Modelo de frasco",payload.attributes.bottleModel==="signature-dark"?"Signature Dark":payload.attributes.bottleModel==="signature-clear"?"Signature Clear":"Sin especificar"],
       ["Fotografías",editingImages.length+" en total · "+pendingImages+" nuevas · "+editingImages.filter(item=>item.role==="primary").length+" principal(es) · "+editingImages.filter(item=>item.role==="ambient").length+" ambiental(es)"],
       ["Movimiento de stock",payload.stockMovementReason||"Sin movimiento adicional"],
       ["Etiquetas",payload.tags.join(", ")||"Ninguna"],
