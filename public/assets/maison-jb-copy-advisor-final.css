@@ -97,14 +97,11 @@
     font-size: 12px;
   }
   #advisor-fab .advisor-fab-label {
-    font-size: 0 !important;
-    line-height: 0;
+    font-size: 12px !important;
+    line-height: 1.2;
   }
   #advisor-fab .advisor-fab-label::after {
-    content: "Asesor";
-    font-size: 10px;
-    line-height: 1;
-    letter-spacing: .02em;
+    content: none;
   }
   .maison-occasion-slide.is-description-expanded {
     grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
