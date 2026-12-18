@@ -11,7 +11,7 @@ const OCCASION_OPTIONS = Object.freeze([
 ]);
 const AROMATIC_PROFILE_MAP = new Map([
   ["citrus", "Cítrico"], ["citrusy", "Cítrico"], ["citrico", "Cítrico"], ["citrica", "Cítrico"],
-  ["gourmand", "Gourmand"], ["sweet", "Dulce"], ["dulce", "Dulce"],
+  ["gourmand", "Dulce"], ["sweet", "Dulce"], ["dulce", "Dulce"],
   ["woody", "Amaderado"], ["wood", "Amaderado"], ["amaderado", "Amaderado"], ["amaderada", "Amaderado"],
   ["aromatic", "Aromático"], ["aromatica", "Aromático"],
   ["fresh", "Fresco"], ["fresca", "Fresco"], ["fresco", "Fresco"],
@@ -122,7 +122,9 @@ function cleanList(value, maxItems = 24, maxLength = 80) {
 }
 
 function cleanNotes(value) {
-  return cleanList(value, 24, 80);
+  return cleanList(value, 24, 80).filter(item =>
+    !/^(?:not available|unavailable|unknown|not reported|n\\/?a|none|no data|sin dato|no disponible|desconocido)$/iu.test(normalizeKey(item)),
+  );
 }
 
 function normalizeAudience(value) {
@@ -597,7 +599,16 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     heartNotes: cleanNotes(attributes.heartNotes ?? attributes.middleNotes ?? attributes.heart_notes ?? attributes.middle_notes ?? pyramid.heart ?? value.heartNotes),
     baseNotes: cleanNotes(attributes.baseNotes ?? attributes.base_notes ?? pyramid.base ?? value.baseNotes),
   };
-  const olfactoryFamily = cleanText(attributes.olfactoryFamily ?? attributes.scentFamily ?? attributes.family ?? attributes.scent_family ?? nested.family ?? value.family, 100);
+  const rawOlfactoryFamily = cleanText(attributes.olfactoryFamily ?? attributes.scentFamily ?? attributes.family ?? attributes.scent_family ?? nested.family ?? value.family, 100);
+  const olfactoryFamily = ({
+    "woody aquatic": "Amaderada acuática", "aquatic woody": "Amaderada acuática",
+    "woody": "Amaderada", "wood": "Amaderada", "aquatic": "Acuática",
+    "citrus": "Cítrica", "citrusy": "Cítrica", "floral": "Floral",
+    "fruity": "Frutal", "gourmand": "Dulce", "sweet": "Dulce",
+    "amber": "Ambarada", "powdery": "Atalcada", "leather": "Cuero",
+    "musky": "Almizclada", "aromatic": "Aromática", "fresh": "Fresca",
+    "spicy": "Especiada",
+  })[normalizeKey(rawOlfactoryFamily)] || rawOlfactoryFamily;
   const audience = normalizeAudience(attributes.audience ?? attributes.gender ?? nested.audience ?? value.audience ?? value.gender);
   const characterTraits = cleanList(attributes.character ?? attributes.characterTraits ?? attributes.styles ?? value.character, 6, 100).join(", ");
   const accords = cleanList(attributes.accords ?? value.accords, 12, 100);
