@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - "fix/maison-jb-carousel-admin-visual-20261217"
     paths:
       - "tests/**"
       - "src/**"
