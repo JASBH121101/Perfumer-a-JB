@@ -662,6 +662,7 @@ function renderOccasionDiscoverySections(products) {
 
   const carousel = document.createElement("div");
   carousel.className = "maison-occasion-carousel";
+  carousel.dataset.qaCarousel = "maison-jb-fragrances";
   carousel.setAttribute("role", "region");
   carousel.setAttribute("aria-roledescription", "carrusel");
   carousel.setAttribute("aria-label", "Selección de fragancias MAISON JB");
@@ -737,7 +738,10 @@ function renderOccasionDiscoverySections(products) {
     const nextSlideIndex = (nextIndex + slides.length) % slides.length;
     activeSlideIndex = nextSlideIndex;
     slides.forEach((slide, index) => {
-      slide.hidden = index !== activeSlideIndex;
+      const inactive = index !== activeSlideIndex;
+      slide.hidden = inactive;
+      slide.inert = inactive;
+      slide.setAttribute("aria-hidden", inactive ? "true" : "false");
       slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
     });
     position.textContent = String(activeSlideIndex + 1).padStart(2, "0") +
@@ -750,13 +754,20 @@ function renderOccasionDiscoverySections(products) {
     const attributes = product?.attributes && typeof product.attributes === "object" ? product.attributes : {};
     const slide = document.createElement("div");
     slide.className = "maison-occasion-slide";
+    slide.dataset.qaSlide = "true";
+    slide.dataset.qaLayoutPair = "media-copy";
+    slide.dataset.qaLayoutDesktop = "columns";
+    slide.dataset.qaLayoutMobile = "stack";
     slide.hidden = slideIndex !== 0;
+    slide.inert = slideIndex !== 0;
+    slide.setAttribute("aria-hidden", slideIndex === 0 ? "false" : "true");
     slide.setAttribute("role", "group");
     slide.setAttribute("aria-roledescription", "diapositiva");
     slide.setAttribute("aria-label", (slideIndex + 1) + " de " + sequence.length);
 
     const media = document.createElement("div");
     media.className = "maison-occasion-slide__media";
+    media.dataset.qaLayoutSide = "media";
     media.dataset.aromaticScene = getPrimaryAromaticScene(attributes);
     const cover = (Array.isArray(product?.images) ? product.images : []).map(publicImageUrl).find(Boolean);
     if (cover) {
@@ -786,6 +797,7 @@ function renderOccasionDiscoverySections(products) {
 
     const copy = document.createElement("div");
     copy.className = "maison-occasion-slide__copy";
+    copy.dataset.qaLayoutSide = "copy";
 
     // Desktop uses the existing second column for concise product storytelling.
     // textContent keeps commercial descriptions inert and prevents HTML injection.
@@ -875,6 +887,18 @@ function renderOccasionDiscoverySections(products) {
   };
   previous.addEventListener("click", () => manualChange(activeSlideIndex - 1));
   next.addEventListener("click", () => manualChange(activeSlideIndex + 1));
+  carousel.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target?.matches?.(
+      "input, textarea, select, [contenteditable='true']"
+    )) return;
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      manualChange(activeSlideIndex + 1);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      manualChange(activeSlideIndex - 1);
+    }
+  });
   pause.addEventListener("click", () => {
     manuallyPaused = !manuallyPaused;
     refreshPauseControl();
