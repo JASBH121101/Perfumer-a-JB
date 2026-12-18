@@ -321,7 +321,7 @@ try {
     compactCardGeometry.profileInsideInfo &&
     compactCardGeometry.profileChipCount >= 3 &&
     compactCardGeometry.profileChipTexts.includes("Gourmand") &&
-    compactCardGeometry.profileChipDisplay === "inline-flex" &&
+    compactCardGeometry.profileChipDisplay === "flex" &&
     compactCardGeometry.profileChipBorderWidth === "1px" &&
     compactCardGeometry.profileChipWhiteSpace === "normal" &&
     !compactCardGeometry.cardText.includes("Aromática, amaderada, especiada y cálida") &&
