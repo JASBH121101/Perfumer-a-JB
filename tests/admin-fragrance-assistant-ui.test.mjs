@@ -46,7 +46,7 @@ test("JBAE results require explicit selection and a concise Spanish preview befo
   assert.match(adminJs, /Estado: /u);
   assert.match(adminJs, /Investigación: /u);
   assert.doesNotMatch(adminJs, /Alternativas recibidas|Otros estados de investigación|Confianza reportada|match\\.source\\.notice/u);
-  assert.match(adminJs, /previewField\\.value/u);
+  assert.match(adminJs, /previewField\.value/u);
 });
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
