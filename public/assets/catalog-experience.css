@@ -77,6 +77,16 @@
 .product-sensory-family[data-profile="atalcado"]{background:#393348;border-color:#8779A7;color:#C8BDDC}
 .product-sensory-family[data-profile="cuero"]{background:#453027;border-color:#91674F;color:#D0A17D}
 .product-sensory-family[data-profile="almizclado"]{background:#34383A;border-color:#858D90;color:#C3C8C8}
+.product-sensory-family[data-profile="gourmand"]{background:#4A2C38;border-color:#9C6377;color:#D9A6B7}
+.product-sensory-family[data-profile="verde"]{background:#293D32;border-color:#698B72;color:#B3D0B8}
+.product-sensory-family[data-profile="herbal"]{background:#354334;border-color:#73815B;color:#C0C99A}
+.product-sensory-family[data-profile="terroso"]{background:#3B332B;border-color:#8A735B;color:#D0B89B}
+.product-sensory-family[data-profile="ahumado"]{background:#343238;border-color:#77717E;color:#C6BDC9}
+.product-sensory-family[data-profile="resinoso"]{background:#3D302B;border-color:#8B6652;color:#D0A98C}
+.product-sensory-family[data-profile="cremoso"]{background:#443A32;border-color:#9C8970;color:#D7C5AA}
+.product-sensory-family[data-profile="mineral"]{background:#30383C;border-color:#6E858A;color:#B5CDD0}
+.product-sensory-family[data-profile="ozonico"]{background:#263D45;border-color:#628F9D;color:#AAD3DE}
+.product-sensory-family[data-profile="musgoso"]{background:#354037;border-color:#6E816D;color:#B9C6B5}
 
 .aromatic-discovery{
   display:grid;
