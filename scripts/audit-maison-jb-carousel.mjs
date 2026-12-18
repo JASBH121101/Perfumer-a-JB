@@ -18,13 +18,20 @@ if (!["http:", "https:"].includes(targetUrl.protocol) || !["127.0.0.1", "localho
 }
 
 const viewports = [
-  { name: "desktop-1366", width: 1366, height: 768 },
-  { name: "wide-1920", width: 1920, height: 1080 },
-  { name: "tablet-768", width: 768, height: 1024 },
-  { name: "mobile-390", width: 390, height: 844 },
-  { name: "mobile-360", width: 360, height: 800 },
   { name: "mobile-320", width: 320, height: 720 },
+  { name: "mobile-360", width: 360, height: 800 },
+  { name: "mobile-390", width: 390, height: 844 },
   { name: "mobile-short-667", width: 390, height: 667 },
+  { name: "mobile-480", width: 480, height: 900 },
+  { name: "mobile-breakpoint-650", width: 650, height: 900 },
+  { name: "desktop-breakpoint-651", width: 651, height: 900 },
+  { name: "tablet-768", width: 768, height: 1024 },
+  { name: "tablet-820", width: 820, height: 1180 },
+  { name: "small-desktop-1024", width: 1024, height: 768 },
+  { name: "laptop-1280", width: 1280, height: 800 },
+  { name: "desktop-1366", width: 1366, height: 768 },
+  { name: "desktop-1536", width: 1536, height: 960 },
+  { name: "wide-1920", width: 1920, height: 1080 },
 ];
 const browser = await chromium.launch({ headless: true });
 const results = [];
@@ -274,6 +281,7 @@ try {
         const occasionImageStyle = occasionImage ? getComputedStyle(occasionImage) : null;
         const occasionSlideCopy = activeOccasionSlide?.querySelector(".maison-occasion-slide__copy");
         const occasionCopyRect = occasionSlideCopy?.getBoundingClientRect();
+        const occasionDescription = activeOccasionSlide?.querySelector(".maison-occasion-slide__description");
         const occasionProfileStyle = profileTag ? getComputedStyle(profileTag) : null;
         const occasionCtaStyle = fragranceCta ? getComputedStyle(fragranceCta) : null;
         const occasionGridColumns = activeOccasionSlide
@@ -400,6 +408,8 @@ try {
           occasionSlideMediaBounds,
           occasionSlideCopyBounds,
           occasionDescriptionFontSize: Number.parseFloat(occasionDescriptionStyle?.fontSize || "0"),
+          occasionDescriptionOverflow: occasionDescription
+            ? Math.max(0, occasionDescription.scrollHeight - occasionDescription.clientHeight) : 0,
           occasionNotesFontSize: Number.parseFloat(occasionNotesStyle?.fontSize || "0"),
           occasionTitleFontSize: Number.parseFloat(occasionTitleStyle?.fontSize || "0"),
           occasionEyebrowFontSize: Number.parseFloat(occasionEyebrowStyle?.fontSize || "0"),
@@ -444,6 +454,8 @@ try {
             initial.occasionCtaFontSize >= 12 &&
             initial.occasionPositionFontSize >= 12 &&
             initial.occasionPauseFontSize >= 12),
+        carouselEditorialDescriptionNotClipped: initial.viewportWidth <= 650 ||
+          initial.occasionDescriptionOverflow <= 1,
         advisorFabDoesNotCoverOccasionActions: initial.advisorFabCarouselCollisionResolved,
         advisorFabKeepsTwelvePixelClearanceFromOccasionActions: initial.advisorFabCarouselClearanceResolved,
         fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
@@ -459,6 +471,13 @@ try {
           : initial.occasionSlideDisplay === "flex" && initial.occasionSlideFlexDirection === "column",
         onlyOneOccasionSlideIsActuallyVisible: initial.occasionVisibleSlideCount === 1,
         desktopTypographyMeetsLegibilityFloor: initial.viewportWidth <= 650 ||
+          (initial.occasionTitleFontSize >= 28 &&
+            initial.occasionDescriptionFontSize >= (initial.viewportWidth > 1100 ? 16 : 15) &&
+            initial.occasionNotesFontSize >= 14 &&
+            initial.occasionEyebrowFontSize >= 12 &&
+            initial.occasionProfileFontSize >= 12 &&
+            initial.occasionCtaFontSize >= 12),
+        carouselEditorialTypographyLegible: initial.viewportWidth <= 650 ||
           (initial.occasionTitleFontSize >= 28 &&
             initial.occasionDescriptionFontSize >= (initial.viewportWidth > 1100 ? 16 : 15) &&
             initial.occasionNotesFontSize >= 14 &&
@@ -494,6 +513,25 @@ try {
           return Boolean(active && active.currentSrc !== previousImage);
         }, initial.activeDailyImageSource, { timeout: 3000 });
         checks.dailyCarouselNextControlChangesFragrance = true;
+        const slideStates = await page.locator("#occasion-discovery-sections .maison-occasion-slide").evaluateAll(slides =>
+          slides.map(slide => ({ hidden: slide.hidden, inert: slide.inert, ariaHidden: slide.getAttribute("aria-hidden") }))
+        );
+        checks.inactiveSlidesAreInert = slideStates.filter(slide => slide.hidden).length >= 1 &&
+          slideStates.filter(slide => slide.hidden).every(slide => slide.inert && slide.ariaHidden === "true") &&
+          slideStates.filter(slide => !slide.hidden).every(slide => !slide.inert && slide.ariaHidden === "false");
+        const nextControl = page.locator('#occasion-discovery-sections .maison-occasion-carousel__arrow[aria-label="Siguiente fragancia"]');
+        await nextControl.focus();
+        await page.keyboard.press("ArrowLeft");
+        await page.waitForFunction(previousImage => {
+          const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__image");
+          return Boolean(active && active.currentSrc === previousImage);
+        }, initial.activeDailyImageSource, { timeout: 3000 });
+        await page.keyboard.press("ArrowRight");
+        await page.waitForFunction(previousImage => {
+          const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__image");
+          return Boolean(active && active.currentSrc !== previousImage);
+        }, initial.activeDailyImageSource, { timeout: 3000 });
+        checks.dailyCarouselKeyboardArrowNavigation = true;
         const cta = page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__cta");
         checks.dailyCarouselCTAIsVisible = await cta.isVisible() && await cta.textContent() === "VER FRAGANCIA";
       }

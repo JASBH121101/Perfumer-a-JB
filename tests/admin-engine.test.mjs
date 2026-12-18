@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { AROMATIC_PROFILE_OPTIONS } from "../public/assets/aromatic-profiles.mjs";
 import {
   createAdminProduct,
   createAdminCategory,
@@ -127,6 +128,12 @@ test("admin product preparation validates template, category, status and multi-c
 
 test("Admin validates aromatic profile tags and preserves legacy perfumes without profiles", () => {
   const context = { catalogCategories: categories, currencies };
+  const form = getAdminProductFormDefinition({ categoryId: "perfumes", catalogCategories: categories, currencies });
+  const profileField = form.fields.find(field => field.key === "aromaticProfiles");
+  assert.equal(profileField?.type, "multiselect");
+  assert.deepEqual(profileField?.options, AROMATIC_PROFILE_OPTIONS);
+  assert.equal(profileField?.minSelections, 2);
+  assert.equal(profileField?.maxSelections, 4);
   const legacy = prepareAdminProduct({ ...perfume, attributes: { ...perfume.attributes } }, context);
   assert.equal(legacy.attributes.aromaticProfiles, undefined);
 
@@ -135,6 +142,18 @@ test("Admin validates aromatic profile tags and preserves legacy perfumes withou
     attributes: { ...perfume.attributes, aromaticProfiles: ["Dulce", "Avainillado", "Ambarado"] },
   }, context);
   assert.deepEqual(valid.attributes.aromaticProfiles, ["Dulce", "Avainillado", "Ambarado"]);
+
+  for (const profile of AROMATIC_PROFILE_OPTIONS) {
+    const companion = profile === AROMATIC_PROFILE_OPTIONS[0]
+      ? AROMATIC_PROFILE_OPTIONS[1]
+      : AROMATIC_PROFILE_OPTIONS[0];
+    const selected = [profile, companion];
+    const prepared = prepareAdminProduct({
+      ...perfume,
+      attributes: { ...perfume.attributes, aromaticProfiles: selected },
+    }, context);
+    assert.deepEqual(prepared.attributes.aromaticProfiles, selected, "Admin rejected canonical profile: " + profile);
+  }
 
   assert.throws(() => prepareAdminProduct({
     ...perfume,

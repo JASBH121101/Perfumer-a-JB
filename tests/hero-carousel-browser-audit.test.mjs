@@ -42,10 +42,14 @@ test("the effective mobile hero stylesheet caps the complete brand logo against 
 
 test("the same isolated Chromium audit verifies the public Diario carousel copy, selection and autoplay", () => {
   for (const fixture of ["daily-yara-candy", "daily-fresh", "university-only"]) assert.ok(audit.includes(fixture));
+  for (const viewport of ["mobile-320", "mobile-360", "mobile-390", "mobile-short-667", "mobile-480", "mobile-breakpoint-650", "desktop-breakpoint-651", "tablet-768", "tablet-820", "small-desktop-1024", "laptop-1280", "desktop-1366", "desktop-1536", "wide-1920"]) {
+    assert.ok(audit.includes(viewport), "Missing carousel viewport: " + viewport);
+  }
   for (const check of [
     "dailyCarouselVisible", "onlyDailyOccasionSelected", "dailySlideHasMinimalCopy",
     "dailyCarouselHasTwoProductSlides", "dailyProductImageLoaded",
     "noInternalRankingCopyInPublicCarousel", "dailyCarouselNextControlChangesFragrance",
+    "dailyCarouselKeyboardArrowNavigation", "inactiveSlidesAreInert",
   ]) assert.ok(audit.includes(check));
   assert.match(audit, /synthetic-daily-\*\.svg/u);
   assert.match(audit, /maison-occasion-heading h2/u);
@@ -54,6 +58,13 @@ test("the same isolated Chromium audit verifies the public Diario carousel copy,
   assert.match(audit, /VER FRAGANCIA/u);
   assert.match(store, /window\.setInterval/u);
   assert.match(store, /focusInside \|\| manuallyPaused/u);
+  assert.ok(store.includes('carousel.dataset.qaCarousel = "maison-jb-fragrances"'));
+  assert.ok(store.includes("slide.inert = inactive"));
+  assert.ok(store.includes('slide.setAttribute("aria-hidden", inactive ? "true" : "false")'));
+  assert.ok(store.includes('event.key === "ArrowRight"'));
+  assert.ok(store.includes('event.key === "ArrowLeft"'));
+  assert.ok(store.includes('slide.dataset.qaLayoutDesktop = "columns"'));
+  assert.ok(store.includes('slide.dataset.qaLayoutMobile = "stack"'));
   assert.match(audit, /reducedMotion: "no-preference"/u);
 });
 
@@ -172,4 +183,13 @@ test("desktop, tablet and mobile visual QA enforce legible typography and balanc
   assert.match(audit, /occasionNotesFontSize >= 14/u);
   assert.match(audit, /occasionMediaColumnRatio >= 0\.38/u);
   assert.match(audit, /occasionMediaColumnRatio <= 0\.52/u);
+});
+
+
+test("carousel audit measures desktop editorial text clipping and readability", () => {
+  assert.ok(audit.includes("occasionDescriptionOverflow"));
+  assert.ok(audit.includes("occasionEyebrowFontSize"));
+  assert.ok(audit.includes("carouselEditorialDescriptionNotClipped"));
+  assert.ok(audit.includes("carouselEditorialTypographyLegible"));
+  assert.ok(audit.includes("desktopTypographyMeetsLegibilityFloor"));
 });

@@ -9,6 +9,8 @@ const polishCss = await readFile(new URL("../public/assets/maison-jb-copy-adviso
 const finalUxCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-final.css", import.meta.url), "utf8");
 const mobileCarouselCss = await readFile(new URL("../public/assets/catalog-mobile-carousel-readability.css", import.meta.url), "utf8");
 const cleanCarouselCss = await readFile(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
+const compactCardsCss = await readFile(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
+const compactFiltersCss = await readFile(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
 
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
@@ -22,6 +24,8 @@ test("availability filter visibly defaults to Todas and preserves every stock st
   ]) assert.ok(selector.includes(option), "Missing availability option: " + option);
   assert.match(densityCss, /#availability-filter\s*\{[\s\S]*?-webkit-text-fill-color:\s*#F3EEE9/u);
   assert.match(densityCss, /min-width:\s*72px/u);
+  assert.match(compactFiltersCss, /availability-filter-wrap\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)/u);
+  assert.match(compactFiltersCss, /filter-select-wrap select\s*\{[\s\S]*?width:\s*100%[\s\S]*?min-width:\s*0/u);
 });
 
 test("occasion carousel is compact without clipping the product photography", () => {
@@ -80,11 +84,11 @@ test("mobile advisor textarea uses readable dark-mode contrast and compact float
   assert.match(polishCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
   assert.match(polishCss, /textarea::placeholder\s*\{[\s\S]*?color:\s*#AFA3A8/u);
   assert.match(polishCss, /#advisor-fab \{[\s\S]*?min-height:\s*40px/u);
-  assert.match(polishCss, /content:\s*"Asesor"/u);
+  assert.match(finalUxCss, /#advisor-fab \.advisor-fab-label\s*\{[\s\S]*?font-size:\s*12px !important/u);
+  assert.match(finalUxCss, /#advisor-fab \.advisor-fab-label::after\s*\{\s*content:\s*none;/u);
   assert.match(finalUxCss, /#advisor-dialog #advisor-message[\s\S]*?background-color:\s*#171417 !important/u);
   assert.match(finalUxCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
   assert.match(finalUxCss, /#advisor-fab[\s\S]*?max-width:\s*124px !important/u);
-  assert.match(finalUxCss, /content:\s*"Asesor"/u);
 });
 test("clean fragrance carousel uses a strict vertical media stage with a non-overlapping copy boundary", () => {
   assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-carousel-visibility-typography-v2"));
@@ -106,3 +110,16 @@ test("clean fragrance carousel uses a strict vertical media stage with a non-ove
   assert.ok(cleanCarouselCss.includes("font-size: 15px;"));
 });
 
+
+
+test("public catalog labels never fall below the 12px readability floor", () => {
+  assert.match(compactCardsCss, /product-sensory-family[\s\S]*?font-size:\s*12px !important/u);
+  assert.match(compactFiltersCss, /filter-control-label[\s\S]*?font-size:\s*12px !important/u);
+});
+
+
+test("651px tablet-edge filter layout preserves a usable availability select", () => {
+  assert.match(compactFiltersCss, /@media \(min-width: 651px\) and \(max-width: 820px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
+  assert.doesNotMatch(compactFiltersCss, /@media \(min-width: 651px\) and \(max-width: 900px\)/u);
+  assert.match(compactFiltersCss, /filter-select-wrap select\s*\{[^}]*min-width:\s*0;[^}]*font-size:\s*12px/u);
+});
