@@ -14,11 +14,11 @@
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3&passkeys=20261212-passkeys-ui-v1&inventory-profit=20261212-v1&family-pricing=20261214-v1">
   <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261216-multi-occasion-picker-v1&row-refine=20261215-v3&inline-operations=20261215-v2&jbae-evidence=20261217-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261214-v4&studio-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1&visual-remediation=20261217-v1&dashboard-orders-density=20261217-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1">
   <script src="../assets/runtime-config.js"></script>
   <script defer src="../assets/admin-auth-watchdog.js?v=20261217-bootstrap-watchdog-v1"></script>
-  <script defer src="../assets/admin-auth-ui.js?v=20261217-classic-login-v1"></script>
+  <script defer src="../assets/admin-auth-ui.js?v=20261218-access-network-diagnostics-v3"></script>
   <script src="../assets/admin-bootstrap-diagnostics.js?v=20261217-runtime-diagnostics-v1"></script>
 </head>
 <body class="admin-body">
@@ -346,6 +346,9 @@
           <div><p class="eyebrow">VENTA EN LÍNEA</p><h2>Pedidos públicos</h2><p class="muted">Solicitudes recibidas desde el catálogo. Aceptar un pedido crea su reserva de inventario.</p></div>
           <button id="public-orders-refresh" class="button button-outline" type="button" aria-label="Actualizar bandeja de pedidos">Actualizar</button>
         </header>
+        <details class="admin-card public-orders-settings-group">
+          <summary><strong>Configuración y posventa</strong><span class="muted">Entregas, pagos, políticas y combos</span></summary>
+          <div class="public-orders-settings-content">
         <details id="delivery-settings" class="admin-card delivery-settings">
           <summary><strong>Configuración de entregas</strong><span class="muted">Zonas, tarifas y operadores</span></summary>
           <div class="delivery-settings-grid">
@@ -466,6 +469,8 @@
           </section>
           <p id="commerce-operations-message" class="form-message" role="status" aria-live="polite"></p>
         </details>
+          </div>
+        </details>
         <div class="public-orders-toolbar">
           <label>Filtrar por estado
             <select id="public-orders-status-filter" aria-label="Filtrar pedidos por estado">
@@ -545,14 +550,14 @@
           <button class="admin-quick-action" type="button" data-admin-nav="orders"><span aria-hidden="true">▣</span><strong>Pedidos pendientes</strong></button>
           <button class="admin-quick-action" type="button" data-operation-open="inventory"><span aria-hidden="true">▤</span><strong>Inventario / stock</strong></button>
         </div>
+        <div class="stats-grid admin-home-kpis" aria-label="Indicadores principales">
+          <article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article>
+          <article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article>
+          <article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article>
+        </div>
         <details class="admin-home-secondary">
-          <summary>Ver resumen y más herramientas</summary>
+          <summary>Ver más herramientas</summary>
           <div class="admin-home-secondary-content">
-            <div class="stats-grid" aria-label="Indicadores del catálogo">
-              <article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article>
-              <article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article>
-              <article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article>
-            </div>
             <div class="admin-operation-menu-intro"><h2 id="home-summary-menu-title">¿Qué querés consultar?</h2></div>
             <div class="catalog-module-grid home-summary-module-grid">
           <button class="catalog-module-card" type="button" data-operation-open="analytics"><span class="catalog-module-icon" aria-hidden="true">▥</span><span><strong>Análisis del negocio</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
@@ -1591,7 +1596,7 @@
 <script type="module" src="../assets/admin-password-visibility.js?v=20261217-independent-v1"></script>
   <script id="admin-core-module" type="module" src="../assets/admin-v2.js?v=20261216-multi-occasion-picker-v1&jbae-autofill=20261217-research-cache-b3-v1&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&saved-photo-cleanup=20261216-v1&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261217-commercial-family-rules-v1&jbae-source-rights=20261215-v2&credits-payment-action=20261215-v1&jbae-first=20261215-v1&photo-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&credit-inline-fallback=20261215-v2&registration-ux=20261215-v3&admin-boot-recovery=20261217-v1&password-visibility=20261217-independent-v1&auth-ui=20261217-independent-login-v3&boot-watchdog=20261217-v1&bootstrap-diagnostics=20261217-v1"></script>
   <script type="module" src="../assets/admin-product-wizard.js?v=20261216-occasion-multiselect-v1"></script>
-  <script type="module" src="../assets/admin-passkeys.js?v=20261217-session-confirm-v2"></script>
+  <script type="module" src="../assets/admin-passkeys.js?v=20261218-dual-rp-network-diagnostics-v5"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261213-expense-installments-v1"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>

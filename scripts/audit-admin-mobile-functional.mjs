@@ -1693,6 +1693,15 @@ try{
     "The customer-confirmation transition must remain unavailable until a delivery quote exists");
   check("Admin blocks customer confirmation until the order has a saved delivery quote");
 
+  const orderSettingsGroup = page.locator(".public-orders-settings-group");
+  if (!(await orderSettingsGroup.evaluate(node => node.open))) {
+    await page.locator(".public-orders-settings-group > summary").click();
+  }
+  await page.waitForFunction(
+    () => document.querySelector(".public-orders-settings-group")?.open === true,
+    null,
+    { timeout: 5000 },
+  );
   await page.locator("#delivery-settings > summary").click();
   await page.locator("#delivery-zone-form").waitFor({state:"visible"});
   await page.locator('#delivery-zone-form [name="name"]').fill("Granada QA");

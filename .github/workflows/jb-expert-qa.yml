@@ -49,6 +49,7 @@ on:
   pull_request:
     branches:
       - main
+      - "fix/maison-jb-carousel-admin-visual-20261217"
       - "feature/tienda-jb-block-*"
       - "feature/dashboard-inventory-kpis"
       - "feature/inventory-type-chart"

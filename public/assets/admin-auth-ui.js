@@ -91,10 +91,41 @@ async function requestJson(url, { method = "GET", body, token, timeoutMs = 10000
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
-    const result = await response.json().catch(() => ({}));
+    const contentType = String(response.headers?.get?.("content-type") || "").toLowerCase();
+    const isJsonResponse = contentType.includes("application/json") || /\+json(?:\s*;|$)/u.test(contentType);
+    let redirectedAcrossOrigins = false;
+    try {
+      redirectedAcrossOrigins = Boolean(response.url && new URL(response.url).origin !== new URL(url).origin);
+    } catch {
+      redirectedAcrossOrigins = true;
+    }
+    if (response.redirected || redirectedAcrossOrigins || !isJsonResponse) {
+      const error = new Error(
+        "La API de administración devolvió una página web o redirigió la solicitud en vez de responder JSON. Puede que Cloudflare Access esté interceptando el acceso. Abrí el dominio del servicio de API en este mismo navegador, completá la verificación si aparece y volvé a intentar desde el Admin."
+      );
+      error.status = response.status;
+      error.code = "admin_api_intercepted";
+      throw error;
+    }
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      const error = new Error("La API devolvió JSON inválido. No se modificó ningún registro. Recargá el Admin y volvé a intentar.");
+      error.status = response.status;
+      error.code = "admin_api_invalid_json";
+      throw error;
+    }
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+      const error = new Error("La API devolvió una respuesta con formato inesperado. No se modificó ningún registro.");
+      error.status = response.status;
+      error.code = "admin_api_invalid_payload";
+      throw error;
+    }
     if (!response.ok) {
       const error = new Error(result.message || "La operación no pudo completarse. Intentá nuevamente.");
       error.status = response.status;
+      error.code = result.error || "admin_api_request_failed";
       throw error;
     }
     return result;
@@ -103,7 +134,9 @@ async function requestJson(url, { method = "GET", body, token, timeoutMs = 10000
       throw new Error("El servicio de administración no respondió en 10 segundos. Verificá tu conexión e intentá nuevamente.");
     }
     if (error instanceof TypeError) {
-      throw new Error("No se pudo conectar con el servicio de administración. Revisá tu conexión e intentá nuevamente.");
+      const networkError = new Error("No se pudo obtener una respuesta del Worker. Puede ser un bloqueo de CORS o una verificación de Cloudflare Access. Abrí el dominio del Worker en este mismo navegador, completá Access si aparece y volvé a intentar desde el Admin.");
+      networkError.code = "admin_api_network_or_access";
+      throw networkError;
     }
     throw error;
   } finally {

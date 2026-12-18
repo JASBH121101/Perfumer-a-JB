@@ -23,6 +23,7 @@ const viewports = [
   { name: "tablet-768", width: 768, height: 1024 },
   { name: "mobile-390", width: 390, height: 844 },
   { name: "mobile-360", width: 360, height: 800 },
+  { name: "mobile-320", width: 320, height: 720 },
   { name: "mobile-short-667", width: 390, height: 667 },
 ];
 const browser = await chromium.launch({ headless: true });
@@ -166,6 +167,33 @@ try {
           section.querySelector(".maison-occasion-slide:not([hidden]) .maison-occasion-slide__cta")?.textContent?.trim() === "VER FRAGANCIA");
       }, null, { timeout: 20000 });
 
+      // Let layout and ResizeObserver-driven obstruction checks settle before
+      // measuring actual pointer hit-target intersections.
+      await page.evaluate(() => new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }));
+      await page.waitForFunction(() => {
+        const fab = document.querySelector("#advisor-fab");
+        if (!fab) return false;
+        const section = document.querySelector("#occasion-discovery-sections");
+        const activeSlide = section?.querySelector(".maison-occasion-slide:not([hidden])");
+        const targets = [
+          activeSlide?.querySelector(".maison-occasion-slide__cta"),
+          section?.querySelector(".maison-occasion-carousel__controls"),
+          activeSlide?.querySelector(".maison-occasion-slide__image-open"),
+        ].filter(Boolean);
+        const fabRect = fab.getBoundingClientRect();
+        const clearance = 12;
+        const overlaps = targets.some(target => {
+          const rect = target.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 &&
+            fabRect.left < rect.right + clearance && fabRect.right > rect.left - clearance &&
+            fabRect.top < rect.bottom + clearance && fabRect.bottom > rect.top - clearance;
+        });
+        return !overlaps || (fab.dataset.obstructed === "true" &&
+          getComputedStyle(fab).visibility === "hidden" && fab.tabIndex === -1);
+      }, null, { timeout: 5000 });
+
       const initial = await page.evaluate(() => {
         const hero = document.querySelector("#inicio");
         const staticContent = hero?.querySelector("[data-hero-static]");
@@ -192,12 +220,53 @@ try {
         const advisorInputStyle = advisorInput ? getComputedStyle(advisorInput) : null;
         const advisorFab = document.querySelector("#advisor-fab");
         const advisorFabRect = advisorFab?.getBoundingClientRect();
+        const advisorFabStyle = advisorFab ? getComputedStyle(advisorFab) : null;
         const occasionSlideRect = activeOccasionSlide?.getBoundingClientRect();
         const occasionMedia = activeOccasionSlide?.querySelector(".maison-occasion-slide__media");
         const occasionMediaRect = occasionMedia?.getBoundingClientRect();
         const occasionMediaStyle = occasionMedia ? getComputedStyle(occasionMedia) : null;
         const occasionImageButton = activeOccasionSlide?.querySelector(".maison-occasion-slide__image-open");
         const occasionImageButtonRect = occasionImageButton?.getBoundingClientRect();
+        const occasionCarouselTargets = [
+          fragranceCta,
+          occasion?.querySelector(".maison-occasion-carousel__controls"),
+          occasionImageButton,
+        ].filter(Boolean);
+        const advisorFabCarouselOverlapCount = advisorFabRect
+          ? occasionCarouselTargets.filter(target => {
+              const targetRect = target.getBoundingClientRect();
+              return targetRect.width > 0 && targetRect.height > 0 &&
+                advisorFabRect.left < targetRect.right && advisorFabRect.right > targetRect.left &&
+                advisorFabRect.top < targetRect.bottom && advisorFabRect.bottom > targetRect.top;
+            }).length
+          : 0;
+        const advisorFabCollisionClearance = 12;
+        const advisorFabCarouselClearanceOverlapCount = advisorFabRect
+          ? occasionCarouselTargets.filter(target => {
+              const targetRect = target.getBoundingClientRect();
+              return targetRect.width > 0 && targetRect.height > 0 &&
+                advisorFabRect.left < targetRect.right + advisorFabCollisionClearance &&
+                advisorFabRect.right > targetRect.left - advisorFabCollisionClearance &&
+                advisorFabRect.top < targetRect.bottom + advisorFabCollisionClearance &&
+                advisorFabRect.bottom > targetRect.top - advisorFabCollisionClearance;
+            }).length
+          : 0;
+        const advisorFabCarouselCollisionResolved = Boolean(advisorFab && (
+          advisorFabCarouselOverlapCount === 0 ||
+          (advisorFab.dataset.obstructed === "true" &&
+            advisorFabStyle?.visibility === "hidden" &&
+            advisorFab.tabIndex === -1)
+        ));
+        const advisorFabCarouselClearanceResolved = Boolean(advisorFab && (
+          advisorFabCarouselClearanceOverlapCount === 0 ||
+          (advisorFab.dataset.obstructed === "true" &&
+            advisorFabStyle?.visibility === "hidden" &&
+            advisorFab.tabIndex === -1)
+        ));
+        const occasionPosition = occasion?.querySelector(".maison-occasion-carousel__position");
+        const occasionPause = occasion?.querySelector(".maison-occasion-carousel__pause");
+        const occasionPositionStyle = occasionPosition ? getComputedStyle(occasionPosition) : null;
+        const occasionPauseStyle = occasionPause ? getComputedStyle(occasionPause) : null;
         const occasionImage = activeOccasionSlide?.querySelector(".maison-occasion-slide__image");
         const occasionImageRect = occasionImage?.getBoundingClientRect();
         const occasionImageStyle = occasionImage ? getComputedStyle(occasionImage) : null;
@@ -269,6 +338,28 @@ try {
           occasionImageFilter: occasionImageStyle?.filter || "",
           occasionProfileFontSize: Number.parseFloat(occasionProfileStyle?.fontSize || "0"),
           occasionCtaFontSize: Number.parseFloat(occasionCtaStyle?.fontSize || "0"),
+          occasionPositionFontSize: Number.parseFloat(occasionPositionStyle?.fontSize || "0"),
+          occasionPauseFontSize: Number.parseFloat(occasionPauseStyle?.fontSize || "0"),
+          advisorFabCarouselOverlapCount,
+          advisorFabCarouselClearanceOverlapCount,
+          advisorFabCarouselCollisionResolved,
+          advisorFabCarouselClearanceResolved,
+          advisorFabBounds: advisorFabRect ? {
+            left: advisorFabRect.left, right: advisorFabRect.right,
+            top: advisorFabRect.top, bottom: advisorFabRect.bottom,
+            width: advisorFabRect.width, height: advisorFabRect.height,
+          } : null,
+          advisorFabDataObstructed: advisorFab?.dataset.obstructed || "",
+          advisorFabVisibility: advisorFabStyle?.visibility || "",
+          advisorFabTabIndex: advisorFab?.tabIndex ?? null,
+          occasionActionBounds: occasionCarouselTargets.map(target => {
+            const rect = target.getBoundingClientRect();
+            return {
+              className: target.className?.toString?.() || target.className || "",
+              left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+              width: rect.width, height: rect.height,
+            };
+          }),
           occasionGridColumns,
           duplicateOccasionIntroVisible: Boolean(occasionIntro && getComputedStyle(occasionIntro).display !== "none"),
           advisorInputBackground: advisorInputStyle?.backgroundColor || "",
@@ -306,7 +397,12 @@ try {
             initial.occasionImageHeight >= 180 &&
             initial.occasionImageHeight <= 340),
         mobileTypographyBalanced: initial.viewportWidth > 650 ||
-          (initial.occasionProfileFontSize >= 10 && initial.occasionCtaFontSize >= 10),
+          (initial.occasionProfileFontSize >= 12 &&
+            initial.occasionCtaFontSize >= 12 &&
+            initial.occasionPositionFontSize >= 12 &&
+            initial.occasionPauseFontSize >= 12),
+        advisorFabDoesNotCoverOccasionActions: initial.advisorFabCarouselCollisionResolved,
+        advisorFabKeepsTwelvePixelClearanceFromOccasionActions: initial.advisorFabCarouselClearanceResolved,
         fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
         fragrancePhotoButtonStaysInsideItsStage: initial.occasionImageButtonWithinMedia,
         fragrancePhotoStaysInsideItsStage: initial.occasionImageWithinMedia && initial.occasionImageButtonWithinMedia,
@@ -335,7 +431,17 @@ try {
         checks.dailyCarouselCTAIsVisible = await cta.isVisible() && await cta.textContent() === "VER FRAGANCIA";
       }
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
-      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") + "; photoGeometry=" + JSON.stringify({ media: initial.occasionMediaBounds, image: initial.occasionImageBounds, imageButton: initial.occasionImageButtonBounds }));
+      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") + "; obstructionGeometry=" + JSON.stringify({
+        fab: initial.advisorFabBounds,
+        fabDataObstructed: initial.advisorFabDataObstructed,
+        fabVisibility: initial.advisorFabVisibility,
+        fabTabIndex: initial.advisorFabTabIndex,
+        actualOverlapCount: initial.advisorFabCarouselOverlapCount,
+        clearanceOverlapCount: initial.advisorFabCarouselClearanceOverlapCount,
+        actions: initial.occasionActionBounds,
+        media: initial.occasionMediaBounds,
+        image: initial.occasionImageBounds,
+      }));
       if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
 
       await page.screenshot({ path: resolve(screenshotRoot, viewport.name + "-static-cover.png"), fullPage: false });

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { webAuthnSettings } from "../src/platform/admin-passkeys.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -10,6 +11,54 @@ test("admin Passkeys use pinned SimpleWebAuthn and explicit relying-party config
   assert.equal(packageJson.dependencies["@simplewebauthn/server"], "14.2.0");
   assert.match(workerConfig, /WEBAUTHN_RP_ID\s*=\s*"perfumeria-jb\.pages\.dev"/u);
   assert.match(workerConfig, /WEBAUTHN_ORIGIN\s*=\s*"https:\/\/perfumeria-jb\.pages\.dev"/u);
+});
+
+test("WebAuthn accepts the configured Pages RP and the exact GitHub Pages RP only", () => {
+  const env = {
+    WEBAUTHN_RP_ID: "perfumeria-jb.pages.dev",
+    WEBAUTHN_ORIGIN: "https://perfumeria-jb.pages.dev",
+  };
+  const request = origin => new Request("https://worker.example/api/auth/passkeys/login/options", {
+    method: "POST",
+    headers: { Origin: origin },
+  });
+
+  assert.deepEqual(
+    webAuthnSettings(request("https://perfumeria-jb.pages.dev"), env),
+    { rpID: "perfumeria-jb.pages.dev", origin: "https://perfumeria-jb.pages.dev" },
+  );
+  assert.deepEqual(
+    webAuthnSettings(request("https://jasbh121101.github.io"), env),
+    { rpID: "jasbh121101.github.io", origin: "https://jasbh121101.github.io" },
+  );
+
+  for (const origin of [
+    "https://another-user.github.io",
+    "https://jasbh121101.github.io.evil.example",
+    "http://jasbh121101.github.io",
+    "https://perfumeria-jb.pages.dev.evil.example",
+    "https://nested.perfumeria-jb.pages.dev",
+  ]) {
+    assert.throws(
+      () => webAuthnSettings(request(origin), env),
+      error => error.code === "passkey_origin_rejected" && error.status === 403,
+      "must reject the unapproved WebAuthn origin " + origin,
+    );
+  }
+});
+
+test("WebAuthn rejects a malformed configured relying-party origin", () => {
+  const request = new Request("https://worker.example/api/auth/passkeys/login/options", {
+    method: "POST",
+    headers: { Origin: "https://perfumeria-jb.pages.dev" },
+  });
+  assert.throws(
+    () => webAuthnSettings(request, {
+      WEBAUTHN_RP_ID: "perfumeria-jb.pages.dev",
+      WEBAUTHN_ORIGIN: "https://perfumeria-jb.pages.dev/unexpected-path",
+    }),
+    error => error.code === "passkeys_not_configured" && error.status === 503,
+  );
 });
 
 test("WebAuthn registration and authentication require verified platform user presence", async () => {
@@ -58,6 +107,12 @@ test("admin UI exposes Passkey sign-in and account credential management", async
   assert.match(html, /admin-passkeys\.js/u);
   assert.match(browser, /navigator\.credentials\.create/u);
   assert.match(browser, /navigator\.credentials\.get/u);
+  assert.match(browser, /Las llaves de acceso están vinculadas al dominio donde se registran/u);
+  assert.match(browser, /response\.redirected/u);
+  assert.match(browser, /admin_api_intercepted/u);
+  assert.match(browser, /admin_api_network_or_access/u);
+  assert.match(browser, /CORS.*Cloudflare Access/u);
+  assert.match(browser, /content-type/u);
   assert.match(browser, /saveAdminSessionToken\(result\.sessionToken, rememberMe\)/u);
   assert.match(browser, /readAdminSessionToken\(\) !== result\.sessionToken/u);
   assert.match(browser, /await api\("\/api\/auth\/me"\)/u);

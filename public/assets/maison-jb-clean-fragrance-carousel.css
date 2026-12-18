@@ -336,3 +336,14 @@
     transition: none;
   }
 }
+
+
+/* Readability floor for the clean fragrance carousel. Keep the editorial layout,
+   but do not render useful labels or controls below 12px. */
+#occasion-discovery-sections .maison-occasion-slide__eyebrow,
+#occasion-discovery-sections .maison-occasion-slide__profile,
+#occasion-discovery-sections .maison-occasion-slide__cta,
+#occasion-discovery-sections .maison-occasion-carousel__position,
+#occasion-discovery-sections .maison-occasion-carousel__pause {
+  font-size: 12px;
+}
