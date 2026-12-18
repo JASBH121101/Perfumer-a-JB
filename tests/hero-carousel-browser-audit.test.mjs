@@ -147,3 +147,10 @@ test("the explicit QA scope selector recognizes the hero audit and desktop brand
   assert.match(scope, /maison-jb-desktop-storefront\.css/u);
   assert.match(desktopCss, /\.hero\.hero-image\.hero-brand/u);
 });
+
+test("carousel audit measures desktop editorial text clipping and readability", () => {
+  assert.ok(audit.includes("occasionDescriptionOverflow"));
+  assert.ok(audit.includes("occasionEyebrowFontSize"));
+  assert.ok(audit.includes("carouselEditorialDescriptionNotClipped"));
+  assert.ok(audit.includes("carouselEditorialTypographyLegible"));
+});
