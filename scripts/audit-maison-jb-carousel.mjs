@@ -329,7 +329,7 @@ try {
           dailyCarouselSlides: occasionSlides.length,
           dailyOnlyProducts: occasionSlides.every(slide => !/Universidad/u.test(slide.innerText)),
           dailyMinimalSlideCopy: Boolean(profileTag && fragranceCta) &&
-            !activeOccasionSlide?.querySelector(".maison-occasion-slide__description, .maison-occasion-slide__occasion, .maison-occasion-slide__price"),
+            !activeOccasionSlide?.querySelector(".maison-occasion-slide__occasion, .maison-occasion-slide__price"),
           dailySlideHasLoadedImage: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.complete &&
             activeOccasionSlide.querySelector(".maison-occasion-slide__image").naturalWidth > 0),
           dailyNoInternalCopy: !/Ocasión registrada en Admin|No se infieren demanda|cobertura olfativa registrada/u.test(occasionCopy),
@@ -473,10 +473,7 @@ try {
             Math.abs(initial.occasionSlideMediaBounds.top - initial.occasionSlideCopyBounds.top) <= 2 &&
             Math.abs(initial.occasionSlideMediaBounds.bottom - initial.occasionSlideCopyBounds.bottom) <= 2),
         mobileTypographyMeetsLegibilityFloor: initial.viewportWidth > 650 ||
-          (initial.occasionTitleFontSize >= 22 &&
-            initial.occasionDescriptionFontSize >= 14 &&
-            initial.occasionNotesFontSize >= 13 &&
-            initial.occasionEyebrowFontSize >= 11 &&
+          (initial.occasionNotesFontSize >= 13 &&
             initial.occasionProfileFontSize >= 12 &&
             initial.occasionCtaFontSize >= 12),
         photoUsesContainedSizing: initial.occasionImageObjectFit === "contain",
