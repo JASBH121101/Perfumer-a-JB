@@ -97,16 +97,26 @@ async function api(path, { method = "GET", body } = {}) {
   const route = String(path).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
   const token = readAdminSessionToken();
-  const response = await fetch(endpoint, {
-    method,
-    credentials: "include",
-    headers: {
-      Accept: "application/json",
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: "Bearer " + token } : {}),
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method,
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      const networkError = new Error("No se pudo obtener respuesta del Worker. Puede ser un bloqueo de CORS o una verificación de Cloudflare Access. Abrí el dominio del Worker en este mismo navegador y completá Access si aparece.");
+      networkError.code = "admin_api_network_or_access";
+      throw networkError;
+    }
+    throw error;
+  }
   const contentType = String(response.headers?.get?.("content-type") || "").toLowerCase();
   const isJson = contentType.includes("application/json") || /\+json(?:\s*;|$)/u.test(contentType);
   let redirectedAcrossOrigins = false;
