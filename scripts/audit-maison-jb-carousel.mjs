@@ -341,7 +341,17 @@ try {
           dailySlideVisibility: occasionSlideVisibility,
           dailyOnlyProducts: occasionSlides.every(slide => !/Universidad/u.test(slide.innerText)),
           dailyMinimalSlideCopy: Boolean(profileTag && fragranceCta) &&
-            !activeOccasionSlide?.querySelector(".maison-occasion-slide__description, .maison-occasion-slide__occasion, .maison-occasion-slide__price"),
+            !activeOccasionSlide?.querySelector(".maison-occasion-slide__occasion, .maison-occasion-slide__price") &&
+            (() => {
+              const description = activeOccasionSlide?.querySelector(".maison-occasion-slide__description");
+              if (window.innerWidth > 650) return Boolean(description && getComputedStyle(description).display !== "none");
+              return !description || getComputedStyle(description).display === "none";
+            })(),
+          dailyCommercialDescriptionVisibleOnDesktopAndCompactOnMobile: (() => {
+            const description = activeOccasionSlide?.querySelector(".maison-occasion-slide__description");
+            if (window.innerWidth > 650) return Boolean(description && getComputedStyle(description).display !== "none" && description.textContent.trim().length >= 24);
+            return !description || getComputedStyle(description).display === "none";
+          })(),
           dailySlideHasLoadedImage: Boolean(activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.complete &&
             activeOccasionSlide.querySelector(".maison-occasion-slide__image").naturalWidth > 0),
           dailyNoInternalCopy: !/Ocasión registrada en Admin|No se infieren demanda|cobertura olfativa registrada/u.test(occasionCopy),
@@ -462,6 +472,7 @@ try {
             initial.occasionPauseFontSize >= 13 &&
             initial.occasionSensoryLabelFontSize >= 13 &&
             initial.occasionNotesFontSize >= 14),
+        dailyCommercialDescriptionResponsive: initial.dailyCommercialDescriptionVisibleOnDesktopAndCompactOnMobile,
         desktopTypographyReadable: initial.viewportWidth <= 650 ||
           (initial.occasionEyebrowFontSize >= 12 &&
             initial.occasionTitleFontSize >= 28 &&
