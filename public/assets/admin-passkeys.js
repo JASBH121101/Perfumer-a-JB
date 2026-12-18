@@ -242,7 +242,7 @@ if (loginButton) {
       window.location.reload();
     } catch (error) {
       const detail = error?.name === "NotAllowedError"
-        ? "No se completó la verificación. Probá nuevamente o ingresá con tu contraseña."
+        ? "No se completó la verificación o no hay una llave registrada para este dominio. Las llaves de acceso están vinculadas al dominio donde se registran. Ingresá con tu contraseña y registrá otra llave desde este mismo dominio."
         : error.message;
       message(loginMessage, detail, true);
     } finally {
