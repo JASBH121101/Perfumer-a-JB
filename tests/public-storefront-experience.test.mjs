@@ -852,12 +852,15 @@ test("Chromium measures compact mobile card height, square image, readable profi
   assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 190/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.kindDisplay === "none"/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyBorderWidth === "0px"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileLabelText === "Perfil aromático"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipCount >= 3/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipTexts\.includes\("Gourmand"\)/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipBorderWidth === "1px"/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipWhiteSpace === "normal"/u);
+  assert.match(catalogNavigationAudit, /!compactCardGeometry\.cardText\.includes\("Aromática, amaderada, especiada y cálida"\)/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "static"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityInsideInfo/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityBelowImage/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyWhiteSpace === "normal"/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.familyLineCount >= 2/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.bottomDirection === "row"/u);
 });
 
