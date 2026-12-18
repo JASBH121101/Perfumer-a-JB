@@ -46,6 +46,11 @@ test("occasion discovery uses Carousel Intelligence and the clean editorial frag
   assert.match(store, /buildOccasionCarouselSequence/u);
   assert.match(store, /const product = entry\.product/u);
   assert.match(store, /normalizeAromaticProfiles\(attributes\.aromaticProfiles, 4\)/u);
+  const carouselProfileStart = store.indexOf("const profileValues = normalizeAromaticProfiles(attributes.aromaticProfiles, 4);");
+  const carouselActionStart = store.indexOf("const action = document.createElement(\"button\")", carouselProfileStart);
+  const carouselProfileRenderer = store.slice(carouselProfileStart, carouselActionStart);
+  assert.ok(carouselProfileStart >= 0 && carouselActionStart > carouselProfileStart);
+  assert.doesNotMatch(carouselProfileRenderer, /attributes\.olfactoryFamily/u);
   assert.match(store, /maison-occasion-slide__profiles/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
   assert.match(store, /startAutoplay/u);
@@ -102,4 +107,6 @@ test("aromatic profiles retain their premium color identities in Admin and publi
     assert.ok(publicCss.includes('.product-sensory-family[data-profile="' + key + '"]'));
   }
   assert.match(admin, /aromaticProfiles/u);
+  assert.match(admin, /Gourmand/u);
+  assert.match(store, /profileLabel\.textContent = "Perfil aromático"/u);
 });
