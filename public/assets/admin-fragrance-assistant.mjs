@@ -612,7 +612,8 @@ export function normalizeJbaeFragranceMatch(input, index = 0) {
     heartNotes: cleanNotes(attributes.heartNotes ?? attributes.middleNotes ?? attributes.heart_notes ?? attributes.middle_notes ?? pyramid.heart ?? value.heartNotes),
     baseNotes: cleanNotes(attributes.baseNotes ?? attributes.base_notes ?? pyramid.base ?? value.baseNotes),
   };
-  const rawFamily = cleanText(attributes.olfactoryFamily ?? attributes.scentFamily ?? attributes.family ?? attributes.scent_family ?? nested.family ?? value.family, 100);
+  const rawFamilyValue = cleanText(attributes.olfactoryFamily ?? attributes.scentFamily ?? attributes.family ?? attributes.scent_family ?? nested.family ?? value.family, 100);
+  const rawFamily = /^(?:n\\/?a|not available|unavailable|not found|unknown|none|null|no disponible|no encontrado|desconocido|sin datos|no informado)$/iu.test(rawFamilyValue) ? "" : rawFamilyValue;
   const familyKey = normalizeKey(rawFamily);
   const olfactoryFamily = ({
     "boozy vanilla": "Vainilla licorosa",
