@@ -92,7 +92,7 @@ async function requestJson(url, { method = "GET", body, token, timeoutMs = 10000
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     const contentType = String(response.headers?.get?.("content-type") || "").toLowerCase();
-    const isJsonResponse = contentType.includes("application/json") || /\\+json(?:\\s*;|$)/u.test(contentType);
+    const isJsonResponse = contentType.includes("application/json") || /\+json(?:\s*;|$)/u.test(contentType);
     let redirectedAcrossOrigins = false;
     try {
       redirectedAcrossOrigins = Boolean(response.url && new URL(response.url).origin !== new URL(url).origin);
