@@ -324,7 +324,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
 }
 
 /* Tablet-edge filters: avoid compressing the availability select at 651–720px. */
-@media (min-width: 651px) and (max-width: 720px) {
+@media (min-width: 651px) and (max-width: 820px) {
   body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
