@@ -813,18 +813,18 @@ test("MAISON JB image zoom hit area is isolated and the tablet menu stays out of
 
 test("public product cards and the occasion carousel render only canonical aromatic profiles", () => {
   const cardStart = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
-  const cardEnd = store.indexOf("\\nfunction renderOccasionDiscoverySections", cardStart);
+  const cardEnd = store.indexOf("\nfunction renderOccasionDiscoverySections", cardStart);
   const cardRenderer = store.slice(cardStart, cardEnd);
   assert.ok(cardStart >= 0 && cardEnd > cardStart);
-  assert.match(cardRenderer, /normalizeAromaticProfiles\\(attributes\\.aromaticProfiles, 4\\)/u);
-  assert.doesNotMatch(cardRenderer, /attributes\\.olfactoryFamily/u);
-  assert.match(cardRenderer, /profileLabel\\.textContent = "Perfil aromático"/u);
-  assert.match(cardRenderer, /for \\(const aromaticProfile of aromaticProfiles\\)/u);
+  assert.match(cardRenderer, /normalizeAromaticProfiles\(attributes\.aromaticProfiles, 4\)/u);
+  assert.doesNotMatch(cardRenderer, /attributes\.olfactoryFamily/u);
+  assert.match(cardRenderer, /profileLabel\.textContent = "Perfil aromático"/u);
+  assert.match(cardRenderer, /for \(const aromaticProfile of aromaticProfiles\)/u);
 
   const carouselStart = store.indexOf("const profileValues = normalizeAromaticProfiles(attributes.aromaticProfiles, 4);");
   assert.ok(carouselStart >= 0);
   const carouselProfileSource = store.slice(carouselStart, carouselStart + 500);
-  assert.doesNotMatch(carouselProfileSource, /attributes\\.olfactoryFamily/u);
+  assert.doesNotMatch(carouselProfileSource, /attributes\.olfactoryFamily/u);
   assert.match(store, /className = "maison-occasion-slide__profiles"/u);
 });
 
