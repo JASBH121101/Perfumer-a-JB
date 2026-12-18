@@ -173,3 +173,11 @@ test("desktop, tablet and mobile visual QA enforce legible typography and balanc
   assert.match(audit, /occasionMediaColumnRatio >= 0\.38/u);
   assert.match(audit, /occasionMediaColumnRatio <= 0\.52/u);
 });
+
+
+test("carousel audit measures desktop editorial text clipping and readability", () => {
+  assert.ok(audit.includes("occasionDescriptionOverflow"));
+  assert.ok(audit.includes("occasionEyebrowFontSize"));
+  assert.ok(audit.includes("carouselEditorialDescriptionNotClipped"));
+  assert.ok(audit.includes("carouselEditorialTypographyLegible"));
+});
