@@ -70,7 +70,7 @@ test("desktop carousel places product storytelling beside the perfume while mobi
   assert.match(store, /description\.textContent = commercialDescription/u);
   assert.match(cleanCarouselCss, /grid-template-columns: minmax\(0, 44%\) minmax\(0, 1fr\)/u);
   assert.match(cleanCarouselCss, /border-left: 1px solid rgba\(212, 175, 55, \.28\)/u);
-  assert.ok(cleanCarouselCss.includes("display: block !important;"));
+  assert.ok(cleanCarouselCss.includes("display: none !important;"));
 });
 
 test("mobile advisor textarea uses readable dark-mode contrast and compact floating action", () => {
