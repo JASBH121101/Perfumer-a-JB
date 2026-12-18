@@ -296,6 +296,6 @@ test("Credit settlement audit verifies Pendientes and Pagados as separate portfo
   assert.ok(audit.includes('assert.equal(await page.locator(\'#credit-orders-table tr\').filter({hasText:"QA Credit Customer"}).count(),0'));
   assert.ok(audit.includes('await page.locator(\'[data-credit-orders-filter="settled"]\').click();'));
   assert.ok(audit.includes('The final installment must appear with zero balance in Pagados'));
-  assert.match(adminScript, /pendingOrders=creditOrders\\.filter\\(order=>Number\\(order\\.balance\\|\\|0\\)>0\\)/u);
-  assert.match(adminScript, /settledOrders=creditOrders\\.filter\\(order=>Number\\(order\\.balance\\|\\|0\\)<=0\\)/u);
+  assert.ok(adminScript.includes("pendingOrders=creditOrders.filter(order=>Number(order.balance||0)>0)"));
+  assert.ok(adminScript.includes("settledOrders=creditOrders.filter(order=>Number(order.balance||0)<=0)"));
 });
