@@ -11,12 +11,6 @@ const OCCASION_OPTIONS = Object.freeze([
   "Casual / Fin de semana",
   "Gimnasio / Actividad deportiva",
 ]);
-function normalizeProfiles(accords) {
-  // Profiles come only from provider accords. The technical olfactory family
-  // is a separate field and must never be merged into these public-facing tags.
-  return normalizeAromaticProfiles(accords, 4);
-}
-
 function cleanText(value, maxLength = 240) {
   if (typeof value !== "string") return "";
   return value.trim().slice(0, maxLength);
@@ -286,29 +280,10 @@ function mapKnownValues(values, mapping) {
   return result;
 }
 
-function normalizeProfiles(accords, family) {
-  const raw = [...cleanList(accords, 24, 100), ...cleanList(family, 4, 100)];
-  const result = [];
-  const seen = new Set();
-  for (const value of raw) {
-    const key = normalizeKey(value);
-    const direct = AROMATIC_PROFILE_MAP.get(key);
-    if (direct && !seen.has(direct)) {
-      seen.add(direct);
-      result.push(direct);
-      continue;
-    }
-    for (const [alias, label] of AROMATIC_PROFILE_MAP) {
-      if (key === alias || key.includes(" " + alias) || key.startsWith(alias + " ") || key.endsWith(" " + alias)) {
-        if (!seen.has(label)) {
-          seen.add(label);
-          result.push(label);
-        }
-      }
-    }
-  }
-  // Admin requires at least two selections for aromaticProfiles.
-  return result.length >= 2 ? result.slice(0, 4) : [];
+function normalizeProfiles(accords) {
+  // Only provider accords populate public-facing profile labels.
+  // The technical olfactory family is stored separately.
+  return normalizeAromaticProfiles(accords, 4);
 }
 
 const FIELD_EVIDENCE_STATUSES = new Set([
