@@ -147,3 +147,30 @@ test("the explicit QA scope selector recognizes the hero audit and desktop brand
   assert.match(scope, /maison-jb-desktop-storefront\.css/u);
   assert.match(desktopCss, /\.hero\.hero-image\.hero-brand/u);
 });
+
+test("occasion carousel must expose only one visible slide even when desktop grid styles are active", () => {
+  const css = readFileSync(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
+  assert.match(css, /\.maison-occasion-slide\[hidden\]\s*\{\s*display:\s*none\s*!important/u);
+  assert.match(audit, /onlyOneOccasionSlideIsActuallyVisible: initial\.occasionVisibleSlideCount === 1/u);
+  assert.match(audit, /occasionVisibleSlideCount/u);
+});
+
+test("desktop, tablet and mobile visual QA enforce legible typography and balanced columns", () => {
+  for (const check of [
+    "desktopTypographyMeetsLegibilityFloor",
+    "desktopColumnsHaveBalancedEditorialProportions",
+    "mobileTypographyMeetsLegibilityFloor",
+    "occasionDescriptionFontSize",
+    "occasionNotesFontSize",
+    "occasionTitleFontSize",
+    "occasionEyebrowFontSize",
+    "occasionMediaColumnRatio",
+    "occasionSlideMediaBounds",
+    "occasionSlideCopyBounds",
+  ]) assert.ok(audit.includes(check), "Missing all-viewport visual criterion: " + check);
+  assert.match(audit, /occasionDescriptionFontSize >= \(initial\.viewportWidth > 1100 \? 16 : 15\)/u);
+  assert.match(audit, /occasionNotesFontSize >= 14/u);
+  assert.match(audit, /occasionMediaColumnRatio >= 0\.38/u);
+  assert.match(audit, /occasionMediaColumnRatio <= 0\.52/u);
+  assert.match(audit, /occasionDescriptionFontSize >= 14/u);
+});
