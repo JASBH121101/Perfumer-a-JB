@@ -14,7 +14,7 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /data-jbae-brand/u);
   assert.match(adminJs, /data-jbae-search/u);
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
-  assert.ok(adminHtml.includes("jbae-autofill=20261217-research-cache-b3-v1"), "Admin cache must refresh the commercial-family rule UI");
+  assert.ok(adminHtml.includes("jbae-autofill=20261217-es-localization-v1"), "Admin cache must refresh the commercial-family rule UI");
   assert.ok(adminHtml.includes("jbae-evidence=20261217-v1"), "Admin must refresh the evidence-preview stylesheet");
   assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v110"'), "PWA shell must invalidate cached evidence UI assets");
 });
