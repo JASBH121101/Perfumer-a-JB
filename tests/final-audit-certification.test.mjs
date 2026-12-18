@@ -92,5 +92,6 @@ test("Hybrid payment forms load the refreshed Admin assets and PWA shell", () =>
   assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261214-product-photo-roles-v1"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261216-multi-occasion-picker-v1"));
   assert.ok(adminHtml.includes("forms=20261218-unified-v1"));
+  assert.ok(adminHtml.includes("forms=20261218-unified-v1"));
   assert.match(worker, /perfumeria-jb-admin-shell-v112/u);
 });
