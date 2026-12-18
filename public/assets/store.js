@@ -811,7 +811,7 @@ function renderOccasionDiscoverySections(products) {
       for (const value of profileValues) {
         const profile = document.createElement("span");
         profile.className = "maison-occasion-slide__profile";
-        profile.dataset.profile = catalogTagKey(value).replace(/\\s+/gu, "-");
+        profile.dataset.profile = catalogTagKey(value).replace(/\s+/gu, "-");
         profile.textContent = value;
         profiles.append(profile);
       }
