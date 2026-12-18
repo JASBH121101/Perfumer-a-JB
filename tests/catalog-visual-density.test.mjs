@@ -82,7 +82,8 @@ test("mobile advisor textarea uses readable dark-mode contrast and compact float
   assert.match(polishCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
   assert.match(polishCss, /textarea::placeholder\s*\{[\s\S]*?color:\s*#AFA3A8/u);
   assert.match(polishCss, /#advisor-fab \{[\s\S]*?min-height:\s*40px/u);
-  assert.match(polishCss, /content:\s*"Asesor"/u);
+  assert.match(finalUxCss, /#advisor-fab \.advisor-fab-label\s*\{[\s\S]*?font-size:\s*12px !important/u);
+  assert.match(finalUxCss, /#advisor-fab \.advisor-fab-label::after\s*\{\s*content:\s*none;/u);
   assert.match(finalUxCss, /#advisor-dialog #advisor-message[\s\S]*?background-color:\s*#171417 !important/u);
   assert.match(finalUxCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
   assert.match(finalUxCss, /#advisor-fab[\s\S]*?max-width:\s*124px !important/u);
