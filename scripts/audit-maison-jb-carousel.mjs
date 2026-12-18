@@ -329,8 +329,14 @@ try {
             occasionImageButtonRect.bottom <= occasionMediaRect.bottom + 1),
           occasionCopyBelowMedia: Boolean(occasionMediaRect && occasionCopyRect &&
             occasionCopyRect.top >= occasionMediaRect.bottom - 1),
+          occasionCopyBesideMedia: Boolean(occasionMediaRect && occasionCopyRect &&
+            occasionCopyRect.left >= occasionMediaRect.right - 1 &&
+            occasionCopyRect.top < occasionMediaRect.bottom &&
+            occasionCopyRect.bottom > occasionMediaRect.top),
           occasionImageClearsCopyBoundary: Boolean(occasionImageRect && occasionCopyRect &&
-            occasionImageRect.bottom <= occasionCopyRect.top + 1),
+            (window.innerWidth > 650
+              ? occasionImageRect.right <= occasionCopyRect.left + 1
+              : occasionImageRect.bottom <= occasionCopyRect.top + 1)),
           occasionSlideDisplay: activeOccasionSlide ? getComputedStyle(activeOccasionSlide).display : "",
           occasionSlideFlexDirection: activeOccasionSlide ? getComputedStyle(activeOccasionSlide).flexDirection : "",
           occasionMediaOverflowY: occasionMediaStyle?.overflowY || "",
@@ -406,9 +412,14 @@ try {
         fragrancePhotoElementStaysInsideItsStage: initial.occasionImageWithinMedia,
         fragrancePhotoButtonStaysInsideItsStage: initial.occasionImageButtonWithinMedia,
         fragrancePhotoStaysInsideItsStage: initial.occasionImageWithinMedia && initial.occasionImageButtonWithinMedia,
-        copyBeginsAfterPhotoStage: initial.occasionCopyBelowMedia,
+        copyMatchesResponsivePhotoLayout: initial.viewportWidth > 650
+          ? initial.occasionCopyBesideMedia
+          : initial.occasionCopyBelowMedia,
         photoCannotOverlapAromaticLabels: initial.occasionImageClearsCopyBoundary,
-        carouselUsesStrictVerticalFlow: initial.occasionSlideDisplay === "flex" && initial.occasionSlideFlexDirection === "column",
+        carouselUsesResponsiveLayout: initial.viewportWidth > 650
+          ? initial.occasionSlideDisplay === "grid" &&
+            initial.occasionGridColumns.trim().split(/\s+/u).length === 2
+          : initial.occasionSlideDisplay === "flex" && initial.occasionSlideFlexDirection === "column",
         photoUsesContainedSizing: initial.occasionImageObjectFit === "contain",
         photoHasNoRectangleDropShadow: initial.occasionImageFilter === "none",
         photoStageClipsOverflow: initial.occasionMediaOverflowY === "hidden",
