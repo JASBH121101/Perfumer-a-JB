@@ -35,10 +35,10 @@ test("olfactory profile labels deduplicate accents, punctuation and casing", () 
   assert.ok(store.includes("const key = catalogTagKey(item);"));
 });
 
-test("occasion-carousel microcopy and controls have a 12px minimum", () => {
-  assert.match(carouselCss, /\.maison-occasion-slide__profile,[\s\S]*?\.maison-occasion-carousel__pause\s*\{\s*font-size:\s*12px;/u);
-  assert.ok(carouselAudit.includes("initial.occasionProfileFontSize >= 12"));
-  assert.ok(carouselAudit.includes("initial.occasionPauseFontSize >= 12"));
+test("occasion-carousel microcopy and controls have a 13px minimum", () => {
+  assert.match(carouselCss, /\.maison-occasion-slide__profile,[\s\S]*?\.maison-occasion-carousel__pause\s*\{\s*font-size:\s*13px;/u);
+  assert.ok(carouselAudit.includes("initial.occasionProfileFontSize >= 13"));
+  assert.ok(carouselAudit.includes("initial.occasionPauseFontSize >= 13"));
 });
 
 test("responsive carousel audit covers narrow 320px mobile screens", () => {
@@ -58,8 +58,8 @@ test("Admin sales and profit surfaces use the Dark Luxury palette", () => {
 });
 
 test("public carousel assets receive fresh cache keys", () => {
-  assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-desktop-editorial-v1&readability=20261217-12px-v1"));
-  assert.ok(storefrontHtml.includes("carousel-obstruction=20261217-v3"));
+  assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-desktop-editorial-v1&readability=20261218-13px-v2"));
+  assert.ok(storefrontHtml.includes("single-slide-state=20261218-v1"));
 });
 
 
@@ -96,4 +96,25 @@ test("mobile Admin audit expands grouped order settings before interacting with 
   const childOpen = mobileAdminAudit.indexOf('await page.locator("#delivery-settings > summary").click();');
   assert.ok(parentOpen >= 0 && childOpen > parentOpen);
   assert.ok(mobileAdminAudit.includes('document.querySelector(".public-orders-settings-group")?.open === true'));
+});
+
+
+test("inactive occasion slides are removed from layout and accessibility state", () => {
+  assert.ok(store.includes('slide.hidden = inactive;'));
+  assert.ok(store.includes('slide.inert = inactive;'));
+  assert.ok(store.includes('slide.setAttribute("aria-hidden", inactive ? "true" : "false");'));
+  assert.match(carouselCss, /\.maison-occasion-slide\[hidden\]\s*\{[^}]*display:\s*none\s*!important;/u);
+  assert.ok(carouselAudit.includes("dailyVisibleSlideCount === 1"));
+  assert.ok(carouselAudit.includes("dailyHiddenSlidesActuallyRemoved"));
+  assert.ok(carouselAudit.includes("dailyCarouselKeepsOneSlideAfterNext"));
+  assert.ok(carouselAudit.includes("dailyCarouselKeepsOneSlideAfterPrevious"));
+});
+
+test("desktop typography and composition are mandatory responsive carousel checks", () => {
+  assert.ok(carouselAudit.includes("desktopTypographyReadable"));
+  assert.ok(carouselAudit.includes("desktopCompositionBalanced"));
+  assert.ok(carouselAudit.includes("mobileCompositionBalanced"));
+  assert.ok(carouselAudit.includes("occasionDescriptionFontSize"));
+  assert.ok(carouselAudit.includes('name: "desktop-breakpoint-651"'));
+  assert.ok(carouselAudit.includes('name: "mobile-breakpoint-650"'));
 });
