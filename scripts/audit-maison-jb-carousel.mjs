@@ -542,7 +542,14 @@ try {
       checks.dailyCarouselPreviousControlChangesFragrance = true;
       checks.dailyCarouselKeepsOneSlideAfterPrevious = await page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden])").count() === 1;
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
-      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") + "; obstructionGeometry=" + JSON.stringify({
+      if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") +
+        "; availability=" + JSON.stringify({
+          label: initial.availabilitySelectedLabel,
+          value: initial.availabilitySelectedValue,
+          width: initial.availabilitySelectWidth,
+          color: initial.availabilitySelectColor,
+          opacity: initial.availabilitySelectOpacity
+        }) + "; obstructionGeometry=" + JSON.stringify({
         fab: initial.advisorFabBounds,
         fabDataObstructed: initial.advisorFabDataObstructed,
         fabVisibility: initial.advisorFabVisibility,
