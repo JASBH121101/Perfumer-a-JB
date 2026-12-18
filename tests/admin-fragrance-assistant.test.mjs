@@ -125,20 +125,24 @@ test("JBAE normalizes researched attributes, field evidence, occasions, seasons 
 
   assert.equal(match.concentration, "Eau de Parfum");
   assert.equal(match.audience, "Unisex");
-  assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
+  assert.deepEqual(match.aromaticProfiles, ["Amaderado", "Acuático", "Dulce"]);
   assert.deepEqual(match.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.deepEqual(match.climateTags, ["Invierno", "Verano"]);
   assert.equal(match.intensityLevel, "Intensa");
   assert.equal(match.projectionLevel, "Alta");
   assert.equal(match.sillageLevel, "Alta");
   assert.equal(match.longevityOption, "8–10 horas");
+  assert.deepEqual(match.topNotes, ["Piña", "Crema quemada"]);
+  assert.deepEqual(match.heartNotes, ["Canela"]);
+  assert.deepEqual(match.baseNotes, ["Vainilla", "Sándalo"]);
+  assert.equal(match.characterTraits, "Cálido y envolvente");
   assert.equal(match.fieldEvidence.identity.source.name, "10ML");
   assert.equal(match.fieldEvidence.topNotes.status, "unconfirmed");
 
   const patch = buildJbaeFragranceFieldPatch(match);
   assert.equal(patch.concentration, "EDP");
   assert.equal(patch.audience, "Unisex");
-  assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Gourmand"]);
+  assert.deepEqual(patch.aromaticProfiles, ["Amaderado", "Acuático", "Dulce"]);
   assert.deepEqual(patch.timesOfDay, ["Diario", "Salida nocturna", "Oficina / Trabajo", "Cita romántica"]);
   assert.equal(patch.climateTags, "Invierno, Verano");
   assert.equal(patch.intensityLevel, "Intensa");
@@ -400,4 +404,25 @@ test("Research Engine B2 keeps provider, specialist, community, editorial and ma
   assert.deepEqual(Object.fromEntries(ranked.map(item => [item.value, item.sourceClass])), {
     specialist: "secondary", provider: "provider", editorial: "editorial_inference", manual: "manual", unknown: "unclassified",
   });
+});
+
+
+test("JBAE maps unsupported gourmand profile to the allowed Spanish Dulce option and removes unavailable notes", () => {
+  const match=normalizeJbaeFragranceMatch({
+    name:"Honor & Glory",brand:"Lattafa",
+    attributes:{
+      accords:["woody","gourmand"],
+      topNotes:["Not available","Pink pepper"],
+      heartNotes:["Unknown"],
+      baseNotes:["Vanilla"],
+    },
+  });
+  assert.deepEqual(match.aromaticProfiles,["Amaderado","Dulce"]);
+  assert.deepEqual(match.topNotes,["Pimienta rosa"]);
+  assert.deepEqual(match.heartNotes,[]);
+  assert.deepEqual(match.baseNotes,["Vainilla"]);
+  const patch=buildJbaeFragranceFieldPatch(match);
+  assert.deepEqual(patch.aromaticProfiles,["Amaderado","Dulce"]);
+  assert.equal(patch.topNotes,"Pimienta rosa");
+  assert.equal("heartNotes" in patch,false);
 });

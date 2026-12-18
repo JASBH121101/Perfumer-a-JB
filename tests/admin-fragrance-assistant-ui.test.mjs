@@ -12,11 +12,15 @@ test("Admin exposes the JBAE search only in the perfume product template", () =>
   assert.match(adminJs, /const jbaeMarkup=categoryId==="perfumes"/u);
   assert.match(adminJs, /data-jbae-query/u);
   assert.match(adminJs, /data-jbae-brand/u);
+  const jbaeMarkup=adminJs.slice(adminJs.indexOf("const jbaeMarkup="),adminJs.indexOf("const markup=",adminJs.indexOf("const jbaeMarkup=")));
+  assert.match(jbaeMarkup,/data-jbae-query value=""/u);
+  assert.match(jbaeMarkup,/data-jbae-brand value=""/u);
+  assert.doesNotMatch(jbaeMarkup,/placeholder=/u);
   assert.match(adminJs, /data-jbae-search/u);
   assert.ok(adminHtml.includes("jbae-first=20261215-v1"), "Admin cache must identify the JBAE-first layout");
   assert.ok(adminHtml.includes("jbae-autofill=20261217-research-cache-b3-v1"), "Admin cache must refresh the commercial-family rule UI");
   assert.ok(adminHtml.includes("jbae-evidence=20261217-v1"), "Admin must refresh the evidence-preview stylesheet");
-  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v111"'), "PWA shell must invalidate cached evidence UI assets");
+  assert.ok(adminSw.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v112"'), "PWA shell must invalidate cached evidence UI assets");
 });
 
 test("JBAE persistent cache uses IndexedDB and preserves manual refresh plus legacy fallback", () => {
@@ -28,26 +32,21 @@ test("JBAE persistent cache uses IndexedDB and preserves manual refresh plus leg
   assert.match(adminJs, /Se conserva el último resultado guardado/u);
   assert.match(adminHtml, /jbae-indexeddb=20261217-b2-cache-v2/u);
   assert.match(adminSw, /jbae-research-cache\.mjs/u);
-  assert.match(adminSw, /perfumeria-jb-admin-shell-v111/u);
+  assert.match(adminSw, /perfumeria-jb-admin-shell-v112/u);
 });
 
-test("JBAE results require explicit selection and an editable preview before applying", () => {
-  assert.match(adminJs, /result\?\.engine!=="JBAE"\|\|!Array\.isArray\(result\.matches\)/u);
+test("JBAE results require explicit selection and a concise Spanish preview before applying", () => {
+  assert.match(adminJs, /result\\?\\.engine!=="JBAE"\\|\\|!Array\\.isArray\\(result\\.matches\\)/u);
   assert.match(adminJs, /data-jbae-match-index/u);
-  assert.match(adminJs, /function renderJbaePreview\(match\)/u);
+  assert.ok(adminJs.includes("function renderJbaePreview(match)"));
   assert.match(adminJs, /control\.dataset\.jbaeField=key/u);
   assert.match(adminJs, /data-jbae-apply/u);
-  assert.match(adminJs, /match\.source\.license/u);
-  assert.match(adminJs, /match\.source\.licenseUrl/u);
-  assert.match(adminJs, /Consultar licencia/u);
-  assert.match(adminJs, /match\.source\.notice/u);
+  assert.match(adminJs, /appendEvidenceLink/u);
+  assert.match(adminJs, /overallEvidenceLabels/u);
+  assert.match(adminJs, /Estado: /u);
+  assert.match(adminJs, /Investigación: /u);
+  assert.doesNotMatch(adminJs, /Alternativas recibidas|Otros estados de investigación|Confianza reportada|match\\.source\\.notice/u);
   assert.match(adminJs, /previewField\.value/u);
-  assert.match(adminJs, /blockedFieldLabels/u);
-  assert.match(adminJs, /Alternativas devueltas por las fuentes/u);
-  assert.match(adminJs, /Confianza reportada/u);
-  assert.match(adminJs, /not_reported/u);
-  assert.match(adminJs, /value_without_field_evidence/u);
-  assert.match(adminJs, /jbae-evidence-blocked/u);
 });
 
 test("JBAE applies only whitelisted olfactory fields and never overwrites populated fields", () => {
@@ -57,18 +56,19 @@ test("JBAE applies only whitelisted olfactory fields and never overwrites popula
   assert.match(adminJs, /data-jbae-refresh/u);
   assert.match(adminJs, /forceRefresh:true/u);
   assert.match(adminJs, /rankJbaeEvidenceSources/u);
-  assert.match(adminJs, /Fuente oficial/u);
+  assert.match(adminJs, /Consultar fuente/u);
   assert.match(adminJs, /key==="description"/u);
   assert.match(adminJs, /key==="timesOfDay"\|\|key==="aromaticProfiles"/u);
   assert.match(adminJs, /options.some\(option=>option.checked\)/u);
   assert.match(adminJs, /String\(target.value\|\|""\).trim\(\)/u);
   assert.match(adminJs, /fieldEvidence=match.fieldEvidence/u);
-  assert.match(adminJs, /Gourmand/u);
-  assert.match(adminJs, /no añade afirmaciones de duración, intensidad o estela/u);
+  assert.doesNotMatch(adminJs.slice(adminJs.indexOf("const AROMATIC_PROFILE_OPTIONS"), adminJs.indexOf("const templateFields")), /Gourmand/u);
+  assert.match(adminJs, /AROMATIC_PROFILE_OPTIONS/u);
+  assert.match(adminJs, /Borrador basado en los datos disponibles/u);
   assert.match(adminJs, /Se aplicaron /u);
   assert.match(adminJs, /commercialFamily:"Familia comercial"/u);
-  assert.match(adminJs, /Regla comercial local/u);
-  assert.match(adminJs, /contenido real del frasco en ml no se deducen/u);
+  assert.match(adminJs, /Clasificación local MAISON JB/u);
+  assert.match(adminJs, /contenido real del frasco en ml se confirman manualmente con la etiqueta/u);
   assert.match(adminJs, /buildJbaeFragranceFieldPatch\(match\)/u);
 });
 

@@ -637,3 +637,8 @@ El estado vigente de acceso Admin, registro de ventas y la integración propuest
 **Decisión de runtime:** Node.js 24 se utiliza para desarrollo, automatización y pruebas. Cloudflare Workers sigue siendo el runtime de producción con `nodejs_compat`; no se requiere migrar a un servidor Node.js dedicado.
 
 **Pendiente de certificación real:** autenticación del propietario desde móvil/PWA y registro de ventas end-to-end en un entorno aislado. Los checks automáticos aprobados no sustituyen esas pruebas de campo.
+
+
+## Formularios unificados MAISON JB — 18 de diciembre de 2026
+
+El avance de rediseño y validación de formularios del Admin (productos, clientes, ventas, entradas, gastos, compras, bodegas y operaciones) se registra en [`docs/checkpoints/2026-12-18-unified-admin-forms.md`](docs/checkpoints/2026-12-18-unified-admin-forms.md). La PR #428 sigue en borrador y no está desplegada ni fusionada.

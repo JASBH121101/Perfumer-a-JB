@@ -34,6 +34,7 @@ test("async owner setup and independent login never call form.reset after awaiti
 const adminMarkup = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const storefrontMarkup = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const adminStyles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+const adminMobileStyles = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 
 test("product form includes an accessible multi-image gallery and individual retry controls", () => {
   assert.match(adminMarkup, /id="product-images"[^>]*multiple/u);
@@ -109,7 +110,7 @@ test("admin form renders the requested olfactory profile as a separate section",
   assert.match(source, /Notas de salida/u);
   assert.match(source, /Notas de corazón/u);
   assert.match(source, /Notas de fondo/u);
-  assert.match(source, /Una nota por línea/u);
+  assert.match(source, /Escribí una nota y presioná Enter para agregar la siguiente/u);
   assert.match(source, /serializeOlfactoryNotes/u);
   assert.match(adminStyles, /grid-template-columns:minmax\(0,1fr\)/u);
 });
@@ -248,16 +249,19 @@ test("storefront requests the current compact responsive stylesheet", () => {
 
 const legacyAdminSource = readFileSync(new URL("../public/assets/admin.js", import.meta.url), "utf8");
 
-test("all active storefront and admin text fields start without example placeholders", () => {
-  for (const [name, markup] of [
-    ["admin", adminMarkup],
-    ["storefront", storefrontMarkup],
-  ]) {
-    assert.doesNotMatch(markup, /\\bplaceholder\\s*=/iu, name + " markup must not contain input examples");
+test("All static and dynamic Admin registration text fields start empty", () => {
+  assert.ok(!adminMarkup.includes("placeholder="));
+  assert.doesNotMatch(adminMarkup,/type="(?:text|search|email|tel)"[^>]*value="/u,"Admin text inputs must start empty");
+  assert.doesNotMatch(adminMarkup,/id="supplier-country"[^>]*value=/u);
+  assert.doesNotMatch(adminMarkup,/id="admin-passkey-name"[^>]*value=/u);
+  assert.ok(!source.includes('placeholder="'));
+  assert.ok(!source.includes(".placeholder ="));
+  assert.ok(!legacyAdminSource.includes("placeholder="));
+  for (const modulePath of ["admin-commerce-operations.js","admin-public-orders.js","admin-security-management.js"]) {
+    const moduleSource=readFileSync(new URL("../public/assets/"+modulePath,import.meta.url),"utf8");
+    assert.ok(!moduleSource.includes(".placeholder ="),modulePath+" must not inject example text");
+    if(modulePath==="admin-locations.js")assert.ok(!moduleSource.includes("input.placeholder"),"location text inputs must not contain examples");
   }
-  assert.doesNotMatch(source, /\\bplaceholder\\s*=|const placeholders\\s*=/iu, "active admin renderer must not inject examples");
-  assert.doesNotMatch(legacyAdminSource, /\\bplaceholder\\s*=/iu, "legacy admin renderer must not inject examples");
-  assert.doesNotMatch(adminMarkup, /name="username"[^>]*value=/u, "owner username must start empty");
 });
 
 
@@ -372,4 +376,25 @@ test("occasion checkbox groups survive Admin field rerenders and preserve an exp
   assert.ok(source.includes('field.closest(field.name==="attribute:timesOfDay"?".occasion-picker":".aromatic-profile-picker")'));
   assert.ok(source.includes('const hasSavedSelection=Array.isArray(value)||String(value??"").trim()!==""'));
   assert.ok(source.includes("const selected=hasSavedSelection?selectedValues:starterDefaults"));
+});
+
+
+test("Admin registration text inputs and textareas stay empty without example placeholders", () => {
+  assert.ok(!adminMarkup.includes("placeholder="));
+  assert.ok(!source.includes('placeholder="'));
+  assert.ok(!source.includes(".placeholder ="));
+  assert.doesNotMatch(adminMarkup,/type="(?:text|search|email|tel)"[^>]*value="/u,"Admin text inputs must start empty");
+  for (const modulePath of ["admin-commerce-operations.js","admin-public-orders.js","admin-security-management.js","admin-date-format.js","admin-locations.js"]) {
+    const moduleSource=readFileSync(new URL("../public/assets/"+modulePath,import.meta.url),"utf8");
+    assert.ok(!moduleSource.includes(".placeholder ="),modulePath+" must not inject example text");
+  }
+});
+
+
+test("aromatic profiles show an unmistakable checked state and all Admin form grids are compact", () => {
+  assert.match(adminMobileStyles,/aromatic-profile-option input:checked\+span::after/u);
+  assert.match(adminMobileStyles,/content:"✓"/u);
+  assert.match(adminMobileStyles,/min-height:42px/);
+  assert.match(adminMobileStyles,/\.admin-body form\.form-grid\{gap:10px\}/u);
+  assert.match(adminMobileStyles,/\.admin-body form\.stack-form\{gap:10px\}/u);
 });

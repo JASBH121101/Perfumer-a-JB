@@ -3828,8 +3828,8 @@
 .admin-body #product-editor .product-image-studio select{
   width:100%;
   min-width:0;
-  min-height:46px;
-  padding:10px 12px;
+  min-height:42px;
+  padding:8px 10px;
   border:1px solid #8F7130;
   border-radius:8px;
   background:#111114;
@@ -3992,10 +3992,10 @@
 /* MAISON JB — tactile aromatic-profile picker in the product editor. */
 .admin-body #product-editor .aromatic-profile-picker{
   display:grid;
-  gap:12px;
+  gap:9px;
   min-width:0;
   margin:0;
-  padding:16px;
+  padding:12px;
   border:1px solid #493740;
   border-radius:10px;
   background:#1E1E1E;
@@ -4017,7 +4017,7 @@
 .admin-body #product-editor .aromatic-profile-options{
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));
-  gap:9px;
+  gap:7px;
   min-width:0;
 }
 .admin-body #product-editor .aromatic-profile-option{
@@ -4042,8 +4042,8 @@
   display:flex;
   align-items:center;
   justify-content:center;
-  min-height:46px;
-  padding:10px 12px;
+  min-height:42px;
+  padding:8px 10px;
   border:1px solid #66545B;
   border-radius:8px;
   background:#30242A;
@@ -4059,7 +4059,27 @@
   border-color:#D4AF37;
   background:#5A0D1C;
   color:#F3EEE9;
-  box-shadow:inset 0 0 0 1px rgba(212,175,55,.28);
+  box-shadow:inset 0 0 0 1px rgba(212,175,55,.45);
+}
+.admin-body #product-editor .aromatic-profile-option input:checked+span{
+  justify-content:space-between;
+  gap:8px;
+  font-weight:800;
+}
+.admin-body #product-editor .aromatic-profile-option input:checked+span::after{
+  content:"✓";
+  display:grid;
+  place-items:center;
+  flex:0 0 20px;
+  width:20px;
+  height:20px;
+  border:1px solid #F2D66B;
+  border-radius:50%;
+  background:#D4AF37;
+  color:#211B10;
+  font-size:13px;
+  font-weight:900;
+  line-height:1;
 }
 .admin-body #product-editor .aromatic-profile-option input:focus-visible+span{
   outline:2px solid #D4AF37;
@@ -4089,18 +4109,17 @@
   font-weight:750;
 }
 @media(max-width:650px){
-  .admin-body #product-editor .aromatic-profile-picker{padding:13px;gap:10px;}
+  .admin-body #product-editor .aromatic-profile-picker{padding:10px;gap:8px;}
   .admin-body #product-editor .aromatic-profile-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
-  .admin-body #product-editor .aromatic-profile-option span{min-height:44px;padding:9px 7px;font-size:12px;}
+  .admin-body #product-editor .aromatic-profile-option span{min-height:40px;padding:8px 7px;font-size:12px;}
 }
 @media(prefers-reduced-motion:reduce){
   .admin-body #product-editor .aromatic-profile-option span{transition:none;}
 }
 
-/* MAISON JB — explicit product photo roles and bottle model */
+/* MAISON JB — explicit product photo roles */
 .admin-body #product-editor .product-image-role-control{display:grid;gap:5px;min-width:0;color:#D7CDD1;font-size:11px;font-weight:700}
 .admin-body #product-editor .product-image-role-control select{width:100%;min-height:40px;border:1px solid rgba(212,175,55,.32);border-radius:9px;padding:8px 10px;background:#171518;color:#F4EDF0}
-.admin-body #product-editor #product-bottle-model-field{padding:12px;border:1px solid rgba(212,175,55,.2);border-radius:12px;background:rgba(30,30,30,.62)}
 
 
 /* MAISON JB — jewel-tone olfactive taxonomy, restrained for Dark Luxury. */
@@ -4135,3 +4154,19 @@
 .admin-body #product-editor .product-image-studio__original-template,.admin-body #product-editor .product-image-studio__auto-template{width:100%;margin:5px 0;padding:11px;border:1px solid rgba(212,175,55,.4);border-radius:8px;background:#1E1E1E;color:#D4AF37;font-weight:700;text-align:left}
 .admin-body #product-editor .product-image-studio__original-template[aria-pressed="true"],.admin-body #product-editor .product-image-studio__auto-template[aria-pressed="true"]{border:2px solid #D4AF37;background:#30242A}
 @media(max-width:650px){.admin-body #product-editor .product-image-studio__template-grid{gap:7px}.admin-body #product-editor .product-image-studio__template{padding:5px}.admin-body #product-editor .product-image-studio__template.is-selected{padding:4px}.admin-body #product-editor .product-image-studio__template strong{font-size:11px}.admin-body #product-editor .product-image-studio__template span{font-size:9px}}
+
+/* Unified compact form rhythm across Admin registration workflows. */
+.admin-body form.stack-form{gap:10px}
+.admin-body :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:40px}
+.admin-body textarea{min-height:64px}
+.admin-body .admin-inline-operation form{gap:9px}
+
+/* Compact, consistent spacing for every Admin registration grid. */
+.admin-body form.form-grid{gap:10px}
+.admin-body form.form-grid .form-grid{gap:9px}
+.admin-body form.form-grid label{gap:5px}
+.admin-body form.form-grid :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:40px}
+.admin-body form.form-grid textarea{min-height:62px}
+.admin-body form.form-grid .form-actions{gap:8px}
+
+.admin-body form.inline-form{gap:8px}
