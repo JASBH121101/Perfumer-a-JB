@@ -290,3 +290,12 @@ test("Admin product wizard serializes occasion checkbox groups and does not atta
   assert.match(audit, /input\[name="attribute:timesOfDay"\]\[value="Oficina \/ Trabajo"\]'/u);
   assert.ok(audit.includes("Ocasión: Diario, Oficina / Trabajo"));
 });
+
+test("Credit settlement audit verifies Pendientes and Pagados as separate portfolio views", () => {
+  assert.ok(audit.includes('await page.locator(\'[data-credit-orders-filter="pending"]\').click();'));
+  assert.ok(audit.includes('assert.equal(await page.locator(\'#credit-orders-table tr\').filter({hasText:"QA Credit Customer"}).count(),0'));
+  assert.ok(audit.includes('await page.locator(\'[data-credit-orders-filter="settled"]\').click();'));
+  assert.ok(audit.includes('The final installment must appear with zero balance in Pagados'));
+  assert.ok(adminScript.includes("pendingOrders=creditOrders.filter(order=>Number(order.balance||0)>0)"));
+  assert.ok(adminScript.includes("settledOrders=creditOrders.filter(order=>Number(order.balance||0)<=0)"));
+});

@@ -148,6 +148,38 @@ test("Sale order calculates perfume duo/trio discounts once and preserves order 
   assert.equal(order.items[0].unitCostMinor, 55000);
 });
 
+test("Anonymous customers can pay cash but cannot open a credit account", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "anonymous-policy" });
+  const anonymousCash = await app.createSaleOrder({
+    currency: "NIO",
+    paymentType: "cash",
+    soldAt: "2026-12-18",
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  assert.equal(anonymousCash.customerId, null);
+  assert.equal(anonymousCash.balanceMinor, 0);
+  await assert.rejects(() => app.createSaleOrder({
+    currency: "NIO",
+    paymentType: "credit",
+    soldAt: "2026-12-18",
+    dueDate: "2026-12-30",
+    items: [{ productId: "p1", quantity: 1 }],
+  }), /requieren un cliente registrado y activo/u);
+});
+
+test("Admin credit portfolio separates outstanding balances from fully settled accounts", () => {
+  const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  assert.match(html, /data-credit-orders-filter="pending"/u);
+  assert.match(html, /data-credit-orders-filter="settled"/u);
+  assert.match(html, /id="credit-pending-count"/u);
+  assert.match(html, /id="credit-settled-count"/u);
+  assert.match(script, /creditOrders\.filter\(order=>Number\(order\.balance\|\|0\)>0\)/u);
+  assert.match(script, /creditOrders\.filter\(order=>Number\(order\.balance\|\|0\)<=0\)/u);
+  assert.match(script, /activeCreditOrderFilter==="settled"\?settledOrders:pendingOrders/u);
+});
+
 test("Credit order requires an active customer and valid due date; initial payment creates one balance", async () => {
   const repository = createMemoryRepository();
   const app = createCatalogApplication({ repository, idFactory: () => "credit-1" });

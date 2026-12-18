@@ -69,7 +69,11 @@ test("occasion discovery uses Carousel Intelligence and separates olfactory prof
   assert.match(store, /window\.setInterval/u);
   assert.match(store, /4000/u);
   assert.match(store, /focusInside \|\| manuallyPaused/u);
-  assert.doesNotMatch(store, /maison-occasion-slide__(?:description|occasion|price)/u);
+  assert.match(store, /maison-occasion-slide__description/u);
+  assert.match(store, /description\.textContent = commercialDescription/u);
+  assert.match(carouselCss, /@media \(min-width: 651px\)[\s\S]*?grid-template-columns: minmax\(0, 44%\) minmax\(0, 1fr\)/u);
+  assert.match(carouselCss, /@media \(max-width: 650px\)[\s\S]*?maison-occasion-slide__description[\s\S]*?display: none !important/u);
+  assert.doesNotMatch(store, /maison-occasion-slide__(?:occasion|price)/u);
   assert.match(store, /position\.textContent/u);
   assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionDescriptions/u);
   assert.match(intelligence, /CURATED_STARTER_OCCASIONS/u);

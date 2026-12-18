@@ -37,11 +37,13 @@ test("copy with missing olfactory fields uses the editorial fallback", () => {
   );
 });
 
-test("the clean carousel no longer injects generated descriptions into product slides", async () => {
+test("the clean carousel uses the stored commercial description without generated copy", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.doesNotMatch(store, /catalog-occasion-copy\.mjs/u);
-  assert.doesNotMatch(store, /buildOccasionProductCopyText|maison-occasion-slide__description/u);
+  assert.doesNotMatch(store, /buildOccasionProductCopyText/u);
+  assert.match(store, /const commercialDescription = String\(product\?\.description \?\? ""\)/u);
+  assert.match(store, /description\.textContent = commercialDescription/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
   assert.match(store, /maison-occasion-slide__profiles/u);
 });

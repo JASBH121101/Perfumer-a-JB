@@ -787,6 +787,24 @@ function renderOccasionDiscoverySections(products) {
     const copy = document.createElement("div");
     copy.className = "maison-occasion-slide__copy";
 
+    // Desktop uses the existing second column for concise product storytelling.
+    // textContent keeps commercial descriptions inert and prevents HTML injection.
+    const editorialEyebrow = document.createElement("span");
+    editorialEyebrow.className = "maison-occasion-slide__eyebrow";
+    editorialEyebrow.textContent = "MAISON JB · FRAGANCIA";
+    const editorialTitle = document.createElement("h3");
+    editorialTitle.className = "maison-occasion-slide__title";
+    editorialTitle.textContent = String(product?.name || "Fragancia");
+    copy.append(editorialEyebrow, editorialTitle);
+
+    const commercialDescription = String(product?.description ?? "").replace(/\s+/gu, " ").trim();
+    if (commercialDescription) {
+      const description = document.createElement("p");
+      description.className = "maison-occasion-slide__description";
+      description.textContent = commercialDescription;
+      copy.append(description);
+    }
+
     // Keep aromatic profile and actual fragrance notes as two explicit,
     // independent sensory groups. Never infer either group from olfactoryFamily.
     const profileValues = normalizeAromaticProfiles(attributes.aromaticProfiles, 4);

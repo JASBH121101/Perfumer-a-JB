@@ -9,6 +9,7 @@ const polishCss = await readFile(new URL("../public/assets/maison-jb-copy-adviso
 const finalUxCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-final.css", import.meta.url), "utf8");
 const mobileCarouselCss = await readFile(new URL("../public/assets/catalog-mobile-carousel-readability.css", import.meta.url), "utf8");
 const cleanCarouselCss = await readFile(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
+
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
 test("availability filter visibly defaults to Todas and preserves every stock state", () => {
@@ -53,12 +54,23 @@ test("mobile occasion carousel stacks the image above full-width copy without ch
 
 test("occasion carousel uses a minimal image, aromatic profile labels and the fragrance CTA", () => {
   assert.match(html, /maison-jb-copy-advisor-polish\.css\?v=20261216-full-copy-advisor-mobile-v1/u);
-  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent|maison-occasion-slide__description|maison-occasion-slide__occasion/u);
+  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent|maison-occasion-slide__occasion/u);
+  assert.match(store, /maison-occasion-slide__description/u);
+  assert.match(cleanCarouselCss, /@media \(min-width: 651px\)[\s\S]*?grid-template-columns: minmax\(0, 44%\) minmax\(0, 1fr\)/u);
   assert.match(store, /maison-occasion-slide__profiles/u);
   assert.match(store, /maison-occasion-slide__profile/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
-  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261217-media-stage-v3/u);
+  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261218-desktop-editorial-v1/u);
   assert.match(finalUxCss, /\.maison-occasion-intro\s*\{[\s\S]*?display:\s*none !important/u);
+});
+
+test("desktop carousel places product storytelling beside the perfume while mobile stays compact", () => {
+  assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261218-desktop-editorial-v1/u);
+  assert.match(store, /editorialTitle\.textContent = String\(product\?\.name/u);
+  assert.match(store, /description\.textContent = commercialDescription/u);
+  assert.match(cleanCarouselCss, /grid-template-columns: minmax\(0, 44%\) minmax\(0, 1fr\)/u);
+  assert.match(cleanCarouselCss, /border-left: 1px solid rgba\(212, 175, 55, \.28\)/u);
+  assert.match(cleanCarouselCss, /@media \(max-width: 650px\)[\s\S]*?maison-occasion-slide__title[\s\S]*?display: none !important/u);
 });
 
 test("mobile advisor textarea uses readable dark-mode contrast and compact floating action", () => {
@@ -75,7 +87,7 @@ test("mobile advisor textarea uses readable dark-mode contrast and compact float
   assert.match(finalUxCss, /content:\s*"Asesor"/u);
 });
 test("clean fragrance carousel uses a strict vertical media stage with a non-overlapping copy boundary", () => {
-  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261217-media-stage-v3"));
+  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-desktop-editorial-v1"));
   assert.ok(cleanCarouselCss.includes("display: flex;"));
   assert.ok(cleanCarouselCss.includes("flex-direction: column;"));
   assert.ok(cleanCarouselCss.includes("flex: 0 0 clamp(320px,42vw,460px);"));

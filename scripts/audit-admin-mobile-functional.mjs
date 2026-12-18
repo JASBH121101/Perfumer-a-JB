@@ -1051,7 +1051,6 @@ try{
   await page.locator("#credit-payment-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("liquidada"));
-  assert.match(await page.locator("#credit-orders-table").innerText(),/0,00|0\.00|C\$0/u,"Final installment must settle the credit account");
   assert.equal(await page.locator("#credit-payment-submit").isDisabled(),true,"Settled accounts must not accept additional installments");
   const paymentHistoryText=await page.locator("#credit-payment-history").innerText();
   assert.match(paymentHistoryText,/Prima inicial/u);
@@ -1059,6 +1058,12 @@ try{
   await page.locator("#credit-payment-close").click();
   await paymentDialog.waitFor({state:"hidden",timeout:5000});
   assert.equal(await page.locator('[data-admin-panel="credits"] [data-operation-view="portfolio"]').isVisible(),true,"Closing the credit payment panel must return to the credit portfolio through the fallback");
+  await page.locator('[data-credit-orders-filter="pending"]').click();
+  assert.equal(await page.locator('#credit-orders-table tr').filter({hasText:"QA Credit Customer"}).count(),0,"A fully paid account must leave Pendientes");
+  await page.locator('[data-credit-orders-filter="settled"]').click();
+  const settledCreditRow=page.locator('#credit-orders-table tr').filter({hasText:"QA Credit Customer"});
+  await settledCreditRow.waitFor({state:"visible",timeout:5000});
+  assert.match(await settledCreditRow.innerText(),/0,00|0\.00|C\$0/u,"The final installment must appear with zero balance in Pagados");
   await page.evaluate(()=>{
     const dashboard=document.querySelector("#dashboard");
     if(dashboard){delete dashboard.dispatchEvent;delete dashboard.__qaNativeDispatchEvent;}

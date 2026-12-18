@@ -82,16 +82,17 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
     "fragrancePhotoElementStaysInsideItsStage",
     "fragrancePhotoButtonStaysInsideItsStage",
     "occasionCopyBelowMedia",
+    "occasionCopyBesideMedia",
     "occasionImageObjectFit",
     "occasionImageFilter",
     "occasionMediaOverflowY",
     "fragrancePhotoStaysInsideItsStage",
-    "copyBeginsAfterPhotoStage",
+    "copyMatchesResponsivePhotoLayout",
     "photoUsesContainedSizing",
     "photoHasNoRectangleDropShadow",
     "photoStageClipsOverflow",
     "photoCannotOverlapAromaticLabels",
-    "carouselUsesStrictVerticalFlow",
+    "carouselUsesResponsiveLayout",
     "occasionSlideFlexDirection",
     "hasFragranceCTA",
     "mobile-360",
@@ -100,6 +101,9 @@ test("Chromium audit checks the visible Todas value, compact occasion card and r
   assert.match(audit, /availabilitySelectedLabel === "Todas"/u);
   assert.match(audit, /occasionSlideHeight <= 600/u);
   assert.match(audit, /occasionGridColumns/u);
+  assert.match(audit, /occasionCopyBesideMedia/u);
+  assert.match(audit, /initial\.viewportWidth > 650/u);
+  assert.match(audit, /occasionGridColumns\.trim\(\)\.split/u);
   assert.match(audit, /occasionImageHeight >= 180/u);
   assert.match(audit, /occasionProfileFontSize >= 12/u);
   assert.match(audit, /occasionCtaFontSize >= 12/u);

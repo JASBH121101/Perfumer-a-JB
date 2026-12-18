@@ -1,0 +1,45 @@
+/* MAISON JB — clear separation for open and settled credit accounts. */
+.credits-order-history .credit-orders-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 16px;
+}
+.credits-order-history [data-credit-orders-filter] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 7px 14px;
+}
+.credits-order-history [data-credit-orders-filter][aria-pressed="true"] {
+  border-color: #D4AF37;
+  background: rgba(212,175,55,.12);
+  color: #F3D77A;
+}
+.credit-orders-filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+@media (max-width: 650px) {
+  .credits-order-history .credit-orders-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .credits-order-history [data-credit-orders-filter] {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+}
