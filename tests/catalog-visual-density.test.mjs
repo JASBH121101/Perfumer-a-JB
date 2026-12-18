@@ -117,3 +117,9 @@ test("public catalog labels never fall below the 12px readability floor", () => 
   assert.match(compactCardsCss, /product-sensory-family[\s\S]*?font-size:\s*12px !important/u);
   assert.match(compactFiltersCss, /filter-control-label[\s\S]*?font-size:\s*12px !important/u);
 });
+
+
+test("651px tablet-edge filter layout preserves a usable availability select", () => {
+  assert.match(compactFiltersCss, /@media \(min-width: 651px\) and \(max-width: 720px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
+  assert.match(compactFiltersCss, /filter-select-wrap select\s*\{[^}]*min-width:\s*0;[^}]*font-size:\s*12px/u);
+});
