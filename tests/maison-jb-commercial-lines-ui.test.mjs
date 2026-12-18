@@ -72,7 +72,8 @@ test("product cards do not interpolate catalogue data into dynamic HTML sinks", 
   assert.doesNotMatch(store, /\.innerHTML\s*=/u);
   assert.match(renderer, /const productName = String\(product\.name \|\| ""\)\.trim\(\)/u);
   assert.match(renderer, /title\.textContent = productName/u);
-  assert.match(renderer, /tag\.textContent = aromaticProfile/u);\n  assert.doesNotMatch(renderer, /attributes\.olfactoryFamily/u);
+  assert.match(renderer, /tag\.textContent = aromaticProfile/u);
+  assert.doesNotMatch(renderer, /attributes\.olfactoryFamily/u);
   assert.match(renderer, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
 });
 
