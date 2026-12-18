@@ -101,6 +101,12 @@ try{
   });
   try{
     await modernContext.addInitScript(()=>{
+      // The audit must model a fresh browser, not inherit Chromium's display-mode state.
+      const nativeMatchMedia=window.matchMedia.bind(window);
+      window.matchMedia=query=>query==="(display-mode: standalone)"
+        ? {matches:false}
+        : nativeMatchMedia(query);
+      Object.defineProperty(Navigator.prototype,"standalone",{configurable:true,value:false});
       Object.defineProperty(Navigator.prototype,"install",{
         configurable:true,
         value:async function(){
