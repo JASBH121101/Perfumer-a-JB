@@ -141,31 +141,32 @@
     display: none !important;
   }
 
-  /* Availability belongs to the product information, never over the bottle photo. */
-  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info > .product-availability {
-    position: static !important;
-    inset: auto;
-    z-index: auto;
+  /* Availability is pinned to the image corner, as in JB Perfums, without obscuring the bottle. */
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card > .product-visual > .product-availability {
+    position: absolute !important;
+    top: 8px !important;
+    right: 8px !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 5;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    align-self: flex-start;
     width: auto;
     min-width: 0;
-    min-height: 0;
-    max-width: 100%;
-    margin: 0 0 2px;
-    padding: 3px 7px;
-    border: 1px solid rgba(212,175,55,.65);
+    min-height: 28px;
+    max-width: calc(100% - 16px);
+    margin: 0;
+    padding: 5px 8px;
     border-radius: 5px;
-    background: #111114;
-    color: #F3EEE9;
     font-size: 12px !important;
     font-weight: 750;
-    line-height: 1.25;
+    line-height: 1.2;
     white-space: normal;
-    box-shadow: none;
-    backdrop-filter: none;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,.3);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom {

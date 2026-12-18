@@ -958,3 +958,8 @@ test("sales payment-method migration permits contraentrega without rewriting leg
   assert.match(migration, /'card', 'other'/u);
   assert.match(migration, /legacy historical ledger rows/u);
 });
+
+test("Sales registration opens expanded when the registration view is entered", () => {
+  const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(html, /<details class="sales-entry-details" open>/u);
+});

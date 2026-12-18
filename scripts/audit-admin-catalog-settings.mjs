@@ -78,12 +78,23 @@ try {
     }
   });
 
+  await page.route("**/api/auth/login",async route=>{
+  let body={};
+  try{body=route.request().postDataJSON()||{};}catch{}
+  if(body.username==="qa-owner"&&body.password==="Synthetic-Password-123!"){
+    await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
+  }else{
+    await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
+  }
+});
   await page.goto(adminUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
-  await page.waitForFunction(() => {
-    const dashboard = document.querySelector("#dashboard");
-    return dashboard && !dashboard.hidden;
-  }, null, { timeout: 15000 });
-  check("Synthetic owner session opens the real Admin dashboard");
+  await page.locator("#login-panel").waitFor({state:"visible",timeout:10000});
+await page.locator('#login-form [name="username"]').fill("qa-owner");
+await page.locator('#login-form [name="password"]').fill("Synthetic-Password-123!");
+await page.locator('#login-form button[type="submit"]').click();
+await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
+assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token")),"synthetic-qa-session","Admin audit must persist its session through the visible login form.");
+  check("Catalog settings audit authenticates through the visible Admin password form");
 
   const reset = await page.evaluate(async () => {
     const headers = { Authorization: "Bearer synthetic-qa-session" };

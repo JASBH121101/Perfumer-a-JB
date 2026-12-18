@@ -119,11 +119,20 @@ try {
   });
 
   await page.goto(adminUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.locator("#login-panel").waitFor({ state: "visible", timeout: 10000 });
+  await page.locator('#login-form [name="username"]').fill("qa-owner");
+  await page.locator('#login-form [name="password"]').fill("Synthetic-Password-123!");
+  await page.locator('#login-form button[type="submit"]').click();
   await page.waitForFunction(() => {
     const dashboard = document.querySelector("#dashboard");
     return dashboard && !dashboard.hidden;
   }, null, { timeout: 15000 });
-  check("Synthetic session opens the real Admin dashboard");
+  assert.equal(
+    await page.evaluate(() => sessionStorage.getItem("jb_session_token")),
+    "synthetic-qa-session",
+    "Storefront settings audit must authenticate through the visible synthetic login form."
+  );
+  check("Storefront settings audit authenticates through the visible password form");
 
   const safeBankOptions = await page.evaluate(async () => {
     const response = await fetch("/api/admin/bank-accounts/options", {

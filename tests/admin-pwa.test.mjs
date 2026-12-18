@@ -35,7 +35,7 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v112/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v113/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
@@ -133,3 +133,13 @@ test("Admin PWA keeps a usable login surface visible while session discovery is 
   assert.match(adminJs, /no respondió en /u);
 });
 
+
+test("Modern install audit emulates a fresh, non-standalone browser deterministically", () => {
+  assert.ok(pwaAudit.includes('Object.defineProperty(window,"matchMedia"'));
+  assert.ok(pwaAudit.includes('Object.defineProperty(window.navigator,"standalone",{configurable:true,value:false})'));
+  assert.ok(pwaAudit.includes('Object.defineProperty(window.navigator,"install",{configurable:true,value:install})'));
+  assert.ok(pwaAudit.includes("Modern install test environment is not a fresh installable browser"));
+  assert.ok(pwaAudit.includes('modernPage.locator("#login-panel").waitFor({state:"visible",timeout:10000})'));
+  assert.ok(pwaAudit.includes('sessionStorage.getItem("jb_session_token")'));
+  assert.ok(pwaAudit.includes("Modern install flow authenticates through the visible login form"));
+});

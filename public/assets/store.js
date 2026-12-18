@@ -580,7 +580,12 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     availabilityLabel.dataset.availability = availability.key;
     availabilityLabel.textContent = availability.label;
     availabilityLabel.setAttribute("aria-label", "Disponibilidad: " + availability.label);
-    info.prepend(availabilityLabel);
+    if (cover) {
+      availabilityLabel.classList.add("product-availability--overlay");
+      visual.append(availabilityLabel);
+    } else {
+      info.prepend(availabilityLabel);
+    }
 
     if (Number.isSafeInteger(product.availableQuantity)) {
       const stock = document.createElement("span");

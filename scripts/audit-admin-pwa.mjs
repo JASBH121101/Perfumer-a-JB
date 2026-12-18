@@ -31,7 +31,7 @@ try{
   page.on("pageerror",error=>result.runtimeErrors.push(error.message));
   page.on("request",request=>{
     const url=new URL(request.url());
-    if(url.pathname.startsWith("/api/")&&!["GET","HEAD","OPTIONS"].includes(request.method()))result.apiMutations.push({method:request.method(),path:url.pathname});
+    if(url.pathname.startsWith("/api/")&&!["GET","HEAD","OPTIONS"].includes(request.method())&&url.pathname!=="/api/auth/login")result.apiMutations.push({method:request.method(),path:url.pathname});
   });
   await page.goto(adminUrl,{waitUntil:"load",timeout:30000});
   await page.waitForFunction(()=>Boolean(document.querySelector('link[rel="manifest"]')));
@@ -94,6 +94,26 @@ try{
   assert.ok(manifest.icons.some(icon=>icon.embedded&&icon.status===200&&icon.type?.includes("image/png")&&icon.sizes==="512x512"&&icon.width===512&&icon.height===512),"A valid 512x512 PNG install icon must decode");
   check("Manifest and icons load",manifest);
 
+  // The install controls live inside the authenticated dashboard. Authenticate this
+  // legacy-browser context with an in-memory owner so the event is tested in its
+  // actual visible UI state, without touching production credentials or data.
+  await page.route("**/api/auth/login",async route=>{
+    let body={};
+    try{body=route.request().postDataJSON()||{};}catch{}
+    if(body.username==="qa-owner"&&body.password==="Synthetic-Password-123!"){
+      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
+    }else{
+      await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
+    }
+  });
+  await page.locator("#login-panel").waitFor({state:"visible",timeout:10000});
+  await page.locator('#login-form [name="username"]').fill("qa-owner");
+  await page.locator('#login-form [name="password"]').fill("Synthetic-Password-123!");
+  await page.locator('#login-form button[type="submit"]').click();
+  await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token")),"synthetic-qa-session","Legacy install audit must enter Admin through the visible synthetic login form.");
+  check("Legacy install flow authenticates through the visible login form");
+
   // Exercise the modern Web Install API with a deterministic browser stub.
   const modernContext=await browser.newContext({
     viewport:{width:390,height:844},
@@ -101,17 +121,54 @@ try{
   });
   try{
     await modernContext.addInitScript(()=>{
-      Object.defineProperty(Navigator.prototype,"install",{
+      // Model a fresh browser explicitly; Playwright may expose standalone state on
+      // either the media query or the Navigator instance.
+      const nativeMatchMedia=window.matchMedia.bind(window);
+      Object.defineProperty(window,"matchMedia",{
         configurable:true,
-        value:async function(){
-          window.__jbWebInstallCalls=(window.__jbWebInstallCalls||0)+1;
-        }
+        writable:true,
+        value:query=>query==="(display-mode: standalone)"
+          ? {matches:false,media:query}
+          : nativeMatchMedia(query)
       });
+      Object.defineProperty(Navigator.prototype,"standalone",{configurable:true,value:false});
+      Object.defineProperty(window.navigator,"standalone",{configurable:true,value:false});
+      const install=async function(){
+        window.__jbWebInstallCalls=(window.__jbWebInstallCalls||0)+1;
+      };
+      Object.defineProperty(Navigator.prototype,"install",{configurable:true,value:install});
+      Object.defineProperty(window.navigator,"install",{configurable:true,value:install});
     });
     const modernPage=await modernContext.newPage();
+    await modernPage.route("**/api/auth/login",async route=>{
+      let body={};
+      try{body=route.request().postDataJSON()||{};}catch{}
+      if(body.username==="qa-owner"&&body.password==="Synthetic-Password-123!"){
+        await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
+      }else{
+        await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
+      }
+    });
     await modernPage.goto(adminUrl,{waitUntil:"load",timeout:30000});
+    await modernPage.locator("#login-panel").waitFor({state:"visible",timeout:10000});
+    await modernPage.locator('#login-form [name="username"]').fill("qa-owner");
+    await modernPage.locator('#login-form [name="password"]').fill("Synthetic-Password-123!");
+    await modernPage.locator('#login-form button[type="submit"]').click();
+    await modernPage.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
+    assert.equal(await modernPage.evaluate(()=>sessionStorage.getItem("jb_session_token")),"synthetic-qa-session","Install audit must enter Admin through the visible synthetic login form.");
+    check("Modern install flow authenticates through the visible login form");
     const modernButton=modernPage.locator("[data-admin-pwa-install]");
-    await modernButton.waitFor({state:"visible",timeout:5000});
+    await modernButton.waitFor({state:"visible",timeout:5000}).catch(async error=>{
+      const state=await modernPage.evaluate(()=>({
+        hidden:document.querySelector("[data-admin-pwa-install]")?.hidden,
+        displayModeStandalone:window.matchMedia("(display-mode: standalone)").matches,
+        navigatorStandalone:navigator.standalone===true,
+        prototypeInstall:typeof Navigator.prototype.install,
+        instanceInstall:typeof navigator.install,
+        scripts:[...document.scripts].map(script=>script.src).filter(src=>src.includes("admin-pwa-install"))
+      }));
+      throw new Error("Modern install test environment is not a fresh installable browser: "+JSON.stringify(state)+"; "+error.message);
+    });
     await modernButton.click();
     const modernResult=await modernPage.evaluate(()=>({
       calls:window.__jbWebInstallCalls||0,
@@ -171,8 +228,23 @@ try{
       const url=new URL(request.url());
       if(url.pathname.startsWith("/api/")&&!["GET","HEAD","OPTIONS"].includes(request.method()))result.apiMutations.push({method:request.method(),path:url.pathname,standalone:true});
     });
+    await standalonePage.route("**/api/auth/login",async route=>{
+  let body={};
+  try{body=route.request().postDataJSON()||{};}catch{}
+  if(body.username==="qa-owner"&&body.password==="Synthetic-Password-123!"){
+    await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
+  }else{
+    await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
+  }
+});
     await standalonePage.goto(adminUrl,{waitUntil:"load",timeout:30000});
-    await standalonePage.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+    await standalonePage.locator("#login-panel").waitFor({state:"visible",timeout:10000});
+await standalonePage.locator('#login-form [name="username"]').fill("qa-owner");
+await standalonePage.locator('#login-form [name="password"]').fill("Synthetic-Password-123!");
+await standalonePage.locator('#login-form button[type="submit"]').click();
+await standalonePage.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
+assert.equal(await standalonePage.evaluate(()=>sessionStorage.getItem("jb_session_token")),"synthetic-qa-session","Admin audit must persist its session through the visible login form.");
+    check("Standalone PWA authenticates through the visible password form");
     await standalonePage.waitForFunction(async()=>{
       const registration=await navigator.serviceWorker.getRegistration("/admin/");
       return Boolean(registration?.active&&navigator.serviceWorker.controller);

@@ -12,6 +12,7 @@ const availableTests = [
   "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
   "tests/admin-mobile-functional-audit.test.mjs",
+  "tests/admin-auth-ui.test.mjs",
   "tests/admin-password-visibility.test.mjs",
   "tests/admin-pwa.test.mjs",
   "tests/maison-jb-hero-centering.test.mjs",
@@ -727,4 +728,13 @@ test("El archivo de configuración de JB Expert QA exige certificación integral
   assert.equal(result.runProjectAudit, true);
   assert.equal(result.runDependencies, true);
   assert.ok(Object.values(result.audits).every(Boolean));
+});
+
+test("Standalone password authentication changes require the integral Admin suite", () => {
+  const result = classifyChangedFiles(["public/assets/admin-auth-ui.js"], { availableTests });
+  assert.equal(result.full, true);
+  assert.ok(result.tests.includes("tests/admin-auth-ui.test.mjs"));
+  assert.equal(result.runWorker, true);
+  assert.equal(result.runBrowser, true);
+  assert.equal(result.runProjectAudit, true);
 });

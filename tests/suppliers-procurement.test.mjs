@@ -176,11 +176,14 @@ test("Mobile procurement controls remain compact and touch-friendly", () => {
   assert.match(css, /\.purchase-add-action button\{width:100%;min-height:44px/u);
 });
 
-test("Mobile functional QA seeds the synthetic owner session before first Admin reads", async () => {
+test("Mobile functional QA starts unauthenticated and obtains its session through the Admin login form", async () => {
   const audit = await read("scripts/audit-admin-mobile-functional.mjs");
-  assert.match(audit, /sessionStorage\.setItem\("jb_session_token", "synthetic-qa-session"\)/u);
-  assert.match(audit, /initialSyntheticSession/u);
-  assert.match(audit, /Synthetic owner session must exist before Admin makes authenticated supplier\/procurement reads/u);
+  assert.equal(audit.includes('sessionStorage.setItem("jb_session_token", "synthetic-qa-session")'), false);
+  assert.ok(audit.includes("Wrong-Password-123!"));
+  assert.ok(audit.includes('data-visibility-target="login-secret"'));
+  assert.ok(audit.includes("Synthetic-Password-123!"));
+  assert.ok(audit.includes("visible Admin login form before opening the dashboard"));
+  assert.ok(audit.includes("Authenticated session survives reload and is revalidated through /api/auth/me"));
 });
 
 test("Synthetic preview permits only no-data Admin GET fixtures without a session", async () => {
@@ -217,7 +220,7 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?[^"]*forms=20261218-unified-v1/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v112/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v113/u);
 });
 
 

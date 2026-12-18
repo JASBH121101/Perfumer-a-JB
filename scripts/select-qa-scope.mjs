@@ -48,6 +48,7 @@ const TEST_GROUPS = {
     "tests/accessibility-color-contrast.test.mjs",
   ],
   adminCore: [
+    "tests/admin-auth-ui.test.mjs",
     "tests/admin-password-visibility.test.mjs",
     "tests/admin-engine.test.mjs",
     "tests/admin-form.test.mjs",

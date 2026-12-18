@@ -36,14 +36,16 @@ test("single-page catalog hides pagination and multi-page responses reveal it", 
 
 test("desktop cards, imagery and footer use the MAISON JB luxury layout", () => {
   assert.match(desktop, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/u);
-  assert.match(desktop, /aspect-ratio:\s*4\s*\/\s*5/u);
+  assert.match(desktop, /aspect-ratio:\s*4\s*\/\s*4\.5/u);
   assert.match(desktop, /background:\s*#5A0D1C/u);
   assert.match(desktop, /background:\s*#30242A/u);
 });
 
 test("responsive catalog adapts column density from compact phones to large monitors", () => {
   assert.match(desktop, /@media \(min-width: 651px\) and \(max-width: 900px\)[\s\S]*?#product-grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
-  assert.match(desktop, /@media \(min-width: 1536px\)[\s\S]*?#product-grid\s*\{\s*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/u);
+  assert.match(desktop, /@media \(min-width: 1100px\) and \(max-width: 1279px\)[\s\S]*?#product-grid\s*\{\s*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/u);
+  assert.match(desktop, /@media \(min-width: 1280px\)[\s\S]*?#product-grid\s*\{\s*grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/u);
+  assert.match(desktop, /#product-grid > \.product-card \.product-visual\s*\{[\s\S]*?aspect-ratio:\s*4\s*\/\s*4\.5/u);
   assert.match(desktop, /@media \(min-width: 391px\) and \(max-width: 650px\)[\s\S]*?#product-grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
   assert.match(desktop, /@media \(max-width: 390px\)[\s\S]*?#product-grid\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/u);
   assert.match(desktop, /\.product-inspiration\s*\{[^}]*-webkit-line-clamp:\s*2/su);
