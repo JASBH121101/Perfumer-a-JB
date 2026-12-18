@@ -39,7 +39,10 @@ function randomToken() {
   return base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));
 }
 
-function webAuthnSettings(request, env) {
+const GITHUB_PAGES_WEBAUTHN_ORIGIN = "https://jasbh121101.github.io";
+const GITHUB_PAGES_WEBAUTHN_RP_ID = "jasbh121101.github.io";
+
+export function webAuthnSettings(request, env) {
   const rpID = String(env?.WEBAUTHN_RP_ID ?? "").trim().toLowerCase();
   const origin = String(env?.WEBAUTHN_ORIGIN ?? "").trim().replace(/\/$/u, "");
   if (!rpID || !origin) {
@@ -49,13 +52,25 @@ function webAuthnSettings(request, env) {
   try { parsed = new URL(origin); }
   catch { throw new AdminPasskeyError(503, "passkeys_not_configured", "La configuración del dominio de autenticación no es válida."); }
   const localDevelopment = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
-  if ((!localDevelopment && parsed.protocol !== "https:") || parsed.hostname.toLowerCase() !== rpID) {
+  if (parsed.origin !== origin ||
+      (!localDevelopment && parsed.protocol !== "https:") ||
+      parsed.hostname.toLowerCase() !== rpID) {
     throw new AdminPasskeyError(503, "passkeys_not_configured", "El dominio y el origen de WebAuthn no coinciden.");
   }
-  if (request.headers.get("Origin") !== origin) {
-    throw new AdminPasskeyError(403, "passkey_origin_rejected", "La llave de acceso solo puede utilizarse desde el dominio oficial de MAISON JB.");
+
+  const requestOrigin = request.headers.get("Origin") || "";
+  if (requestOrigin === origin) return { rpID, origin };
+
+  // GitHub Pages is an explicit, separate RP. Never accept arbitrary *.github.io
+  // hosts or share credentials between the Pages and pages.dev RP identifiers.
+  if (requestOrigin === GITHUB_PAGES_WEBAUTHN_ORIGIN) {
+    return {
+      rpID: GITHUB_PAGES_WEBAUTHN_RP_ID,
+      origin: GITHUB_PAGES_WEBAUTHN_ORIGIN,
+    };
   }
-  return { rpID, origin };
+
+  throw new AdminPasskeyError(403, "passkey_origin_rejected", "La llave de acceso solo puede utilizarse desde un dominio autorizado de MAISON JB.");
 }
 
 async function storeChallenge(database, { options, purpose, userId = null, sessionTokenHash = null, now }) {
