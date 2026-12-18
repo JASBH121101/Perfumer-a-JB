@@ -70,6 +70,24 @@ test("Admin auth rejects HTML and Access redirects instead of treating them as s
   );
 });
 
+test("Admin auth gives an Access and CORS diagnostic when fetch is blocked before a response", async () => {
+  const script = await read("../public/assets/admin-auth-ui.js");
+  const start = script.indexOf("async function requestJson(");
+  const end = script.indexOf("\\n\\nif (form && submitButton)", start);
+  const functionSource = script.slice(start, end);
+  const requestJson = runInNewContext("(" + functionSource + ")", {
+    fetch: async () => { throw new TypeError("Failed to fetch"); },
+    URL,
+    TypeError,
+    AbortController: undefined,
+  });
+  await assert.rejects(
+    () => requestJson(new URL("https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api/auth/login")),
+    error => error.code === "admin_api_network_or_access" &&
+      error.message.includes("Cloudflare Access") && error.message.includes("CORS"),
+  );
+});
+
 test("Admin auth preserves real JSON API errors and accepts valid JSON responses", async () => {
   const script = await read("../public/assets/admin-auth-ui.js");
   const start = script.indexOf("async function requestJson(");
