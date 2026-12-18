@@ -135,7 +135,7 @@ test("Admin PWA keeps a usable login surface visible while session discovery is 
 
 
 test("Modern install audit emulates a fresh, non-standalone browser deterministically", () => {
-  assert.match(pwaAudit, /window\\.matchMedia=query=>query===\"\\(display-mode: standalone\\)\"/u);
-  assert.match(pwaAudit, /Object\\.defineProperty\\(Navigator\\.prototype,\"standalone\",\\{configurable:true,value:false\\}\\)/u);
-  assert.match(pwaAudit, /Object\\.defineProperty\\(Navigator\\.prototype,\"install\"/u);
+  assert.ok(pwaAudit.includes('window.matchMedia=query=>query==="(display-mode: standalone)"'));
+  assert.ok(pwaAudit.includes('Object.defineProperty(Navigator.prototype,"standalone",{configurable:true,value:false})'));
+  assert.ok(pwaAudit.includes('Object.defineProperty(Navigator.prototype,"install",{'));
 });
