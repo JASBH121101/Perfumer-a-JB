@@ -313,3 +313,30 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-
   body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label{font-size:9px}
   body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select{font-size:9px;padding-right:11px}
 }
+
+
+/* Tablet-width controls: preserve a usable availability select when the tool row
+   wraps into two columns between the mobile and desktop breakpoints. */
+@media (min-width: 651px) and (max-width: 900px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .availability-filter-wrap {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: max-content minmax(96px, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-width: 250px;
+    width: 100%;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .availability-filter-wrap .filter-control-label {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 96px;
+    max-width: 100%;
+  }
+}
