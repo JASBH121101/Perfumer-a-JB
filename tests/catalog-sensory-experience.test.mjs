@@ -86,7 +86,7 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.doesNotMatch(profileStyle, /border-radius:999px/u);
   assert.ok(html.includes('<option value="" selected>Todas</option>'));
   assert.ok(html.includes("clean-fragrance-carousel-v1"));
-  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-desktop-editorial-v1"));
+  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-carousel-visibility-typography-v2"));
 });
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {
   const cardStart = store.indexOf("function renderProducts(");
