@@ -5134,7 +5134,10 @@ document.addEventListener("keydown",event=>{
 });
 $("#template-category").addEventListener("change",()=>{
   syncTemplateCategoryFields();
-  $("#product-bottle-model-field").hidden=$("#template-category").selectedOptions[0]?.dataset.templateId!=="perfumes";
+  const bottleModelField=$("#product-bottle-model-field");
+  if(bottleModelField){
+    bottleModelField.hidden=$("#template-category").selectedOptions[0]?.dataset.templateId!=="perfumes";
+  }
 });
 $("#attribute-fields").addEventListener("change",event=>{
   if(event.target.name==="attribute:classification")refreshInspirationFields();
