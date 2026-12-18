@@ -45,7 +45,7 @@ test("occasion discovery uses Carousel Intelligence and the clean editorial frag
   assert.ok(occasions > toolbar && occasions < inventory && occasions < house);
   assert.match(store, /buildOccasionCarouselSequence/u);
   assert.match(store, /const product = entry\.product/u);
-  assert.match(store, /catalogTagValues\(\[/u);
+  assert.match(store, /normalizeAromaticProfiles\(attributes\.aromaticProfiles, 4\)/u);
   assert.match(store, /maison-occasion-slide__profiles/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
   assert.match(store, /startAutoplay/u);
@@ -72,7 +72,7 @@ test("product cards do not interpolate catalogue data into dynamic HTML sinks", 
   assert.doesNotMatch(store, /\.innerHTML\s*=/u);
   assert.match(renderer, /const productName = String\(product\.name \|\| ""\)\.trim\(\)/u);
   assert.match(renderer, /title\.textContent = productName/u);
-  assert.match(renderer, /family\.textContent = olfactoryFamily/u);
+  assert.match(renderer, /tag\.textContent = aromaticProfile/u);\n  assert.doesNotMatch(renderer, /attributes\.olfactoryFamily/u);
   assert.match(renderer, /targetGrid\.replaceChildren\(\.\.\.cards\)/u);
 });
 
@@ -95,8 +95,8 @@ test("aromatic profiles retain their premium color identities in Admin and publi
   const adminCss = read("public/assets/admin-mobile-pwa.css");
   const store = read("public/assets/store.js");
   const publicCss = read("public/assets/catalog-experience.css");
-  assert.match(store, /family\.dataset\.profile = catalogTagKey\(olfactoryFamily\)/u);
-  for (const key of ["citrico","dulce","amaderado","aromatico","fresco","acuatico","especiado","floral","frutal","avainillado","ambarado","atalcado","cuero","almizclado"]) {
+  assert.match(store, /tag\.dataset\.profile = catalogTagKey\(aromaticProfile\)/u);
+  for (const key of ["citrico","dulce","gourmand","amaderado","aromatico","fresco","acuatico","especiado","floral","frutal","avainillado","ambarado","atalcado","cuero","almizclado","verde","herbal","terroso","ahumado","resinoso","cremoso","mineral","ozonico","musgoso"]) {
     assert.ok(adminCss.includes('[data-profile="' + key + '"]'));
     assert.ok(publicCss.includes('.product-sensory-family[data-profile="' + key + '"]'));
   }
