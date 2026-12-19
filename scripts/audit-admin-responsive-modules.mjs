@@ -191,7 +191,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           assert.ok(!formGeometry.fieldOverflow,"Product form controls must stay inside modal bounds");
           const formVisualMetrics=await editor.evaluate(node=>{
             const visible=element=>element.getClientRects().length>0&&!element.closest("[hidden]");
-            const text=value=>String(value||"").replace(/\\s+/gu," ").trim().slice(0,90);
+            const text=value=>String(value||"").replace(/\s+/gu," ").trim().slice(0,90);
             const controls=[...node.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea")]
               .filter(visible).map(element=>{
                 const box=element.getBoundingClientRect(),style=getComputedStyle(element);
