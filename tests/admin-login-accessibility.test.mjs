@@ -40,6 +40,8 @@ test("Admin login controls retain readable sizing, visible focus and keyboard-op
   assert.match(adminStyles, /outline:\s*3px solid #F0D98B/u);
   assert.match(adminStyles, /:focus-visible/u);
   assert.match(adminStyles, /input\[type=checkbox\]:checked/u);
+  assert.match(adminStyles, /\.login-remember-row input\[type=checkbox\] \{[\\s\\S]*?background: #171619;/u);
+  assert.match(adminStyles, /input\[type=checkbox\]:checked\) \{[\\s\\S]*?background: #D4AF37;/u);
 });
 
 test("Admin login palette meets WCAG contrast thresholds for text and non-text boundaries", () => {
@@ -47,5 +49,5 @@ test("Admin login palette meets WCAG contrast thresholds for text and non-text b
   assert.ok(contrastRatio("#3A0B15", "#D4AF37") >= 4.5, "Primary login button text must meet 4.5:1.");
   assert.ok(contrastRatio("#8C737D", "#1E1E1E") >= 3, "Input boundary must meet 3:1.");
   assert.ok(contrastRatio("#8C737D", "#1E1E1E") >= 3.8, "Override must visibly exceed the 3:1 minimum.");
-  assert.ok(contrastRatio("#D4AF37", "#1E1E1E") >= 3, "Checkbox fill and button boundaries must meet 3:1.");
+  assert.ok(contrastRatio("#D4AF37", "#1E1E1E") >= 3, "Checkbox border and button boundaries must meet 3:1.");
 });
