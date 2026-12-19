@@ -604,6 +604,11 @@ try {
         error: String(error?.message || error).slice(0, 1200),
         pageErrors,
         catalogFilterControls: initial?.catalogFilterControls || [],
+        availabilitySelectedLabel: initial?.availabilitySelectedLabel || "",
+        availabilitySelectedValue: initial?.availabilitySelectedValue ?? "missing",
+        availabilitySelectWidth: initial?.availabilitySelectWidth || 0,
+        availabilitySelectColor: initial?.availabilitySelectColor || "",
+        availabilitySelectOpacity: initial?.availabilitySelectOpacity ?? 0,
       });
     } finally {
       await context.close();
