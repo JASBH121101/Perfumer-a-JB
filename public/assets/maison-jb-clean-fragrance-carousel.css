@@ -1071,3 +1071,18 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
     font-size: 16px !important;
   }
 }
+
+
+/* Raise the two filters targeted by older #catalogo ID rules at tablet and desktop widths. */
+@media (min-width: 651px) and (max-width: 900px) {
+  body[data-storefront-template][data-storefront-campaign] #catalogo .catalog-section .catalog-tools select#category-filter,
+  body[data-storefront-template][data-storefront-campaign] #catalogo .catalog-section .catalog-tools select#availability-filter {
+    font-size: 15px !important;
+  }
+}
+@media (min-width: 901px) {
+  body[data-storefront-template][data-storefront-campaign] #catalogo .catalog-section .catalog-tools select#category-filter,
+  body[data-storefront-template][data-storefront-campaign] #catalogo .catalog-section .catalog-tools select#availability-filter {
+    font-size: 16px !important;
+  }
+}
