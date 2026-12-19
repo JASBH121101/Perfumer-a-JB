@@ -215,6 +215,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             const actions=[...node.querySelectorAll(".product-form-actions button,.product-photo-picker,.admin-quick-chip")]
               .filter(visible).map(element=>({text:text(element.textContent),height:Number(element.getBoundingClientRect().height.toFixed(1)),fontSize:Number.parseFloat(getComputedStyle(element).fontSize)}));
             const steps=[...node.querySelectorAll("[data-product-wizard-step]")].filter(visible).map(step=>step.dataset.productWizardStep);
+            const editorBounds=node.getBoundingClientRect();
             return {
               visibleStepCount:steps.length,visibleSteps:steps,controlCount:controls.length,controls,labels,supportingText,actions,
               undersizedControls:controls.filter(item=>item.height<(innerWidth<=767?44:40)).length,
@@ -227,9 +228,9 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
                 return {tag:element.tagName,id:element.id,className:String(element.className||"").slice(0,100),text:text(element.innerText||element.getAttribute("aria-label")),left:Number(box.left.toFixed(1)),right:Number(box.right.toFixed(1)),width:Number(box.width.toFixed(1)),scrollWidth:element.scrollWidth,display:style.display,position:style.position};
               }).filter(item=>item.display!=="none"&&item.width>0&&(item.left < -1 || item.right > document.documentElement.clientWidth+1)).slice(0,12),
               editorOverflowElements:[...node.querySelectorAll("*")].map(element=>{
-                const box=element.getBoundingClientRect(),style=getComputedStyle(element),root=node.getBoundingClientRect();
+                const box=element.getBoundingClientRect(),style=getComputedStyle(element);
                 return {tag:element.tagName,id:element.id,className:String(element.className||"").slice(0,100),text:text(element.innerText||element.getAttribute("aria-label")),left:Number(box.left.toFixed(1)),right:Number(box.right.toFixed(1)),width:Number(box.width.toFixed(1)),scrollWidth:element.scrollWidth,clientWidth:element.clientWidth,display:style.display};
-              }).filter(item=>item.display!=="none"&&item.width>0&&(item.left < root.left-1 || item.right > root.right+1 || item.scrollWidth > item.width+2)).slice(0,12)
+              }).filter(item=>item.display!=="none"&&item.width>0&&(item.left < editorBounds.left-1 || item.right > editorBounds.right+1 || item.scrollWidth > item.width+2)).slice(0,12)
             };
           });
           assert.ok(formVisualMetrics.controlCount>0,"Product registration form must expose measurable controls");
