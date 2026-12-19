@@ -476,7 +476,7 @@ try {
             : tablet
               ? { wrapperHeight: 78, labelFontSize: 14, selectHeight: 44, selectFontSize: 15, wrapperWidth: 260 }
               : mobileNarrow
-                ? { wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14, wrapperWidth: initial.viewportWidth - 40 }
+                ? { wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14, wrapperWidth: initial.viewportWidth - 60 }
                 : { wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14, wrapperWidth: 145 };
           return initial.catalogFilterControls.length === 4 &&
             initial.catalogFilterControls.every(control =>
