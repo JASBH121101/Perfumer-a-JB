@@ -22,6 +22,7 @@ const viewports=[
 ];
 const themes=["light","dark"];
 const modules=["home","sales","orders","catalog","expenses","credits","pdf","settings"];
+// Capture form overflow offenders as evidence; do not hide or silently waive visual findings.
 const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],operationViewports:[],productFormViewports:[],checks:[],runtimeErrors:[],passed:false};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 
