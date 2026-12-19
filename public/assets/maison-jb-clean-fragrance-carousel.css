@@ -879,3 +879,33 @@ body[data-storefront-template][data-storefront-campaign] .product-sensory-profil
     padding: 0 18px 0 2px;
   }
 }
+
+
+/* Final responsive typography: brand eyebrow, desktop filter labels and navigation. */
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-intro > p.eyebrow {
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+  }
+}
+@media (min-width: 651px) and (max-width: 900px) {
+  body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-intro > p.eyebrow {
+    font-size: 15px !important;
+    line-height: 1.35 !important;
+  }
+}
+@media (min-width: 901px) {
+  body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-intro > p.eyebrow {
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #category-filter-wrap,
+  body[data-storefront-template][data-storefront-campaign] #availability-filter-wrap {
+    font-size: 16px !important;
+    line-height: 1.45 !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-heading-actions .maison-mobile-menu > nav a {
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+  }
+}
