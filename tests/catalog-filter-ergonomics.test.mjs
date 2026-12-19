@@ -57,3 +57,13 @@ test("filter sizing applies on the static storefront even when no campaign attri
   assert.match(css, /body \.catalog-section \.catalog-tools #availability-filter-wrap/u);
   assert.match(css, /body \.catalog-section \.catalog-tools select#availability-filter/u);
 });
+
+
+test("sole visible availability facet expands to the full filter row instead of auto-fit shrinkage", () => {
+  assert.match(css, /\.catalog-tools:has\(#availability-filter-wrap:not\(\[hidden\]\)\):not\(:has\(#inspiration-filter-wrap:not\(\[hidden\]\), #category-filter-wrap:not\(\[hidden\]\), #family-navigation:not\(\[hidden\]\)\)\) #availability-filter-wrap/u);
+  assert.match(css, /#availability-filter-wrap\s*\{[^}]*grid-column:\s*1 \/ -1/u);
+  assert.match(css, /#availability-filter-wrap\s*\{[^}]*width:\s*100% !important/u);
+  assert.match(css, /#availability-filter\s*\{[^}]*min-width:\s*120px !important/u);
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 72px/u);
+  assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 70px/u);
+});
