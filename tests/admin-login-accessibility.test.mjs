@@ -32,6 +32,10 @@ test("Admin login controls retain readable sizing, visible focus and keyboard-op
   assert.match(adminStyles, /#login-panel,#setup-panel/u);
   assert.match(adminStyles, /min-height:\s*48px/u);
   assert.match(adminStyles, /font-size:\s*16px/u);
+  assert.match(adminStyles, /border-color:\s*#8C737D !important/u);
+  assert.match(adminStyles, /font-size:\s*16px !important/u);
+  assert.match(adminStyles, /font-size:\s*15px !important/u);
+  assert.match(adminStyles, /font-size:\s*14px !important/u);
   assert.match(adminStyles, /min-width:\s*24px/u);
   assert.match(adminStyles, /outline:\s*3px solid #F0D98B/u);
   assert.match(adminStyles, /:focus-visible/u);
@@ -42,5 +46,6 @@ test("Admin login palette meets WCAG contrast thresholds for text and non-text b
   assert.ok(contrastRatio("#F0D98B", "#31242A") >= 4.5, "Password visibility text must meet 4.5:1.");
   assert.ok(contrastRatio("#3A0B15", "#D4AF37") >= 4.5, "Primary login button text must meet 4.5:1.");
   assert.ok(contrastRatio("#8C737D", "#1E1E1E") >= 3, "Input boundary must meet 3:1.");
+  assert.ok(contrastRatio("#8C737D", "#1E1E1E") >= 3.8, "Override must visibly exceed the 3:1 minimum.");
   assert.ok(contrastRatio("#D4AF37", "#1E1E1E") >= 3, "Checkbox fill and button boundaries must meet 3:1.");
 });
