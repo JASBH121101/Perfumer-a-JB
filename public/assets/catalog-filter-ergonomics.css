@@ -39,7 +39,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
   min-width: 0;
   min-height: 78px;
   padding: 9px 13px;
-  border: 1px solid rgba(212, 175, 55, .48);
+  border: 1px solid #493740;
   border-radius: 10px;
   background: #1E1E1E;
 }
