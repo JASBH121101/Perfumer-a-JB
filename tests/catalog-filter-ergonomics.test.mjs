@@ -43,3 +43,9 @@ test("mobile filters align label and select in one row with a maximum 20px geome
   assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 70px/u);
   assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 52px !important/u);
 });
+
+
+test("mobile availability filter spans both columns to preserve a usable selector width", () => {
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?#availability-filter-wrap\s*\{[^}]*grid-column:\s*1 \/ -1/u);
+  assert.match(css, /#availability-filter-wrap\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/u);
+});
