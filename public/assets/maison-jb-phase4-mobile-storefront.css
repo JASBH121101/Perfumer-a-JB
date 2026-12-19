@@ -1150,38 +1150,3 @@ body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu :is
     line-height: 1.25 !important;
   }
 }
-
-
-/* Secondary mobile readability pass informed by the browser audit. */
-@media (max-width: 650px) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select,
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools #category-filter,
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter {
-    font-size: 14px !important;
-  }
-
-  body[data-storefront-template][data-storefront-campaign] .catalog-section-heading #catalog-count,
-  body[data-storefront-template][data-storefront-campaign] #catalog-count {
-    font-size: 14px !important;
-    line-height: 1.4;
-  }
-
-  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-info h3,
-  body[data-storefront-template][data-storefront-campaign] .aromatic-discovery__track > .product-card .product-info h3 {
-    font-size: 17px !important;
-    line-height: 1.22 !important;
-  }
-}
-@media (min-width: 651px) and (max-width: 900px) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select,
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools #category-filter,
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter {
-    font-size: 14px !important;
-  }
-
-  body[data-storefront-template][data-storefront-campaign] .catalog-section-heading #catalog-count,
-  body[data-storefront-template][data-storefront-campaign] #catalog-count {
-    font-size: 15px !important;
-    line-height: 1.4;
-  }
-}
