@@ -40,8 +40,23 @@ test("Admin login controls retain readable sizing, visible focus and keyboard-op
   assert.match(adminStyles, /outline:\s*3px solid #F0D98B/u);
   assert.match(adminStyles, /:focus-visible/u);
   assert.match(adminStyles, /input\[type=checkbox\]:checked/u);
-  assert.match(adminStyles, /\.login-remember-row input\[type=checkbox\] \{[\\s\\S]*?background: #171619;/u);
-  assert.match(adminStyles, /input\[type=checkbox\]:checked\) \{[\\s\\S]*?background: #D4AF37;/u);
+  assert.ok(adminStyles.includes(`.login-remember-row input[type=checkbox] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  border: 2px solid #D4AF37;
+  border-radius: 5px;
+  background: #171619;`));
+  assert.ok(adminStyles.includes(`.admin-body :is(#login-panel,#setup-panel) .login-remember-row input[type=checkbox]:checked {
+  border-color: #D4AF37;
+  background: #D4AF37;`));
 });
 
 test("Admin login palette meets WCAG contrast thresholds for text and non-text boundaries", () => {
