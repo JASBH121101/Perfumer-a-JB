@@ -34,3 +34,12 @@ test("all four filter controls retain accessible focus indication and dark luxur
   assert.match(css, /select:focus-visible\s*\{[\s\S]*?outline:\s*2px solid #E6C96F/u);
   assert.match(css, /background:\s*#1E1E1E/u);
 });
+
+
+test("mobile filters align label and select in one row with a maximum 20px geometry delta", () => {
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?grid-template-columns: max-content minmax\(0, 1fr\)/u);
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 72px/u);
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 52px !important/u);
+  assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 70px/u);
+  assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 52px !important/u);
+});
