@@ -6,7 +6,7 @@ const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf
 const css = readFileSync(new URL("../public/assets/catalog-filter-ergonomics.css", import.meta.url), "utf8");
 
 test("catalog loads the dedicated filter ergonomics layer after the existing visual styles", () => {
-  const link = html.indexOf("catalog-filter-ergonomics.css?v=20261219-filter-scale-v1");
+  const link = html.indexOf("catalog-filter-ergonomics.css?v=20261219-filter-scale-v2");
   const lastExistingVisual = html.indexOf("maison-jb-clean-fragrance-carousel.css?");
   assert.ok(link > lastExistingVisual, "filter ergonomics must win over previous CSS overrides");
 });
@@ -33,4 +33,37 @@ test("all four filter controls retain accessible focus indication and dark luxur
   }
   assert.match(css, /select:focus-visible\s*\{[\s\S]*?outline:\s*2px solid #E6C96F/u);
   assert.match(css, /background:\s*#1E1E1E/u);
+});
+
+
+test("mobile filters align label and select in one row with a maximum 20px geometry delta", () => {
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?grid-template-columns: max-content minmax\(0, 1fr\)/u);
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 72px/u);
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 52px !important/u);
+  assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 70px/u);
+  assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 52px !important/u);
+});
+
+
+test("mobile availability filter spans both columns to preserve a usable selector width", () => {
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?#availability-filter-wrap\s*\{[^}]*grid-column:\s*1 \/ -1/u);
+  assert.match(css, /#availability-filter-wrap\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/u);
+});
+
+
+test("filter sizing applies on the static storefront even when no campaign attribute is present", () => {
+  assert.doesNotMatch(css, /data-storefront-campaign/u);
+  assert.match(css, /body \.catalog-section \.catalog-tools\s*\{/u);
+  assert.match(css, /body \.catalog-section \.catalog-tools #availability-filter-wrap/u);
+  assert.match(css, /body \.catalog-section \.catalog-tools select#availability-filter/u);
+});
+
+
+test("sole visible availability facet expands to the full filter row instead of auto-fit shrinkage", () => {
+  assert.match(css, /\.catalog-tools:has\(#availability-filter-wrap:not\(\[hidden\]\)\):not\(:has\(#inspiration-filter-wrap:not\(\[hidden\]\), #category-filter-wrap:not\(\[hidden\]\), #family-navigation:not\(\[hidden\]\)\)\) #availability-filter-wrap/u);
+  assert.match(css, /#availability-filter-wrap\s*\{[^}]*grid-column:\s*1 \/ -1/u);
+  assert.match(css, /#availability-filter-wrap\s*\{[^}]*width:\s*100% !important/u);
+  assert.match(css, /#availability-filter\s*\{[^}]*min-width:\s*120px !important/u);
+  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 72px/u);
+  assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 70px/u);
 });
