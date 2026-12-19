@@ -422,7 +422,7 @@
   margin: 0;
   border: 2px solid #D4AF37;
   border-radius: 5px;
-  background: #171619;
+  background: #D4AF37;
   cursor: pointer;
 }
 
@@ -461,8 +461,8 @@
   padding: 12px 16px;
   border: 1px solid #D4AF37;
   border-radius: 6px;
-  background: #75152D;
-  color: #FFFFFF;
+  background: #D4AF37;
+  color: #3A0B15;
   font-size: 15px;
   font-weight: 750;
 }
