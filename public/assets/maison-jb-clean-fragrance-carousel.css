@@ -1087,3 +1087,10 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
     font-size: 16px !important;
   }
 }
+
+
+/* Preserve the established burgundy classification control while enlarging its dimensions. */
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #family-navigation {
+  background: #1E1E1E !important;
+  border-color: #493740 !important;
+}
