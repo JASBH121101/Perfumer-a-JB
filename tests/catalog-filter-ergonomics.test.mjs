@@ -32,5 +32,5 @@ test("all four filter controls retain accessible focus indication and dark luxur
     assert.ok(css.includes(selector), "missing filter selector " + selector);
   }
   assert.match(css, /select:focus-visible\s*\{[\s\S]*?outline:\s*2px solid #E6C96F/u);
-  assert.match(css, /background:\s*linear-gradient\(145deg,\s*#242124,\s*#1E1E1E 72%\)/u);
+  assert.match(css, /background:\s*#1E1E1E/u);
 });
