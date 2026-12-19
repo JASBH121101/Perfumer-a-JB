@@ -51,17 +51,6 @@ test("mobile catalogue cards keep functional labels at 12px and give price a rea
 });
 
 
-test("catalog filters and product titles meet the responsive browser-audit type scale", () => {
-  const guard = phase4StorefrontCss.slice(phase4StorefrontCss.lastIndexOf("Secondary mobile readability pass"));
-  assert.ok(guard.length > 0);
-  assert.match(guard, /#category-filter[\s\S]*?#availability-filter[\s\S]*?font-size:\s*14px\s*!important/u);
-  assert.match(guard, /#catalog-count[\s\S]*?font-size:\s*14px\s*!important/u);
-  assert.match(guard, /\.product-info h3[\s\S]*?font-size:\s*17px\s*!important/u);
-  assert.match(guard, /@media\s*\(min-width:\s*651px\) and \(max-width:\s*900px\)/u);
-  assert.match(guard, /#catalog-count[\s\S]*?font-size:\s*15px\s*!important/u);
-});
-
-
 test("final catalog stylesheet wins over compact overrides for filters, count and product titles", () => {
   assert.match(storefrontHtml, /maison-jb-clean-fragrance-carousel\.css\?[^"]*catalog-control-readability=20261219-v2/u);
   const guard = finalCatalogCss.slice(finalCatalogCss.lastIndexOf("Final public-catalog typography guard"));
