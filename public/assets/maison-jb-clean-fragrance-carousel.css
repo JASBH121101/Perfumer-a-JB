@@ -848,3 +848,34 @@ body[data-storefront-template][data-storefront-campaign] .product-sensory-profil
     min-width: 72px;
   }
 }
+
+
+/* Narrow-phone availability filter: stack its label above the select to avoid clipping. */
+@media (max-width: 380px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .availability-filter-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: start;
+    align-content: center;
+    gap: 3px;
+    height: auto;
+    min-height: 60px;
+    padding: 5px 8px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .availability-filter-wrap .filter-control-label {
+    display: block;
+    min-width: 0;
+    font-size: 12px !important;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 18px 0 2px;
+  }
+}
