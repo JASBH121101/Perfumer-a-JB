@@ -12,25 +12,25 @@ test("catalog loads the dedicated filter ergonomics layer after the existing vis
 });
 
 test("desktop search and filters have balanced, full-size control dimensions", () => {
-  assert.match(css, /grid-template-columns:s*repeat(auto-fit,s*minmax(min(100%,s*230px),s*1fr))/u);
-  assert.match(css, /min-height:s*78px/u);
-  assert.match(css, /filter-control-labels*{[sS]*?font-size:s*14pxs*!important/u);
-  assert.match(css, /filter-select-wrap selects*{[sS]*?min-height:s*42px;[sS]*?font-size:s*15pxs*!important/u);
-  assert.match(css, /search-wrap input#searchs*{[sS]*?font-size:s*16px/u);
+  assert.match(css, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*230px\),\s*1fr\)\)/u);
+  assert.match(css, /min-height:\s*78px/u);
+  assert.match(css, /filter-control-label\s*\{[\s\S]*?font-size:\s*14px\s*!important/u);
+  assert.match(css, /filter-select-wrap select\s*\{[\s\S]*?min-height:\s*42px;[\s\S]*?font-size:\s*15px\s*!important/u);
+  assert.match(css, /search-wrap input#search\s*\{[\s\S]*?font-size:\s*16px/u);
 });
 
 test("tablet and mobile filters use a two-column layout with larger touch controls", () => {
-  assert.match(css, /@media (min-width:s*651px) and (max-width:s*820px)[sS]*?repeat(2,s*minmax(0,s*1fr))/u);
-  assert.match(css, /@media (max-width:s*650px)[sS]*?repeat(2,s*minmax(0,s*1fr))/u);
-  assert.match(css, /@media (max-width:s*650px)[sS]*?min-height:s*72px/u);
-  assert.match(css, /@media (max-width:s*650px)[sS]*?font-size:s*14pxs*!important/u);
-  assert.match(css, /@media (max-width:s*380px)[sS]*?min-height:s*70px/u);
+  assert.match(css, /@media \(min-width:\s*651px\) and \(max-width:\s*820px\)[\s\S]*?repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
+  assert.match(css, /@media \(max-width:\s*650px\)[\s\S]*?repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
+  assert.match(css, /@media \(max-width:\s*650px\)[\s\S]*?min-height:\s*72px/u);
+  assert.match(css, /@media \(max-width:\s*650px\)[\s\S]*?font-size:\s*14px\s*!important/u);
+  assert.match(css, /@media \(max-width:\s*380px\)[\s\S]*?min-height:\s*70px/u);
 });
 
 test("all four filter controls retain accessible focus indication and dark luxury surfaces", () => {
   for (const selector of [".inspiration-filter-wrap", ".category-filter-wrap", ".family-filter-wrap", ".availability-filter-wrap"]) {
     assert.ok(css.includes(selector), "missing filter selector " + selector);
   }
-  assert.match(css, /select:focus-visibles*{[sS]*?outline:s*2px solid #E6C96F/u);
-  assert.match(css, /background:s*linear-gradient(145deg,s*#242124,s*#1E1E1E 72%)/u);
+  assert.match(css, /select:focus-visible\s*\{[\s\S]*?outline:\s*2px solid #E6C96F/u);
+  assert.match(css, /background:\s*linear-gradient\(145deg,\s*#242124,\s*#1E1E1E 72%\)/u);
 });
