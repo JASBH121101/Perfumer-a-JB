@@ -105,5 +105,5 @@ test("Admin browser audit records product-registration control geometry and typo
   assert.match(audit, /smallLabels:/u);
   assert.match(audit, /smallSupportingText:/u);
   assert.match(audit, /undersizedActions:/u);
-  assert.match(audit, /product-form-\+viewport\.name\+\"-\"\+theme\+\"\.png\"/u);
+  assert.ok(audit.includes("product-form-"+viewport.name+"-"+theme+".png"));
 });
