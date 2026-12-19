@@ -221,6 +221,12 @@ try {
         const availabilityOption = availabilitySelect?.selectedOptions?.[0];
         const availabilityStyle = availabilitySelect ? getComputedStyle(availabilitySelect) : null;
         const availabilityRect = availabilitySelect?.getBoundingClientRect();
+        const availabilityWrap = document.querySelector("#availability-filter-wrap");
+        const availabilityWrapRect = availabilityWrap?.getBoundingClientRect();
+        const availabilityWrapStyle = availabilityWrap ? getComputedStyle(availabilityWrap) : null;
+        const catalogTools = availabilityWrap?.closest(".catalog-tools");
+        const catalogToolsStyle = catalogTools ? getComputedStyle(catalogTools) : null;
+        const catalogToolsRect = catalogTools?.getBoundingClientRect();
         const occasionIntro = occasion?.querySelector(".maison-occasion-intro");
         const occasionIntroStyle = occasionIntro ? getComputedStyle(occasionIntro) : null;
         const profileTag = activeOccasionSlide?.querySelector(".maison-occasion-slide__profile");
@@ -345,6 +351,14 @@ try {
           availabilitySelectedLabel: availabilityOption?.textContent?.trim() || "",
           availabilitySelectedValue: availabilitySelect?.value ?? "missing",
           availabilitySelectWidth: availabilityRect?.width || 0,
+          availabilityWrapperWidth: availabilityWrapRect?.width || 0,
+          availabilityWrapperDisplay: availabilityWrapStyle?.display || "",
+          availabilityWrapperGridColumns: availabilityWrapStyle?.gridTemplateColumns || "",
+          availabilityWrapperMinWidth: availabilityWrapStyle?.minWidth || "",
+          availabilityWrapperWidthCss: availabilityWrapStyle?.width || "",
+          catalogToolsDisplay: catalogToolsStyle?.display || "",
+          catalogToolsGridColumns: catalogToolsStyle?.gridTemplateColumns || "",
+          catalogToolsWidth: catalogToolsRect?.width || 0,
           availabilitySelectColor: availabilityStyle?.color || "",
           availabilitySelectOpacity: Number(availabilityStyle?.opacity || 0),
           occasionIntroFontSize: Number.parseFloat(occasionIntroStyle?.fontSize || "0"),
