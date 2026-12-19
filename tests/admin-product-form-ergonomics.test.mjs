@@ -100,7 +100,7 @@ test("Mobile product editor stacks above the fixed Admin navigation while Save s
 test("Admin browser audit records product-registration control geometry and typography", async () => {
   const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
   assert.match(audit, /productFormViewports:\[\]/u);
-  assert.match(audit, /const formVisualMetrics=await editor\.evaluate/u);
+  assert.match(audit, /const measureProductForm=\(\)=>editor\.evaluate/u);
   assert.match(audit, /undersizedControls:/u);
   assert.match(audit, /smallLabels:/u);
   assert.match(audit, /smallSupportingText:/u);
@@ -111,8 +111,8 @@ test("Admin browser audit records product-registration control geometry and typo
 });
 
 
-test("Admin visual audit measures all three mobile product wizard steps and expanded advanced options", () => {
-  const audit = readFileSync(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+test("Admin visual audit measures all three mobile product wizard steps and expanded advanced options", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
   assert.match(audit, /const measureProductForm=\(\)=>editor\.evaluate/u);
   assert.match(audit, /for\(let nextStep=2;nextStep<=3;nextStep\+\+\)/u);
   assert.match(audit, /step-1-product-and-photos/u);
