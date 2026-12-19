@@ -537,6 +537,13 @@ try {
       }
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
       if (failedChecks.length) throw new Error("Static brand hero state failed: " + failedChecks.join(", ") + "; obstructionGeometry=" + JSON.stringify({
+        availability: {
+          selectedLabel: initial.availabilitySelectedLabel,
+          selectedValue: initial.availabilitySelectedValue,
+          selectWidth: initial.availabilitySelectWidth,
+          selectColor: initial.availabilitySelectColor,
+          selectOpacity: initial.availabilitySelectOpacity,
+        },
         fab: initial.advisorFabBounds,
         fabDataObstructed: initial.advisorFabDataObstructed,
         fabVisibility: initial.advisorFabVisibility,
