@@ -1141,12 +1141,12 @@ body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu :is
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-bottom .text-link,
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-profile__label,
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-family {
-    font-size: 12px !important;
-    line-height: 1.3 !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
   }
 
   body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-price {
-    font-size: 14px !important;
-    line-height: 1.25 !important;
+    font-size: 15px !important;
+    line-height: 1.3 !important;
   }
 }
