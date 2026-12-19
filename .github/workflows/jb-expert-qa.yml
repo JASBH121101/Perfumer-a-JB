@@ -200,13 +200,24 @@ jobs:
           test -f "$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa/src/project-cli.js"
           test -f "$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa/package.json"
 
-      - name: Instalar JB Expert QA como paquete npm
+      - name: Empaquetar JB Expert QA con npm pack
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jb-expert-qa-tarball"
+          npm pack "$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa" \
+            --pack-destination "$RUNNER_TEMP/jb-expert-qa-tarball" \
+            --ignore-scripts
+          test -s "$RUNNER_TEMP/jb-expert-qa-tarball/jb-expert-qa-0.4.0.tgz"
+
+      - name: Instalar JB Expert QA desde el paquete npm generado
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         env:
           ENGINE_PACKAGE_VERSION: "0.4.0"
         run: |
           set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/jb-expert-qa" --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa"
+          npm install --prefix "$RUNNER_TEMP/jb-expert-qa" --ignore-scripts --no-audit --no-fund \
+            "$RUNNER_TEMP/jb-expert-qa-tarball/jb-expert-qa-0.4.0.tgz"
           installed_version="$(node -p "require('$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa/package.json').version")"
           test "$installed_version" = "$ENGINE_PACKAGE_VERSION"
           echo "JB Expert QA npm package instalado: @jb/expert-qa@$installed_version"
