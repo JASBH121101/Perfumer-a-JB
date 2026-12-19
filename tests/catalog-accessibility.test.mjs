@@ -52,7 +52,7 @@ test("mobile catalogue cards keep functional labels at 13px and give price a rea
 
 
 test("final catalog stylesheet wins over compact overrides for filters, count and product titles", () => {
-  assert.match(storefrontHtml, /maison-jb-clean-fragrance-carousel\.css\?[^"]*catalog-control-readability=20261219-v4/u);
+  assert.match(storefrontHtml, /maison-jb-clean-fragrance-carousel\.css\?[^"]*catalog-control-readability=20261219-v5/u);
   const guard = finalCatalogCss.slice(finalCatalogCss.lastIndexOf("Final public-catalog typography guard"));
   assert.ok(guard.length > 0);
   assert.match(guard, /#category-filter[\s\S]*?#availability-filter[\s\S]*?font-size:\s*14px\s*!important/u);
@@ -85,4 +85,18 @@ test("narrow-phone availability filter stacks its label and select without horiz
   assert.match(guard, /availability-filter-wrap\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) !important/u);
   assert.match(guard, /#availability-filter\s*\{[^}]*width:\s*100%/u);
   assert.match(guard, /#availability-filter\s*\{[^}]*min-width:\s*0 !important/u);
+});
+
+test("MAISON JB brand eyebrow meets responsive body-text minimums", () => {
+  const guard = finalCatalogCss.slice(finalCatalogCss.lastIndexOf("Final responsive typography"));
+  assert.ok(guard.length > 0);
+  assert.match(guard, /@media \(max-width: 650px\)[\s\S]*?#la-casa \.maison-house-intro > p\.eyebrow[\s\S]*?font-size: 14px !important/u);
+  assert.match(guard, /@media \(min-width: 651px\) and \(max-width: 900px\)[\s\S]*?#la-casa \.maison-house-intro > p\.eyebrow[\s\S]*?font-size: 15px !important/u);
+  assert.match(guard, /@media \(min-width: 901px\)[\s\S]*?#la-casa \.maison-house-intro > p\.eyebrow[\s\S]*?font-size: 16px !important/u);
+});
+
+test("desktop catalog filter labels and Maison JB navigation meet readable type sizes", () => {
+  const guard = finalCatalogCss.slice(finalCatalogCss.lastIndexOf("Final responsive typography"));
+  assert.match(guard, /#category-filter-wrap,[\s\S]*?#availability-filter-wrap\s*\{[^}]*font-size: 16px !important/u);
+  assert.match(guard, /\.catalog-heading-actions \.maison-mobile-menu > nav a\s*\{[^}]*font-size: 14px !important/u);
 });
