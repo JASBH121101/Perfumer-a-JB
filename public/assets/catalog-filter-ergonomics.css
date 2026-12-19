@@ -282,3 +282,15 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
     font-size: 13px !important;
   }
 }
+
+
+/* Availability is the longest mobile facet; give it a full row so its select stays usable. */
+@media (min-width: 381px) and (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter-wrap {
+    grid-column: 1 / -1;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 10px;
+    min-height: 72px;
+    height: 72px;
+  }
+}
