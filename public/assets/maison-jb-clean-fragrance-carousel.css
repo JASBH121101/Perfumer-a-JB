@@ -909,3 +909,131 @@ body[data-storefront-template][data-storefront-campaign] .product-sensory-profil
     line-height: 1.35 !important;
   }
 }
+
+
+/* Final catalog-filter control sizing.
+   The compact filter sheet is also loaded on desktop, so normalize dimensions here
+   after all storefront sheets have been applied. */
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .search-wrap {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+  min-height: 54px !important;
+  height: 54px !important;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap:not([hidden]) {
+  box-sizing: border-box;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto 44px;
+  align-content: center;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 82px !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 8px 12px !important;
+  border: 1px solid #725D39;
+  border-radius: 9px;
+  background: #1E1E1E;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
+  display: block;
+  min-width: 0;
+  color: #E6C96F !important;
+  font-size: 15px !important;
+  font-weight: 700;
+  line-height: 1.2 !important;
+  white-space: nowrap;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px !important;
+  height: 44px !important;
+  max-height: none !important;
+  margin: 0;
+  padding: 0 28px 0 9px !important;
+  border: 1px solid #5D4B38 !important;
+  border-radius: 6px;
+  background: #272226 !important;
+  color: #F3EEE9 !important;
+  box-shadow: none;
+  font-size: 16px !important;
+  font-weight: 500;
+  line-height: 1.25 !important;
+  color-scheme: dark;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select:focus-visible {
+  outline: 2px solid #E6C96F;
+  outline-offset: 2px;
+}
+@media (min-width: 651px) and (max-width: 900px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap:not([hidden]) {
+    grid-template-rows: auto 44px;
+    min-height: 78px !important;
+    padding: 7px 10px !important;
+    gap: 5px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
+    font-size: 14px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
+    font-size: 15px !important;
+  }
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin: 12px 0 12px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .search-wrap {
+    min-height: 48px !important;
+    height: 48px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap:not([hidden]) {
+    grid-template-rows: auto 42px;
+    min-height: 72px !important;
+    padding: 6px 9px !important;
+    gap: 4px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
+    font-size: 13px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
+    min-height: 42px !important;
+    height: 42px !important;
+    font-size: 14px !important;
+    padding-inline: 8px 24px !important;
+  }
+}
+@media (max-width: 380px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap:not([hidden]) {
+    min-height: 72px !important;
+    padding: 6px 10px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
+    font-size: 13px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
+    font-size: 14px !important;
+  }
+}
