@@ -7,6 +7,8 @@ const store = readFileSync(new URL("../public/assets/store.js", import.meta.url)
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
+const catalogFilterCss = readFileSync(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
+const storefrontHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const mobileCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 
 test("static hero browser audit runs only against an isolated local preview with the product carousel disabled", () => {
@@ -218,3 +220,22 @@ test("Chromium visual audit measures all four catalog filter controls at readabl
   assert.match(audit, /selectInsideWrapper/u);
 });
 
+
+
+test("catalog filters use full-size desktop, tablet, and mobile controls with a cache-busted stylesheet", () => {
+  assert.match(storefrontHtml, /maison-jb-clean-fragrance-carousel\\.css[^"]*filter-control-dimensions=20261219-v1/u);
+  const guard = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Final catalog-filter control sizing"));
+  assert.ok(guard.length > 0);
+  assert.match(guard, /grid-template-columns: repeat\\(4, minmax\\(0, 1fr\\)\\) !important/u);
+  assert.match(guard, /min-height: 82px !important/u);
+  assert.match(guard, /font-size: 15px !important/u);
+  assert.match(guard, /height: 44px !important/u);
+  assert.match(guard, /font-size: 16px !important/u);
+  assert.match(guard, /@media \\(min-width: 651px\\) and \\(max-width: 900px\\)/u);
+  assert.match(guard, /grid-template-columns: repeat\\(2, minmax\\(0, 1fr\\)\\) !important/u);
+  assert.match(guard, /@media \\(max-width: 650px\\)/u);
+  assert.match(guard, /font-size: 13px !important/u);
+  assert.match(guard, /font-size: 14px !important/u);
+  assert.match(guard, /@media \\(max-width: 380px\\)/u);
+  assert.match(guard, /grid-template-columns: minmax\\(0, 1fr\\) !important/u);
+});
