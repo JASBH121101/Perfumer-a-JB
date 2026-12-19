@@ -30,6 +30,7 @@ test("public storefront references the refreshed accessibility CSS cache version
 
 
 const phase4StorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
+const finalCatalogCss = readFileSync(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
 
 test("mobile catalogue cards keep functional labels at 12px and give price a readable hierarchy", () => {
   assert.match(storefrontHtml, /maison-jb-phase4-mobile-storefront\.css\?[^"]*card-readability=20261219-v1/u);
@@ -58,4 +59,19 @@ test("catalog filters and product titles meet the responsive browser-audit type 
   assert.match(guard, /\.product-info h3[\s\S]*?font-size:\s*17px\s*!important/u);
   assert.match(guard, /@media\s*\(min-width:\s*651px\) and \(max-width:\s*900px\)/u);
   assert.match(guard, /#catalog-count[\s\S]*?font-size:\s*15px\s*!important/u);
+});
+
+
+test("final catalog stylesheet wins over compact overrides for filters, count and product titles", () => {
+  assert.match(storefrontHtml, /maison-jb-clean-fragrance-carousel\.css\?[^"]*catalog-control-readability=20261219-v2/u);
+  const guard = finalCatalogCss.slice(finalCatalogCss.lastIndexOf("Final public-catalog typography guard"));
+  assert.ok(guard.length > 0);
+  assert.match(guard, /#category-filter[\s\S]*?#availability-filter[\s\S]*?font-size:\s*14px\s*!important/u);
+  assert.match(guard, /#category-filter-wrap[\s\S]*?#availability-filter-wrap[\s\S]*?font-size:\s*16px\s*!important/u);
+  assert.match(guard, /#catalog-count[\s\S]*?font-size:\s*14px\s*!important/u);
+  assert.match(guard, /#product-grid > \.product-card \.product-info h3[\s\S]*?font-size:\s*17px\s*!important/u);
+  assert.match(guard, /@media \(min-width: 651px\) and \(max-width: 900px\)/u);
+  assert.match(guard, /#catalog-count[\s\S]*?font-size:\s*15px\s*!important/u);
+  assert.match(guard, /@media \(min-width: 901px\)/u);
+  assert.match(guard, /#catalog-count[\s\S]*?font-size:\s*16px\s*!important/u);
 });
