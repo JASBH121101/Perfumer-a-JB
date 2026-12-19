@@ -23,7 +23,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
   font-size: 16px;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-tools :is(
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools :is(
   .inspiration-filter-wrap,
   .category-filter-wrap,
   .family-filter-wrap,
@@ -44,7 +44,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools :is(
   background: linear-gradient(145deg, #242124, #1E1E1E 72%);
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label {
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
   display: block;
   min-width: 0;
   color: #E6C96F;
@@ -54,7 +54,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
   letter-spacing: .015em;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select {
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -73,13 +73,13 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
   line-height: 1.25;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select option,
-body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select optgroup {
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select option,
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select optgroup {
   background: #1E1E1E;
   color: #F3EEE9;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select:focus-visible {
+body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select:focus-visible {
   outline: 2px solid #E6C96F;
   outline-offset: 2px;
 }
@@ -98,7 +98,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
     margin: 12px 0 12px;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools :is(
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools :is(
     .inspiration-filter-wrap,
     .category-filter-wrap,
     .family-filter-wrap,
@@ -110,11 +110,11 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
     border-radius: 9px;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
     font-size: 12.5px !important;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
     min-height: 40px;
     height: 40px;
     padding-inline: 7px 22px;
@@ -134,7 +134,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
 }
 
 @media (max-width: 380px) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools :is(
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools :is(
     .inspiration-filter-wrap,
     .category-filter-wrap,
     .family-filter-wrap,
@@ -144,18 +144,18 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-
     padding-inline: 8px;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
     font-size: 12px !important;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
     font-size: 13px !important;
     padding-inline: 5px 19px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools * {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools * {
     scroll-behavior: auto;
     transition-duration: 0.01ms !important;
   }
