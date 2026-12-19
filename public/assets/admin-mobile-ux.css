@@ -320,3 +320,192 @@
     font-size: 19px;
   }
 }
+
+
+/* Admin login accessibility remediation — WCAG 2.2 AA. */
+.admin-body :is(#login-panel,#setup-panel) {
+  background: #1E1E1E;
+  border: 1px solid #6F5B63;
+  border-radius: 10px;
+}
+
+.admin-body :is(#login-panel,#setup-panel) > .eyebrow {
+  color: #D4AF37;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.admin-body :is(#login-panel,#setup-panel) > h1 {
+  font-size: clamp(28px, 2.5vw, 34px);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.admin-body :is(#login-panel,#setup-panel) > p.muted {
+  color: #D0C3C8;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .stack-form {
+  gap: 18px;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .stack-form > label:not(.checkbox-row) {
+  color: #F3EEE9;
+  font-size: 16px;
+  line-height: 1.45;
+  gap: 8px;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .stack-form input:not([type=checkbox]):not([type=radio]) {
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #8C737D;
+  border-radius: 6px;
+  background: #171619;
+  color: #F3EEE9;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .stack-form input:not([type=checkbox]):not([type=radio])::placeholder {
+  color: #B9A5AE;
+  opacity: 1;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .stack-form input:not([type=checkbox]):not([type=radio]):focus-visible,
+.admin-body :is(#login-panel,#setup-panel) .password-toggle:focus-visible,
+.admin-body :is(#login-panel,#setup-panel) .button:focus-visible {
+  outline: 3px solid #F0D98B;
+  outline-offset: 3px;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .password-field {
+  gap: 10px;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .password-toggle {
+  min-width: 88px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid #D4AF37;
+  border-radius: 6px;
+  background: #31242A;
+  color: #F0D98B;
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .login-remember-row {
+  display: flex !important;
+  align-items: center;
+  gap: 12px !important;
+  min-height: 44px;
+  color: #F3EEE9 !important;
+  font-size: 16px !important;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .login-remember-row input[type=checkbox] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  border: 2px solid #D4AF37;
+  border-radius: 5px;
+  background: #171619;
+  cursor: pointer;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .login-remember-row input[type=checkbox]::before {
+  content: "";
+  width: 10px;
+  height: 6px;
+  border: solid #1E1E1E;
+  border-width: 0 0 2.5px 2.5px;
+  transform: rotate(-45deg) scale(0);
+}
+
+.admin-body :is(#login-panel,#setup-panel) .login-remember-row input[type=checkbox]:checked {
+  border-color: #D4AF37;
+  background: #D4AF37;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .login-remember-row input[type=checkbox]:checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+
+.admin-body :is(#login-panel,#setup-panel) .login-remember-row input[type=checkbox]:focus-visible {
+  outline: 3px solid #F0D98B;
+  outline-offset: 3px;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .login-remember-note {
+  color: #D0C3C8;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.admin-body #login-panel .button.button-dark,
+.admin-body #setup-panel .button.button-dark {
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid #D4AF37;
+  border-radius: 6px;
+  background: #75152D;
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.admin-body #login-panel #passkey-login-button {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #D4AF37;
+  border-radius: 6px;
+  color: #F0D98B;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.admin-body :is(#login-panel,#setup-panel) .form-message {
+  color: #F0D98B;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-body .admin-header .header-link {
+  font-size: 14px;
+}
+
+@media (max-width: 480px) {
+  .admin-body :is(#login-panel,#setup-panel) {
+    margin: 20px auto;
+    padding: 22px 18px;
+  }
+
+  .admin-body :is(#login-panel,#setup-panel) > h1 {
+    font-size: 28px;
+  }
+
+  .admin-body :is(#login-panel,#setup-panel) > p.muted {
+    font-size: 15px;
+  }
+
+  .admin-body :is(#login-panel,#setup-panel) .stack-form {
+    gap: 16px;
+  }
+
+  .admin-body :is(#login-panel,#setup-panel) .login-remember-note {
+    font-size: 14px;
+  }
+}
