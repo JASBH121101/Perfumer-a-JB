@@ -2,7 +2,7 @@
    The search field and the four facets share a deliberate visual scale.
    Keep this stylesheet last in the public stylesheet stack. */
 
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
+body .catalog-section .catalog-tools {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   align-items: stretch;
@@ -10,20 +10,20 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
   margin: 16px 0 14px;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .search-wrap {
+body .catalog-section .catalog-tools .search-wrap {
   grid-column: 1 / -1 !important;
   min-height: 56px;
   height: 56px;
   padding: 5px 12px;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .search-wrap input#search {
+body .catalog-section .catalog-tools .search-wrap input#search {
   min-height: 44px;
   height: 44px;
   font-size: 16px;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools :is(
+body .catalog-section .catalog-tools :is(
   .inspiration-filter-wrap,
   .category-filter-wrap,
   .family-filter-wrap,
@@ -44,7 +44,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
   background: #1E1E1E;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
+body .catalog-section .catalog-tools .filter-control-label {
   display: block;
   min-width: 0;
   color: #E6C96F;
@@ -54,7 +54,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
   letter-spacing: .015em;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
+body .catalog-section .catalog-tools .filter-select-wrap select {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -73,32 +73,32 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
   line-height: 1.25;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select option,
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select optgroup {
+body .catalog-section .catalog-tools .filter-select-wrap select option,
+body .catalog-section .catalog-tools .filter-select-wrap select optgroup {
   background: #1E1E1E;
   color: #F3EEE9;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select:focus-visible {
+body .catalog-section .catalog-tools .filter-select-wrap select:focus-visible {
   outline: 2px solid #E6C96F;
   outline-offset: 2px;
 }
 
 @media (min-width: 651px) and (max-width: 820px) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
+  body .catalog-section .catalog-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 }
 
 @media (max-width: 650px) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
+  body .catalog-section .catalog-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 9px;
     margin: 12px 0 12px;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools :is(
+  body .catalog-section .catalog-tools :is(
     .inspiration-filter-wrap,
     .category-filter-wrap,
     .family-filter-wrap,
@@ -110,23 +110,23 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
     border-radius: 9px;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
+  body .catalog-section .catalog-tools .filter-control-label {
     font-size: 12.5px !important;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
+  body .catalog-section .catalog-tools .filter-select-wrap select {
     min-height: 40px;
     height: 40px;
     padding-inline: 7px 22px;
     font-size: 14px !important;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .search-wrap {
+  body .catalog-section .catalog-tools .search-wrap {
     min-height: 52px;
     height: 52px;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .search-wrap input#search {
+  body .catalog-section .catalog-tools .search-wrap input#search {
     min-height: 40px;
     height: 40px;
     font-size: 15px;
@@ -134,7 +134,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
 }
 
 @media (max-width: 380px) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools :is(
+  body .catalog-section .catalog-tools :is(
     .inspiration-filter-wrap,
     .category-filter-wrap,
     .family-filter-wrap,
@@ -144,18 +144,18 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
     padding-inline: 8px;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
+  body .catalog-section .catalog-tools .filter-control-label {
     font-size: 12px !important;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select {
+  body .catalog-section .catalog-tools .filter-select-wrap select {
     font-size: 13px !important;
     padding-inline: 5px 19px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools * {
+  body .catalog-section .catalog-tools * {
     scroll-behavior: auto;
     transition-duration: 0.01ms !important;
   }
@@ -163,10 +163,10 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
 
 
 /* Explicit ID-level guard: older compact-filter rules target these controls by ID. */
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #inspiration-filter-wrap,
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #category-filter-wrap,
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #family-navigation,
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter-wrap {
+body .catalog-section .catalog-tools #inspiration-filter-wrap,
+body .catalog-section .catalog-tools #category-filter-wrap,
+body .catalog-section .catalog-tools #family-navigation,
+body .catalog-section .catalog-tools #availability-filter-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
@@ -176,10 +176,10 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
   padding: 9px 13px;
 }
 
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#inspiration-filter,
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#category-filter,
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#family-filter,
-body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#availability-filter {
+body .catalog-section .catalog-tools select#inspiration-filter,
+body .catalog-section .catalog-tools select#category-filter,
+body .catalog-section .catalog-tools select#family-filter,
+body .catalog-section .catalog-tools select#availability-filter {
   width: 100%;
   min-width: 0;
   min-height: 42px !important;
@@ -189,19 +189,19 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
 }
 
 @media (max-width: 650px) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #inspiration-filter-wrap,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #category-filter-wrap,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #family-navigation,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter-wrap {
+  body .catalog-section .catalog-tools #inspiration-filter-wrap,
+  body .catalog-section .catalog-tools #category-filter-wrap,
+  body .catalog-section .catalog-tools #family-navigation,
+  body .catalog-section .catalog-tools #availability-filter-wrap {
     min-height: 72px;
     height: auto;
     padding: 8px 10px;
   }
 
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#inspiration-filter,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#category-filter,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#family-filter,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#availability-filter {
+  body .catalog-section .catalog-tools select#inspiration-filter,
+  body .catalog-section .catalog-tools select#category-filter,
+  body .catalog-section .catalog-tools select#family-filter,
+  body .catalog-section .catalog-tools select#availability-filter {
     min-height: 40px !important;
     height: 40px !important;
     font-size: 14px !important;
@@ -210,11 +210,137 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
 }
 
 @media (max-width: 380px) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#inspiration-filter,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#category-filter,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#family-filter,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#availability-filter {
+  body .catalog-section .catalog-tools select#inspiration-filter,
+  body .catalog-section .catalog-tools select#category-filter,
+  body .catalog-section .catalog-tools select#family-filter,
+  body .catalog-section .catalog-tools select#availability-filter {
     font-size: 13px !important;
     padding-inline: 5px 19px;
+  }
+}
+
+
+
+/* Mobile filter geometry: keep wrapper/control height delta at or below 20px. */
+@media (min-width: 381px) and (max-width: 650px) {
+  body .catalog-section .catalog-tools #inspiration-filter-wrap,
+  body .catalog-section .catalog-tools #category-filter-wrap,
+  body .catalog-section .catalog-tools #family-navigation,
+  body .catalog-section .catalog-tools #availability-filter-wrap {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: 7px;
+    min-height: 72px;
+    height: 72px;
+    padding: 8px;
+  }
+
+  body .catalog-section .catalog-tools .filter-control-label {
+    font-size: 12px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  body .catalog-section .catalog-tools select#inspiration-filter,
+  body .catalog-section .catalog-tools select#category-filter,
+  body .catalog-section .catalog-tools select#family-filter,
+  body .catalog-section .catalog-tools select#availability-filter {
+    min-width: 0;
+    min-height: 52px !important;
+    height: 52px !important;
+    padding-inline: 7px 20px;
+    font-size: 14px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  body .catalog-section .catalog-tools #inspiration-filter-wrap,
+  body .catalog-section .catalog-tools #category-filter-wrap,
+  body .catalog-section .catalog-tools #family-navigation,
+  body .catalog-section .catalog-tools #availability-filter-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    min-height: 70px;
+    height: 70px;
+    padding: 2px 8px;
+  }
+
+  body .catalog-section .catalog-tools .filter-control-label {
+    font-size: 12px !important;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  body .catalog-section .catalog-tools select#inspiration-filter,
+  body .catalog-section .catalog-tools select#category-filter,
+  body .catalog-section .catalog-tools select#family-filter,
+  body .catalog-section .catalog-tools select#availability-filter {
+    min-width: 0;
+    min-height: 52px !important;
+    height: 52px !important;
+    padding-inline: 5px 19px;
+    font-size: 13px !important;
+  }
+}
+
+
+/* Availability is the longest mobile facet; give it a full row so its select stays usable. */
+@media (min-width: 381px) and (max-width: 650px) {
+  body .catalog-section .catalog-tools #availability-filter-wrap {
+    grid-column: 1 / -1;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 10px;
+    min-height: 72px;
+    height: 72px;
+  }
+}
+
+
+/* When Availability is the only visible facet, it expands instead of shrinking to one auto-fit column. */
+body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter-wrap {
+  display: grid;
+  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter {
+  display: block;
+  width: 100% !important;
+  min-width: 120px !important;
+  max-width: none !important;
+}
+
+@media (min-width: 381px) and (max-width: 650px) {
+  body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    grid-row-gap: 0;
+    min-height: 72px;
+    height: 72px;
+    padding: 2px 8px;
+  }
+  body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter {
+    min-height: 52px !important;
+    height: 52px !important;
+    padding-inline: 7px 20px;
+    font-size: 14px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter-wrap {
+    min-height: 70px;
+    height: 70px;
+    padding: 2px 8px;
+    row-gap: 0;
+  }
+  body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter {
+    min-height: 52px !important;
+    height: 52px !important;
+    padding-inline: 5px 19px;
+    font-size: 13px !important;
   }
 }
