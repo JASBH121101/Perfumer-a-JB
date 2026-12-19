@@ -52,7 +52,7 @@ test("mobile catalogue cards keep functional labels at 13px and give price a rea
 
 
 test("final catalog stylesheet wins over compact overrides for filters, count and product titles", () => {
-  assert.match(storefrontHtml, /maison-jb-clean-fragrance-carousel\.css\?[^"]*catalog-control-readability=20261219-v3/u);
+  assert.match(storefrontHtml, /maison-jb-clean-fragrance-carousel\.css\?[^"]*catalog-control-readability=20261219-v4/u);
   const guard = finalCatalogCss.slice(finalCatalogCss.lastIndexOf("Final public-catalog typography guard"));
   assert.ok(guard.length > 0);
   assert.match(guard, /#category-filter[\s\S]*?#availability-filter[\s\S]*?font-size:\s*14px\s*!important/u);
@@ -76,4 +76,13 @@ test("desktop-wide availability selector retains at least 72px beside its 16px l
   assert.match(guard, /availability-filter-wrap\s*\{[^}]*min-width:\s*232px/u);
   assert.match(guard, /#availability-filter\s*\{[^}]*min-width:\s*72px/u);
   assert.match(guard, /filter-control-label\s*\{[^}]*white-space:\s*nowrap/u);
+});
+
+test("narrow-phone availability filter stacks its label and select without horizontal overflow", () => {
+  const guard = finalCatalogCss.slice(finalCatalogCss.lastIndexOf("Narrow-phone availability filter"));
+  assert.ok(guard.length > 0);
+  assert.match(guard, /@media \(max-width: 380px\)/u);
+  assert.match(guard, /availability-filter-wrap\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) !important/u);
+  assert.match(guard, /#availability-filter\s*\{[^}]*width:\s*100%/u);
+  assert.match(guard, /#availability-filter\s*\{[^}]*min-width:\s*0 !important/u);
 });
