@@ -27,3 +27,24 @@ test("public storefront references the refreshed accessibility CSS cache version
   assert.match(storefrontHtml, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(storefrontHtml, /catalog-commercial\.css\?v=20261208-persisted-orders-v1/);
 });
+
+
+const phase4StorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
+
+test("mobile catalogue cards keep functional labels at 12px and give price a readable hierarchy", () => {
+  assert.match(storefrontHtml, /maison-jb-phase4-mobile-storefront\.css\?[^"]*card-readability=20261219-v1/u);
+  const guard = phase4StorefrontCss.slice(phase4StorefrontCss.lastIndexOf("Mobile product-card readability floor"));
+  assert.ok(guard.length > 0, "Final mobile card readability guard must exist.");
+  for (const selector of [
+    ".product-kind",
+    ".product-category",
+    ".product-availability",
+    ".product-card-stock",
+    ".product-bottom .text-link",
+    ".product-sensory-profile__label",
+    ".product-sensory-family",
+  ]) assert.ok(guard.includes(selector), "Missing 12px readability rule for " + selector);
+  assert.match(guard, /font-size:\s*12px\s*!important/u);
+  assert.match(guard, /\.product-price\s*\{[^}]*font-size:\s*14px\s*!important/u);
+  assert.match(guard, /@media\s*\(max-width:\s*650px\)/u);
+});
