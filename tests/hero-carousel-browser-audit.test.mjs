@@ -224,7 +224,7 @@ test("Chromium visual audit measures all four catalog filter controls at readabl
 
 test("catalog filters use full-size desktop, tablet, and mobile controls with a cache-busted stylesheet", () => {
   assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css"));
-  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v4"));
+  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v5"));
   const guard = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Final catalog-filter control sizing"));
   assert.ok(guard.length > 0);
   for (const declaration of [
@@ -238,7 +238,7 @@ test("catalog filters use full-size desktop, tablet, and mobile controls with a 
     "@media (max-width: 650px)",
     "font-size: 13px !important;",
     "font-size: 14px !important;",
-    "@media (max-width: 380px)",
+    "@media (max-width: 340px)",
     "grid-template-columns: minmax(0, 1fr) !important;",
   ]) assert.ok(guard.includes(declaration), "Missing expected filter-control rule: " + declaration);
   const responsiveType = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Raise the two filters targeted"));
@@ -249,7 +249,7 @@ test("catalog filters use full-size desktop, tablet, and mobile controls with a 
 
 
 test("catalog classification filter retains its distinct MAISON JB burgundy boundary", () => {
-  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v4"));
+  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v5"));
   const classificationGuard = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Preserve the established burgundy classification control"));
   assert.ok(classificationGuard.includes("#family-navigation"));
   assert.ok(classificationGuard.includes("background: #1E1E1E !important;"));
