@@ -218,3 +218,67 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
     padding-inline: 5px 19px;
   }
 }
+
+
+
+/* Mobile filter geometry: keep wrapper/control height delta at or below 20px. */
+@media (min-width: 381px) and (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #inspiration-filter-wrap,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #category-filter-wrap,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #family-navigation,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter-wrap {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: 7px;
+    min-height: 72px;
+    height: 72px;
+    padding: 8px;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
+    font-size: 12px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#inspiration-filter,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#category-filter,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#family-filter,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#availability-filter {
+    min-width: 0;
+    min-height: 52px !important;
+    height: 52px !important;
+    padding-inline: 7px 20px;
+    font-size: 14px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #inspiration-filter-wrap,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #category-filter-wrap,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #family-navigation,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools #availability-filter-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    min-height: 70px;
+    height: 70px;
+    padding: 2px 8px;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
+    font-size: 12px !important;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#inspiration-filter,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#category-filter,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#family-filter,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools select#availability-filter {
+    min-width: 0;
+    min-height: 52px !important;
+    height: 52px !important;
+    padding-inline: 5px 19px;
+    font-size: 13px !important;
+  }
+}
