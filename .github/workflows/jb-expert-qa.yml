@@ -176,25 +176,40 @@ jobs:
             echo "Todavía no hay código de aplicación; se omite el análisis hasta que exista."
           fi
 
-      - name: Obtener JB Expert QA (fuente pública fijada)
+      - name: Obtener fuente versionada de JB Expert QA
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         env:
-          ENGINE_SHA: 09a72c14aea3c3fa3f0fc587a64d0ed4dba6b81a
+          ENGINE_SHA: f75b95744084f0ad4626eea7b1cdbe12dfd788ef
         run: |
           set -euo pipefail
-          engine_dir="$RUNNER_TEMP/jb-expert-qa"
-          mkdir -p "$engine_dir"
-          git -C "$engine_dir" init
-          git -C "$engine_dir" remote add origin https://github.com/JASBH121101/JB-Expert-QA.git
-          git -C "$engine_dir" fetch --depth 1 origin "$ENGINE_SHA"
-          git -C "$engine_dir" checkout --detach FETCH_HEAD
-          actual_sha="$(git -C "$engine_dir" rev-parse HEAD)"
+          engine_source="$RUNNER_TEMP/jb-expert-qa-source"
+          mkdir -p "$engine_source"
+          git -C "$engine_source" init
+          git -C "$engine_source" remote add origin https://github.com/JASBH121101/JB-Expert-QA.git
+          git -C "$engine_source" fetch --depth 1 origin "$ENGINE_SHA"
+          git -C "$engine_source" checkout --detach FETCH_HEAD
+          actual_sha="$(git -C "$engine_source" rev-parse HEAD)"
           test "$actual_sha" = "$ENGINE_SHA"
-          echo "JB Expert QA fijado en $actual_sha"
+          echo "JB Expert QA fuente fijada en $actual_sha"
 
-      - name: Instalar dependencias del motor
+      - name: Preparar paquete npm local de JB Expert QA
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
-        run: npm --prefix "$RUNNER_TEMP/jb-expert-qa" install --ignore-scripts --no-audit --no-fund
+        run: |
+          set -euo pipefail
+          node "$RUNNER_TEMP/jb-expert-qa-source/scripts/build-expert-qa-package.js"
+          test -f "$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa/src/project-cli.js"
+          test -f "$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa/package.json"
+
+      - name: Instalar JB Expert QA como paquete npm
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
+        env:
+          ENGINE_PACKAGE_VERSION: "0.4.0"
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/jb-expert-qa" --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa"
+          installed_version="$(node -p "require('$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa/package.json').version")"
+          test "$installed_version" = "$ENGINE_PACKAGE_VERSION"
+          echo "JB Expert QA npm package instalado: @jb/expert-qa@$installed_version"
 
       - name: Instalar dependencias de Perfumería JB
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_install == 'true'
@@ -227,7 +242,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
-          node "$RUNNER_TEMP/jb-expert-qa/src/project-cli.js" . \
+          node "$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa/src/project-cli.js" . \
             --config=./jb-expert-qa.config.json \
             --format=json \
             --output=.jb-expert-qa/reports/project-audit.json
@@ -374,7 +389,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
-          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" http://127.0.0.1:8787/ \
+          node "$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa/src/cli.js" http://127.0.0.1:8787/ \
             --allow-private-network \
             --matrix \
             --themes=light,dark \
@@ -402,7 +417,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
-          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" http://127.0.0.1:8787/admin/ \
+          node "$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa/src/cli.js" http://127.0.0.1:8787/admin/ \
             --allow-private-network \
             --matrix \
             --themes=light,dark \
@@ -553,7 +568,7 @@ jobs:
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports/visual-evidence
           curl --fail --silent --show-error "$TARGET_URL" >/dev/null
-          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "$TARGET_URL" \
+          node "$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa/src/cli.js" "$TARGET_URL" \
             --allow-private-network \
             --matrix \
             --themes=light,dark \
@@ -582,7 +597,7 @@ jobs:
               ;;
           esac
           mkdir -p .jb-expert-qa/reports
-          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "$TARGET_URL" \
+          node "$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa/src/cli.js" "$TARGET_URL" \
             --matrix \
             --themes=light,dark \
             --screenshots=.jb-expert-qa/reports/visual-evidence \
