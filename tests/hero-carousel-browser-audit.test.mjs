@@ -223,19 +223,22 @@ test("Chromium visual audit measures all four catalog filter controls at readabl
 
 
 test("catalog filters use full-size desktop, tablet, and mobile controls with a cache-busted stylesheet", () => {
-  assert.match(storefrontHtml, /maison-jb-clean-fragrance-carousel\\.css[^"]*filter-control-dimensions=20261219-v1/u);
+  assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css"));
+  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v1"));
   const guard = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Final catalog-filter control sizing"));
   assert.ok(guard.length > 0);
-  assert.match(guard, /grid-template-columns: repeat\\(4, minmax\\(0, 1fr\\)\\) !important/u);
-  assert.match(guard, /min-height: 82px !important/u);
-  assert.match(guard, /font-size: 15px !important/u);
-  assert.match(guard, /height: 44px !important/u);
-  assert.match(guard, /font-size: 16px !important/u);
-  assert.match(guard, /@media \\(min-width: 651px\\) and \\(max-width: 900px\\)/u);
-  assert.match(guard, /grid-template-columns: repeat\\(2, minmax\\(0, 1fr\\)\\) !important/u);
-  assert.match(guard, /@media \\(max-width: 650px\\)/u);
-  assert.match(guard, /font-size: 13px !important/u);
-  assert.match(guard, /font-size: 14px !important/u);
-  assert.match(guard, /@media \\(max-width: 380px\\)/u);
-  assert.match(guard, /grid-template-columns: minmax\\(0, 1fr\\) !important/u);
+  for (const declaration of [
+    "grid-template-columns: repeat(4, minmax(0, 1fr)) !important;",
+    "min-height: 82px !important;",
+    "font-size: 15px !important;",
+    "height: 44px !important;",
+    "font-size: 16px !important;",
+    "@media (min-width: 651px) and (max-width: 900px)",
+    "grid-template-columns: repeat(2, minmax(0, 1fr)) !important;",
+    "@media (max-width: 650px)",
+    "font-size: 13px !important;",
+    "font-size: 14px !important;",
+    "@media (max-width: 380px)",
+    "grid-template-columns: minmax(0, 1fr) !important;",
+  ]) assert.ok(guard.includes(declaration), "Missing expected filter-control rule: " + declaration);
 });
