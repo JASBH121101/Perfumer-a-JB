@@ -294,3 +294,53 @@ body .catalog-section .catalog-tools select#availability-filter {
     height: 72px;
   }
 }
+
+
+/* When Availability is the only visible facet, it expands instead of shrinking to one auto-fit column. */
+body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter-wrap {
+  display: grid;
+  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter {
+  display: block;
+  width: 100% !important;
+  min-width: 120px !important;
+  max-width: none !important;
+}
+
+@media (min-width: 381px) and (max-width: 650px) {
+  body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    grid-row-gap: 0;
+    min-height: 72px;
+    height: 72px;
+    padding: 2px 8px;
+  }
+  body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter {
+    min-height: 52px !important;
+    height: 52px !important;
+    padding-inline: 7px 20px;
+    font-size: 14px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter-wrap {
+    min-height: 70px;
+    height: 70px;
+    padding: 2px 8px;
+    row-gap: 0;
+  }
+  body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter {
+    min-height: 52px !important;
+    height: 52px !important;
+    padding-inline: 5px 19px;
+    font-size: 13px !important;
+  }
+}
