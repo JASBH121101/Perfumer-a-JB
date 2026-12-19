@@ -193,3 +193,28 @@ test("carousel audit measures desktop editorial text clipping and readability", 
   assert.ok(audit.includes("carouselEditorialTypographyLegible"));
   assert.ok(audit.includes("desktopTypographyMeetsLegibilityFloor"));
 });
+
+
+test("Chromium visual audit measures all four catalog filter controls at readable, usable dimensions", () => {
+  for (const viewport of ["mobile-320", "mobile-360", "mobile-390", "mobile-breakpoint-650", "desktop-breakpoint-651", "tablet-768", "tablet-820", "small-desktop-1024", "laptop-1280", "desktop-1366", "desktop-1536", "wide-1920"]) {
+    assert.ok(audit.includes(viewport), "Missing filter-control viewport: " + viewport);
+  }
+  for (const metric of [
+    "catalogFilterControls",
+    "wrapperWidth",
+    "wrapperHeight",
+    "labelFontSize",
+    "selectWidth",
+    "selectHeight",
+    "selectFontSize",
+    "selectInsideWrapper",
+    "catalogFilterControlsMeetResponsiveDimensions",
+  ]) assert.ok(audit.includes(metric), "Missing measured filter-control metric: " + metric);
+  assert.match(audit, /document\.querySelectorAll\("\.catalog-section \.catalog-tools \.filter-select-wrap"\)/u);
+  assert.match(audit, /catalogFilterControls\.length === 4/u);
+  assert.match(audit, /wrapperHeight: 82, labelFontSize: 15, selectHeight: 44, selectFontSize: 16/u);
+  assert.match(audit, /wrapperHeight: 78, labelFontSize: 14, selectHeight: 44, selectFontSize: 15/u);
+  assert.match(audit, /wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14/u);
+  assert.match(audit, /selectInsideWrapper/u);
+});
+
