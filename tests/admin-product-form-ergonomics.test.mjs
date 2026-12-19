@@ -95,3 +95,15 @@ test("Mobile product editor stacks above the fixed Admin navigation while Save s
   assert.ok(block.includes("inset-block-end:0;"));
   assert.ok(css.includes(".admin-body .admin-nav{\n    position:fixed;\n    z-index:90;"));
 });
+
+
+test("Admin browser audit records product-registration control geometry and typography", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  assert.match(audit, /productFormViewports:\[\]/u);
+  assert.match(audit, /const formVisualMetrics=await editor\.evaluate/u);
+  assert.match(audit, /undersizedControls:/u);
+  assert.match(audit, /smallLabels:/u);
+  assert.match(audit, /smallSupportingText:/u);
+  assert.match(audit, /undersizedActions:/u);
+  assert.match(audit, /product-form-\+viewport\.name\+\"-\"\+theme\+\"\.png\"/u);
+});
