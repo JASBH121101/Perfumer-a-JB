@@ -49,6 +49,7 @@ try {
     });
     const page = await context.newPage();
     const pageErrors = [];
+    let initial = null;
     page.on("pageerror", error => pageErrors.push(String(error.message || error).slice(0, 240)));
 
     await page.route("**/assets/runtime-config.js*", route => route.fulfill({
@@ -203,7 +204,7 @@ try {
           getComputedStyle(fab).visibility === "hidden" && fab.tabIndex === -1);
       }, null, { timeout: 5000 });
 
-      const initial = await page.evaluate(() => {
+      initial = await page.evaluate(() => {
         const hero = document.querySelector("#inicio");
         const staticContent = hero?.querySelector("[data-hero-static]");
         const carousel = hero?.querySelector("[data-hero-carousel]");
@@ -602,7 +603,7 @@ try {
         viewport: viewport.name,
         error: String(error?.message || error).slice(0, 1200),
         pageErrors,
-        catalogFilterControls: typeof initial !== "undefined" ? initial.catalogFilterControls : [],
+        catalogFilterControls: initial?.catalogFilterControls || [],
       });
     } finally {
       await context.close();
