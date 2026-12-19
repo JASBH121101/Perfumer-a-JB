@@ -109,3 +109,16 @@ test("Admin browser audit records product-registration control geometry and typo
   assert.match(audit, /editorOverflowElements:/u);
   assert.ok(audit.includes('product-form-"+viewport.name+"-"+theme+".png'));
 });
+
+
+test("Admin visual audit measures all three mobile product wizard steps and expanded advanced options", () => {
+  const audit = readFileSync(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  assert.match(audit, /const measureProductForm=\(\)=>editor\.evaluate/u);
+  assert.match(audit, /for\(let nextStep=2;nextStep<=3;nextStep\+\+\)/u);
+  assert.match(audit, /step-1-product-and-photos/u);
+  assert.match(audit, /step-2-details-and-olfactory-profile/u);
+  assert.match(audit, /step-3-inventory-and-publication/u);
+  assert.match(audit, /step-3-advanced-expanded/u);
+  assert.match(audit, /QA visual temporal/u);
+  assert.match(audit, /Never upload or submit files/u);
+});
