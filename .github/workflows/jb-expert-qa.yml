@@ -215,13 +215,8 @@ jobs:
           test -f "$package_root/src/project-cli.js"
           test -f "$package_root/package.json"
           test -s "$package_root/package-version.js"
-          # The package builder recreates src/ from the engine root and drops this package-local
-          # version module. Restore it only in the runner so the published entrypoint resolves
-          # the version generated from the standalone package manifest.
-          cat > "$package_root/src/version.js" <<'EOF'
-          export { EXPERT_QA_PACKAGE_VERSION } from "../package-version.js";
-          EOF
-          test -s "$package_root/src/version.js"
+          test -f "$package_root/src/index.js"
+          test -f "$package_root/cli/package-cli.js"
 
       - name: Empaquetar JB Expert QA con npm pack
         if: steps.source.outputs.found == 'true' && (steps.qa_scope.outputs.run_engine == 'true' || steps.npm_package_scope.outputs.run_validation == 'true')
@@ -254,20 +249,21 @@ jobs:
           test "$cli_output" = "JB Expert QA 0.4.0"
           echo "$cli_output"
           node --input-type=module <<'NODE'
-          const [engine, browser] = await Promise.all([
+          const [engine, browser, version] = await Promise.all([
             import("@jb/expert-qa"),
-            import("playwright")
+            import("playwright"),
+            import("@jb/expert-qa/version")
           ]);
           if (typeof engine.auditProject !== "function") {
             throw new Error("El paquete no exporta auditProject.");
           }
-          if (engine.EXPERT_QA_PACKAGE_VERSION !== "0.4.0") {
-            throw new Error("La API ESM no informa la versión instalada 0.4.0.");
+          if (version.EXPERT_QA_PACKAGE_VERSION !== "0.4.0") {
+            throw new Error("La ruta pública @jb/expert-qa/version no informa 0.4.0.");
           }
           if (typeof browser.chromium?.launch !== "function") {
             throw new Error("Playwright no expone chromium.launch.");
           }
-          console.log("API ESM @jb/expert-qa y Playwright: carga correcta.");
+          console.log("API ESM @jb/expert-qa, subruta de versión y Playwright: carga correcta.");
           NODE
 
       - name: Instalar dependencias de Perfumería JB
