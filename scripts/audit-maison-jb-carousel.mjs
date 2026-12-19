@@ -126,14 +126,14 @@ try {
           page: 1,
           pageSize: 12,
           pages: 1,
-          categories: [],
+          categories: [{ id: "fragancias", slug: "fragancias", name: "Fragancias", active: true }],
           departments: [],
           segments: [],
           productTypes: [],
           selectedProductType: "",
-          classifications: [],
+          classifications: [{ id: "classification:inspiracion", label: "Inspiración", count: 2 }],
           selectedClassification: "",
-          families: [],
+          families: [{ id: "family:arabe", label: "Árabe", count: 2 }],
           selectedFamily: "",
           collections: [],
           contacts: [],
@@ -221,6 +221,29 @@ try {
         const availabilityOption = availabilitySelect?.selectedOptions?.[0];
         const availabilityStyle = availabilitySelect ? getComputedStyle(availabilitySelect) : null;
         const availabilityRect = availabilitySelect?.getBoundingClientRect();
+        const catalogFilterControls = [...document.querySelectorAll(".catalog-section .catalog-tools .filter-select-wrap")]
+          .filter(wrapper => !wrapper.hidden && getComputedStyle(wrapper).display !== "none")
+          .map(wrapper => {
+            const select = wrapper.querySelector("select");
+            const label = wrapper.querySelector(".filter-control-label");
+            const wrapperRect = wrapper.getBoundingClientRect();
+            const selectRect = select?.getBoundingClientRect();
+            return {
+              id: wrapper.id || wrapper.className.toString(),
+              label: label?.textContent?.trim() || "",
+              wrapperWidth: Number(wrapperRect.width.toFixed(2)),
+              wrapperHeight: Number(wrapperRect.height.toFixed(2)),
+              labelFontSize: Number.parseFloat(label ? getComputedStyle(label).fontSize : "0"),
+              selectWidth: Number((selectRect?.width || 0).toFixed(2)),
+              selectHeight: Number((selectRect?.height || 0).toFixed(2)),
+              selectFontSize: Number.parseFloat(select ? getComputedStyle(select).fontSize : "0"),
+              selectInsideWrapper: Boolean(selectRect &&
+                selectRect.left >= wrapperRect.left - 1 &&
+                selectRect.right <= wrapperRect.right + 1 &&
+                selectRect.top >= wrapperRect.top - 1 &&
+                selectRect.bottom <= wrapperRect.bottom + 1),
+            };
+          });
         const occasionIntro = occasion?.querySelector(".maison-occasion-intro");
         const occasionIntroStyle = occasionIntro ? getComputedStyle(occasionIntro) : null;
         const profileTag = activeOccasionSlide?.querySelector(".maison-occasion-slide__profile");
@@ -344,6 +367,7 @@ try {
           activeDailyImageSource: activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.currentSrc || "",
           availabilitySelectedLabel: availabilityOption?.textContent?.trim() || "",
           availabilitySelectedValue: availabilitySelect?.value ?? "missing",
+          catalogFilterControls,
           availabilitySelectWidth: availabilityRect?.width || 0,
           availabilitySelectColor: availabilityStyle?.color || "",
           availabilitySelectOpacity: Number(availabilityStyle?.opacity || 0),
@@ -443,6 +467,28 @@ try {
         availabilityDefaultVisible: initial.availabilitySelectedLabel === "Todas" &&
           initial.availabilitySelectedValue === "" && initial.availabilitySelectWidth >= 56 &&
           initial.availabilitySelectColor !== "rgba(0, 0, 0, 0)" && initial.availabilitySelectOpacity > 0,
+        catalogFilterControlsMeetResponsiveDimensions: (() => {
+          const desktop = initial.viewportWidth > 900;
+          const tablet = initial.viewportWidth > 650 && initial.viewportWidth <= 900;
+          const mobileNarrow = initial.viewportWidth <= 380;
+          const minimums = desktop
+            ? { wrapperHeight: 82, labelFontSize: 15, selectHeight: 44, selectFontSize: 16, wrapperWidth: 170 }
+            : tablet
+              ? { wrapperHeight: 78, labelFontSize: 14, selectHeight: 44, selectFontSize: 15, wrapperWidth: 260 }
+              : mobileNarrow
+                ? { wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14, wrapperWidth: initial.viewportWidth - 40 }
+                : { wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14, wrapperWidth: 145 };
+          return initial.catalogFilterControls.length === 4 &&
+            initial.catalogFilterControls.every(control =>
+              control.wrapperHeight >= minimums.wrapperHeight &&
+              control.wrapperWidth >= minimums.wrapperWidth &&
+              control.labelFontSize >= minimums.labelFontSize &&
+              control.selectHeight >= minimums.selectHeight &&
+              control.selectFontSize >= minimums.selectFontSize &&
+              control.selectWidth >= minimums.wrapperWidth - 24 &&
+              control.selectInsideWrapper
+            );
+        })(),
         mobileOccasionCarouselReadable: initial.viewportWidth > 650 ||
           (initial.occasionSlideDisplay === "flex" &&
             initial.occasionSlideFlexDirection === "column" &&
