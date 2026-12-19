@@ -598,7 +598,12 @@ try {
       await page.screenshot({ path: resolve(screenshotRoot, viewport.name + "-static-cover.png"), fullPage: false });
       results.push({ viewport, checks, initial });
     } catch (error) {
-      failures.push({ viewport: viewport.name, error: String(error?.message || error).slice(0, 500), pageErrors });
+      failures.push({
+        viewport: viewport.name,
+        error: String(error?.message || error).slice(0, 1200),
+        pageErrors,
+        catalogFilterControls: typeof initial !== "undefined" ? initial.catalogFilterControls : [],
+      });
     } finally {
       await context.close();
     }
