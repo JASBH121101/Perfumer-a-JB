@@ -331,7 +331,7 @@
 
 .admin-body :is(#login-panel,#setup-panel) > .eyebrow {
   color: #D4AF37;
-  font-size: 14px;
+  font-size: 16px !important;
   line-height: 1.45;
 }
 
@@ -362,6 +362,7 @@
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid #8C737D;
+  border-color: #8C737D !important;
   border-radius: 6px;
   background: #171619;
   color: #F3EEE9;
@@ -451,7 +452,7 @@
 
 .admin-body :is(#login-panel,#setup-panel) .login-remember-note {
   color: #D0C3C8;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
 }
 
@@ -487,7 +488,13 @@
   font-size: 14px;
 }
 
+@media (max-width: 900px) {
+  .admin-body :is(#login-panel,#setup-panel) > .eyebrow { font-size: 15px !important; }
+  .admin-body :is(#login-panel,#setup-panel) .login-remember-note { font-size: 15px; }
+}
+
 @media (max-width: 480px) {
+  .admin-body :is(#login-panel,#setup-panel) > .eyebrow { font-size: 14px !important; }
   .admin-body :is(#login-panel,#setup-panel) {
     margin: 20px auto;
     padding: 22px 18px;
