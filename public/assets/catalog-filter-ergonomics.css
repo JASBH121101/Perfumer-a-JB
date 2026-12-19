@@ -41,7 +41,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
   padding: 9px 13px;
   border: 1px solid rgba(212, 175, 55, .48);
   border-radius: 10px;
-  background: linear-gradient(145deg, #242124, #1E1E1E 72%);
+  background: #1E1E1E;
 }
 
 body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label {
