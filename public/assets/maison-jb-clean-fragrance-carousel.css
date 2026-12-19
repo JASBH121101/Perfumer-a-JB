@@ -1021,7 +1021,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-section .catal
     padding-inline: 8px 24px !important;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 340px) {
   body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 8px !important;
