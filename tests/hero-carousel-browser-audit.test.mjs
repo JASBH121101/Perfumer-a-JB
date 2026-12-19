@@ -224,7 +224,7 @@ test("Chromium visual audit measures all four catalog filter controls at readabl
 
 test("catalog filters use full-size desktop, tablet, and mobile controls with a cache-busted stylesheet", () => {
   assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css"));
-  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v2"));
+  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v3"));
   const guard = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Final catalog-filter control sizing"));
   assert.ok(guard.length > 0);
   for (const declaration of [
@@ -241,4 +241,8 @@ test("catalog filters use full-size desktop, tablet, and mobile controls with a 
     "@media (max-width: 380px)",
     "grid-template-columns: minmax(0, 1fr) !important;",
   ]) assert.ok(guard.includes(declaration), "Missing expected filter-control rule: " + declaration);
+  const responsiveType = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Raise the two filters targeted"));
+  assert.ok(responsiveType.includes("#catalogo.catalog-section .catalog-tools select#category-filter"));
+  assert.ok(responsiveType.includes("#catalogo.catalog-section .catalog-tools select#availability-filter"));
+  assert.ok(!responsiveType.includes("#catalogo .catalog-section .catalog-tools"));
 });
