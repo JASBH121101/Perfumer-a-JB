@@ -148,6 +148,20 @@ jobs:
           FORCE_FULL_QA: ${{ inputs.run_full_qa || github.ref == 'refs/heads/feature/maison-jb-phase3-commercial-lines-foundation-20261214' || github.ref == 'refs/heads/feature/maison-jb-phase4-luxury-storefront-20261214' || github.event.pull_request.head.ref == 'feature/maison-jb-phase4-luxury-storefront-20261214' || github.ref == 'refs/heads/feat/admin-perfume-registration-ux-20261215' || github.event.pull_request.head.ref == 'feat/admin-perfume-registration-ux-20261215' || github.ref == 'refs/heads/feat/maison-occasion-zoom-ux' || github.event.pull_request.head.ref == 'feat/maison-occasion-zoom-ux' }}
         run: node scripts/qa-scope-cli.mjs
 
+      - name: Detectar cambios del workflow de instalación npm del motor
+        id: npm_package_scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$BASE_SHA" && -n "$HEAD_SHA" ]] && git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- .github/workflows/jb-expert-qa.yml; then
+            echo "run_validation=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_validation=true" >> "$GITHUB_OUTPUT"
+            echo "El workflow de integración JB Expert QA cambió; se validará el empaquetado e instalación npm."
+          fi
+
       - name: Bloquear cambios sin mapa de impacto QA
         if: steps.qa_scope.outputs.run_scope_guard == 'true'
         env:
@@ -177,7 +191,7 @@ jobs:
           fi
 
       - name: Obtener fuente versionada de JB Expert QA
-        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
+        if: steps.source.outputs.found == 'true' && (steps.qa_scope.outputs.run_engine == 'true' || steps.npm_package_scope.outputs.run_validation == 'true')
         env:
           ENGINE_SHA: f75b95744084f0ad4626eea7b1cdbe12dfd788ef
         run: |
@@ -193,15 +207,24 @@ jobs:
           echo "JB Expert QA fuente fijada en $actual_sha"
 
       - name: Preparar paquete npm local de JB Expert QA
-        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
+        if: steps.source.outputs.found == 'true' && (steps.qa_scope.outputs.run_engine == 'true' || steps.npm_package_scope.outputs.run_validation == 'true')
         run: |
           set -euo pipefail
           node "$RUNNER_TEMP/jb-expert-qa-source/scripts/build-expert-qa-package.js"
-          test -f "$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa/src/project-cli.js"
-          test -f "$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa/package.json"
+          package_root="$RUNNER_TEMP/jb-expert-qa-source/packages/expert-qa"
+          test -f "$package_root/src/project-cli.js"
+          test -f "$package_root/package.json"
+          test -s "$package_root/package-version.js"
+          # The package builder recreates src/ from the engine root and drops this package-local
+          # version module. Restore it only in the runner so the published entrypoint resolves
+          # the version generated from the standalone package manifest.
+          cat > "$package_root/src/version.js" <<'EOF'
+          export { EXPERT_QA_PACKAGE_VERSION } from "../package-version.js";
+          EOF
+          test -s "$package_root/src/version.js"
 
       - name: Empaquetar JB Expert QA con npm pack
-        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
+        if: steps.source.outputs.found == 'true' && (steps.qa_scope.outputs.run_engine == 'true' || steps.npm_package_scope.outputs.run_validation == 'true')
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jb-expert-qa-tarball"
@@ -211,7 +234,7 @@ jobs:
           test -s "$RUNNER_TEMP/jb-expert-qa-tarball/jb-expert-qa-0.4.0.tgz"
 
       - name: Instalar JB Expert QA desde el paquete npm generado
-        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
+        if: steps.source.outputs.found == 'true' && (steps.qa_scope.outputs.run_engine == 'true' || steps.npm_package_scope.outputs.run_validation == 'true')
         env:
           ENGINE_PACKAGE_VERSION: "0.4.0"
         run: |
@@ -221,6 +244,31 @@ jobs:
           installed_version="$(node -p "require('$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa/package.json').version")"
           test "$installed_version" = "$ENGINE_PACKAGE_VERSION"
           echo "JB Expert QA npm package instalado: @jb/expert-qa@$installed_version"
+
+      - name: Validar carga ESM, CLI y Playwright del paquete npm
+        if: steps.npm_package_scope.outputs.run_validation == 'true'
+        working-directory: ${{ runner.temp }}/jb-expert-qa
+        run: |
+          set -euo pipefail
+          cli_output="$(node node_modules/@jb/expert-qa/cli/package-cli.js --version)"
+          test "$cli_output" = "JB Expert QA 0.4.0"
+          echo "$cli_output"
+          node --input-type=module <<'NODE'
+          const [engine, browser] = await Promise.all([
+            import("@jb/expert-qa"),
+            import("playwright")
+          ]);
+          if (typeof engine.auditProject !== "function") {
+            throw new Error("El paquete no exporta auditProject.");
+          }
+          if (engine.EXPERT_QA_PACKAGE_VERSION !== "0.4.0") {
+            throw new Error("La API ESM no informa la versión instalada 0.4.0.");
+          }
+          if (typeof browser.chromium?.launch !== "function") {
+            throw new Error("Playwright no expone chromium.launch.");
+          }
+          console.log("API ESM @jb/expert-qa y Playwright: carga correcta.");
+          NODE
 
       - name: Instalar dependencias de Perfumería JB
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_install == 'true'
