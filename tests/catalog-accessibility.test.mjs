@@ -32,7 +32,7 @@ test("public storefront references the refreshed accessibility CSS cache version
 const phase4StorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 const finalCatalogCss = readFileSync(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
 
-test("mobile catalogue cards keep functional labels at 12px and give price a readable hierarchy", () => {
+test("mobile catalogue cards keep functional labels at 13px and give price a readable hierarchy", () => {
   assert.match(storefrontHtml, /maison-jb-phase4-mobile-storefront\.css\?[^"]*card-readability=20261219-v1/u);
   const guard = phase4StorefrontCss.slice(phase4StorefrontCss.lastIndexOf("Mobile product-card readability floor"));
   assert.ok(guard.length > 0, "Final mobile card readability guard must exist.");
@@ -45,8 +45,8 @@ test("mobile catalogue cards keep functional labels at 12px and give price a rea
     ".product-sensory-profile__label",
     ".product-sensory-family",
   ]) assert.ok(guard.includes(selector), "Missing 12px readability rule for " + selector);
-  assert.match(guard, /font-size:\s*12px\s*!important/u);
-  assert.match(guard, /\.product-price\s*\{[^}]*font-size:\s*14px\s*!important/u);
+  assert.match(guard, /font-size:\s*13px\s*!important/u);
+  assert.match(guard, /\.product-price\s*\{[^}]*font-size:\s*15px\s*!important/u);
   assert.match(guard, /@media\s*\(max-width:\s*650px\)/u);
 });
 
@@ -58,9 +58,11 @@ test("final catalog stylesheet wins over compact overrides for filters, count an
   assert.match(guard, /#category-filter[\s\S]*?#availability-filter[\s\S]*?font-size:\s*14px\s*!important/u);
   assert.match(guard, /#category-filter-wrap[\s\S]*?#availability-filter-wrap[\s\S]*?font-size:\s*16px\s*!important/u);
   assert.match(guard, /#catalog-count[\s\S]*?font-size:\s*14px\s*!important/u);
-  assert.match(guard, /#product-grid > \.product-card \.product-info h3[\s\S]*?font-size:\s*17px\s*!important/u);
+  assert.match(guard, /#product-grid \.product-card \.product-info h3[\s\S]*?font-size:\s*17px\s*!important/u);
   assert.match(guard, /@media \(min-width: 651px\) and \(max-width: 900px\)/u);
   assert.match(guard, /#catalog-count[\s\S]*?font-size:\s*15px\s*!important/u);
   assert.match(guard, /@media \(min-width: 901px\)/u);
   assert.match(guard, /#catalog-count[\s\S]*?font-size:\s*16px\s*!important/u);
+  assert.match(guard, /#la-casa \.maison-house-howto p[\s\S]*?font-size:\s*14px\s*!important/u);
+  assert.match(guard, /#open-order-dialog[\s\S]*?font-size:\s*13px\s*!important/u);
 });
