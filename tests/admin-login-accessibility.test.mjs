@@ -40,7 +40,7 @@ test("Admin login controls retain readable sizing, visible focus and keyboard-op
 
 test("Admin login palette meets WCAG contrast thresholds for text and non-text boundaries", () => {
   assert.ok(contrastRatio("#F0D98B", "#31242A") >= 4.5, "Password visibility text must meet 4.5:1.");
-  assert.ok(contrastRatio("#FFFFFF", "#75152D") >= 4.5, "Primary login button text must meet 4.5:1.");
+  assert.ok(contrastRatio("#3A0B15", "#D4AF37") >= 4.5, "Primary login button text must meet 4.5:1.");
   assert.ok(contrastRatio("#8C737D", "#1E1E1E") >= 3, "Input boundary must meet 3:1.");
-  assert.ok(contrastRatio("#D4AF37", "#1E1E1E") >= 3, "Checkbox and button boundaries must meet 3:1.");
+  assert.ok(contrastRatio("#D4AF37", "#1E1E1E") >= 3, "Checkbox fill and button boundaries must meet 3:1.");
 });
