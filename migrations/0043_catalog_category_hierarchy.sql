@@ -31,7 +31,8 @@ BEGIN
   SELECT parent_category_id
     INTO selected_parent_parent_id
     FROM catalog_categories
-    WHERE id = NEW.parent_category_id;
+    WHERE id = NEW.parent_category_id
+    FOR UPDATE;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Parent category does not exist';
