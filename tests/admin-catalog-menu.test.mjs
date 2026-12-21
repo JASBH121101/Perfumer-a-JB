@@ -41,6 +41,32 @@ test("Supplier operations include a pending-payables entry that reuses the purch
   assert.match(controller, /data-supplier-back/u);
 });
 
+test("Bundle administration belongs to Catalog and retains the existing product component hooks", () => {
+  const start = html.indexOf('id="admin-panel-catalog"');
+  const end = html.indexOf('id="admin-panel-settings"', start);
+  const section = html.slice(start, end);
+  assert.match(section, /data-catalog-open="bundles"/u);
+  assert.match(section, /id="catalog-bundles-view"[^>]*data-catalog-view="bundles"[^>]*hidden/u);
+  for (const id of ["commerce-bundle-form","commerce-bundle-product","commerce-component-options","commerce-bundle-list","commerce-bundles-message"]) {
+    assert.equal((section.match(new RegExp('id="' + id + '"',"g"))||[]).length,1,"Catalog owns one bundle hook: "+id);
+  }
+  assert.match(controller, /action === "bundles"[\s\S]*?setCatalogView\("bundles"\)/u);
+});
+
+test("Bundle reads and writes are isolated from Logistics after-sales loading", async () => {
+  const commerce = await readFile(new URL("../public/assets/admin-commerce-operations.js", import.meta.url), "utf8");
+  const bundleRefresh = commerce.slice(commerce.indexOf("async function refreshBundles"),commerce.indexOf("async function refreshAfterSales"));
+  const afterSalesRefresh = commerce.slice(commerce.indexOf("async function refreshAfterSales"),commerce.indexOf('\$("#commerce-bundle-product")'));
+  assert.match(bundleRefresh, /Promise\.all\(\[loadProducts\(\),loadBundles\(\)\]\)/u);
+  assert.doesNotMatch(bundleRefresh, /loadOrders|loadCases|after-sales/u);
+  assert.match(afterSalesRefresh, /Promise\.all\(\[loadOrders\(\),loadCases\(\)\]\)/u);
+  assert.doesNotMatch(afterSalesRefresh, /loadProducts|loadBundles|commerce\/bundles/u);
+  assert.match(commerce, /event\.detail\?\.route==="catalog"[\s\S]*?refreshBundles/u);
+  assert.match(commerce, /event\.detail\?\.route==="orders"\|\|event\.detail\?\.route==="logistics"[\s\S]*?refreshAfterSales/u);
+  assert.match(commerce, /#commerce-bundles-message/u);
+  assert.match(commerce, /#commerce-operations-message/u);
+});
+
 test("Catalog menu actions route to the existing modules without replacing their handlers", () => {
   assert.match(controller, /catalog\.querySelector\("#new-product"\)\?\.click\(\)/u);
   assert.match(controller, /\.admin-nav \[data-admin-nav="sales"\]/u);
