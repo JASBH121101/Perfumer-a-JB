@@ -365,7 +365,7 @@ export function buildPublicCatalog({
         id: String(category.id),
         name: String(category.name ?? ""),
         slug: category.slug || slugify(category.name),
-        departmentId: category.departmentId ?? category.department_id ?? null,
+        departmentId: category.departmentId ?? category.department_id ?? parent?.departmentId ?? parent?.department_id ?? null,
         parentCategoryId: parentCategoryId == null ? null : String(parentCategoryId),
         parentCategoryName: parent?.name ?? null,
         templateId: category.templateId ?? category.template_id ?? null,
