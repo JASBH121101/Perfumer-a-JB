@@ -120,6 +120,15 @@ test("Responsive Admin auditor classifies settings-style module headers as prima
   assert.ok(admin.includes("<h2>Pedidos públicos</h2>"));
 });
 
+test("Responsive Admin auditor records heading identities and a failing Inventory screenshot", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  assert.match(audit, /const headingDetails=visibleHeadings\.map\(node=>/u);
+  assert.match(audit, /cardHeadingClass:/u);
+  assert.match(audit, /operationHeadingClass:/u);
+  assert.match(audit, /narrow-mobile-light-inventory-heading-failure\.png/u);
+  assert.match(audit, /primaryHeadingSizes:metrics\.primaryHeadingSizes,headingDetails:metrics\.headingDetails/u);
+});
+
 test("Responsive Admin auditor covers all six current Catalog operations", async () => {
   const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
   for (const action of ["products","new-product","sale","suppliers","bundles","pdf"]) {
