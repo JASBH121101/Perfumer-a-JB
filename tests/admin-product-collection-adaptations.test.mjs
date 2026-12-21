@@ -87,6 +87,26 @@ test("duplicate advisor excludes the product being edited and requires a matchin
   }), []);
 });
 
+test("duplicate advisor does not compare different product types inside one catalog category", () => {
+  const products = [{
+    id: "mist",
+    categoryId: "perfumes",
+    productType: "body-mist",
+    name: "Asad Bourbon",
+    attributes: { brand: "Lattafa", concentration: "EDP", volumeMl: "100" }
+  }];
+  const matches = findPossibleProductDuplicates({
+    products,
+    draft: {
+      name: "Asad Bourbon",
+      categoryId: "perfumes",
+      productType: "perfume",
+      attributes: { brand: "Lattafa", concentration: "EDP", volumeMl: "100" }
+    }
+  });
+  assert.deepEqual(matches, []);
+});
+
 test("Admin exposes fragrance-family filtering and a non-blocking duplicate review panel", () => {
   assert.match(html, /id="product-olfactory-family-filter"/u);
   assert.match(html, /id="product-duplicate-panel"/u);
