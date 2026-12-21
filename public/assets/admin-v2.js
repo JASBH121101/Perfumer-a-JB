@@ -2,6 +2,7 @@ import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfacto
 import { AROMATIC_PROFILE_OPTIONS, normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, rankJbaeEvidenceSources, RESEARCH_ENGINE_VERSION } from "./admin-fragrance-assistant.mjs?v=20261217-spanish-profile-b1";
 import { createJbaeResearchCache, isJbaeResearchCacheReusable } from "./jbae-research-cache.mjs?v=20261217-indexeddb-b2-v2";
+import { initializeAdminProductDuplicateAdvisor } from "./admin-product-duplicate-advisor.mjs?v=20261221-jb-collection-adapt-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -2308,10 +2309,32 @@ function formatPrices(product) {
 function normalizeProductSearch(value){
   return String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es-NI").trim();
 }
+function getProductOlfactoryFamilyValues(value){
+  const values=Array.isArray(value)?value:[value];
+  return values.map(item=>String(item??"").trim()).filter(Boolean);
+}
+function syncProductOlfactoryFamilyFilter(){
+  const select=$("#product-olfactory-family-filter");
+  if(!select)return;
+  const selected=normalizeProductSearch(select.value);
+  const families=new Map();
+  (data.products||[]).forEach(product=>{
+    getProductOlfactoryFamilyValues(product.attributes?.olfactoryFamily).forEach(value=>{
+      const key=normalizeProductSearch(value);
+      if(key&&!families.has(key))families.set(key,value);
+    });
+  });
+  const collator=new Intl.Collator("es-NI",{sensitivity:"base",numeric:true});
+  const options=[...families.entries()].sort((a,b)=>collator.compare(a[1],b[1]))
+    .map(([key,label])=>new Option(label,key));
+  select.replaceChildren(new Option("Todas","all"),...options);
+  select.value=families.has(selected)?selected:"all";
+}
 function getVisibleProducts(){
   const query=normalizeProductSearch($("#product-search")?.value||"");
   const stockFilter=$("#product-stock-filter")?.value||"all";
   const statusFilter=$("#product-status-filter")?.value||"all";
+  const familyFilter=normalizeProductSearch($("#product-olfactory-family-filter")?.value||"all");
   const sort=$("#product-sort")?.value||"name-asc";
   const threshold=Math.max(1,Number(data.settings?.stockLowThreshold)||3);
   const collator=new Intl.Collator("es-NI",{sensitivity:"base",numeric:true});
@@ -2321,9 +2344,24 @@ function getVisibleProducts(){
     if(stockFilter==="available"&&stock<=0)return false;
     if(stockFilter==="low"&&(stock<=0||stock>threshold))return false;
     if(stockFilter==="out"&&stock>0)return false;
+    const familyValues=getProductOlfactoryFamilyValues(product.attributes?.olfactoryFamily);
+    if(familyFilter!=="all"&&!familyValues.some(value=>normalizeProductSearch(value)===familyFilter))return false;
     if(query){
-      const searchText=[product.name,product.sku,product.slug,product.attributes?.brand,product.productType,getProductTypeLabel(product.productType)]
-        .map(normalizeProductSearch).join(" ");
+      const fragranceSearchKeys=[
+        "classification","commercialFamily","brand","inspiredBy","inspiredBrand",
+        "concentration","volumeMl","audience","olfactoryFamily","aromaticProfiles",
+        "topNotes","heartNotes","baseNotes","characterTraits","intensityLevel",
+        "projectionLevel","sillageLevel","timesOfDay","climateTags","aroma"
+      ];
+      const fragranceSearchValues=fragranceSearchKeys.flatMap(key=>{
+        const value=product.attributes?.[key];
+        return Array.isArray(value)?value:[value];
+      });
+      const searchText=[
+        product.name,product.sku,product.slug,product.attributes?.brand,
+        product.productType,getProductTypeLabel(product.productType),
+        ...fragranceSearchValues
+      ].map(normalizeProductSearch).join(" ");
       if(!searchText.includes(query))return false;
     }
     return true;
@@ -2335,6 +2373,7 @@ function getVisibleProducts(){
   return filtered;
 }
 function renderProducts() {
+  syncProductOlfactoryFamilyFilter();
   const visibleProducts=getVisibleProducts();
   const heroProductIds=Array.isArray(data.settings?.storefront?.heroProductIds)?data.settings.storefront.heroProductIds.map(String):[];
   const summary=$("#product-list-summary");
@@ -2395,7 +2434,7 @@ $("#products-table")?.addEventListener("click",event=>{
   if(!button)return;
   void saveHeroProductSelection(button.dataset.productId,button.dataset.heroCarousel);
 });
-["#product-search","#product-stock-filter","#product-status-filter","#product-sort"].forEach(selector=>{
+["#product-search","#product-stock-filter","#product-status-filter","#product-olfactory-family-filter","#product-sort"].forEach(selector=>{
   const control=$(selector);
   if(!control)return;
   control.addEventListener(selector==="#product-search"?"input":"change",renderProducts);
@@ -3290,7 +3329,24 @@ function openEditor(product=null) {
   const touchDevice=window.matchMedia?.("(pointer: coarse)")?.matches===true;
   (touchDevice?editor:(firstField||editor)).focus({preventScroll:true});
   message("#editor-message","");
+  productDuplicateAdvisor.refresh();
 }
+const productDuplicateAdvisor=initializeAdminProductDuplicateAdvisor({
+  form:$("#product-form"),
+  panel:$("#product-duplicate-panel"),
+  getProducts:()=>data.products||[],
+  getEditingId:()=>editingId,
+  getDraft:()=>{
+    const form=$("#product-form");
+    return {
+      name:String(form?.elements?.name?.value||"").trim(),
+      categoryId:String($("#template-category-id")?.value||""),
+      productType:String($("#product-type")?.value||""),
+      attributes:collectTemplateAttributeValues()
+    };
+  },
+  openProduct:product=>openEditor(product)
+});
 function handleNewProductClick(event) {
   event.preventDefault();
   try {
