@@ -22,6 +22,8 @@ test("modified availability assets use fresh cache keys", () => {
   assert.match(html, /catalog-sharing\\.css\\?[^"]*photo-status-strip=20261221-v1/u);
   assert.match(html, /catalog-mobile-compact-cards\\.css\\?[^"]*availability-strip=20261221-v1/u);
   assert.match(html, /store\\.js\\?[^"]*availability-strip=20261221-v1/u);
+  assert.match(html, /catalog-compact-visual-refinements\\.css\\?v=20261221-compact-media-v2/u);
+  assert.match(html, /catalog-global-theme\\.css\\?v=20261221-global-theme-v2/u);
   assert.doesNotMatch(html, /photo-availability-overlay=20261218-v1|availability-overlay=20261218-v1/u);
 });
 
