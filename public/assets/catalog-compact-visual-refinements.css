@@ -442,3 +442,31 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
     white-space: nowrap !important;
   }
 }
+
+/* Editorial availability text and rectangular aromatic labels — no nested badges. */
+body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  text-align: left;
+}
+:is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory .product-sensory-family {
+  padding: 3px 7px !important;
+  border: 1px solid rgba(212,175,55,.32) !important;
+  border-radius: 2px !important;
+  background: rgba(212,175,55,.07) !important;
+  color: #E2D7C4 !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  line-height: 1.2;
+}
