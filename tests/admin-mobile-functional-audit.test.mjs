@@ -324,3 +324,17 @@ test("Credit settlement audit verifies Pendientes and Pagados as separate portfo
   assert.ok(adminScript.includes("pendingOrders=creditOrders.filter(order=>Number(order.balance||0)>0)"));
   assert.ok(adminScript.includes("settledOrders=creditOrders.filter(order=>Number(order.balance||0)<=0)"));
 });
+
+
+test("Admin functional audit opens Settings data and Security account subviews through their owning routes", () => {
+  assert.match(audit, /await navigateModule\("settings"\);\s*await openOperationView\("settings","data"\)/u);
+  assert.equal((audit.match(/await navigateModule\("security"\);\s*await openOperationView\("security","account"\)/gu) || []).length, 2);
+  assert.doesNotMatch(audit, /openOperationView\("settings","account"\)/u);
+  const settingsStart = adminHtml.indexOf('<section id="admin-panel-settings"');
+  const securityStart = adminHtml.indexOf('<section id="admin-panel-security"');
+  assert.ok(settingsStart >= 0 && securityStart > settingsStart, "Settings and Security must remain distinct physical panels");
+  const settingsPanel = adminHtml.slice(settingsStart, securityStart);
+  const securityPanel = adminHtml.slice(securityStart);
+  assert.match(settingsPanel, /data-operation-view="data"/u);
+  assert.match(securityPanel, /data-operation-view="account"/u);
+});

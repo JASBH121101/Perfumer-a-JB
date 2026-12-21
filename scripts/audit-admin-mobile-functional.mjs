@@ -1365,7 +1365,7 @@ try{
   await page.waitForFunction(()=>/copiado|seleccioná el enlace/i.test(document.querySelector("#public-catalog-copy-status")?.textContent||""));
   check("Settings required-field validation and public catalog URL copy fallback");
   await page.screenshot({path:resolve(screenshots,"settings-mobile.png"),fullPage:true});
-  await navigateModule("security");
+  await navigateModule("settings");
   await openOperationView("settings","data");
 
   const jsonDownloadPromise=page.waitForEvent("download");
@@ -1569,7 +1569,7 @@ try{
   await page.setViewportSize({width:390,height:844});
 
   await navigateModule("security");
-  await openOperationView("settings","account");
+  await openOperationView("security","account");
   // Persist a synthetic storefront request and exercise the complete order/reservation lifecycle in the Admin inbox.
   await navigateModule("catalog");
   await openProductsView();
@@ -1890,9 +1890,9 @@ try{
   await submitInboxTransition("cancelled","Solicitud de prueba cerrada después de verificar la devolución","Cancelado");
   assert.match(await page.locator("#public-order-detail").innerText(),/Cancelado/u);
   check("Admin inbox records the final cancellation after verified inventory return");
-  // The logout control lives inside the account settings view; switch there before asserting logout.
+  // The logout control lives inside the Security account view; switch there before asserting logout.
   await navigateModule("security");
-  await openOperationView("settings","account");
+  await openOperationView("security","account");
   await page.locator("#logout-button").waitFor({state:"visible"});
   await page.locator("#logout-button").click();
   await page.waitForFunction(()=>document.querySelector("#login-panel")&&!document.querySelector("#login-panel").hidden);
