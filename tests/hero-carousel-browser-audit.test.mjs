@@ -7,6 +7,11 @@ const store = readFileSync(new URL("../public/assets/store.js", import.meta.url)
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
+const catalogFilterCss = [
+  readFileSync(new URL("../public/assets/catalog-filter-ergonomics.css", import.meta.url), "utf8"),
+  readFileSync(new URL("../public/assets/catalog-filter-ergonomics-desktop-floor.css", import.meta.url), "utf8"),
+].join("\n");
+const storefrontHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const mobileCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 
 test("static hero browser audit runs only against an isolated local preview with the product carousel disabled", () => {
@@ -192,4 +197,59 @@ test("carousel audit measures desktop editorial text clipping and readability", 
   assert.ok(audit.includes("carouselEditorialDescriptionNotClipped"));
   assert.ok(audit.includes("carouselEditorialTypographyLegible"));
   assert.ok(audit.includes("desktopTypographyMeetsLegibilityFloor"));
+});
+
+
+test("Chromium visual audit measures all four catalog filter controls at readable, usable dimensions", () => {
+  for (const viewport of ["mobile-320", "mobile-360", "mobile-390", "mobile-breakpoint-650", "desktop-breakpoint-651", "tablet-768", "tablet-820", "small-desktop-1024", "laptop-1280", "desktop-1366", "desktop-1536", "wide-1920"]) {
+    assert.ok(audit.includes(viewport), "Missing filter-control viewport: " + viewport);
+  }
+  for (const metric of [
+    "catalogFilterControls",
+    "wrapperWidth",
+    "wrapperHeight",
+    "labelFontSize",
+    "selectWidth",
+    "selectHeight",
+    "selectFontSize",
+    "selectInsideWrapper",
+    "catalogFilterControlsMeetResponsiveDimensions",
+  ]) assert.ok(audit.includes(metric), "Missing measured filter-control metric: " + metric);
+  assert.match(audit, /document\.querySelectorAll\("\.catalog-section \.catalog-tools \.filter-select-wrap"\)/u);
+  assert.match(audit, /catalogFilterControls\.length === 4/u);
+  assert.match(audit, /wrapperHeight: 78, labelFontSize: 14, selectHeight: 42, selectFontSize: 15/u);
+  assert.match(audit, /wrapperHeight: 58, labelFontSize: 10\.5, selectHeight: 39, selectFontSize: 12/u);
+  assert.match(audit, /wrapperHeight: 60, labelFontSize: 11, selectHeight: 40, selectFontSize: 12/u);
+  assert.match(audit, /selectInsideWrapper/u);
+});
+
+
+
+test("catalog filters use a compact, readable mobile layout and the refreshed stylesheet", () => {
+  assert.ok(storefrontHtml.includes("catalog-filter-ergonomics.css"));
+  assert.ok(storefrontHtml.includes("storefront-density=20261221-v1"));
+  const compact = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("MAISON JB — compact, legible storefront controls"));
+  assert.ok(compact.length > 0);
+  for (const declaration of [
+    "grid-template-columns:repeat(2,minmax(0,1fr))",
+    "grid-template-rows:13px 40px",
+    "min-height:40px!important",
+    "height:40px!important",
+    "@media(max-width:360px)",
+    "grid-template-rows:12px 39px",
+    "min-height:39px!important",
+    "grid-column:1/-1",
+  ]) assert.ok(compact.includes(declaration), "Missing compact catalog-filter rule: " + declaration);
+  assert.ok(compact.includes("#inspiration-filter-wrap"));
+  assert.ok(compact.includes("#category-filter-wrap"));
+  assert.ok(compact.includes("#family-navigation"));
+  assert.ok(compact.includes("#availability-filter-wrap"));
+});
+
+
+test("catalog classification filter retains its distinct MAISON JB burgundy boundary", () => {
+  assert.ok(storefrontHtml.includes("storefront-density=20261221-v1"));
+  assert.ok(catalogFilterCss.includes("#family-navigation"));
+  assert.ok(catalogFilterCss.includes("background: #1E1E1E"));
+  assert.ok(catalogFilterCss.includes("border: 1px solid #493740"));
 });

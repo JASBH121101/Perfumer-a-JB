@@ -171,8 +171,9 @@ function renderCases() {
         (SETTLEMENT_LABELS[item.type]||item.type)+" · "+formatMoney(item.amountMinor,item.currencyCode)+(item.reference?" · "+item.reference:"")));
     }
     const actions=node("div","commerce-case-actions");
+    const canWriteAfterSales = dashboard?.dataset.canWriteOrders === "true";
     const next=CASE_TRANSITIONS[record.status]||[];
-    if(next.length){
+    if(canWriteAfterSales&&next.length){
       const form=node("form","commerce-case-transition");
       const select=node("select");select.name="status";select.setAttribute("aria-label","Nuevo estado del caso");
       for(const status of next)option(select,status,CASE_LABELS[status]||status);
@@ -180,7 +181,7 @@ function renderCases() {
       const submit=node("button","button button-outline","Actualizar estado");submit.type="submit";
       form.dataset.caseId=record.id;form.append(select,note,submit);actions.append(form);
     }
-    if(["approved","received"].includes(record.status)){
+    if(canWriteAfterSales&&["approved","received"].includes(record.status)){
       const form=node("form","commerce-case-settlement");
       form.dataset.caseId=record.id;
       const type=node("select");type.name="settlementType";type.setAttribute("aria-label","Tipo de liquidación");
@@ -198,9 +199,23 @@ async function loadCases() {
   const result=await adminApi("/api/admin/after-sales?status=all&limit=100");
   state.cases=result.cases||[];renderCases();
 }
-async function refresh() {
-  try{message("#commerce-operations-message","Actualizando…");await Promise.all([loadProducts(),loadBundles(),loadOrders(),loadCases()]);message("#commerce-operations-message","Información actualizada.","success");}
-  catch(error){message("#commerce-operations-message",error.message||"No se pudo actualizar.","error");}
+async function refreshBundles() {
+  try {
+    message("#commerce-bundles-message","Actualizando combos…");
+    await Promise.all([loadProducts(),loadBundles()]);
+    message("#commerce-bundles-message","Combos actualizados.","success");
+  } catch(error) {
+    message("#commerce-bundles-message",error.message||"No se pudieron actualizar los combos.","error");
+  }
+}
+async function refreshAfterSales() {
+  try {
+    message("#commerce-operations-message","Actualizando casos…");
+    await Promise.all([loadOrders(),loadCases()]);
+    message("#commerce-operations-message","Casos de posventa actualizados.","success");
+  } catch(error) {
+    message("#commerce-operations-message",error.message||"No se pudieron actualizar los casos de posventa.","error");
+  }
 }
 $("#commerce-bundle-product")?.addEventListener("change",renderComponentChoices);
 $("#commerce-bundle-form")?.addEventListener("submit",async event=>{
@@ -216,9 +231,9 @@ $("#commerce-bundle-form")?.addEventListener("submit",async event=>{
     await adminApi("/api/admin/commerce/bundles",{method:"POST",body:JSON.stringify({
       bundleProductId:$("#commerce-bundle-product").value,components,
     })});
-    message("#commerce-operations-message","Combo guardado. La disponibilidad se calcula según el componente con menor existencia.","success");
+    message("#commerce-bundles-message","Combo guardado. La disponibilidad se calcula según el componente con menor existencia.","success");
     form.reset();renderProducts();await loadBundles();
-  }catch(error){message("#commerce-operations-message",error.message||"No se pudo guardar el combo.","error");}
+  }catch(error){message("#commerce-bundles-message",error.message||"No se pudo guardar el combo.","error");}
   finally{if(button)button.disabled=false;}
 });
 $("#commerce-bundle-list")?.addEventListener("click",async event=>{
@@ -228,8 +243,8 @@ $("#commerce-bundle-list")?.addEventListener("click",async event=>{
     await adminApi("/api/admin/commerce/bundles/"+encodeURIComponent(button.dataset.bundleProductId)+"/status",{
       method:"PATCH",body:JSON.stringify({isActive:button.dataset.bundleActive==="true"}),
     });
-    await loadBundles();message("#commerce-operations-message","Estado del combo actualizado.","success");
-  }catch(error){message("#commerce-operations-message",error.message||"No se pudo cambiar el combo.","error");}
+    await loadBundles();message("#commerce-bundles-message","Estado del combo actualizado.","success");
+  }catch(error){message("#commerce-bundles-message",error.message||"No se pudo cambiar el combo.","error");}
   finally{button.disabled=false;}
 });
 $("#commerce-after-sales-order")?.addEventListener("change",event=>{
@@ -284,7 +299,20 @@ $("#commerce-after-sales-list")?.addEventListener("submit",async event=>{
   }catch(error){message("#commerce-operations-message",error.message||"No se pudo completar la operación.","error");}
   finally{if(button)button.disabled=false;}
 });
-$("#commerce-operations-refresh")?.addEventListener("click",refresh);
-dashboard?.addEventListener("jb:admin-module-change",event=>{if(event.detail?.module==="orders")refresh();});
-dashboard?.addEventListener("jb:admin-session-ready",()=>{if(dashboard.dataset.activeModule==="orders")refresh();});
-if(dashboard?.dataset.activeModule==="orders"&&!dashboard.hidden)refresh();
+$("#commerce-operations-refresh")?.addEventListener("click",refreshBundles);
+$("#commerce-after-sales-refresh")?.addEventListener("click",refreshAfterSales);
+dashboard?.addEventListener("jb:admin-module-change",event=>{
+  const route=event.detail?.route;
+  if(route==="catalog") void refreshBundles();
+  if(route==="orders"||route==="logistics") void refreshAfterSales();
+});
+dashboard?.addEventListener("jb:admin-session-ready",()=>{
+  const route=dashboard.dataset.activeRoute;
+  if(route==="catalog") void refreshBundles();
+  if(route==="orders"||route==="logistics") void refreshAfterSales();
+});
+if(!dashboard?.hidden){
+  const route=dashboard?.dataset.activeRoute;
+  if(route==="catalog") void refreshBundles();
+  if(route==="orders"||route==="logistics") void refreshAfterSales();
+}

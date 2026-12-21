@@ -6,7 +6,7 @@ import { GENERAL_PRODUCT_TEMPLATE_DEFINITION } from "../src/domain/product-templ
 function createMemoryRepository() {
   const state = {
     products: [],
-    categories: [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0 }],
+    categories: [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", parentCategoryId: null, isActive: true, sortOrder: 0 }],
     currencies: [{ code: "USD", name: "USD", enabled: true }, { code: "NIO", name: "NIO", enabled: true }],
     contacts: [{ id: "main", label: "WhatsApp", phone: "+505 8888-1111", isPrimary: true, showPublic: true }],
     storefront: {},
@@ -78,18 +78,40 @@ test("Admin can reassign an existing category department without altering its te
   assert.equal(cleared.templateId, "perfumes");
 });
 
+test("Admin assigns and clears a category parent without changing the technical template or department", async () => {
+  const repository = createMemoryRepository();
+  repository.state.categories.push({
+    id: "category-women", name: "Mujer", slug: "mujer",
+    templateId: "perfumes", departmentId: "beauty", parentCategoryId: null,
+    isActive: true, sortOrder: 1,
+  });
+  const application = createCatalogApplication({ repository });
+  const linked = await application.setCategoryParent("category-women", "category-perfumes");
+  assert.equal(linked.parentCategoryId, "category-perfumes");
+  assert.equal(linked.templateId, "perfumes");
+  assert.equal(linked.departmentId, "beauty");
+  const unlinked = await application.setCategoryParent("category-women", null);
+  assert.equal(unlinked.parentCategoryId, null);
+  assert.equal(unlinked.templateId, "perfumes");
+});
+
 test("paginated public catalog preserves departments from real category repository records", async () => {
   const repository = createMemoryRepository();
-  repository.state.categories[0].departmentId = "fashion";
+  repository.state.categories = [
+    { id: "category-perfumes", name: "Perfumes", slug: "perfumes", departmentId: "beauty", parentCategoryId: null, isActive: true, sortOrder: 0 },
+    { id: "category-women", name: "Mujer", slug: "mujer", departmentId: "fashion", parentCategoryId: "category-perfumes", isActive: true, sortOrder: 1 },
+  ];
   repository.getPublicCatalogPage = async () => ({
-    products: [], categoryIds: ["category-perfumes"], segments: [],
+    products: [], categoryIds: ["category-women"], segments: [],
     total: 0, page: 1, pageSize: 12, pages: 1, selectedSegment: "",
   });
   const application = createCatalogApplication({ repository });
   const catalog = await application.getPublicCatalog();
-  assert.equal(catalog.categories[0].departmentId, "fashion");
-  assert.deepEqual(catalog.departments.map(item => item.id), ["fashion"]);
-  assert.equal(catalog.departments[0].label, "FASHION");
+  assert.deepEqual(catalog.categories.map(item => item.id), ["category-perfumes", "category-women"]);
+  assert.equal(catalog.categories[1].parentCategoryId, "category-perfumes");
+  assert.equal(catalog.categories[1].parentCategoryName, "Perfumes");
+  assert.deepEqual(catalog.departments.map(item => item.id), ["beauty", "fashion"]);
+  assert.equal(catalog.departments[0].label, "BEAUTY");
 });
 
 test("Admin creates a product and Site publishes the same persisted record", async () => {

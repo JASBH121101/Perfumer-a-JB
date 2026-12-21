@@ -96,9 +96,21 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
       "SELECT id FROM catalog_categories WHERE is_active = 1 AND (id = ? OR slug = ?) LIMIT 1",
       [categoryFilter, categoryFilter],
     );
-    if (category?.id && categoryIds.includes(String(category.id))) {
-      categoryScope += " AND p.catalog_category_id = ?";
-      categoryValues.push(String(category.id));
+    if (category?.id) {
+      const scopedRows = await this.queryAll(
+        "SELECT id FROM catalog_categories WHERE is_active = 1 AND (id = ? OR parent_category_id = ?)",
+        [String(category.id), String(category.id)],
+      );
+      const availableIds = new Set(categoryIds);
+      const scopedIds = [...new Set(scopedRows
+        .map(row => String(row.id))
+        .filter(id => availableIds.has(id)))];
+      if (scopedIds.length) {
+        categoryScope += " AND p.catalog_category_id IN (" + scopedIds.map(() => "?").join(", ") + ")";
+        categoryValues.push(...scopedIds);
+      } else {
+        categoryScope += " AND 1 = 0";
+      }
     } else {
       categoryScope += " AND 1 = 0";
     }

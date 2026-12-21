@@ -218,6 +218,9 @@ function publicProduct(product, {
   if (!templateProduct) return null;
   const catalogCategory = findCatalogCategory(product, categories);
   if (product.catalogCategoryId != null && !catalogCategory) return null;
+  const parentCategory = catalogCategory?.parentCategoryId == null
+    ? null
+    : categories.find(category => String(category.id) === String(catalogCategory.parentCategoryId)) ?? null;
   const templateCategory = template;
   const images = photosEnabled ? (templateProduct.images || []) : [];
   const commercialLine = getMaisonJbCommercialLine(product.commercialLineId ?? product.commercial_line_id);
@@ -227,7 +230,9 @@ function publicProduct(product, {
     name: templateProduct.name,
     description: templateProduct.description,
     categoryId: product.catalogCategoryId ?? product.categoryId,
-    categoryName: catalogCategory?.name ?? templateCategory?.name ?? "",
+    categoryName: catalogCategory
+      ? (parentCategory ? parentCategory.name + " · " + catalogCategory.name : catalogCategory.name)
+      : (templateCategory?.name ?? ""),
     categorySlug: catalogCategory?.slug ?? slugify(catalogCategory?.name ?? templateCategory?.name ?? ""),
     commercialLine: commercialLine
       ? { id: commercialLine.id, name: commercialLine.name, subtitle: commercialLine.subtitle, description: commercialLine.description }
@@ -343,17 +348,30 @@ export function buildPublicCatalog({
   const projected = products
     .map(product => publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale, productTemplates }))
     .filter(Boolean);
+  const categoryIdsWithProducts = new Set(projected.map(product => String(product.categoryId)));
+  for (const category of categories) {
+    const parentId = category.parentCategoryId ?? category.parent_category_id ?? null;
+    if (parentId != null && categoryIdsWithProducts.has(String(category.id))) categoryIdsWithProducts.add(String(parentId));
+  }
   const availableCategories = categories
     .filter(isActiveCategory)
-    .filter(category => projected.some(product => String(product.categoryId) === String(category.id)))
-    .map(category => ({
-      id: String(category.id),
-      name: String(category.name ?? ""),
-      slug: category.slug || slugify(category.name),
-      departmentId: category.departmentId ?? category.department_id ?? null,
-      templateId: category.templateId ?? category.template_id ?? null,
-      sortOrder: Number.isInteger(category.sortOrder ?? category.sort_order) ? (category.sortOrder ?? category.sort_order) : 0,
-    }))
+    .filter(category => categoryIdsWithProducts.has(String(category.id)))
+    .map(category => {
+      const parentCategoryId = category.parentCategoryId ?? category.parent_category_id ?? null;
+      const parent = parentCategoryId == null
+        ? null
+        : categories.find(item => String(item.id) === String(parentCategoryId));
+      return {
+        id: String(category.id),
+        name: String(category.name ?? ""),
+        slug: category.slug || slugify(category.name),
+        departmentId: category.departmentId ?? category.department_id ?? parent?.departmentId ?? parent?.department_id ?? null,
+        parentCategoryId: parentCategoryId == null ? null : String(parentCategoryId),
+        parentCategoryName: parent?.name ?? null,
+        templateId: category.templateId ?? category.template_id ?? null,
+        sortOrder: Number.isInteger(category.sortOrder ?? category.sort_order) ? (category.sortOrder ?? category.sort_order) : 0,
+      };
+    })
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
   const activeDepartmentIds = new Set(availableCategories.map(category => category.departmentId).filter(Boolean));
   const availableDepartments = CATALOG_DEPARTMENTS.filter(department => activeDepartmentIds.has(department.id));
@@ -361,7 +379,11 @@ export function buildPublicCatalog({
   const categoryLookup = availableCategories.find(category =>
     category.slug === categoryFilter || category.id === categoryFilter);
   const categoryProducts = categoryFilter
-    ? (categoryLookup ? projected.filter(product => String(product.categoryId) === categoryLookup.id) : [])
+    ? (categoryLookup ? projected.filter(product => {
+      const productCategoryId = String(product.categoryId);
+      return productCategoryId === categoryLookup.id
+        || String(categories.find(item => String(item.id) === productCategoryId)?.parentCategoryId ?? "") === categoryLookup.id;
+    }) : [])
     : projected;
 
   const sourceProductsById = new Map(products.map(product => [String(product.id), product]));

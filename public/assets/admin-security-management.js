@@ -292,6 +292,6 @@ backupHost?.addEventListener("click", async event => {
 document.querySelector("#admin-security-refresh")?.addEventListener("click", () => void loadSecurityData());
 dashboard?.addEventListener("jb:admin-session-ready", () => { void loadSession().catch(() => {}); });
 dashboard?.addEventListener("jb:admin-module-change", event => {
-  if (event.detail?.module === "settings") void loadSession().catch(() => {});
+  if (event.detail?.module === "security") void loadSession().catch(() => {});
 });
 void loadSession().catch(() => {});

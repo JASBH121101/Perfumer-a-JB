@@ -201,7 +201,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261216-photo-fill-campaign-art-v1").catch(error => {
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261221-category-hierarchy-v1").catch(error => {
     catalogPdfModulePromise = null;
     throw error;
   });
@@ -223,7 +223,7 @@ import {
   getActiveTemplateTypeOptions,
   parseProductTags,
   isCategoryActive,
-} from "./catalog-options.js?v=20261208-product-template-schema-v1";
+} from "./catalog-options.js?v=20261221-category-hierarchy-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261212-inventory-current-value-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
@@ -1449,10 +1449,6 @@ async function refresh() {
     ensureCustomersLoaded().catch(() => { renderCustomerSummary(); }),
     refreshCreditPortfolio().catch(() => { renderCreditPortfolioUnavailable(); }),
     refreshDashboardFinanceSummary().catch(() => { renderDashboardFinanceUnavailable(); }),
-    refreshProcurement().catch(() => {
-      const host=$("#suppliers-list-summary");
-      if(host)host.textContent="Proveedores y compras requieren la migración 0009 y la API actualizada.";
-    }),
     refreshInventoryIntelligence().catch(() => {
       const details=$("#inventory-intelligence");if(details)details.hidden=true;
     }),
@@ -1491,7 +1487,8 @@ function renderSuppliers() {
   }).sort((a,b)=>collator.compare(a.name||"",b.name||"")*(sort==="name-desc"?-1:1));
   if(summary)summary.textContent=visible.length+" de "+suppliers.length+" proveedores";
   const typeLabels={inspired:"Inspiraciones",arabic:"Árabes",designer:"Diseñador",niche:"Nicho",wholesale:"Mayorista",other:"Otro"};
-  host.innerHTML=visible.map(item=>'<li class="supplier-list-item"><span class="supplier-list-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(typeLabels[item.supplierType]||"Otro")+' · '+escapeHtml([item.city,item.country].filter(Boolean).join(", ")||"Ubicación no indicada")+'</small><small>'+escapeHtml(item.phone||item.email||"Sin contacto")+' · '+Number(item.purchaseCount||0)+' compras</small></span><span class="supplier-list-actions"><button type="button" data-supplier-profile="'+escapeHtml(item.id)+'">Expediente</button><button type="button" data-supplier-edit="'+escapeHtml(item.id)+'">Editar</button><button type="button" data-supplier-toggle="'+escapeHtml(item.id)+'" data-active="'+(item.isActive?"false":"true")+'">'+(item.isActive?"Desactivar":"Activar")+'</button></span></li>').join("")||'<li class="muted">No hay proveedores que coincidan.</li>';
+  const canWriteProcurement=$("#dashboard")?.dataset.canWriteProcurement==="true";
+  host.innerHTML=visible.map(item=>'<li class="supplier-list-item"><span class="supplier-list-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(typeLabels[item.supplierType]||"Otro")+' · '+escapeHtml([item.city,item.country].filter(Boolean).join(", ")||"Ubicación no indicada")+'</small><small>'+escapeHtml(item.phone||item.email||"Sin contacto")+' · '+Number(item.purchaseCount||0)+' compras</small></span><span class="supplier-list-actions"><button type="button" data-supplier-profile="'+escapeHtml(item.id)+'">Expediente</button>'+(canWriteProcurement?'<button type="button" data-supplier-edit="'+escapeHtml(item.id)+'">Editar</button><button type="button" data-supplier-toggle="'+escapeHtml(item.id)+'" data-active="'+(item.isActive?"false":"true")+'">'+(item.isActive?"Desactivar":"Activar")+'</button>':"")+'</span></li>').join("")||'<li class="muted">No hay proveedores que coincidan.</li>';
   host.querySelectorAll("[data-supplier-edit]").forEach(button=>button.addEventListener("click",()=>editSupplier(button.dataset.supplierEdit)));
   host.querySelectorAll("[data-supplier-profile]").forEach(button=>button.addEventListener("click",()=>void openSupplierProfile(button.dataset.supplierProfile)));
   host.querySelectorAll("[data-supplier-toggle]").forEach(button=>button.addEventListener("click",()=>void toggleSupplier(button.dataset.supplierToggle,button.dataset.active==="true")));
@@ -1598,7 +1595,10 @@ function syncPurchaseSupplier() {
   renderPurchaseCart();
 }
 function renderPurchases() {
-  const host=$("#purchase-history-table");if(!host)return;
+  const host=$("#purchase-history-table");
+  if(!host)return;
+  const canReadProcurement=$("#dashboard")?.dataset.canReadProcurement==="true";
+  const canWriteInventory=$("#dashboard")?.dataset.canWriteInventory==="true";
   const visiblePurchases=purchaseHistoryMode==="pending"?pendingPurchases:purchases;
   const isPendingView=purchaseHistoryMode==="pending";
   const count=$("#purchase-history-count");
@@ -1613,33 +1613,59 @@ function renderPurchases() {
   if(eyebrow)eyebrow.textContent=isPendingView?"POR PAGAR":"HISTORIAL";
   const context=$("#purchase-history-context");
   if(context)context.hidden=!isPendingView;
+  const table=$("#purchase-history-table")?.closest("table");
+  if(table){
+    table.querySelectorAll("thead th").forEach((cell,index)=>{
+      if([3,4,5].includes(index))cell.hidden=!canReadProcurement;
+    });
+  }
   const payableHost=$("#purchase-payables-summary");
   if(payableHost){
-    const balances=new Map();
-    for(const purchase of pendingPurchases)if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
-    payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(getCurrencySymbol(currency))+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
+    payableHost.hidden=!canReadProcurement;
+    if(canReadProcurement){
+      const balances=new Map();
+      for(const purchase of pendingPurchases){
+        if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
+      }
+      payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(getCurrencySymbol(currency))+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
+    }else{
+      payableHost.replaceChildren();
+    }
   }
   host.innerHTML=visiblePurchases.map(item=>{
-    const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
+    const detail=(item.items||[]).map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
     const statusLabel=item.status==="reserved"?"Apartada · pendiente de retiro":"Recibida · stock ingresado";
-    const paymentStatusLabel=Number(item.balance)>0?"Saldo pendiente":"Liquidada";
-    const conversion=item.baseCurrency&&item.baseCurrency!==item.currency
-      ? '<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
-      : '<small class="purchase-fx-history">Inventario en '+escapeHtml(getCurrencySymbol(item.baseCurrency||item.currency))+'</small>';
-    const receiveAction=item.status==="reserved"
+    const paymentStatusLabel=canReadProcurement
+      ?'<small class="purchase-status">'+(Number(item.balance)>0?"Saldo pendiente":"Liquidada")+'</small>'
+      :"";
+    const conversion=canReadProcurement
+      ?(item.baseCurrency&&item.baseCurrency!==item.currency
+        ?'<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
+        :'<small class="purchase-fx-history">Inventario en '+escapeHtml(getCurrencySymbol(item.baseCurrency||item.currency))+'</small>')
+      :"";
+    const receiveAction=canWriteInventory&&item.status==="reserved"
       ?'<button type="button" class="button button-outline purchase-receive-open" data-purchase-receive="'+escapeHtml(item.id)+'">Registrar recepción</button>'
       :"";
-    const paymentAction=Number(item.balance)>0?"Registrar abono":"Ver pagos";
-    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small><small class="purchase-status">'+escapeHtml(paymentStatusLabel)+'</small>'+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+paymentAction+'</button></div></td></tr>';
+    const canWriteProcurement=$("#dashboard")?.dataset.canWriteProcurement==="true";
+    const paymentAction=canReadProcurement
+      ?'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(canWriteProcurement&&Number(item.balance)>0?"Registrar abono":"Ver pagos")+'</button>'
+      :"";
+    const financialCells=canReadProcurement
+      ?'<td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td>'
+      :'<td hidden>—</td><td hidden>—</td><td hidden>—</td>';
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt||"—")+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName||"—")+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+paymentStatusLabel+conversion+'</td>'+financialCells+'<td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+paymentAction+'</div></td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">'+(isPendingView?"No hay cuentas pendientes de pago.":"Todavía no hay compras registradas.")+'</td></tr>';
   host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
   host.querySelectorAll("[data-purchase-receive]").forEach(button=>button.addEventListener("click",()=>void openPurchaseReceive(button.dataset.purchaseReceive)));
 }
 async function refreshProcurement() {
+  const dashboard=$("#dashboard");
+  const canReadProcurement=dashboard?.dataset.canReadProcurement==="true";
+  const canReadInventory=dashboard?.dataset.canReadInventory==="true";
   const [supplierResult,purchaseResult,pendingResult]=await Promise.all([
-    api("/api/admin/suppliers"),
-    api("/api/admin/purchases?limit=100"),
-    api("/api/admin/purchases?pendingOnly=true&limit=200"),
+    canReadProcurement?api("/api/admin/suppliers"):Promise.resolve({suppliers:[]}),
+    canReadInventory?api("/api/admin/purchases?limit=100"):Promise.resolve({purchases:[]}),
+    canReadProcurement?api("/api/admin/purchases?pendingOnly=true&limit=200"):Promise.resolve({purchases:[]}),
   ]);
   suppliers=Array.isArray(supplierResult.suppliers)?supplierResult.suppliers:[];
   purchases=Array.isArray(purchaseResult.purchases)?purchaseResult.purchases:[];
@@ -1651,8 +1677,12 @@ async function refreshProcurement() {
     supplierSelect.innerHTML='<option value="">Seleccionar proveedor</option>'+active.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name)+'</option>').join("");
     supplierSelect.value=active.some(item=>String(item.id)===current)?current:"";
   }
-  supplierCurrencyOptions($("#supplier-currency")?.value||data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
-  renderSuppliers();renderPurchases();syncPurchaseSupplier();
+  if(canReadProcurement){
+    supplierCurrencyOptions($("#supplier-currency")?.value||data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
+    renderSuppliers();
+  }
+  if(canReadInventory) renderPurchases();
+  syncPurchaseSupplier();
 }
 async function refreshInventoryIntelligence() {
   const result=await api("/api/admin/inventory/intelligence");
@@ -1772,6 +1802,7 @@ async function openPurchaseReceive(id) {
   openAdminInlineOperation(dialog,{opener:returnFocus});
 }
 async function openPurchasePayment(id) {
+  if($("#dashboard")?.dataset.canReadProcurement!=="true")return;
   const returnFocus=document.activeElement;
   const order=[...purchases,...pendingPurchases].find(item=>String(item.id)===String(id));if(!order)return;
   activePurchaseId=String(order.id);
@@ -1779,7 +1810,7 @@ async function openPurchasePayment(id) {
   $("#purchase-payment-summary").textContent="Total "+formatMoney(order.total,order.currency)+" · Pendiente "+formatMoney(order.balance,order.currency);
   $("#purchase-payment-amount").max=String(order.balance);$("#purchase-payment-amount").value="";
   $("#purchase-payment-kind").value=order.status==="reserved"?"pickup":"installment";
-  $("#purchase-payment-form").hidden=Number(order.balance)<=0;
+  $("#purchase-payment-form").hidden=Number(order.balance)<=0 || $("#dashboard")?.dataset.canWriteProcurement!=="true";
   setDayFirstDateInputValue($("#purchase-payment-date"),currentLocalDate());
   $("#purchase-payment-history").innerHTML='<li class="muted">Cargando pagos…</li>';
   const dialog=$("#purchase-payment-dialog");
@@ -1955,6 +1986,22 @@ function initializeProcurement() {
   $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
   supplierCurrencyOptions(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
   syncPurchaseStatusControls();renderPurchaseCart();
+  const loadForPurchasesRoute=()=>{
+    const dashboard=$("#dashboard");
+    if(dashboard?.dataset.adminPermissionsReady!=="true") return;
+    if(dashboard?.dataset.activeRoute==="purchases") {
+      void refreshProcurement().catch(error=>{
+        const host=$("#suppliers-list-summary");
+        if(host)host.textContent=error?.message||"No se pudieron cargar las compras.";
+      });
+    }
+  };
+  $("#dashboard")?.addEventListener("jb:admin-route-change",event=>{
+    if(event.detail?.route==="purchases") loadForPurchasesRoute();
+  });
+  $("#dashboard")?.addEventListener("jb:admin-session-ready",loadForPurchasesRoute);
+  $("#dashboard")?.addEventListener("jb:admin-permissions-ready",loadForPurchasesRoute);
+  loadForPurchasesRoute();
 }
 
 function renderStats() {
@@ -2356,8 +2403,18 @@ $("#products-table")?.addEventListener("click",event=>{
 
 function renderCategories() {
   const templateSelect=$("#category-template");
+  const parentSelect=$("#category-parent");
   const departmentLabels={beauty:"BEAUTY",fashion:"FASHION",lifestyle:"LIFESTYLE"};
   const departmentOptions=[{id:"",label:"Sin departamento"},{id:"beauty",label:"BEAUTY"},{id:"fashion",label:"FASHION"},{id:"lifestyle",label:"LIFESTYLE"}];
+  const roots=data.categories.filter(category=>(category.parentCategoryId??category.parent_category_id)==null);
+  if(parentSelect){
+    const selectedParent=parentSelect.value;
+    parentSelect.innerHTML='<option value="">Categoría principal (sin padre)</option>'+roots
+      .filter(category=>category.isActive!==false)
+      .slice().sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"es"))
+      .map(category=>'<option value="'+escapeHtml(category.id)+'">'+escapeHtml(category.name)+'</option>').join("");
+    parentSelect.value=roots.some(category=>String(category.id)===selectedParent&&category.isActive!==false)?selectedParent:"";
+  }
   if(templateSelect){
     const existingValue=templateSelect.value;
     const availableTemplates=(data.productTemplates||[]).filter(template=>template?.isActive!==false);
@@ -2385,14 +2442,27 @@ function renderCategories() {
   }).sort((a,b)=>collator.compare(a.name||"",b.name||"")*(sort==="name-desc"?-1:1));
   $("#category-list").innerHTML=categories.map(category=>{
     const department=departmentLabels[category.departmentId]||"Sin departamento";
-    const options=departmentOptions.map(option=>'<option value="'+option.id+'"'+(option.id===String(category.departmentId||"")?" selected":"")+'>'+option.label+'</option>').join("");
+    const departmentHtml=departmentOptions.map(option=>'<option value="'+option.id+'"'+(option.id===String(category.departmentId||"")?" selected":"")+'>'+option.label+'</option>').join("");
+    const parentId=category.parentCategoryId??category.parent_category_id??null;
+    const parent=parentId==null?null:data.categories.find(item=>String(item.id)===String(parentId));
+    const childCount=data.categories.filter(item=>String(item.parentCategoryId??item.parent_category_id??"")===String(category.id)).length;
     const productCount=data.products.filter(product=>String(product.catalogCategoryId||product.catalog_category_id||"")===String(category.id)).length;
+    const parentOptions='<option value="">Categoría principal</option>'+roots
+      .filter(item=>String(item.id)!==String(category.id))
+      .sort((a,b)=>collator.compare(a.name||"",b.name||""))
+      .map(item=>'<option value="'+escapeHtml(item.id)+'"'+(String(item.id)===String(parentId||"")?" selected":"")+'>'+escapeHtml(item.name)+'</option>').join("");
+    const identity=parent?parent.name+' / '+category.name:category.name;
+    const hierarchyMeta=parent
+      ?'Subcategoría de '+escapeHtml(parent.name)
+      :childCount+' subcategoría'+(childCount===1?"":"s");
     return '<li class="category-list-row">'+
-      '<span class="category-list-row__identity"><strong>'+escapeHtml(category.name)+'</strong><small class="muted">'+department+' · '+productCount+' producto'+(productCount===1?"":"s")+'</small><small class="category-status-label '+(category.isActive?"is-active":"is-inactive")+'">'+(category.isActive?"Activa":"Inactiva")+'</small></span>'+
-      '<span class="category-list-row__controls"><select data-category-department="'+escapeHtml(category.id)+'" aria-label="Departamento de '+escapeHtml(category.name)+'">'+options+'</select>'+
+      '<span class="category-list-row__identity"><strong>'+escapeHtml(identity)+'</strong><small class="muted">'+escapeHtml(hierarchyMeta)+' · '+department+' · '+productCount+' producto'+(productCount===1?"":"s")+'</small><small class="category-status-label '+(category.isActive?"is-active":"is-inactive")+'">'+(category.isActive?"Activa":"Inactiva")+'</small></span>'+
+      '<span class="category-list-row__controls"><select data-category-parent="'+escapeHtml(category.id)+'" aria-label="Categoría principal de '+escapeHtml(category.name)+'"'+(childCount>0?" disabled title=\"Esta categoría tiene subcategorías\"":"")+'>'+parentOptions+'</select>'+
+      '<select data-category-department="'+escapeHtml(category.id)+'" aria-label="Departamento de '+escapeHtml(category.name)+'">'+departmentHtml+'</select>'+
       '<button type="button" role="switch" aria-checked="'+(category.isActive?"true":"false")+'" aria-label="'+(category.isActive?"Desactivar ":"Activar ")+escapeHtml(category.name)+'" class="category-status-switch" data-toggle-category="'+escapeHtml(category.id)+'" data-active="'+(category.isActive?"false":"true")+'"><span aria-hidden="true"></span></button></span>'+
       '</li>';
   }).join("") || '<li class="muted">No hay categorías que coincidan.</li>';
+  $("#category-list").querySelectorAll("[data-category-parent]").forEach(select=>select.addEventListener("change",()=>updateCategoryParent(select.dataset.categoryParent,select.value||null)));
   $("#category-list").querySelectorAll("[data-category-department]").forEach(select=>select.addEventListener("change",()=>updateCategoryDepartment(select.dataset.categoryDepartment,select.value||null)));
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
@@ -2632,7 +2702,7 @@ function resolveTemplateProductTypes(categoryId){
     ? storedTemplate.productTypes
     : (productTypes[categoryId]||[]);
 }
-function renderTemplateFields(categoryId, values={}){
+function buildTemplateFieldsMarkup(categoryId, values={}){
   const fields=resolveTemplateFieldTuples(categoryId);
   const availableTypes=resolveTemplateProductTypes(categoryId);
   // Keep the product subtype in the payload without showing a duplicate selector.
@@ -2680,9 +2750,14 @@ function renderTemplateFields(categoryId, values={}){
       ?'<p class="field-wide muted inspiration-help">Indicá el perfume y la marca originales para mostrar “Inspirado en…” en el catálogo público.</p>':"")+
     (fields.some(([key])=>key==="concentration")
       ?'<p class="field-wide muted concentration-note">Elegí la denominación que aparece en la etiqueta del fabricante.</p>':"");
-  $("#attribute-fields").innerHTML=markup;
-  syncAromaticProfilePicker($("#attribute-fields .aromatic-profile-picker"));
   return markup;
+}
+function renderTemplateFields(categoryId, values={}) {
+  const host=$("#attribute-fields");
+  if(!host)return "";
+  host.innerHTML=buildTemplateFieldsMarkup(categoryId,values);
+  syncAromaticProfilePicker(host.querySelector(".aromatic-profile-picker"));
+  return host.innerHTML;
 }
 
 const jbaeResearchCache = createJbaeResearchCache({engineVersion:RESEARCH_ENGINE_VERSION});
@@ -3267,6 +3342,16 @@ async function updateCategoryDepartment(id,departmentId) {
     message("#admin-message",error.message,true);
   }
 }
+async function updateCategoryParent(id,parentCategoryId) {
+  try {
+    await api("/api/admin/categories/"+encodeURIComponent(id)+"/parent",{method:"PATCH",body:JSON.stringify({parentCategoryId})});
+    await refresh();
+    message("#admin-message",parentCategoryId?"Subcategoría actualizada.":"Categoría principal actualizada.");
+  } catch(error) {
+    await refresh().catch(()=>{});
+    message("#admin-message",error.message,true);
+  }
+}
 $("#setup-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const formElement=event.currentTarget;
@@ -3392,8 +3477,12 @@ function renderPdfFilters() {
     .sort((a,b) => Number(a.sortOrder ?? a.sort_order ?? 0) - Number(b.sortOrder ?? b.sort_order ?? 0)
       || String(a.name || "").localeCompare(String(b.name || ""), "es"));
   select.innerHTML = '<option value="all">Todas las categorías</option>' +
-    categories.map(category => '<option value="' + escapeHtml(category.id) + '">' +
-      escapeHtml(category.name) + "</option>").join("");
+    categories.map(category => {
+      const parentId=category.parentCategoryId??category.parent_category_id??null;
+      const parent=parentId==null?null:categories.find(item=>String(item.id)===String(parentId));
+      const label=parent?parent.name+" / "+category.name:category.name;
+      return '<option value="' + escapeHtml(category.id) + '">' + escapeHtml(label) + "</option>";
+    }).join("");
   select.value = categories.some(category => String(category.id) === String(selected)) ? selected : "all";
 }
 
@@ -3452,7 +3541,9 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
       sets: "Sets",
       decants: "Decants",
     }[filters.productType] || filters.productType),
-    selectedCategory ? "Categoría: " + selectedCategory.name : "",
+    selectedCategory ? "Categoría: " + (selectedCategory.parentCategoryId
+      ? (data.categories.find(item=>String(item.id)===String(selectedCategory.parentCategoryId))?.name||"") + " / " + selectedCategory.name
+      : selectedCategory.name) : "",
   ].filter(Boolean);
   const officialLogoUrl = new URL("/assets/logo-jb-mark.svg", location.origin).href;
   let html;
@@ -4078,10 +4169,14 @@ function initializeOperatingExpenses() {
   if(!form||!monthInput||!dateInput||!currencySelect)return;
   if(!monthInput.value)monthInput.value=currentLocalDate().slice(0,7);
   if(!dateInput.value)setDayFirstDateInputValue(dateInput,currentLocalDate());
-  const options=(data.currencies||[]).filter(item=>item?.enabled!==false)
-    .map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(getCurrencySymbol(item.code)+' · '+item.name)+'</option>').join("");
+  const currencies=(data.currencies||[]).filter(item=>item?.enabled!==false);
   const previous=currencySelect.value;
-  currencySelect.innerHTML=options;
+  currencySelect.replaceChildren(...currencies.map(item=>{
+    const option=document.createElement("option");
+    option.value=String(item.code??"");
+    option.textContent=getCurrencySymbol(item.code)+" · "+String(item.name??"");
+    return option;
+  }));
   currencySelect.value=previous&&[...currencySelect.options].some(option=>option.value===previous)
     ?previous:(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
   if(form.dataset.initialized==="true")return;
@@ -4986,10 +5081,26 @@ function ensureSalesLoaded() {
   }
   return salesLoadingPromise;
 }
+function renderAvailableSaleProducts() {
+  const select=$("#sale-product");
+  if(!select)return;
+  const selected=String(select.value||"");
+  const available=data.products.filter(product=>Number(product.stockQuantity)>0);
+  select.innerHTML='<option value="">Seleccionar producto disponible</option>'+
+    available.map(product=>'<option value="'+escapeHtml(product.id)+'">'+escapeHtml(product.name)+' · '+Number(product.stockQuantity).toLocaleString("es-NI")+' en stock</option>').join("")+
+    (available.length?"":'<option value="" disabled>No hay productos con existencias disponibles</option>');
+  if(available.some(product=>String(product.id)===selected))select.value=selected;
+  else if(selected){
+    select.value="";
+    const salePrice=$("#sale-unit-sale-price"),unitCost=$("#sale-unit-cost");
+    if(salePrice)salePrice.value="";
+    if(unitCost)unitCost.value="";
+  }
+}
 function initializeSalesForm() {
   const form=$("#sale-form");if(!form)return;
   const date=$("#sale-date");if(!date.value)setDayFirstDateInputValue(date,currentLocalDate());
-  $("#sale-product").innerHTML='<option value="">Seleccionar producto</option>'+data.products.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join("");
+  renderAvailableSaleProducts();
   $("#sale-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(getCurrencySymbol(c.code))+'</option>').join("");
   $("#sale-historical-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(getCurrencySymbol(c.code))+'</option>').join("");
   $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
@@ -5677,8 +5788,14 @@ $("#category-form").addEventListener("submit",async event=>{
   event.preventDefault();const input=$("#category-name");const name=input.value.trim();if(!name)return;
   const templateId=$("#category-template")?.value||"general-products";
   const departmentId=$("#category-department")?.value||null;
-  try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId,departmentId})});input.value="";await refresh();message("#admin-message","Categoría creada con su departamento y plantilla.");}
-  catch(error){message("#admin-message",error.message,true);}
+  const parentCategoryId=$("#category-parent")?.value||null;
+  try{
+    await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId,departmentId,parentCategoryId})});
+    input.value="";
+    $("#category-parent").value="";
+    await refresh();
+    message("#admin-message",parentCategoryId?"Subcategoría creada y vinculada a su categoría principal.":"Categoría principal creada.");
+  }catch(error){message("#admin-message",error.message,true);}
 });
 if (globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__) {
   globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__.phase = "admin-v2-initialization-complete";

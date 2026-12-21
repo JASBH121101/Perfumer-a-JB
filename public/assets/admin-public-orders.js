@@ -133,6 +133,10 @@ function printPaymentReceipt(payment, order) {
 function renderPayments(order, paymentData, delivery = null) {
   const section = node("section", "public-order-payments");
   section.append(node("h4", "", "Pagos y comprobantes"));
+  if (dashboard?.dataset.canReadSales !== "true") {
+    section.append(node("p", "muted", "Tu perfil no tiene permiso para consultar los datos de pagos de este pedido."));
+    return section;
+  }
   const summary = paymentData?.summary;
   if (!summary) {
     section.append(node("p", "muted", "La función de pagos requiere que la migración 0025 esté instalada en el entorno de pruebas."));
@@ -168,7 +172,8 @@ function renderPayments(order, paymentData, delivery = null) {
     history.append(entry);
   }
   section.append(history);
-  if (summary.balanceMinor > 0 && ["accepted", "preparing", "in_transit", "delivered", "completed"].includes(order.status)) {
+  if (dashboard?.dataset.canWriteSales === "true" && summary.balanceMinor > 0 &&
+      ["accepted", "preparing", "in_transit", "delivered", "completed"].includes(order.status)) {
     const form = node("form", "public-order-payment-form");
     form.id = "public-order-payment-form";
     const amountLabel = node("label", "", "Importe recibido");
@@ -313,6 +318,11 @@ function renderDeliverySection(host, order, delivery) {
   const section = node("section", "delivery-management");
   section.append(node("h4", "", "Logística y seguimiento"));
   if (!delivery) {
+    if (dashboard?.dataset.canWriteOrders !== "true") {
+      section.append(node("p", "muted", "La entrega todavía no está configurada. Tu perfil puede consultar el pedido, pero no registrar una cotización logística."));
+      host.append(section);
+      return;
+    }
     const form = node("form", "delivery-quote-form");
     form.id = "delivery-quote-form";
     const methodLabel = node("label", "", "Modalidad");
@@ -400,8 +410,10 @@ function renderDeliverySection(host, order, delivery) {
       events.append(row);
     }
     section.append(events);
-    const allowed = [...(DELIVERY_TRANSITIONS[delivery.status] || [])];
-    if (delivery.deliveryMethod === "pickup" && delivery.status === "preparing") allowed.push("delivered");
+    const allowed = dashboard?.dataset.canWriteOrders === "true"
+      ? [...(DELIVERY_TRANSITIONS[delivery.status] || [])]
+      : [];
+    if (dashboard?.dataset.canWriteOrders === "true" && delivery.deliveryMethod === "pickup" && delivery.status === "preparing") allowed.push("delivered");
     if (allowed.length) {
       const form = node("form", "delivery-status-form");
       form.id = "delivery-status-form";
@@ -498,14 +510,16 @@ function renderReservation(reservation) {
     button.dataset.reservationId = reservation.id;
     actions.append(button);
   };
-  if (reservation.status === "active") {
-    actionButton("commit", "Comprometer inventario");
-    actionButton("release", "Liberar reserva");
-  } else if (reservation.status === "committed") {
-    actionButton("return-pending", "Registrar devolución pendiente");
+  if (dashboard?.dataset.canWriteInventory === "true") {
+    if (reservation.status === "active") {
+      actionButton("commit", "Comprometer inventario");
+      actionButton("release", "Liberar reserva");
+    } else if (reservation.status === "committed") {
+      actionButton("return-pending", "Registrar devolución pendiente");
+    }
   }
   if (actions.childElementCount) card.append(actions);
-  if (reservation.status === "return_pending") {
+  if (dashboard?.dataset.canWriteInventory === "true" && reservation.status === "return_pending") {
     const form = node("form", "public-order-restock-form");
     form.id = "public-order-restock-form";
     const label = node("label", "", "Referencia de verificación física");
@@ -629,7 +643,7 @@ function renderDetail(order, reservation, delivery) {
     if (value === "delivered") return delivery?.status === "delivered";
     return true;
   });
-  if (allowed.length) {
+  if (dashboard?.dataset.canWriteOrders === "true" && allowed.length) {
     const form = node("form", "public-order-status-form");
     form.id = "public-order-status-form";
     // The status form is created dynamically each time the selected order changes.
@@ -686,10 +700,12 @@ async function loadOrder(orderId) {
   const loadedDelivery = result.delivery || null;
   await deliverySettings.load({ force: true });
   let loadedPayments = null;
-  try {
-    loadedPayments = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId) + "/payments");
-  } catch (error) {
-    if (error?.status !== 404) throw error;
+  if (dashboard?.dataset.canReadSales === "true") {
+    try {
+      loadedPayments = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId) + "/payments");
+    } catch (error) {
+      if (error?.status !== 404) throw error;
+    }
   }
   // A module activation can auto-open the first order while the administrator
   // opens another one. Only the most recent request may update the detail panel.
@@ -920,11 +936,11 @@ deliverySettings.bind();
 $("#public-orders-refresh")?.addEventListener("click", () => loadOrders());
 $("#public-orders-status-filter")?.addEventListener("change", () => loadOrders({ keepSelection: false }));
 dashboard?.addEventListener("jb:admin-module-change", event => {
-  if (event.detail?.module === "orders") loadOrders();
+  if (event.detail?.route === "orders") loadOrders();
 });
 dashboard?.addEventListener("jb:admin-session-ready", () => {
-  if (dashboard.dataset.activeModule === "orders") loadOrders();
+  if (dashboard.dataset.activeRoute === "orders") loadOrders();
 });
-if (dashboard?.dataset.activeModule === "orders" && !dashboard.hidden) {
+if (dashboard?.dataset.activeRoute === "orders" && !dashboard.hidden) {
   loadOrders();
 }

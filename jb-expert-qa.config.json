@@ -27,19 +27,25 @@
     "maxDepth": 18
   },
   "fileSizeBaseline": {
-    "public/admin/index.html": 1597,
-    "public/assets/admin-mobile-pwa.css": 4138,
+    "public/admin/index.html": 1605,
+    "public/assets/admin-mobile-pwa.css": 4183,
     "public/assets/admin-public-orders.js": 931,
-    "public/assets/admin-v2.js": 5464,
-    "public/assets/maison-jb-phase4-mobile-storefront.css": 1132,
+    "public/assets/admin-v2.js": 5688,
+    "public/assets/maison-jb-phase4-mobile-storefront.css": 1153,
     "public/assets/product-image-studio.js": 1094,
-    "public/assets/store.js": 1590,
+    "public/assets/store.js": 1707,
     "public/assets/styles.css": 1959,
-    "scripts/audit-admin-mobile-functional.mjs": 2056,
-    "scripts/audit-catalog-product-navigation.mjs": 790,
+    "scripts/audit-admin-mobile-functional.mjs": 2109,
+    "scripts/audit-catalog-product-navigation.mjs": 815,
     "scripts/audit-public-commercial-flow.mjs": 972,
-    "scripts/performance-preview-server.mjs": 2404,
+    "scripts/performance-preview-server.mjs": 2417,
     "src/application/catalog-application.mjs": 1335,
-    "src/worker/index.mjs": 2270
+    "src/worker/index.mjs": 2270,
+    "public/assets/admin-fragrance-assistant.mjs": 826,
+    "public/assets/admin-mobile-ux.css": 497,
+    "public/assets/catalog-filter-ergonomics.css": 462,
+    "public/assets/maison-jb-clean-fragrance-carousel.css": 912,
+    "scripts/select-qa-scope.mjs": 799,
+    "src/engines/admin-engine.mjs": 671
   }
 }

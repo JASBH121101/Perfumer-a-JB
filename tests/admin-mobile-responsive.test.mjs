@@ -62,7 +62,7 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v113/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v116/u);
 });
 
 
@@ -109,4 +109,39 @@ test("Synthetic mobile audit uses explicit one-shot bootstrap failure injection 
   assert.match(functionalAudit, /fetch\("\/__qa\/fail-next-bootstrap"/u);
   assert.match(functionalAudit, /armCreateRefreshFailure[\s\S]*?createRefreshFailure[\s\S]*?Producto guardado, pero no se pudo actualizar la lista/u);
   assert.doesNotMatch(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\)/u);
+});
+
+test("Responsive Admin auditor classifies settings-style module headers as primary headings", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  const admin = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(audit, /primaryHeadingSizes=visibleHeadings\.filter\(node=>!node\.closest\("\.card-heading,\.admin-locations-module \.admin-settings-heading"\)\)/u);
+  assert.match(audit, /cardHeadingSizes=visibleHeadings\.filter\(node=>node\.closest\("\.card-heading,\.admin-locations-module \.admin-settings-heading"\)\)/u);
+  assert.ok(admin.includes('<header class="admin-settings-heading public-orders-heading">'));
+  assert.ok(admin.includes("<h2>Pedidos públicos</h2>"));
+});
+
+test("Compact Admin typography keeps route headings at 18px and secondary inventory headings compact", async () => {
+  const compact = await readFile(new URL("../public/assets/admin-mobile-ux-category-hierarchy.css", import.meta.url), "utf8");
+  assert.ok(compact.includes(".admin-body .admin-module .card-heading h2,"));
+  assert.ok(compact.includes(".admin-body .admin-module .admin-locations-module .admin-settings-heading h2{"));
+  assert.ok(compact.includes("font-size:clamp(15px,1.2vw,18px);"));
+  assert.ok(compact.includes(".admin-body .admin-module .admin-settings-heading h2{"));
+  assert.ok(compact.includes("font-size:clamp(18px,2vw,21px);"));
+});
+
+test("Responsive Admin auditor records heading identities and a failing Inventory screenshot", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  assert.match(audit, /const headingDetails=visibleHeadings\.map\(node=>/u);
+  assert.match(audit, /cardHeadingClass:/u);
+  assert.match(audit, /operationHeadingClass:/u);
+  assert.match(audit, /narrow-mobile-light-inventory-heading-failure\.png/u);
+  assert.match(audit, /primaryHeadingSizes:metrics\.primaryHeadingSizes,headingDetails:metrics\.headingDetails/u);
+});
+
+test("Responsive Admin auditor covers all six current Catalog operations", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  for (const action of ["products","new-product","sale","suppliers","bundles","pdf"]) {
+    assert.ok(audit.includes('"'+action+'"'), "Catalog responsive audit must include " + action);
+  }
+  assert.match(audit, /menuButtons\.every\(item=>item\.height>=44\)/u);
 });

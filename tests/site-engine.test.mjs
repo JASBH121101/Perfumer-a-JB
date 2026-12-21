@@ -142,6 +142,34 @@ test("site filters by category and searchable public attributes, then paginates"
   assert.equal(result.products[0].id, "p-1");
 });
 
+test("public catalog exposes parent and child categories and parent filters include child products", () => {
+  const hierarchy = [
+    { id: "cat-root", name: "Fragancias", slug: "fragancias", departmentId: "beauty", isActive: true, sortOrder: 1, parentCategoryId: null },
+    { id: "cat-women", name: "Mujer", slug: "mujer", departmentId: "beauty", isActive: true, sortOrder: 2, parentCategoryId: "cat-root" },
+  ];
+  const childProduct = {
+    ...products[0],
+    id: "p-child",
+    slug: "citrus-women",
+    catalogCategoryId: "cat-women",
+  };
+  const catalog = buildPublicCatalog({ products: [childProduct], categories: hierarchy });
+  assert.deepEqual(catalog.categories.map(item => item.id), ["cat-root", "cat-women"]);
+  const childCategory = catalog.categories.find(item => item.id === "cat-women");
+  assert.equal(childCategory.parentCategoryId, "cat-root");
+  assert.equal(childCategory.parentCategoryName, "Fragancias");
+  assert.equal(catalog.products[0].categoryName, "Fragancias · Mujer");
+
+  const parentFilter = buildPublicCatalog({
+    products: [childProduct], categories: hierarchy, filters: { category: "fragancias" },
+  });
+  assert.deepEqual(parentFilter.products.map(item => item.id), ["p-child"]);
+  const childFilter = buildPublicCatalog({
+    products: [childProduct], categories: hierarchy, filters: { category: "mujer" },
+  });
+  assert.deepEqual(childFilter.products.map(item => item.id), ["p-child"]);
+});
+
 test("site supports public custom searchable fields without exposing private fields", () => {
   const productsWithCustom = [{
     ...products[0],

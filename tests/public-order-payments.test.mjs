@@ -160,3 +160,12 @@ test("migration 0036 stores a requested checkout method without recording a paym
   assert.match(migration, /payment_method IS NULL OR payment_method IN \('transfer', 'cash_on_delivery'\)/u);
   assert.doesNotMatch(migration, /INSERT INTO public_order_payments|status\s*=\s*'received'/iu);
 });
+
+test("Public order detail does not call payment reads or expose writes without the matching scopes", async () => {
+  const admin = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+  assert.match(admin, /dashboard\?\.dataset\.canReadSales !== "true"/u);
+  assert.match(admin, /dashboard\?\.dataset\.canWriteSales === "true"/u);
+  assert.match(admin, /dashboard\?\.dataset\.canWriteOrders === "true"/u);
+  assert.match(admin, /dashboard\?\.dataset\.canWriteInventory === "true"/u);
+  assert.match(admin, /if \(dashboard\?\.dataset\.canReadSales === "true"\) \{[\s\S]*?\/payments/u);
+});

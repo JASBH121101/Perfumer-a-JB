@@ -1232,6 +1232,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const productMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
   const categoryDepartmentMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/department$/u);
+  const categoryParentMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/parent$/u);
 
   const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/u);
   const customerMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)$/u);
@@ -1856,6 +1857,23 @@ async function handleAdmin(request, url, application, database, now, env) {
       return json({ success: true, category });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_category_department", error.message);
+      throw error;
+    }
+  }
+  if (categoryParentMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const categoryId = decodeURIComponent(categoryParentMatch[1]);
+    const body = await readJson(request);
+    if (!body || typeof body !== "object" || Array.isArray(body)
+      || !Object.prototype.hasOwnProperty.call(body, "parentCategoryId")
+      || (body.parentCategoryId !== null && typeof body.parentCategoryId !== "string")) {
+      throw new HttpError(400, "invalid_category_parent", "parentCategoryId must be a category ID or null");
+    }
+    try {
+      const category = await application.setCategoryParent(categoryId, body.parentCategoryId);
+      return json({ success: true, category });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_category_parent", error.message);
       throw error;
     }
   }

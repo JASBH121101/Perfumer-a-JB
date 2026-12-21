@@ -32,9 +32,9 @@ const fillDateSegments = async (scope, selector, value) => {
   await scope.locator("#" + id + "-month").fill(match[2]);
   await scope.locator("#" + id + "-year").fill(match[3]);
 };
-const clickAdminNavigation = async (module, page) => {
+const clickAdminNavigation = async (routeKey, page) => {
   const toggle = page.locator("#admin-menu-toggle");
-  const target = page.locator("#admin-nav-" + module);
+  const target = page.locator("#admin-nav-" + routeKey);
   if (!(await target.isVisible()) && await toggle.getAttribute("aria-expanded") !== "true") {
     // The navigation module may initialize after the synthetic dashboard becomes visible.
     // Dispatch the real toggle handler, then wait for the drawer to expose its controls.
@@ -42,7 +42,14 @@ const clickAdminNavigation = async (module, page) => {
   }
   await target.waitFor({ state: "visible", timeout: 5000 });
   await target.click();
-  await page.waitForFunction(key => document.querySelector("#dashboard")?.dataset.activeModule === key, module, { timeout: 5000 });
+  // Logical routes can share a physical panel: e.g. purchases uses the Catalog panel.
+  // Validate the selected route, not the panel owner stored in data-active-module.
+  await page.waitForFunction(key => {
+    const dashboard = document.querySelector("#dashboard");
+    const selectedRoute = document.getElementById("admin-nav-" + key);
+    return dashboard?.dataset.activeRoute === key &&
+      selectedRoute?.getAttribute("aria-current") === "page";
+  }, routeKey, { timeout: 5000 });
 };
 const openOperationView = async (module, view, page) => {
   await clickAdminNavigation(module, page);
@@ -155,11 +162,12 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
     const dashboard = document.querySelector("#dashboard");
     return dashboard && !dashboard.hidden;
   }, null, { timeout: 15000 });
-  await clickAdminNavigation("catalog", page);
-  await page.locator('[data-catalog-open="suppliers"]').click();
+  // Purchases is the canonical route that loads procurement data; its UI remains hosted in the Catalog panel.
+  await clickAdminNavigation("purchases", page);
   await page.locator("#catalog-suppliers-view").waitFor({ state: "visible" });
   await page.locator('[data-supplier-open="purchase"]').click();
   await page.locator("#purchase-form").waitFor({ state: "visible" });
+  await page.locator('#purchase-supplier option[value="qa-supplier-usd"]').waitFor({ state: "attached", timeout: 10000 });
   await page.locator("#purchase-supplier").selectOption("qa-supplier-usd");
   assert.equal(await page.locator("#purchase-currency").inputValue(), "USD");
   assert.equal(await page.locator("#purchase-product option").count(), 2);
@@ -470,8 +478,8 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#category-name").fill("QA Colección temporal");
   await page.locator("#category-department").selectOption("fashion");
   await page.locator('#category-form button[type="submit"]').click();
-  await page.getByText("Categoría creada con su departamento y plantilla.").waitFor({ timeout: 10000 });
-  const categoryRow = page.locator("#category-list li").filter({ hasText: "QA Colección temporal" });
+  await page.getByText("Categoría principal creada.").waitFor({ timeout: 10000 });
+  const categoryRow = page.locator("#category-list li").filter({ has: page.locator('strong:text-is("QA Colección temporal")') });
   await categoryRow.waitFor({ state: "visible" });
   await categoryRow.locator("small.muted").filter({ hasText: "FASHION" }).waitFor({ timeout: 10000 });
   const categoryToggle = categoryRow.locator("[data-toggle-category]");
@@ -495,7 +503,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#cancel-editor").click();
   check("Inactive categories disappear from the new-product category selector");
 
-  const bodyMistRow = page.locator("#category-list li").filter({ hasText: "Body mist" });
+  const bodyMistRow = page.locator("#category-list li").filter({ has: page.locator('strong:text-is("Body mist")') });
   const bodyMistToggle = bodyMistRow.locator("[data-toggle-category]");
   const bodyMistCategoryId = await bodyMistToggle.getAttribute("data-toggle-category");
   assert.ok(bodyMistCategoryId);

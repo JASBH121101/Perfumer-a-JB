@@ -10,6 +10,7 @@ import {
   prepareAdminProduct,
   updateAdminCategoryStatus,
   updateAdminCategoryDepartment,
+  updateAdminCategoryParent,
   updateAdminProduct,
 } from "../src/engines/admin-engine.mjs";
 
@@ -706,6 +707,53 @@ test("category creation validates registered template IDs and keeps explicit map
     () => createAdminCategory({ repository, input: { name: "Electrónica", templateId: "missing-template" } }),
     /registered product template/u,
   );
+});
+
+test("category hierarchy accepts one direct parent and rejects missing, nested, self and parent-with-child assignments", () => {
+  const root = { id: "cat-root", name: "Fragancias", slug: "fragancias", parentCategoryId: null, isActive: true };
+  const rootTwo = { id: "cat-root-two", name: "Cuidado", slug: "cuidado", parentCategoryId: null, isActive: true };
+  const child = prepareAdminCategory({
+    id: "cat-child", name: "Fragancias femeninas", templateId: "general-products",
+    parentCategoryId: "cat-root",
+  }, { categories: [root, rootTwo] });
+  assert.equal(child.parentCategoryId, "cat-root");
+
+  assert.throws(() => prepareAdminCategory({
+    id: "cat-unknown", name: "Desconocida", parentCategoryId: "missing",
+  }, { categories: [root] }), /categoría principal seleccionada no existe/u);
+  assert.throws(() => prepareAdminCategory({
+    id: "cat-root", name: "Fragancias", parentCategoryId: "cat-root",
+  }, { categories: [root], existingCategory: root }), /propia categoría principal/u);
+
+  const nested = { ...child, id: "cat-nested", parentCategoryId: "cat-root" };
+  assert.throws(() => prepareAdminCategory({
+    id: "cat-grandchild", name: "Sub-subcategoría", parentCategoryId: "cat-nested",
+  }, { categories: [root, nested] }), /un nivel de subcategorías/u);
+  assert.throws(() => prepareAdminCategory({
+    ...root, parentCategoryId: "cat-root-two",
+  }, { categories: [root, rootTwo, child], existingCategory: root }), /con subcategorías no puede convertirse/u);
+});
+
+test("Admin category parent update persists a root assignment or clears it without changing template data", async () => {
+  const state = [
+    { id: "root", name: "Fragancias", slug: "fragancias", templateId: "perfumes", departmentId: "beauty", parentCategoryId: null, isActive: true, sortOrder: 0 },
+    { id: "child", name: "Mujer", slug: "mujer", templateId: "perfumes", departmentId: "beauty", parentCategoryId: null, isActive: true, sortOrder: 1 },
+  ];
+  const repository = {
+    getCategory: async id => state.find(item => item.id === id) ?? null,
+    listCategories: async () => structuredClone(state),
+    saveCategory: async category => {
+      const index = state.findIndex(item => item.id === category.id);
+      state[index] = structuredClone(category);
+      return structuredClone(category);
+    },
+  };
+  const child = await updateAdminCategoryParent({ repository, categoryId: "child", parentCategoryId: "root" });
+  assert.equal(child.parentCategoryId, "root");
+  assert.equal(child.templateId, "perfumes");
+  const rootCategory = await updateAdminCategoryParent({ repository, categoryId: "child", parentCategoryId: null });
+  assert.equal(rootCategory.parentCategoryId, null);
+  assert.equal(rootCategory.departmentId, "beauty");
 });
 
 test("custom registered templates can validate custom product attributes without perfume assumptions", () => {

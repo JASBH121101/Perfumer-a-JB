@@ -21,7 +21,7 @@
   }
   .maison-mobile-menu summary { width: 34px; height: 36px; }
 
-  /* Marca móvil: logotipo completo, pero limitado al 34% del alto del viewport. */
+  /* Marca móvil: logotipo completo, limitado al alto del viewport. */
   .hero.hero-image.hero-brand {
     display: grid;
     place-items: center;

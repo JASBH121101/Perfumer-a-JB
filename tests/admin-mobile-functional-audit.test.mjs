@@ -45,8 +45,8 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
 });
 
-test("Functional audit covers eight navigation modules, modal, forms, PDF and exports", () => {
-  for (const name of ["home","sales","orders","catalog","expenses","credits","pdf","settings"]) assert.ok(audit.includes('"'+name+'"'));
+test("Functional audit covers thirteen logical routes, modal, forms, PDF and exports", () => {
+  for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
@@ -236,10 +236,12 @@ test("Browser audit exercises the dashboard disclosure and local product invento
 });
 
 
-test("Mobile functional navigation explicitly covers eight Admin modules", () => {
-  assert.ok(audit.includes('assert.equal(touchTargets.length,8,"Eight Admin navigation modules must be present, including Orders")'));
-  assert.ok(audit.includes('for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"])'));
-  assert.ok(audit.includes("All eight modules navigate and expose the active ARIA state"));
+test("Mobile functional navigation explicitly covers thirteen logical Admin routes", () => {
+  assert.ok(audit.includes('assert.equal(touchTargets.length,13,"All thirteen logical Admin routes must be present")'));
+  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
+    assert.ok(audit.includes(route), "Mobile functional audit covers " + route);
+  }
+  assert.ok(audit.includes("All thirteen logical routes navigate and expose the active ARIA state"));
 });
 
 
@@ -321,4 +323,18 @@ test("Credit settlement audit verifies Pendientes and Pagados as separate portfo
   assert.ok(audit.includes('The final installment must appear with zero balance in Pagados'));
   assert.ok(adminScript.includes("pendingOrders=creditOrders.filter(order=>Number(order.balance||0)>0)"));
   assert.ok(adminScript.includes("settledOrders=creditOrders.filter(order=>Number(order.balance||0)<=0)"));
+});
+
+
+test("Admin functional audit opens Settings data and Security account subviews through their owning routes", () => {
+  assert.match(audit, /await navigateModule\("settings"\);\s*await openOperationView\("settings","data"\)/u);
+  assert.equal((audit.match(/await navigateModule\("security"\);\s*await openOperationView\("security","account"\)/gu) || []).length, 2);
+  assert.doesNotMatch(audit, /openOperationView\("settings","account"\)/u);
+  const settingsStart = adminHtml.indexOf('<section id="admin-panel-settings"');
+  const securityStart = adminHtml.indexOf('<section id="admin-panel-security"');
+  assert.ok(settingsStart >= 0 && securityStart > settingsStart, "Settings and Security must remain distinct physical panels");
+  const settingsPanel = adminHtml.slice(settingsStart, securityStart);
+  const securityPanel = adminHtml.slice(securityStart);
+  assert.match(settingsPanel, /data-operation-view="data"/u);
+  assert.match(securityPanel, /data-operation-view="account"/u);
 });

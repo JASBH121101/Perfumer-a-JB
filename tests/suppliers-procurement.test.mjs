@@ -154,19 +154,46 @@ test("Admin includes supplier directory, purchase intake, supplier dossier and p
   assert.match(html, /Cuentas pendientes/u);
 });
 
-test("Admin wires procurement operations and inventory intelligence without adding navigation tabs", () => {
+test("Admin connects procurement to its logical route and keeps PDF under Catalog", () => {
   for (const route of [
     "/api/admin/suppliers", "/api/admin/purchases",
     "/api/admin/inventory/intelligence"
   ]) assert.ok(js.includes(route), "Admin calls " + route);
   assert.match(js, /refreshProcurement\(\)/u);
   assert.match(js, /refreshInventoryIntelligence\(\)/u);
-  assert.match(html, /data-admin-nav="home"/u);
-  assert.match(html, /data-admin-nav="catalog"/u);
-  assert.match(html, /data-admin-nav="sales"/u);
-  assert.match(html, /data-admin-nav="credits"/u);
-  assert.match(html, /data-admin-nav="pdf"/u);
-  assert.match(html, /data-admin-nav="settings"/u);
+  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
+    assert.match(html, new RegExp('data-admin-nav="' + route + '"'));
+  }
+  assert.match(html, /data-catalog-open="pdf"/u);
+  assert.doesNotMatch(html.slice(html.indexOf('<nav id="admin-nav"'),html.indexOf("</nav>")),/data-admin-nav="pdf"/u);
+});
+
+test("Purchases route splits inventory reads from supplier and payable permissions", async () => {
+  const staff = await read("public/assets/admin-staff-management.js");
+  const start = js.indexOf("async function refresh()");
+  const end = js.indexOf("function supplierCurrencyOptions",start);
+  const bootstrap = js.slice(start,end);
+  const procurementStart = js.indexOf("async function refreshProcurement()");
+  const procurementEnd = js.indexOf("async function refreshInventoryIntelligence()",procurementStart);
+  const procurementRefresh = js.slice(procurementStart,procurementEnd);
+  assert.match(staff, /getAdminRouteAccess\(user\)/u);
+  assert.match(staff, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
+  assert.match(staff, /dashboard\.dataset\.canReadProcurement = has\("procurement\.read"\)/u);
+  assert.match(staff, /dashboard\.dataset\.canWriteProcurement = has\("procurement\.write"\)/u);
+  assert.match(staff, /action === "pending" \? !canReadProcurement/u);
+  assert.match(staff, /action === "history" \? !canReadInventory/u);
+  assert.match(bootstrap, /initializeProcurement\(\)/u);
+  assert.doesNotMatch(bootstrap, /refreshProcurement\(\)\.catch/u);
+  assert.match(procurementRefresh, /canReadProcurement\?api\("\/api\/admin\/suppliers"\)/u);
+  assert.match(procurementRefresh, /canReadInventory\?api\("\/api\/admin\/purchases\?limit=100"\)/u);
+  assert.match(procurementRefresh, /canReadProcurement\?api\("\/api\/admin\/purchases\?pendingOnly=true&limit=200"\)/u);
+  assert.match(js, /addEventListener\("jb:admin-route-change"[\s\S]*?event\.detail\?\.route==="purchases"\) loadForPurchasesRoute\(\)/u);
+  assert.match(js, /const loadForPurchasesRoute[\s\S]*?dataset\.activeRoute==="purchases"[\s\S]*?refreshProcurement/u);
+  const purchases = js.slice(js.indexOf("function renderPurchases()"),js.indexOf("async function refreshProcurement()"));
+  assert.match(purchases, /canWriteInventory[\s\S]*?data-purchase-receive/u);
+  assert.match(purchases, /canReadProcurement[\s\S]*?financialCells/u);
+  assert.match(purchases, /canReadProcurement[\s\S]*?purchase-payment-open/u);
+  assert.match(html, /data-admin-nav="purchases"/u);
 });
 
 test("Mobile procurement controls remain compact and touch-friendly", () => {
@@ -220,7 +247,7 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?[^"]*forms=20261218-unified-v1/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v113/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v116/u);
 });
 
 

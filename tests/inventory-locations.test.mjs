@@ -126,19 +126,22 @@ test("location database migration preserves physical stock and keeps transfer re
   assert.match(migration, /AFTER INSERT OR UPDATE OF stock_quantity ON products/u);
 });
 
-test("location management remains inside Settings and retains the eight-module mobile drawer", async () => {
+test("location management belongs to Inventory and opens through the 13-route navigation", async () => {
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
-  const settings = html.indexOf('id="admin-panel-settings"');
+  const operations = await readFile(new URL("../public/assets/admin-operations-navigation.js", import.meta.url), "utf8");
+  const inventory = html.indexOf('data-operation-view="inventory"');
   const details = html.indexOf('id="admin-locations-panel"');
   const editor = html.indexOf('id="product-editor"');
   const nav = html.slice(html.indexOf('<nav id="admin-nav" class="admin-nav"'), html.indexOf("</nav>"));
-  assert.ok(settings >= 0 && details > settings && editor > details);
+  assert.ok(inventory >= 0 && details > inventory && editor > details);
+  assert.match(html, /data-admin-nav="inventory"/u);
+  assert.match(html, /data-admin-surface-open="locations"/u);
   assert.match(html, /admin-locations\.js\?v=/u);
-  assert.match(navigation, /"settings"/u);
-  assert.doesNotMatch(navigation.slice(0,navigation.indexOf("const panels")), /"locations"/u);
-  assert.equal((nav.match(/<button/g) || []).length, 8);
+  assert.match(navigation, /inventory: \{ panel: "home", owner: "home", operationView: "inventory" \}/u);
+  assert.match(operations, /#admin-panel-home \[data-operation-view="inventory"\]/u);
+  assert.equal((nav.match(/<button/g) || []).length, 13);
 });
 
 
@@ -276,6 +279,19 @@ function createInventoryMockDatabase({
   return database;
 }
 
+
+test("Inventory location workspace keeps read access separate from inventory write actions", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const ui = await readFile(new URL("../public/assets/admin-locations.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="admin-locations-panel"/u);
+  assert.match(ui, /dashboard\?\.dataset\.canWriteInventory === "true"/u);
+  assert.match(ui, /#location-branch-form[\s\S]*?#location-warehouse-form[\s\S]*?#location-transfer-form/u);
+  assert.match(ui, /if \(canWrite && transfer\.status === "draft"\)/u);
+  assert.match(ui, /else if \(canWrite && transfer\.status === "in_transit"\)/u);
+  assert.match(ui, /jb:admin-permissions-ready/u);
+  assert.match(ui, /api\("\/api\/admin\/locations\/branches"\)/u);
+});
 
 test("location transfers lock products and account for both active orders and transfer holds", async () => {
   const { readFile } = await import("node:fs/promises");

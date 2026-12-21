@@ -67,14 +67,21 @@ try{
   page.on("console",message=>{
     if(message.type()==="error")result.consoleErrors.push(message.text());
   });
+  const isOperationMenu=view=>typeof view==="string"&&(view==="menu"||view.endsWith("-menu"));
   const openOperationView=async(module,view)=>{
     const panel=page.locator('[data-admin-panel="'+module+'"]');
-    const activeView=await panel.getAttribute("data-active-operation");
-    if(activeView&&activeView!=="menu"){
+    await panel.waitFor({state:"visible"});
+    let activeView=await panel.getAttribute("data-active-operation");
+    if(!isOperationMenu(activeView)){
+      assert.ok(activeView, "Admin module "+module+" must expose its active operation view before opening "+view);
       await panel.locator('[data-operation-view="'+activeView+'"] [data-operation-back], [data-operation-view="'+activeView+'"] [data-admin-inline-close]').first().click();
-      await panel.locator('[data-operation-view="menu"]').waitFor({state:"visible"});
+      activeView=await panel.getAttribute("data-active-operation");
     }
-    await panel.locator('[data-operation-view="menu"] [data-operation-open="'+view+'"]').click();
+    assert.ok(isOperationMenu(activeView), 'Expected an operation menu for "'+module+'", received "'+activeView+'".');
+    await panel.locator('[data-operation-view="'+activeView+'"]').waitFor({state:"visible"});
+    const opener=panel.locator('[data-operation-view="'+activeView+'"] [data-operation-open="'+view+'"]');
+    assert.equal(await opener.count(),1,'Operation view "'+view+'" must be opened from "'+activeView+'" in "'+module+'".');
+    await opener.click();
     await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
   };
   const openProductDeleteAction=async productId=>{
@@ -194,25 +201,32 @@ try{
     const target=nav.locator('[data-admin-nav="'+section+'"]');
     await target.waitFor({state:"visible",timeout:5000});
     await target.click();
-    await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeModule===section,section,{timeout:5000});
+    await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeRoute===section,section,{timeout:5000});
   };
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
   assert.equal(navPosition,"fixed","Mobile Admin drawer must be fixed in the viewport");
   await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,8,"Eight Admin navigation modules must be present, including Orders");
+  assert.equal(touchTargets.length,13,"All thirteen logical Admin routes must be present");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Mobile drawer position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
-  for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"]){
+  const routePanels={
+    home:"home",catalog:"catalog",purchases:"catalog",inventory:"home",sales:"sales",
+    orders:"orders",logistics:"orders",customers:"credits",credits:"credits",
+    finance:"expenses",reports:"home",settings:"settings",security:"security",
+  };
+  const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"];
+  for(const section of routeKeys){
     await navigateModule(section);
-    const panel=page.locator(`[data-admin-panel="${section}"]`);
-    assert.equal(await panel.isVisible(),true,`Admin panel ${section} should be visible`);
+    const panel=page.locator(`[data-admin-panel="${routePanels[section]}"]`);
+    assert.equal(await panel.isVisible(),true,`Admin route ${section} should expose panel ${routePanels[section]}`);
     assert.equal(await page.locator(`.admin-nav [data-admin-nav="${section}"]`).getAttribute("aria-current"),"page");
-    assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one module panel should be active");
+    assert.equal(await page.evaluate(()=>document.querySelector("#dashboard")?.dataset.activeRoute),section);
+    assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one physical panel should be active");
   }
-  check("All eight modules navigate and expose the active ARIA state");
-  await navigateModule("expenses");
+  check("All thirteen logical routes navigate and expose the active ARIA state");
+  await navigateModule("finance");
   await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
   const expenseForm=page.locator("#operating-expense-form");
@@ -782,7 +796,7 @@ try{
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
   // Create an isolated synthetic customer; customer registration stays separate from credit-sale creation.
-  await navigateModule("credits");
+  await navigateModule("customers");
   await openOperationView("credits","customer-form");
   await page.locator("#customer-full-name").fill("QA Credit Customer");
   await page.locator("#customer-phone").fill("87654321");
@@ -1099,6 +1113,7 @@ try{
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
 
   // Customer account profile — exercise the new Blocks 1–2 UI against isolated synthetic data.
+  await navigateModule("customers");
   await openOperationView("credits","customer-directory");
   await page.locator("#customers-list [data-customer-profile]").first().click();
   const customerProfile=page.locator("#customer-profile-dialog");
@@ -1273,7 +1288,10 @@ try{
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA PDF Published Perfume"));
   check("A published synthetic product is available to the PDF generator");
 
-  await navigateModule("pdf");
+  await navigateModule("catalog");
+  await page.locator('#catalog-menu [data-catalog-open="pdf"]').click();
+  await page.locator('[data-admin-panel="pdf"]').waitFor({state:"visible"});
+  assert.equal(await page.evaluate(()=>document.querySelector("#dashboard")?.dataset.activeSurface),"pdf");
   await openOperationView("pdf","filters");
   await page.locator("#preview-pdf").click();
   const pdfDialog=page.locator("#pdf-design-dialog");
@@ -1347,6 +1365,7 @@ try{
   await page.waitForFunction(()=>/copiado|seleccioná el enlace/i.test(document.querySelector("#public-catalog-copy-status")?.textContent||""));
   check("Settings required-field validation and public catalog URL copy fallback");
   await page.screenshot({path:resolve(screenshots,"settings-mobile.png"),fullPage:true});
+  await navigateModule("settings");
   await openOperationView("settings","data");
 
   const jsonDownloadPromise=page.waitForEvent("download");
@@ -1549,8 +1568,8 @@ try{
   check("Successful DELETE followed by refresh failure is reported accurately; reload confirms the record is gone");
   await page.setViewportSize({width:390,height:844});
 
-  await navigateModule("settings");
-  await openOperationView("settings","account");
+  await navigateModule("security");
+  await openOperationView("security","account");
   // Persist a synthetic storefront request and exercise the complete order/reservation lifecycle in the Admin inbox.
   await navigateModule("catalog");
   await openProductsView();
@@ -1871,9 +1890,9 @@ try{
   await submitInboxTransition("cancelled","Solicitud de prueba cerrada después de verificar la devolución","Cancelado");
   assert.match(await page.locator("#public-order-detail").innerText(),/Cancelado/u);
   check("Admin inbox records the final cancellation after verified inventory return");
-  // The logout control lives inside the account settings view; switch there before asserting logout.
-  await navigateModule("settings");
-  await openOperationView("settings","account");
+  // The logout control lives inside the Security account view; switch there before asserting logout.
+  await navigateModule("security");
+  await openOperationView("security","account");
   await page.locator("#logout-button").waitFor({state:"visible"});
   await page.locator("#logout-button").click();
   await page.waitForFunction(()=>document.querySelector("#login-panel")&&!document.querySelector("#login-panel").hidden);
@@ -1901,7 +1920,7 @@ try{
   await page.screenshot({path:resolve(screenshots,"login-success-mobile.png"),fullPage:true});
 
   // Standard cash purchase — customer association is optional and must be present in the 360° profile.
-  await navigateModule("credits");
+  await navigateModule("customers");
   await openOperationView("credits","customer-directory");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
   await navigateModule("sales");
@@ -1922,7 +1941,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"),null,{timeout:10000});
   check("Standard cash sale optionally records its customer while anonymous cash sales remain allowed");
 
-  await navigateModule("credits");
+  await navigateModule("customers");
   await openOperationView("credits","customer-directory");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
   await page.locator("#customers-list li").filter({hasText:"QA Credit Customer"}).locator("[data-customer-profile]").click();

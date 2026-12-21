@@ -135,7 +135,7 @@ export class PostgresCatalogRepository {
 
   async listCategories() {
     const rows = await this.queryAll(
-      "SELECT id, name, slug, template_id, department_id, is_active, sort_order FROM catalog_categories ORDER BY sort_order ASC, lower(name) ASC",
+      "SELECT id, name, slug, template_id, department_id, parent_category_id, is_active, sort_order FROM catalog_categories ORDER BY sort_order ASC, lower(name) ASC",
     );
     return rows.map(row => ({
       id: String(row.id),
@@ -143,6 +143,7 @@ export class PostgresCatalogRepository {
       slug: row.slug,
       templateId: row.template_id ?? null,
       departmentId: normalizeCatalogDepartmentId(row.department_id ?? null),
+      parentCategoryId: row.parent_category_id == null ? null : String(row.parent_category_id),
       isActive: asBoolean(row.is_active),
       sortOrder: Number(row.sort_order ?? 0),
     }));
@@ -377,13 +378,14 @@ export class PostgresCatalogRepository {
       throw new TypeError("A validated category is required");
     }
     await this.queryRun(`
-      INSERT INTO catalog_categories (id, name, slug, template_id, department_id, is_active, sort_order)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO catalog_categories (id, name, slug, template_id, department_id, parent_category_id, is_active, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
         slug = excluded.slug,
         template_id = excluded.template_id,
         department_id = excluded.department_id,
+        parent_category_id = excluded.parent_category_id,
         is_active = excluded.is_active,
         sort_order = excluded.sort_order
     `, [
@@ -392,6 +394,7 @@ export class PostgresCatalogRepository {
       String(category.slug),
       String(category.templateId ?? "general-products"),
       normalizeCatalogDepartmentId(category.departmentId),
+      category.parentCategoryId == null ? null : String(category.parentCategoryId),
       category.isActive === false ? 0 : 1,
       Number.isInteger(category.sortOrder) ? category.sortOrder : 0,
     ]);
@@ -400,7 +403,7 @@ export class PostgresCatalogRepository {
 
   async getCategory(categoryId) {
     const row = await this.queryFirst(
-      "SELECT id, name, slug, template_id, department_id, is_active, sort_order FROM catalog_categories WHERE id = ?",
+      "SELECT id, name, slug, template_id, department_id, parent_category_id, is_active, sort_order FROM catalog_categories WHERE id = ?",
       [String(categoryId)],
     );
     if (!row) return null;
@@ -410,6 +413,7 @@ export class PostgresCatalogRepository {
       slug: row.slug,
       templateId: row.template_id ?? null,
       departmentId: normalizeCatalogDepartmentId(row.department_id ?? null),
+      parentCategoryId: row.parent_category_id == null ? null : String(row.parent_category_id),
       isActive: asBoolean(row.is_active),
       sortOrder: Number(row.sort_order ?? 0),
     };

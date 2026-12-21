@@ -1,0 +1,146 @@
+
+
+/* MAISON JB — 13-module navigation: compact desktop rail and mobile side drawer. */
+.admin-nav{
+  max-height:calc(100dvh - 96px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  overscroll-behavior:contain;
+}
+.admin-nav-group{
+  display:grid;
+  gap:3px;
+  min-width:0;
+}
+.admin-nav-group+.admin-nav-group{
+  margin-top:5px;
+  padding-top:8px;
+  border-top:1px solid rgba(168,137,58,.24);
+}
+.admin-nav-group-title{
+  display:block;
+  padding:4px 10px 3px;
+  color:#A8893A;
+  font-size:9px;
+  line-height:1.2;
+  font-weight:800;
+  letter-spacing:.13em;
+}
+.admin-body .admin-nav button{
+  min-height:44px;
+  padding:7px 9px;
+  gap:9px;
+  border-radius:8px;
+}
+.admin-body .admin-nav button>span{
+  flex:0 0 21px;
+  width:21px;
+  height:21px;
+  font-size:16px;
+}
+.admin-body .admin-nav button strong{
+  font-size:11.5px;
+  line-height:1.2;
+  white-space:normal;
+}
+@media(min-width:901px){
+  .admin-shell #dashboard{
+    grid-template-columns:minmax(205px,224px) minmax(0,1fr);
+    gap:0 16px;
+  }
+  .admin-body .admin-nav{
+    position:sticky;
+    top:12px;
+    align-self:start;
+    max-height:calc(100dvh - 96px);
+    padding:8px;
+    border-radius:12px;
+  }
+}
+@media(max-width:900px){
+  /* Override the legacy bottom-tab bar: the 13 modules live in one scrollable drawer. */
+  .admin-body .admin-nav{
+    position:fixed!important;
+    z-index:120!important;
+    inset-block-start:calc(10px + env(safe-area-inset-top,0px))!important;
+    inset-block-end:calc(10px + env(safe-area-inset-bottom,0px))!important;
+    inset-inline-start:calc(8px + env(safe-area-inset-left,0px))!important;
+    inset-inline-end:auto!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:7px!important;
+    width:min(304px,calc(100vw - 30px))!important;
+    max-width:calc(100vw - 24px)!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:13px 10px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+    border:1px solid #493740!important;
+    border-radius:14px!important;
+    background:#1E1E1E!important;
+    box-shadow:0 18px 50px rgba(0,0,0,.38)!important;
+    transform:translateX(calc(-100% - 22px));
+    visibility:hidden;
+    pointer-events:none;
+    transition:transform .18s ease,visibility .18s ease;
+  }
+  .admin-body.admin-nav-open .admin-nav{
+    transform:translateX(0);
+    visibility:visible;
+    pointer-events:auto;
+  }
+  .admin-body .admin-nav-group{
+    gap:3px;
+  }
+  .admin-body .admin-nav-group-title{
+    padding:5px 10px 4px;
+    font-size:10px;
+  }
+  .admin-body .admin-nav button{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    min-height:44px!important;
+    width:100%!important;
+    padding:8px 10px!important;
+    gap:10px!important;
+    text-align:left!important;
+    border-radius:8px!important;
+  }
+  .admin-body .admin-nav button>span{
+    flex:0 0 22px!important;
+    width:22px!important;
+    height:22px!important;
+    font-size:17px!important;
+  }
+  .admin-body .admin-nav button strong{
+    font-size:12px!important;
+    line-height:1.25!important;
+    white-space:normal!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .admin-body .admin-nav{transition:none!important;}
+}
+
+/* Logical Logística route focuses the shared delivery / after-sales workspace. */
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>.public-orders-heading,
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>#public-orders-list,
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>.public-orders-toolbar,
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>.public-orders-layout,
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>#public-orders-message{
+  display:none!important;
+}
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>.public-orders-settings-group{
+  display:block!important;
+  margin-top:0;
+}
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>.public-orders-settings-group>summary{
+  border-color:#A8893A;
+}

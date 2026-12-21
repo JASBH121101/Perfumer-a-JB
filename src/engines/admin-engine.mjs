@@ -1,3 +1,4 @@
+import { normalizeAdminCategoryParentId } from "./admin-category-hierarchy.mjs";
 import {
   getNexoraPerfumeryTemplate,
   validateNexoraPerfumeryProduct,
@@ -612,12 +613,17 @@ export function prepareAdminCategory(input, { categories = [], existingCategory 
     templateId,
   });
   normalizeCatalogDepartmentId(departmentId);
+  const parentCategoryId = normalizeAdminCategoryParentId(
+    input.parentCategoryId !== undefined ? input.parentCategoryId : existingCategory?.parentCategoryId,
+    { categories, categoryId: id },
+  );
   return {
     id,
     name,
     slug,
     templateId,
     departmentId,
+    parentCategoryId,
     isActive: input.isActive === undefined ? (existingCategory?.isActive ?? true) : Boolean(input.isActive),
     sortOrder: Number.isInteger(input.sortOrder) && input.sortOrder >= 0
       ? input.sortOrder : (existingCategory?.sortOrder ?? categories.length),
@@ -654,6 +660,18 @@ export async function updateAdminCategoryDepartment({ repository, categoryId, de
   if (!category) throw new TypeError("Category not found: " + categoryId);
   const normalizedDepartmentId = normalizeCatalogDepartmentId(departmentId);
   return repository.saveCategory({ ...category, departmentId: normalizedDepartmentId });
+}
+
+export async function updateAdminCategoryParent({ repository, categoryId, parentCategoryId } = {}) {
+  assertRepository(repository, ["getCategory", "listCategories", "saveCategory"]);
+  const category = await repository.getCategory(categoryId);
+  if (!category) throw new TypeError("Category not found: " + categoryId);
+  const categories = await repository.listCategories();
+  const normalizedParentId = normalizeAdminCategoryParentId(parentCategoryId, {
+    categories,
+    categoryId: category.id,
+  });
+  return repository.saveCategory({ ...category, parentCategoryId: normalizedParentId });
 }
 
 export function getAdminEngineInfo() {

@@ -1,11 +1,13 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v113";
+const CACHE_NAME="perfumeria-jb-admin-shell-v116";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
   "/manifest-admin.json",
   "/assets/styles.css",
   "/assets/admin-mobile-pwa.css",
+  "/assets/admin-mobile-pwa-navigation.css",
   "/assets/admin-mobile-ux.css",
+  "/assets/admin-mobile-ux-category-hierarchy.css",
   "/assets/admin-product-wizard.js",
   "/assets/admin-operations-navigation.js",
   "/assets/admin-navigation.js",
@@ -31,6 +33,7 @@ const STATIC_ASSETS=[
   "/assets/admin-date-format.js",
   "/assets/admin-public-orders.js",
   "/assets/admin-after-sales-policy.js",
+  "/assets/admin-route-access.mjs",
   "/assets/admin-staff-management.js",
   "/assets/admin-security-management.js",
   "/assets/admin-customer-reviews.js",

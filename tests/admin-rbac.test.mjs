@@ -32,6 +32,9 @@ test("role matrix follows least privilege and reserves personnel administration 
 
 test("route permissions distinguish read and write operations", () => {
   assert.equal(permissionForAdminRoute("/api/admin/products", "GET"), "catalog.read");
+  assert.equal(permissionForAdminRoute("/api/admin/categories", "GET"), "catalog.read");
+  assert.equal(permissionForAdminRoute("/api/admin/categories", "POST"), "catalog.write");
+  assert.equal(permissionForAdminRoute("/api/admin/categories/category-1/parent", "PATCH"), "catalog.write");
   assert.equal(permissionForAdminRoute("/api/admin/products", "POST"), "catalog.write");
   assert.equal(permissionForAdminRoute("/api/admin/advisor/fragrance-search", "POST"), "catalog.write");
   assert.equal(permissionForAdminRoute("/api/admin/advisor/fragrance-search", "GET"), "catalog.read");
@@ -221,21 +224,45 @@ test("RBAC migration seeds fixed least-privilege roles and indexed audit history
   assert.match(migration, /ON CONFLICT \(role_key\) DO UPDATE/u);
 });
 
-test("Admin staff panel is owner-only and exposes role controls and audit history", async () => {
+test("Security panel keeps staff, audit, encrypted backups and passkeys behind their owner and RBAC guards", async () => {
   const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../public/assets/admin-staff-management.js", import.meta.url), "utf8");
+  const securityManager = await readFile(new URL("../public/assets/admin-security-management.js", import.meta.url), "utf8");
   const serviceWorker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
-  assert.match(html, /id="admin-staff-access-menu"/u);
-  assert.match(html, /id="admin-staff-form"/u);
-  assert.match(html, /id="admin-staff-audit-list"/u);
+  const securityStart = html.indexOf('id="admin-panel-security"');
+  const settingsStart = html.indexOf('id="admin-panel-settings"');
+  const securityPanel = html.slice(securityStart, html.indexOf('id="product-editor"', securityStart));
+  const settingsPanel = html.slice(settingsStart, securityStart);
+
+  assert.match(html, /id="admin-nav-security"[^>]*aria-controls="admin-panel-security"/u);
+  assert.match(securityPanel, /data-admin-panel="security"/u);
+  assert.match(securityPanel, /data-operation-view="security-menu"/u);
+  assert.match(securityPanel, /data-operation-open="staff"/u);
+  assert.match(securityPanel, /data-operation-open="audit-backups"/u);
+  assert.match(securityPanel, /data-operation-open="account"/u);
+  assert.match(securityPanel, /data-operation-view="audit-backups"/u);
+  assert.match(securityPanel, /id="admin-staff-form"/u);
+  assert.match(securityPanel, /id="admin-staff-audit-list"/u);
+  assert.match(securityPanel, /id="admin-security-management"/u);
+  assert.match(securityPanel, /id="security-backup-register-form"/u);
+  assert.match(securityPanel, /id="admin-passkeys-card"/u);
+  assert.match(securityPanel, /id="logout-button"/u);
+  assert.match(securityPanel, /id="remember-session-setting"/u);
+  assert.match(settingsPanel, /data-operation-open="data"/u);
+  assert.match(settingsPanel, /id="export-json"/u);
+  assert.doesNotMatch(settingsPanel, /id="admin-security-management"|id="admin-staff-form"|id="admin-passkeys-card"/u);
+
   assert.match(script, /isOwner !== true/u);
   assert.match(script, /data-staff-role/u);
-  assert.match(script, /api\/admin\/audit/u);
-  assert.match(script, /button\.hidden = !allowed/u);
-  assert.match(script, /homeAllowed/u);
-  assert.match(script, /admin-home-actions/u);
-  assert.match(script, /stats-grid/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v113/u);
+  assert.match(script, /getAdminRouteAccess\(user\)/u);
+  assert.match(script, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
+  assert.match(script, /admin-route-access\.mjs\?v=20261221-route-access-matrix-v2-security-panel/u);
+  assert.match(script, /const securityPanel = document\.querySelector\("#admin-panel-security"\)/u);
+  assert.match(script, /dashboard\.dataset\.activeModule === "security"/u);
+  assert.doesNotMatch(script, /canInventory/u);
+  assert.match(securityManager, /currentUser\?\.isOwner/u);
+  assert.match(securityManager, /event\.detail\?\.module === "security"/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v116/u);
   assert.match(serviceWorker, /admin-staff-management\.js/u);
   assert.match(serviceWorker, /admin-security-management\.js/u);
   assert.match(serviceWorker, /admin-public-orders\.js/u);
@@ -276,4 +303,21 @@ test("migration 0040 aligns the persisted manager role with the TypeScript finan
   assert.match(migration, /jsonb_array_elements_text/u);
   assert.match(migration, /SELECT DISTINCT/u);
   assert.doesNotMatch(migration, /UPDATE admin_user_roles|DELETE FROM admin_roles/u);
+});
+
+
+test("Admin navigation mirrors existing read/write scopes for Finance, Catalog, Orders and Inventory", async () => {
+  const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const staff = await readFile(new URL("../public/assets/admin-staff-management.js", import.meta.url), "utf8");
+  const commerce = await readFile(new URL("../public/assets/admin-commerce-operations.js", import.meta.url), "utf8");
+  const orders = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+  assert.match(html, /data-catalog-open="bundles"/u);
+  assert.match(staff, /action === "bundles"\) button\.hidden = !canCatalogWrite/u);
+  assert.match(staff, /reconciliation\.hidden = !has\("sales\.read"\)/u);
+  assert.match(staff, /afterSalesForm\.hidden = !has\("orders\.write"\)/u);
+  assert.match(staff, /dashboard\.dataset\.canWriteOrders = has\("orders\.write"\)/u);
+  assert.match(staff, /dashboard\.dataset\.canWriteInventory = has\("inventory\.write"\)/u);
+  assert.match(orders, /dashboard\?\.dataset\.canWriteInventory === "true"/u);
+  assert.match(orders, /dashboard\?\.dataset\.canWriteSales === "true"/u);
+  assert.match(commerce, /dashboard\?\.dataset\.canWriteOrders === "true"/u);
 });

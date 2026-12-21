@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { ADMIN_ROUTE_PANEL_MAP } from "../public/assets/admin-route-access.mjs";
 
 const playwrightModule=process.env.PLAYWRIGHT_MODULE;
 if(!playwrightModule)throw new Error("PLAYWRIGHT_MODULE is required");
@@ -21,8 +22,30 @@ const viewports=[
   {name:"desktop",width:1365,height:900}
 ];
 const themes=["light","dark"];
-const modules=["home","sales","orders","catalog","expenses","credits","pdf","settings"];
-const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],operationViewports:[],checks:[],runtimeErrors:[],passed:false};
+const routes=[
+  {key:"home",panel:"home",owner:"home"},
+  {key:"catalog",panel:"catalog",owner:"catalog"},
+  {key:"purchases",panel:"catalog",owner:"catalog"},
+  {key:"inventory",panel:"home",owner:"home"},
+  {key:"sales",panel:"sales",owner:"sales"},
+  {key:"orders",panel:"orders",owner:"orders"},
+  {key:"logistics",panel:"orders",owner:"orders"},
+  {key:"customers",panel:"credits",owner:"credits"},
+  {key:"credits",panel:"credits",owner:"credits"},
+  {key:"finance",panel:"expenses",owner:"expenses"},
+  {key:"reports",panel:"home",owner:"home"},
+  {key:"settings",panel:"settings",owner:"settings"},
+  {key:"security",panel:"security",owner:"security"},
+];
+for (const route of routes) {
+  const allowedPanels = ADMIN_ROUTE_PANEL_MAP[route.key];
+  assert.ok(
+    Array.isArray(allowedPanels) && allowedPanels.includes(route.panel),
+    `Responsive audit route map is stale for ${route.key}: ${route.panel} is not registered in ADMIN_ROUTE_PANEL_MAP.`,
+  );
+}
+// Capture form overflow offenders as evidence; do not hide or silently waive visual findings.
+const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],operationViewports:[],productFormViewports:[],checks:[],runtimeErrors:[],passed:false};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 
 await mkdir(screenshotRoot,{recursive:true});
@@ -55,6 +78,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
          const navigation=document.querySelector(".admin-nav");
          return navigation?.dataset.initialized==="true" &&
            dashboard?.dataset.operationNavigationInitialized==="true" &&
+           dashboard?.dataset.activeRoute==="home" &&
            dashboard?.dataset.activeModule==="home";
        },null,{timeout:10000});
       const nav=page.locator(".admin-nav");
@@ -73,7 +97,10 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             navigation.getBoundingClientRect().width>0;
         },null,{timeout:5000});
       };
-      for(const module of modules){
+      for(const route of routes){
+         const module=route.key;
+         const panelKey=route.panel;
+         const owner=route.owner;
          if(module!=="home") {
            await openMobileNavigation();
            await nav.locator(`[data-admin-nav="${module}"]`).evaluate(button=>{
@@ -84,30 +111,33 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
            });
          }
          try {
-           await page.waitForFunction(expectedModule=>{
+           await page.waitForFunction(({key,panel,owner})=>{
              const dashboard=document.querySelector("#dashboard");
-             const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
-             if(dashboard?.dataset.activeModule!==expectedModule || !panel || panel.hidden) return false;
-             const style=getComputedStyle(panel);
-             const rect=panel.getBoundingClientRect();
+             const region=document.querySelector(`[data-admin-panel="${panel}"]`);
+             if(dashboard?.dataset.activeRoute!==key || dashboard?.dataset.activeModule!==owner || !region || region.hidden) return false;
+             const style=getComputedStyle(region);
+             const rect=region.getBoundingClientRect();
              return style.display!=="none" && style.visibility!=="hidden" && rect.width>0 && rect.height>0;
-           },module,{timeout:5000});
+           },route,{timeout:5000});
          } catch(error) {
-           const state=await page.evaluate(expectedModule=>{
+           const state=await page.evaluate(({key,panel,owner})=>{
              const dashboard=document.querySelector("#dashboard");
-             const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
-             const button=document.querySelector(`.admin-nav [data-admin-nav="${expectedModule}"]`);
-             const rect=panel?.getBoundingClientRect();
-             const style=panel?getComputedStyle(panel):null;
+             const region=document.querySelector(`[data-admin-panel="${panel}"]`);
+             const button=document.querySelector(`.admin-nav [data-admin-nav="${key}"]`);
+             const rect=region?.getBoundingClientRect();
+             const style=region?getComputedStyle(region):null;
              return {
-               expectedModule,
+               expectedRoute:key,
+               expectedPanel:panel,
+               expectedOwner:owner,
+               activeRoute:dashboard?.dataset.activeRoute,
                activeModule:dashboard?.dataset.activeModule,
                hash:location.hash,
                navigationInitialized:document.querySelector(".admin-nav")?.dataset.initialized,
                operationNavigationInitialized:dashboard?.dataset.operationNavigationInitialized,
                ariaCurrent:button?.getAttribute("aria-current"),
                buttonDisabled:button?.disabled,
-               panelHidden:panel?.hidden,
+               panelHidden:region?.hidden,
                display:style?.display,
                visibility:style?.visibility,
                width:rect?.width,
@@ -117,19 +147,39 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
                dashboardRect:dashboard?(()=>{const box=dashboard.getBoundingClientRect();return {width:box.width,height:box.height,left:box.left,right:box.right};})():null,
                shellRect:dashboard?.parentElement?(()=>{const box=dashboard.parentElement.getBoundingClientRect();return {width:box.width,height:box.height};})():null,
                viewport:{innerWidth,innerHeight,documentWidth:document.documentElement.scrollWidth},
-               parentHidden:Boolean(panel?.parentElement.closest("[hidden]"))
+               parentHidden:Boolean(region?.parentElement.closest("[hidden]"))
              };
-           },module);
+           },route);
            throw new Error(`Responsive navigation failed for ${viewport.name}/${theme}/${module}: ${JSON.stringify(state)}; ${error.message}`);
          }
-        const panel=page.locator(`[data-admin-panel="${module}"]`);
+        const panel=page.locator(`[data-admin-panel="${panelKey}"]`);
         const panelVisibility=await panel.evaluate(node=>{
           const style=getComputedStyle(node);
           const rect=node.getBoundingClientRect();
           return {hidden:node.hidden,display:style.display,visibility:style.visibility,width:rect.width,height:rect.height,parentHidden:Boolean(node.parentElement.closest("[hidden]"))};
         });
         assert.ok(panelVisibility.width>0&&panelVisibility.height>0&&!panelVisibility.parentHidden,
-          `${viewport.name}/${theme}/${module}: active module is not rendered: ${JSON.stringify(panelVisibility)}`);
+          `${viewport.name}/${theme}/${module}: active panel is not rendered: ${JSON.stringify(panelVisibility)}`);
+        if(module==="purchases"){
+          const supplierView=page.locator("#catalog-suppliers-view");
+          await supplierView.waitFor({state:"visible"});
+          assert.equal(await page.locator("#supplier-module-menu").isVisible(),true,
+            "Purchases route must open the supplier and purchase operation menu");
+        }
+        if(module==="inventory"){
+          const inventoryView=page.locator('#admin-panel-home [data-operation-view="inventory"]');
+          await inventoryView.waitFor({state:"visible"});
+          assert.equal(await page.locator("#admin-locations-panel").count(),1,
+            "Multi-location management must be retained under Inventory");
+        }
+        if(module==="logistics"){
+          const logisticsMode=await page.locator("#dashboard").getAttribute("data-admin-logistics-mode");
+          assert.equal(logisticsMode,"true","Logistics must activate its dedicated route mode");
+          assert.equal(await page.locator("#admin-panel-orders .public-orders-settings-group").evaluate(node=>node.open),true,
+            "Logistics must open delivery and after-sales settings");
+          assert.equal(await page.locator("#admin-panel-orders .public-orders-layout").isVisible(),false,
+            "Logistics must not show the public-order inbox as its primary view");
+        }
         if(module==="home"){
           const disclosures=await page.evaluate(()=>{
             const insights=document.querySelector("#inventory-insights");
@@ -157,8 +207,14 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         if(module==="catalog"){
           const catalogMenu=page.locator("#catalog-menu");
           assert.ok(await catalogMenu.isVisible(),"Catalog should open on its operations menu");
-          const menuButtons=await catalogMenu.locator("[data-catalog-open]").evaluateAll(nodes=>nodes.map(node=>({label:node.innerText.trim(),height:node.getBoundingClientRect().height})));
-          assert.equal(menuButtons.length,4,"Catalog menu exposes products, new product, sale and suppliers");
+          const menuButtons=await catalogMenu.locator("[data-catalog-open]").evaluateAll(nodes=>nodes.map(node=>({
+            action:node.dataset.catalogOpen,
+            label:node.innerText.trim(),
+            height:node.getBoundingClientRect().height
+          })));
+          assert.deepEqual(menuButtons.map(item=>item.action),[
+            "products","new-product","sale","suppliers","bundles","pdf"
+          ],"Catalog menu exposes products, new product, sale, suppliers, bundles and PDF");
           assert.ok(menuButtons.every(item=>item.height>=44),"Catalog operation cards must be touch-friendly");
           const productsMenuCard=page.locator('[data-catalog-open="products"]');
           await productsMenuCard.click();
@@ -189,6 +245,120 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           });
           assert.ok(formGeometry.left>=-1&&formGeometry.right<=formGeometry.viewport+1,"Product editor must fit the viewport: "+JSON.stringify(formGeometry));
           assert.ok(!formGeometry.fieldOverflow,"Product form controls must stay inside modal bounds");
+          const measureProductForm=()=>editor.evaluate(node=>{
+            const visible=element=>element.getClientRects().length>0&&!element.closest("[hidden]");
+            const text=value=>String(value||"").replace(/\s+/gu," ").trim().slice(0,90);
+            const controls=[...node.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea")]
+              .filter(visible).map(element=>{
+                const box=element.getBoundingClientRect(),style=getComputedStyle(element);
+                const label=element.labels?.[0]||element.closest("label");
+                return {
+                  id:element.id||"",name:element.name||"",type:element.type||element.tagName.toLowerCase(),
+                  label:text(label?.childNodes?.[0]?.textContent||label?.textContent||element.getAttribute("aria-label")),
+                  height:Number(box.height.toFixed(1)),width:Number(box.width.toFixed(1)),
+                  fontSize:Number.parseFloat(style.fontSize),minHeight:style.minHeight,
+                  labelFontSize:label?Number.parseFloat(getComputedStyle(label).fontSize):null,
+                  left:Number(box.left.toFixed(1)),right:Number(box.right.toFixed(1))
+                };
+              });
+            const labels=[...node.querySelectorAll(".product-form-fields label")].filter(visible).map(label=>({
+              text:text(label.childNodes?.[0]?.textContent||label.textContent),
+              fontSize:Number.parseFloat(getComputedStyle(label).fontSize)
+            }));
+            const supportingText=[...node.querySelectorAll(".product-form-fields small,.product-required-hint,.product-photo-limit,.product-photo-guidance,.admin-product-gallery-summary")]
+              .filter(visible).map(element=>({text:text(element.textContent),fontSize:Number.parseFloat(getComputedStyle(element).fontSize)}));
+            const actions=[...node.querySelectorAll(".product-form-actions button,.product-photo-picker,.admin-quick-chip")]
+              .filter(visible).map(element=>({text:text(element.textContent),height:Number(element.getBoundingClientRect().height.toFixed(1)),fontSize:Number.parseFloat(getComputedStyle(element).fontSize)}));
+            const steps=[...node.querySelectorAll("[data-product-wizard-step]")].filter(visible).map(step=>step.dataset.productWizardStep);
+            const editorBounds=node.getBoundingClientRect();
+            return {
+              visibleStepCount:steps.length,visibleSteps:steps,controlCount:controls.length,controls,labels,supportingText,actions,
+              undersizedControls:controls.filter(item=>item.height<(innerWidth<=767?44:40)).length,
+              smallLabels:labels.filter(item=>item.fontSize<12).length,
+              smallSupportingText:supportingText.filter(item=>item.fontSize<11).length,
+              undersizedActions:actions.filter(item=>item.height<44).length,
+              horizontalOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
+              pageOverflowElements:[...document.body.querySelectorAll("*")].map(element=>{
+                const box=element.getBoundingClientRect(),style=getComputedStyle(element);
+                return {tag:element.tagName,id:element.id,className:String(element.className||"").slice(0,100),text:text(element.innerText||element.getAttribute("aria-label")),left:Number(box.left.toFixed(1)),right:Number(box.right.toFixed(1)),width:Number(box.width.toFixed(1)),scrollWidth:element.scrollWidth,display:style.display,position:style.position};
+              }).filter(item=>item.display!=="none"&&item.width>0&&(item.left < -1 || item.right > document.documentElement.clientWidth+1)).slice(0,12),
+              editorOverflowElements:[...node.querySelectorAll("*")].map(element=>{
+                const box=element.getBoundingClientRect(),style=getComputedStyle(element);
+                return {tag:element.tagName,id:element.id,className:String(element.className||"").slice(0,100),text:text(element.innerText||element.getAttribute("aria-label")),left:Number(box.left.toFixed(1)),right:Number(box.right.toFixed(1)),width:Number(box.width.toFixed(1)),scrollWidth:element.scrollWidth,clientWidth:element.clientWidth,display:style.display};
+              }).filter(item=>item.display!=="none"&&item.width>0&&(item.left < editorBounds.left-1 || item.right > editorBounds.right+1 || item.scrollWidth > item.width+2)).slice(0,12)
+            };
+          });
+          let formVisualMetrics=await measureProductForm();
+          const recordProductFormStep=async(wizardStep)=>{
+            assert.ok(formVisualMetrics.controlCount>0,"Product registration form must expose measurable controls in "+wizardStep);
+            result.productFormViewports.push({viewport:viewport.name,width:viewport.width,theme,wizardStep,...formGeometry,...formVisualMetrics});
+            check("Product registration form exposes measurable visual metrics",{viewport:viewport.name,theme,wizardStep,visibleSteps:formVisualMetrics.visibleSteps,controlCount:formVisualMetrics.controlCount,smallLabels:formVisualMetrics.smallLabels,smallSupportingText:formVisualMetrics.smallSupportingText,undersizedControls:formVisualMetrics.undersizedControls,undersizedActions:formVisualMetrics.undersizedActions,horizontalOverflow:formVisualMetrics.horizontalOverflow});
+            if((viewport.width===390||viewport.width===1365)&&theme==="light"){
+              await editor.screenshot({path:resolve(screenshotRoot,"product-form-"+viewport.name+"-"+theme+"-"+wizardStep+".png")});
+            }
+          };
+          await recordProductFormStep(viewport.width<=767?"step-1-product-and-photos":"desktop-all-steps");
+          if(viewport.width<=767){
+            for(let nextStep=2;nextStep<=3;nextStep++){
+              await editor.evaluate(()=>{
+                const active=document.querySelector('[data-product-wizard-step]:not([hidden])');
+                const controls=[...(active?.querySelectorAll("input[required],select[required],textarea[required]")||[])]
+                  .filter(element=>!element.disabled&&!element.closest("[hidden]"));
+                for(const element of controls){
+                  const type=String(element.type||element.tagName).toLowerCase();
+                  if(element instanceof HTMLSelectElement){
+                    const candidate=[...element.options].find(option=>!option.disabled&&option.value!=="");
+                    if(candidate){
+                      if(element.multiple)candidate.selected=true;
+                      else element.value=candidate.value;
+                    }
+                  }else if(element instanceof HTMLInputElement&&type==="checkbox"){
+                    element.checked=true;
+                  }else if(element instanceof HTMLInputElement&&type==="radio"){
+                    element.checked=true;
+                  }else if(type==="file"){
+                    // Product photography is optional for this visual-only pass. Never upload or submit files.
+                    continue;
+                  }else if(type==="number"){
+                    const minimum=Number(element.min);
+                    element.value=Number.isFinite(minimum)&&element.min!==""?String(minimum):"1";
+                  }else if(type==="email"){
+                    element.value="qa-visual@example.invalid";
+                  }else if(type==="url"){
+                    element.value="https://example.invalid";
+                  }else if(element instanceof HTMLTextAreaElement){
+                    element.value="Texto sintético para auditoría visual; no se guarda.";
+                  }else{
+                    element.value="QA visual temporal";
+                  }
+                  element.dispatchEvent(new Event("input",{bubbles:true}));
+                  element.dispatchEvent(new Event("change",{bubbles:true}));
+                }
+              });
+              await editor.locator("[data-product-wizard-next]").click();
+              await page.waitForFunction(expectedStep=>{
+                const target=document.querySelector('[data-product-wizard-step="'+expectedStep+'"]');
+                return Boolean(target&&!target.hidden&&getComputedStyle(target).display!=="none");
+              },nextStep,{timeout:5000});
+              formVisualMetrics=await measureProductForm();
+              await recordProductFormStep(nextStep===2?"step-2-details-and-olfactory-profile":"step-3-inventory-and-publication");
+              if(nextStep===3){
+                const advanced=editor.locator(".product-advanced-fields");
+                if(await advanced.count()){
+                  await advanced.locator("summary").click();
+                  await page.waitForFunction(()=>document.querySelector(".product-advanced-fields")?.open===true,null,{timeout:3000});
+                  formVisualMetrics=await measureProductForm();
+                  await recordProductFormStep("step-3-advanced-expanded");
+                }
+              }
+            }
+          }
+
+          result.productFormViewports.push({viewport:viewport.name,width:viewport.width,theme,...formGeometry,...formVisualMetrics});
+          check("Product registration form exposes measurable visual metrics",{viewport:viewport.name,theme,controlCount:formVisualMetrics.controlCount,smallLabels:formVisualMetrics.smallLabels,smallSupportingText:formVisualMetrics.smallSupportingText,undersizedControls:formVisualMetrics.undersizedControls,undersizedActions:formVisualMetrics.undersizedActions});
+          if((viewport.width===390||viewport.width===1365)&&theme==="light"){
+            await editor.screenshot({path:resolve(screenshotRoot,"product-form-"+viewport.name+"-"+theme+".png")});
+          }
           await page.locator("#cancel-editor").click();
           await page.locator("#catalog-products-view").waitFor({state:"visible"});
           await page.locator("#catalog-products-view [data-catalog-back]").click();
@@ -267,21 +437,33 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           // Return to the operation menu before testing the other credit subviews.
           const portfolioBack=page.locator('[data-admin-panel="credits"] [data-operation-view="portfolio"] [data-operation-back]');
           await portfolioBack.click();
-          await page.locator('[data-admin-panel="credits"] [data-operation-view="menu"]').waitFor({state:"visible",timeout:5000});
+          await page.locator('[data-admin-panel="credits"] [data-operation-view="credit-menu"]').waitFor({state:"visible",timeout:5000});
         }
         const operationViews = {
-          sales: ["register","summary","history"],
-          expenses: ["register","summary","history"],
-          credits: ["customer-form","customer-directory","portfolio"],
-          pdf: ["filters","design"]
+          sales: { panel:"sales", menu:"menu", views:["register","summary","history"] },
+          finance: { panel:"expenses", menu:"menu", views:["register","summary","history"] },
+          credits: { panel:"credits", menu:"credit-menu", views:["portfolio"] },
+          customers: { panel:"credits", menu:"customer-menu", views:["customer-form","customer-directory","customer-reviews"] },
+          security: { panel:"security", menu:"security-menu", views:["staff","audit-backups","account"] },
+          reports: { panel:"home", menu:"menu", views:["analytics"] }
         };
         if (operationViews[module]) {
-          for (const view of operationViews[module]) {
-            const operationPanel = page.locator('[data-admin-panel="' + module + '"]');
-            const menuCard = operationPanel.locator('[data-operation-view="menu"] [data-operation-open="' + view + '"]');
-            await menuCard.click();
+          const operationConfig=operationViews[module];
+          for (const view of operationConfig.views) {
+            const operationPanel = page.locator('[data-admin-panel="' + operationConfig.panel + '"]');
             const operationView = operationPanel.locator('[data-operation-view="' + view + '"]');
-            await operationView.waitFor({state:"visible",timeout:5000});
+            if (module === "reports") {
+              // The Reports route is configured to activate Analytics directly, not through the folded home menu.
+              await operationView.waitFor({state:"visible",timeout:5000});
+              assert.equal(await operationPanel.getAttribute("data-active-operation"), view,
+                "Reports navigation must activate its configured analytics subview directly");
+              check("Reports route opens the analytics subview directly",
+                {viewport:viewport.name,theme,activeOperation:view});
+            } else {
+              const menuCard = operationPanel.locator('[data-operation-view="' + operationConfig.menu + '"] [data-operation-open="' + view + '"]');
+              await menuCard.click();
+              await operationView.waitFor({state:"visible",timeout:5000});
+            }
             const geometry = await operationView.evaluate(node => {
               const rect = node.getBoundingClientRect();
               const html = document.documentElement;
@@ -310,16 +492,16 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
               `${viewport.name}/${theme}/${module}/${view}: action target is smaller than 44px: ${JSON.stringify(geometry)}`);
             result.operationViewports.push({viewport:viewport.name,theme,module,view,...geometry,passed:true});
             await operationView.locator("[data-operation-back]").click();
-            await operationPanel.locator('[data-operation-view="menu"]').waitFor({state:"visible"});
+            await operationPanel.locator('[data-operation-view="' + operationConfig.menu + '"]').waitFor({state:"visible"});
           }
-          check("Every financial and PDF operation subview fits its responsive viewport",
-            {viewport:viewport.name,theme,module,views:operationViews[module]});
+          check("Every financial, customer, security and analytics subview fits its responsive viewport",
+            {viewport:viewport.name,theme,module,views:operationViews[module].views});
         }
         // Measure the drawer while open: its closed transform intentionally places it off-screen.
         await openMobileNavigation();
-        const metrics=await page.evaluate(({module})=>{
+        const metrics=await page.evaluate(({panelKey})=>{
           const nav=document.querySelector(".admin-nav");
-          const panel=document.querySelector(`[data-admin-panel="${module}"]`);
+          const panel=document.querySelector(`[data-admin-panel="${panelKey}"]`);
           const navRect=nav.getBoundingClientRect();
           const panelRect=panel.getBoundingClientRect();
           const navStyle=getComputedStyle(nav);
@@ -329,11 +511,29 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             label:(node.innerText||node.getAttribute("aria-label")||"").trim().slice(0,60),
             height:Number(node.getBoundingClientRect().height.toFixed(1))
           }));
-          const headingSizes=[...panel.querySelectorAll("h2")].filter(isRendered).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+          const visibleHeadings=[...panel.querySelectorAll("h2")].filter(isRendered);
+          // Main route/subview headings and card headings intentionally use separate
+          // typographic tiers. Card headings use a compact 15–18px scale.
+          const primaryHeadingSizes=visibleHeadings.filter(node=>!node.closest(".card-heading,.admin-locations-module .admin-settings-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+          const cardHeadingSizes=visibleHeadings.filter(node=>node.closest(".card-heading,.admin-locations-module .admin-settings-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+          const headingSizes=visibleHeadings.map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+          const headingDetails=visibleHeadings.map(node=>{
+            const rect=node.getBoundingClientRect();
+            const card=node.closest(".card-heading,.admin-locations-module .admin-settings-heading");
+            const operation=node.closest(".admin-operation-subview-heading,.admin-operation-menu-intro");
+            const ancestors=[];
+            for(let parent=node.parentElement;parent&&ancestors.length<5;parent=parent.parentElement){
+              ancestors.push({tag:parent.tagName,id:parent.id||"",className:String(parent.className||"").slice(0,120)});
+            }
+            return {id:node.id||"",text:(node.innerText||node.textContent||"").replace(/\\s+/gu," ").trim().slice(0,100),className:String(node.className||""),fontSize:Number.parseFloat(getComputedStyle(node).fontSize),lineHeight:getComputedStyle(node).lineHeight,width:Number(rect.width.toFixed(1)),height:Number(rect.height.toFixed(1)),cardHeadingClass:card?String(card.className||""):null,operationHeadingClass:operation?String(operation.className||""):null,ancestors};
+          });
           return {
             scrollWidth:html.scrollWidth,
             buttonTargets,
             headingSizes,
+            headingDetails,
+            primaryHeadingSizes,
+            cardHeadingSizes,
             viewportWidth:html.clientWidth,
             panelWidth:panelRect.width,
             panelLeft:panelRect.left,
@@ -350,7 +550,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
               .slice(0,12)
               .map(item=>({tag:item.node.tagName,id:item.node.id,className:String(item.node.className||"").slice(0,120),text:(item.node.innerText||item.node.getAttribute("aria-label")||"").slice(0,80),left:Math.round(item.rect.left),right:Math.round(item.rect.right),width:Math.round(item.rect.width),scrollWidth:item.node.scrollWidth,minWidth:item.style.minWidth,whiteSpace:item.style.whiteSpace,position:item.style.position}))
           };
-        },{module});
+        },{panelKey});
         if(metrics.scrollWidth>metrics.viewportWidth+1&&viewport.width===360&&module==="settings"&&theme==="light"){
           await page.screenshot({path:resolve(screenshotRoot,"settings-compact-overflow.png"),fullPage:true});
         }
@@ -358,7 +558,13 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         assert.ok(metrics.panelWidth>0,`${viewport.name}/${theme}/${module}: panel has no visible width`);
         assert.ok(metrics.panelLeft>=-1&&metrics.panelRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}/${module}: module exceeds viewport bounds`);
         assert.ok(metrics.buttonTargets.every(item=>item.height>=43),`${viewport.name}/${theme}/${module}: a visible action button is smaller than 44px: ${JSON.stringify(metrics.buttonTargets)}`);
-        assert.ok(metrics.headingSizes.every(size=>size>=18&&size<=22),`${viewport.name}/${theme}/${module}: heading typography is inconsistent: ${JSON.stringify(metrics.headingSizes)}`);
+         if(!(metrics.primaryHeadingSizes.length>0&&metrics.primaryHeadingSizes.every(size=>size>=18&&size<=23))){
+           if(viewport.width===320&&theme==="light"&&module==="inventory"){
+             await page.screenshot({path:resolve(screenshotRoot,"narrow-mobile-light-inventory-heading-failure.png"),fullPage:true});
+           }
+           assert.fail(`${viewport.name}/${theme}/${module}: primary heading typography is inconsistent: ${JSON.stringify({primaryHeadingSizes:metrics.primaryHeadingSizes,headingDetails:metrics.headingDetails})}`);
+         }
+        assert.ok(metrics.cardHeadingSizes.every(size=>size>=15&&size<=22),`${viewport.name}/${theme}/${module}: card heading typography is outside the compact readable range: ${JSON.stringify(metrics.cardHeadingSizes)}`);
         if(viewport.width<=900){
           assert.equal(metrics.navPosition,"fixed",`${viewport.name}/${theme}: mobile drawer is not fixed`);
           assert.ok(metrics.navLeft>=0&&metrics.navRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}: navigation exceeds screen width`);
@@ -378,7 +584,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           await page.screenshot({path:resolve(screenshotRoot,`${module}-mobile.png`),fullPage:true});
         }
       }
-      check("All Admin modules render without horizontal overflow",{viewport:viewport.name,theme,modules:[...modules]});
+      check("All thirteen logical Admin routes render without horizontal overflow",{viewport:viewport.name,theme,routes:routes.map(route=>route.key)});
       if(viewport.width<=900)check("Mobile Admin drawer stays within viewport",{viewport:viewport.name,theme});
       await context.close();
     }

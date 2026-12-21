@@ -14,6 +14,18 @@ if (panel) {
   let transferItems = [];
   let loaded = false;
 
+  const dashboard = document.querySelector("#dashboard");
+  function syncInventoryWritePermissions() {
+    const canWrite = dashboard?.dataset.canWriteInventory === "true";
+    for (const selector of ["#location-branch-form","#location-warehouse-form","#location-transfer-form","#location-transfer-add-item"]) {
+      const control = $(selector);
+      if (control) control.hidden = !canWrite;
+    }
+    if (canWrite) panel.dataset.canWriteInventory = "true";
+    else panel.dataset.canWriteInventory = "false";
+    renderTransfers();
+  }
+
   function setMessage(message, isError = false) {
     $("#locations-message").textContent = String(message || "");
     $("#locations-message").dataset.tone = isError ? "error" : "";
@@ -141,6 +153,7 @@ if (panel) {
   };
 
   function renderTransfers() {
+    const canWrite = dashboard?.dataset.canWriteInventory === "true";
     const list = $("#location-transfers");
     list.replaceChildren();
     if (!transfers.length) {
@@ -162,7 +175,7 @@ if (panel) {
       }
       if (transfer.note) card.append(node("p", "Nota: " + transfer.note));
       const actions = node("div", undefined, "form-actions");
-      if (transfer.status === "draft") {
+      if (canWrite && transfer.status === "draft") {
         const dispatch = node("button", "Despachar", "button button-dark");
         dispatch.type = "button";
         dispatch.addEventListener("click", () => transition(transfer.id, "dispatch"));
@@ -170,7 +183,7 @@ if (panel) {
         cancel.type = "button";
         cancel.addEventListener("click", () => transition(transfer.id, "cancel"));
         actions.append(dispatch, cancel);
-      } else if (transfer.status === "in_transit") {
+      } else if (canWrite && transfer.status === "in_transit") {
         const receiptFields = node("div", undefined, "form-grid");
         const receipt = transfer.items.map(item => {
           const label = node("label", item.productName + " · enviado: " + item.quantity);
@@ -232,6 +245,7 @@ if (panel) {
   }
 
   async function loadAll() {
+    syncInventoryWritePermissions();
     if (loaded && !readAdminSessionToken()) return;
     setMessage("Actualizando sucursales, bodegas e inventario…");
     try {
@@ -367,6 +381,9 @@ if (panel) {
     catch (error) { setMessage(error.message, true); }
   });
 
+  dashboard?.addEventListener("jb:admin-permissions-ready",syncInventoryWritePermissions);
+  dashboard?.addEventListener("jb:admin-session-ready",syncInventoryWritePermissions);
+  syncInventoryWritePermissions();
   panel.addEventListener("toggle", () => { if (panel.open) loadAll(); });
   if (panel.open) loadAll();
 }

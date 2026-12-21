@@ -49,6 +49,7 @@ try {
     });
     const page = await context.newPage();
     const pageErrors = [];
+    let initial = null;
     page.on("pageerror", error => pageErrors.push(String(error.message || error).slice(0, 240)));
 
     await page.route("**/assets/runtime-config.js*", route => route.fulfill({
@@ -126,14 +127,14 @@ try {
           page: 1,
           pageSize: 12,
           pages: 1,
-          categories: [],
+          categories: [{ id: "fragancias", slug: "fragancias", name: "Fragancias", active: true }],
           departments: [],
           segments: [],
           productTypes: [],
           selectedProductType: "",
-          classifications: [],
+          classifications: [{ id: "classification:inspiracion", label: "Inspiración", count: 2 }],
           selectedClassification: "",
-          families: [],
+          families: [{ id: "family:arabe", label: "Árabe", count: 2 }],
           selectedFamily: "",
           collections: [],
           contacts: [],
@@ -203,7 +204,7 @@ try {
           getComputedStyle(fab).visibility === "hidden" && fab.tabIndex === -1);
       }, null, { timeout: 5000 });
 
-      const initial = await page.evaluate(() => {
+      initial = await page.evaluate(() => {
         const hero = document.querySelector("#inicio");
         const staticContent = hero?.querySelector("[data-hero-static]");
         const carousel = hero?.querySelector("[data-hero-carousel]");
@@ -221,6 +222,29 @@ try {
         const availabilityOption = availabilitySelect?.selectedOptions?.[0];
         const availabilityStyle = availabilitySelect ? getComputedStyle(availabilitySelect) : null;
         const availabilityRect = availabilitySelect?.getBoundingClientRect();
+        const catalogFilterControls = [...document.querySelectorAll(".catalog-section .catalog-tools .filter-select-wrap")]
+          .filter(wrapper => !wrapper.hidden && getComputedStyle(wrapper).display !== "none")
+          .map(wrapper => {
+            const select = wrapper.querySelector("select");
+            const label = wrapper.querySelector(".filter-control-label");
+            const wrapperRect = wrapper.getBoundingClientRect();
+            const selectRect = select?.getBoundingClientRect();
+            return {
+              id: wrapper.id || wrapper.className.toString(),
+              label: label?.textContent?.trim() || "",
+              wrapperWidth: Number(wrapperRect.width.toFixed(2)),
+              wrapperHeight: Number(wrapperRect.height.toFixed(2)),
+              labelFontSize: Number.parseFloat(label ? getComputedStyle(label).fontSize : "0"),
+              selectWidth: Number((selectRect?.width || 0).toFixed(2)),
+              selectHeight: Number((selectRect?.height || 0).toFixed(2)),
+              selectFontSize: Number.parseFloat(select ? getComputedStyle(select).fontSize : "0"),
+              selectInsideWrapper: Boolean(selectRect &&
+                selectRect.left >= wrapperRect.left - 1 &&
+                selectRect.right <= wrapperRect.right + 1 &&
+                selectRect.top >= wrapperRect.top - 1 &&
+                selectRect.bottom <= wrapperRect.bottom + 1),
+            };
+          });
         const occasionIntro = occasion?.querySelector(".maison-occasion-intro");
         const occasionIntroStyle = occasionIntro ? getComputedStyle(occasionIntro) : null;
         const profileTag = activeOccasionSlide?.querySelector(".maison-occasion-slide__profile");
@@ -344,6 +368,7 @@ try {
           activeDailyImageSource: activeOccasionSlide?.querySelector(".maison-occasion-slide__image")?.currentSrc || "",
           availabilitySelectedLabel: availabilityOption?.textContent?.trim() || "",
           availabilitySelectedValue: availabilitySelect?.value ?? "missing",
+          catalogFilterControls,
           availabilitySelectWidth: availabilityRect?.width || 0,
           availabilitySelectColor: availabilityStyle?.color || "",
           availabilitySelectOpacity: Number(availabilityStyle?.opacity || 0),
@@ -443,6 +468,28 @@ try {
         availabilityDefaultVisible: initial.availabilitySelectedLabel === "Todas" &&
           initial.availabilitySelectedValue === "" && initial.availabilitySelectWidth >= 56 &&
           initial.availabilitySelectColor !== "rgba(0, 0, 0, 0)" && initial.availabilitySelectOpacity > 0,
+        catalogFilterControlsMeetResponsiveDimensions: (() => {
+          const desktop = initial.viewportWidth > 900;
+          const tablet = initial.viewportWidth > 650 && initial.viewportWidth <= 900;
+          const mobileNarrow = initial.viewportWidth <= 340;
+          const minimums = desktop
+            ? { wrapperHeight: 78, labelFontSize: 14, selectHeight: 42, selectFontSize: 15, wrapperWidth: 170 }
+            : tablet
+              ? { wrapperHeight: 78, labelFontSize: 14, selectHeight: 42, selectFontSize: 15, wrapperWidth: 170 }
+              : mobileNarrow
+                ? { wrapperHeight: 58, labelFontSize: 10.5, selectHeight: 39, selectFontSize: 12, wrapperWidth: 120 }
+                : { wrapperHeight: 60, labelFontSize: 11, selectHeight: 40, selectFontSize: 12, wrapperWidth: 130 };
+          return initial.catalogFilterControls.length === 4 &&
+            initial.catalogFilterControls.every(control =>
+              control.wrapperHeight >= minimums.wrapperHeight &&
+              control.wrapperWidth >= minimums.wrapperWidth &&
+              control.labelFontSize >= minimums.labelFontSize &&
+              control.selectHeight >= minimums.selectHeight &&
+              control.selectFontSize >= minimums.selectFontSize &&
+              control.selectWidth >= minimums.wrapperWidth - 24 &&
+              control.selectInsideWrapper
+            );
+        })(),
         mobileOccasionCarouselReadable: initial.viewportWidth > 650 ||
           (initial.occasionSlideDisplay === "flex" &&
             initial.occasionSlideFlexDirection === "column" &&
@@ -552,7 +599,17 @@ try {
       await page.screenshot({ path: resolve(screenshotRoot, viewport.name + "-static-cover.png"), fullPage: false });
       results.push({ viewport, checks, initial });
     } catch (error) {
-      failures.push({ viewport: viewport.name, error: String(error?.message || error).slice(0, 500), pageErrors });
+      failures.push({
+        viewport: viewport.name,
+        error: String(error?.message || error).slice(0, 1200),
+        pageErrors,
+        catalogFilterControls: initial?.catalogFilterControls || [],
+        availabilitySelectedLabel: initial?.availabilitySelectedLabel || "",
+        availabilitySelectedValue: initial?.availabilitySelectedValue ?? "missing",
+        availabilitySelectWidth: initial?.availabilitySelectWidth || 0,
+        availabilitySelectColor: initial?.availabilitySelectColor || "",
+        availabilitySelectOpacity: initial?.availabilitySelectOpacity ?? 0,
+      });
     } finally {
       await context.close();
     }
