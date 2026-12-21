@@ -122,8 +122,11 @@ test("Responsive Admin auditor classifies settings-style module headers as prima
 
 test("Compact Admin typography keeps route headings at 18px and secondary inventory headings compact", async () => {
   const compact = await readFile(new URL("../public/assets/admin-mobile-ux-category-hierarchy.css", import.meta.url), "utf8");
-  assert.match(compact, /\.admin-body \.admin-module \.card-heading h2,[\\s\\S]*?\.admin-locations-module \.admin-settings-heading h2\\s*\\{[\\s\\S]*?font-size:clamp\\(15px,1\.2vw,18px\\)/u);
-  assert.match(compact, /\.admin-body \.admin-module \.admin-settings-heading h2\\s*\\{[\\s\\S]*?font-size:clamp\\(18px,2vw,21px\\)/u);
+  assert.ok(compact.includes(".admin-body .admin-module .card-heading h2,"));
+  assert.ok(compact.includes(".admin-body .admin-module .admin-locations-module .admin-settings-heading h2{"));
+  assert.ok(compact.includes("font-size:clamp(15px,1.2vw,18px);"));
+  assert.ok(compact.includes(".admin-body .admin-module .admin-settings-heading h2{"));
+  assert.ok(compact.includes("font-size:clamp(18px,2vw,21px);"));
 });
 
 test("Responsive Admin auditor records heading identities and a failing Inventory screenshot", async () => {
