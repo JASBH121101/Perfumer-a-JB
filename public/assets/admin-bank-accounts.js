@@ -249,7 +249,8 @@ function initializeForms() {
 
   $("#bank-movement-form")?.addEventListener("submit", async event => {
     event.preventDefault();
-    const button = event.currentTarget.querySelector('button[type="submit"]');
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     try {
       const accountId = $("#bank-movement-account").value;
@@ -262,7 +263,7 @@ function initializeForms() {
           description: $("#bank-movement-description").value,
         }),
       });
-      event.currentTarget.reset();
+      form.reset();
       notify("#bank-movement-message", "Movimiento bancario registrado.");
       await loadAccounts({ force: true });
     } catch (error) {
@@ -274,7 +275,8 @@ function initializeForms() {
 
   $("#bank-transfer-form")?.addEventListener("submit", async event => {
     event.preventDefault();
-    const button = event.currentTarget.querySelector('button[type="submit"]');
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     try {
       await api("/api/admin/bank-accounts/transfers", {
@@ -286,7 +288,7 @@ function initializeForms() {
           description: $("#bank-transfer-description").value,
         }),
       });
-      event.currentTarget.reset();
+      form.reset();
       $("#bank-transfer-description").value = "Transferencia entre cuentas";
       notify("#bank-transfer-message", "Transferencia registrada en las dos cuentas.");
       await loadAccounts({ force: true });
