@@ -1,5 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
-import { canAccessAdminPanel, getAdminRouteAccess } from "./admin-route-access.mjs?v=20261221-route-access-matrix-v1";
+import { canAccessAdminPanel, getAdminRouteAccess } from "./admin-route-access.mjs?v=20261221-route-access-matrix-v2-security-panel";
 
 const dashboard = document.querySelector("#dashboard");
 const menuButton = document.querySelector("#admin-staff-access-menu");
