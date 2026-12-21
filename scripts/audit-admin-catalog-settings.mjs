@@ -155,11 +155,12 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
     const dashboard = document.querySelector("#dashboard");
     return dashboard && !dashboard.hidden;
   }, null, { timeout: 15000 });
-  await clickAdminNavigation("catalog", page);
-  await page.locator('[data-catalog-open="suppliers"]').click();
+  // Purchases is the canonical route that loads procurement data; its UI remains hosted in the Catalog panel.
+  await clickAdminNavigation("purchases", page);
   await page.locator("#catalog-suppliers-view").waitFor({ state: "visible" });
   await page.locator('[data-supplier-open="purchase"]').click();
   await page.locator("#purchase-form").waitFor({ state: "visible" });
+  await page.locator('#purchase-supplier option[value="qa-supplier-usd"]').waitFor({ state: "attached", timeout: 10000 });
   await page.locator("#purchase-supplier").selectOption("qa-supplier-usd");
   assert.equal(await page.locator("#purchase-currency").inputValue(), "USD");
   assert.equal(await page.locator("#purchase-product option").count(), 2);
