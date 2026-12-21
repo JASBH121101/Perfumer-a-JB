@@ -32,9 +32,9 @@ const fillDateSegments = async (scope, selector, value) => {
   await scope.locator("#" + id + "-month").fill(match[2]);
   await scope.locator("#" + id + "-year").fill(match[3]);
 };
-const clickAdminNavigation = async (module, page) => {
+const clickAdminNavigation = async (routeKey, page) => {
   const toggle = page.locator("#admin-menu-toggle");
-  const target = page.locator("#admin-nav-" + module);
+  const target = page.locator("#admin-nav-" + routeKey);
   if (!(await target.isVisible()) && await toggle.getAttribute("aria-expanded") !== "true") {
     // The navigation module may initialize after the synthetic dashboard becomes visible.
     // Dispatch the real toggle handler, then wait for the drawer to expose its controls.
@@ -42,7 +42,14 @@ const clickAdminNavigation = async (module, page) => {
   }
   await target.waitFor({ state: "visible", timeout: 5000 });
   await target.click();
-  await page.waitForFunction(key => document.querySelector("#dashboard")?.dataset.activeModule === key, module, { timeout: 5000 });
+  // Logical routes can share a physical panel: e.g. purchases uses the Catalog panel.
+  // Validate the selected route, not the panel owner stored in data-active-module.
+  await page.waitForFunction(key => {
+    const dashboard = document.querySelector("#dashboard");
+    const selectedRoute = document.getElementById("admin-nav-" + key);
+    return dashboard?.dataset.activeRoute === key &&
+      selectedRoute?.getAttribute("aria-current") === "page";
+  }, routeKey, { timeout: 5000 });
 };
 const openOperationView = async (module, view, page) => {
   await clickAdminNavigation(module, page);
