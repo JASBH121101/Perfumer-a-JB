@@ -189,7 +189,7 @@ function applyNavigationPermissions(user) {
       button.hidden = !canReadExpenses;
     }
     const reconciliationButton = financeMenu.querySelector('[data-operation-open="reconciliation"]');
-    if (reconciliationButton) reconciliationButton.hidden = !(canReadExpenses || canReadBanking);
+    if (reconciliationButton) reconciliationButton.hidden = !canReadExpenses;
     for (const button of financeMenu.querySelectorAll("[data-admin-surface-open]")) {
       const surface = button.dataset.adminSurfaceOpen;
       button.hidden = surface === "bank-accounts" || surface === "finance-summary"
@@ -218,17 +218,16 @@ function applyNavigationPermissions(user) {
 
   if (menuButton) menuButton.hidden = !owner;
   if (staffPanel && !(owner || permissions.has("staff.manage"))) staffPanel.hidden = true;
-  const canReadFinance = owner || permissions.has("sales.read") || permissions.has("finance.read");
   const reconciliation = document.querySelector("#payment-reconciliation");
-  if (reconciliation) reconciliation.hidden = !canReadFinance;
+  if (reconciliation) reconciliation.hidden = !has("sales.read");
 
   if (dashboard) {
+    dashboard.dataset.canReadSales = has("sales.read") ? "true" : "false";
+    dashboard.dataset.canWriteSales = has("sales.write") ? "true" : "false";
     dashboard.dataset.canWriteOrders = has("orders.write") ? "true" : "false";
+    dashboard.dataset.canWriteInventory = has("inventory.write") ? "true" : "false";
     const afterSalesForm = document.querySelector("#commerce-after-sales-form");
     if (afterSalesForm) afterSalesForm.hidden = !has("orders.write");
-    const reconciliationForm = document.querySelector("#payment-reconciliation-form");
-    const reconciliationSubmit = reconciliationForm?.querySelector('button[type="submit"]');
-    if (reconciliationSubmit) reconciliationSubmit.hidden = !has("sales.write");
   }
 
   const activeRoute = dashboard?.dataset.activeRoute || "home";
