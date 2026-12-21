@@ -122,6 +122,7 @@ test("catalog filters expose selectable dark and warm light themes",()=>{
   assert.ok(filterThemes.includes("--catalog-filter-light-field: #FFFDF9"));
   assert.ok(filterThemes.includes("color-scheme: light !important"));
   assert.ok(filterResponsive.includes("grid-template-columns: minmax(280px, 1.45fr) repeat(auto-fit, minmax(180px, 1fr))"));
+  assert.ok(filterResponsive.includes('body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools'));
   assert.ok(filterResponsive.includes("grid-column: auto !important"));
   assert.ok(filterThemes.includes('body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"]'));
   assert.ok(filterThemeScript.includes("localStorage.getItem(KEY)"));
