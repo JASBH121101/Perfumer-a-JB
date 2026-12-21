@@ -1595,7 +1595,10 @@ function syncPurchaseSupplier() {
   renderPurchaseCart();
 }
 function renderPurchases() {
-  const host=$("#purchase-history-table");if(!host)return;
+  const host=$("#purchase-history-table");
+  if(!host)return;
+  const canReadProcurement=$("#dashboard")?.dataset.canReadProcurement==="true";
+  const canWriteInventory=$("#dashboard")?.dataset.canWriteInventory==="true";
   const visiblePurchases=purchaseHistoryMode==="pending"?pendingPurchases:purchases;
   const isPendingView=purchaseHistoryMode==="pending";
   const count=$("#purchase-history-count");
@@ -1610,26 +1613,46 @@ function renderPurchases() {
   if(eyebrow)eyebrow.textContent=isPendingView?"POR PAGAR":"HISTORIAL";
   const context=$("#purchase-history-context");
   if(context)context.hidden=!isPendingView;
+  const table=$("#purchase-history-table")?.closest("table");
+  if(table){
+    table.querySelectorAll("thead th").forEach((cell,index)=>{
+      if([3,4,5].includes(index))cell.hidden=!canReadProcurement;
+    });
+  }
   const payableHost=$("#purchase-payables-summary");
   if(payableHost){
-    const balances=new Map();
-    for(const purchase of pendingPurchases)if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
-    payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(getCurrencySymbol(currency))+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
+    payableHost.hidden=!canReadProcurement;
+    if(canReadProcurement){
+      const balances=new Map();
+      for(const purchase of pendingPurchases){
+        if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
+      }
+      payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(getCurrencySymbol(currency))+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
+    }else{
+      payableHost.replaceChildren();
+    }
   }
   host.innerHTML=visiblePurchases.map(item=>{
-    const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
+    const detail=(item.items||[]).map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
     const statusLabel=item.status==="reserved"?"Apartada · pendiente de retiro":"Recibida · stock ingresado";
-    const paymentStatusLabel=Number(item.balance)>0?"Saldo pendiente":"Liquidada";
-    const conversion=item.baseCurrency&&item.baseCurrency!==item.currency
-      ? '<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
-      : '<small class="purchase-fx-history">Inventario en '+escapeHtml(getCurrencySymbol(item.baseCurrency||item.currency))+'</small>';
-    const canWriteInventory=$("#dashboard")?.dataset.canWriteInventory==="true";
-    const canReadProcurement=$("#dashboard")?.dataset.canReadProcurement==="true";
+    const paymentStatusLabel=canReadProcurement
+      ?'<small class="purchase-status">'+(Number(item.balance)>0?"Saldo pendiente":"Liquidada")+'</small>'
+      :"";
+    const conversion=canReadProcurement
+      ?(item.baseCurrency&&item.baseCurrency!==item.currency
+        ?'<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
+        :'<small class="purchase-fx-history">Inventario en '+escapeHtml(getCurrencySymbol(item.baseCurrency||item.currency))+'</small>')
+      :"";
     const receiveAction=canWriteInventory&&item.status==="reserved"
       ?'<button type="button" class="button button-outline purchase-receive-open" data-purchase-receive="'+escapeHtml(item.id)+'">Registrar recepción</button>'
       :"";
-    const paymentAction=Number(item.balance)>0?"Registrar abono":"Ver pagos";
-    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small><small class="purchase-status">'+escapeHtml(paymentStatusLabel)+'</small>'+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+paymentAction+'</button></div></td></tr>';
+    const paymentAction=canReadProcurement
+      ?'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Registrar abono":"Ver pagos")+'</button>'
+      :"";
+    const financialCells=canReadProcurement
+      ?'<td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td>'
+      :'<td hidden>—</td><td hidden>—</td><td hidden>—</td>';
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt||"—")+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName||"—")+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+paymentStatusLabel+conversion+'</td>'+financialCells+'<td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+paymentAction+'</div></td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">'+(isPendingView?"No hay cuentas pendientes de pago.":"Todavía no hay compras registradas.")+'</td></tr>';
   host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
   host.querySelectorAll("[data-purchase-receive]").forEach(button=>button.addEventListener("click",()=>void openPurchaseReceive(button.dataset.purchaseReceive)));
@@ -1778,6 +1801,7 @@ async function openPurchaseReceive(id) {
   openAdminInlineOperation(dialog,{opener:returnFocus});
 }
 async function openPurchasePayment(id) {
+  if($("#dashboard")?.dataset.canReadProcurement!=="true")return;
   const returnFocus=document.activeElement;
   const order=[...purchases,...pendingPurchases].find(item=>String(item.id)===String(id));if(!order)return;
   activePurchaseId=String(order.id);
