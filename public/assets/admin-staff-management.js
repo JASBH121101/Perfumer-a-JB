@@ -95,7 +95,7 @@ function applyNavigationPermissions(user) {
     const allowed = Object.entries(routePanels).some(([route, panels]) =>
       panels.includes(panelKey) && routeAccess[route]
     );
-    panel.hidden = !allowed;
+    if (!allowed) panel.hidden = true;
   }
 
   const homePanel = document.querySelector("#admin-panel-home");
@@ -192,7 +192,7 @@ function applyNavigationPermissions(user) {
   }
 
   if (menuButton) menuButton.hidden = !owner;
-  if (staffPanel) staffPanel.hidden = true;
+  if (staffPanel && !(owner || permissions.has("staff.manage"))) staffPanel.hidden = true;
   const canReadFinance = owner || permissions.has("sales.read") || permissions.has("finance.read");
   const reconciliation = document.querySelector("#payment-reconciliation");
   if (reconciliation) reconciliation.hidden = !canReadFinance;
