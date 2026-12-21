@@ -37,6 +37,17 @@ test("an existing product keeps its inactive category visible while it is edited
   assert.equal(commercial.at(-1).active, false);
 });
 
+test("subcategory selector labels preserve the parent and child names", () => {
+  const hierarchy = [
+    { id: "root", name: "Fragancias", slug: "fragancias", isActive: true },
+    { id: "child", name: "Mujer", slug: "mujer", parentCategoryId: "root", isActive: true },
+  ];
+  const options = getTemplateCategories(hierarchy);
+  assert.equal(options.find(item => item.catalogCategoryId === "root").name, "Fragancias");
+  assert.equal(options.find(item => item.catalogCategoryId === "child").name, "Fragancias / Mujer");
+  assert.equal(options.find(item => item.catalogCategoryId === "child").parentCategoryId, "root");
+});
+
 test("product type options are presented in Spanish with a useful explanation", () => {
   assert.equal(getProductTypeLabel("traditional_attar"), "Attar tradicional");
   assert.equal(getProductTypeLabel("body_mist"), "Body mist");
