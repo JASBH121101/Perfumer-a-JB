@@ -22,7 +22,7 @@ test("Fixed navigation browser audit retains the complete responsive matrix", ()
   for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
     assert.ok(audit.includes('key:"' + route + '"'), "Missing logical route in responsive audit: " + route);
   }
-  assert.ok(audit.includes('dashboard.dataset.activeRoute===key'));
+  assert.ok(audit.includes('dataset.activeRoute===section'));
 });
 
 test("Fixed navigation browser audit protects accessibility and interaction checks", () => {
@@ -40,7 +40,7 @@ test("Fixed navigation browser audit protects accessibility and interaction chec
     'result.runtimeErrors.length,0',
     'page.goBack()',
     'page.goForward()',
-    'Module routes synchronize with browser back and forward',
+    'Logical route URLs synchronize with browser back and forward',
     'Math.abs(after.y-stickyTop)<=2'
   ]) {
     assert.ok(audit.includes(assertion), `Missing browser audit assertion: ${assertion}`);
