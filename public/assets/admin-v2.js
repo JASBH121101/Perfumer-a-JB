@@ -1449,10 +1449,6 @@ async function refresh() {
     ensureCustomersLoaded().catch(() => { renderCustomerSummary(); }),
     refreshCreditPortfolio().catch(() => { renderCreditPortfolioUnavailable(); }),
     refreshDashboardFinanceSummary().catch(() => { renderDashboardFinanceUnavailable(); }),
-    refreshProcurement().catch(() => {
-      const host=$("#suppliers-list-summary");
-      if(host)host.textContent="Proveedores y compras requieren la migración 0009 y la API actualizada.";
-    }),
     refreshInventoryIntelligence().catch(() => {
       const details=$("#inventory-intelligence");if(details)details.hidden=true;
     }),
@@ -1491,7 +1487,8 @@ function renderSuppliers() {
   }).sort((a,b)=>collator.compare(a.name||"",b.name||"")*(sort==="name-desc"?-1:1));
   if(summary)summary.textContent=visible.length+" de "+suppliers.length+" proveedores";
   const typeLabels={inspired:"Inspiraciones",arabic:"Árabes",designer:"Diseñador",niche:"Nicho",wholesale:"Mayorista",other:"Otro"};
-  host.innerHTML=visible.map(item=>'<li class="supplier-list-item"><span class="supplier-list-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(typeLabels[item.supplierType]||"Otro")+' · '+escapeHtml([item.city,item.country].filter(Boolean).join(", ")||"Ubicación no indicada")+'</small><small>'+escapeHtml(item.phone||item.email||"Sin contacto")+' · '+Number(item.purchaseCount||0)+' compras</small></span><span class="supplier-list-actions"><button type="button" data-supplier-profile="'+escapeHtml(item.id)+'">Expediente</button><button type="button" data-supplier-edit="'+escapeHtml(item.id)+'">Editar</button><button type="button" data-supplier-toggle="'+escapeHtml(item.id)+'" data-active="'+(item.isActive?"false":"true")+'">'+(item.isActive?"Desactivar":"Activar")+'</button></span></li>').join("")||'<li class="muted">No hay proveedores que coincidan.</li>';
+  const canWriteProcurement=$("#dashboard")?.dataset.canWriteProcurement==="true";
+  host.innerHTML=visible.map(item=>'<li class="supplier-list-item"><span class="supplier-list-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(typeLabels[item.supplierType]||"Otro")+' · '+escapeHtml([item.city,item.country].filter(Boolean).join(", ")||"Ubicación no indicada")+'</small><small>'+escapeHtml(item.phone||item.email||"Sin contacto")+' · '+Number(item.purchaseCount||0)+' compras</small></span><span class="supplier-list-actions"><button type="button" data-supplier-profile="'+escapeHtml(item.id)+'">Expediente</button>'+(canWriteProcurement?'<button type="button" data-supplier-edit="'+escapeHtml(item.id)+'">Editar</button><button type="button" data-supplier-toggle="'+escapeHtml(item.id)+'" data-active="'+(item.isActive?"false":"true")+'">'+(item.isActive?"Desactivar":"Activar")+'</button>':"")+'</span></li>').join("")||'<li class="muted">No hay proveedores que coincidan.</li>';
   host.querySelectorAll("[data-supplier-edit]").forEach(button=>button.addEventListener("click",()=>editSupplier(button.dataset.supplierEdit)));
   host.querySelectorAll("[data-supplier-profile]").forEach(button=>button.addEventListener("click",()=>void openSupplierProfile(button.dataset.supplierProfile)));
   host.querySelectorAll("[data-supplier-toggle]").forEach(button=>button.addEventListener("click",()=>void toggleSupplier(button.dataset.supplierToggle,button.dataset.active==="true")));
@@ -1626,7 +1623,9 @@ function renderPurchases() {
     const conversion=item.baseCurrency&&item.baseCurrency!==item.currency
       ? '<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
       : '<small class="purchase-fx-history">Inventario en '+escapeHtml(getCurrencySymbol(item.baseCurrency||item.currency))+'</small>';
-    const receiveAction=item.status==="reserved"
+    const canWriteInventory=$("#dashboard")?.dataset.canWriteInventory==="true";
+    const canReadProcurement=$("#dashboard")?.dataset.canReadProcurement==="true";
+    const receiveAction=canWriteInventory&&item.status==="reserved"
       ?'<button type="button" class="button button-outline purchase-receive-open" data-purchase-receive="'+escapeHtml(item.id)+'">Registrar recepción</button>'
       :"";
     const paymentAction=Number(item.balance)>0?"Registrar abono":"Ver pagos";
@@ -1636,10 +1635,13 @@ function renderPurchases() {
   host.querySelectorAll("[data-purchase-receive]").forEach(button=>button.addEventListener("click",()=>void openPurchaseReceive(button.dataset.purchaseReceive)));
 }
 async function refreshProcurement() {
+  const dashboard=$("#dashboard");
+  const canReadProcurement=dashboard?.dataset.canReadProcurement==="true";
+  const canReadInventory=dashboard?.dataset.canReadInventory==="true";
   const [supplierResult,purchaseResult,pendingResult]=await Promise.all([
-    api("/api/admin/suppliers"),
-    api("/api/admin/purchases?limit=100"),
-    api("/api/admin/purchases?pendingOnly=true&limit=200"),
+    canReadProcurement?api("/api/admin/suppliers"):Promise.resolve({suppliers:[]}),
+    canReadInventory?api("/api/admin/purchases?limit=100"):Promise.resolve({purchases:[]}),
+    canReadInventory?api("/api/admin/purchases?pendingOnly=true&limit=200"):Promise.resolve({purchases:[]}),
   ]);
   suppliers=Array.isArray(supplierResult.suppliers)?supplierResult.suppliers:[];
   purchases=Array.isArray(purchaseResult.purchases)?purchaseResult.purchases:[];
@@ -1651,8 +1653,12 @@ async function refreshProcurement() {
     supplierSelect.innerHTML='<option value="">Seleccionar proveedor</option>'+active.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name)+'</option>').join("");
     supplierSelect.value=active.some(item=>String(item.id)===current)?current:"";
   }
-  supplierCurrencyOptions($("#supplier-currency")?.value||data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
-  renderSuppliers();renderPurchases();syncPurchaseSupplier();
+  if(canReadProcurement){
+    supplierCurrencyOptions($("#supplier-currency")?.value||data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
+    renderSuppliers();
+  }
+  if(canReadInventory) renderPurchases();
+  syncPurchaseSupplier();
 }
 async function refreshInventoryIntelligence() {
   const result=await api("/api/admin/inventory/intelligence");
@@ -1955,6 +1961,19 @@ function initializeProcurement() {
   $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
   supplierCurrencyOptions(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
   syncPurchaseStatusControls();renderPurchaseCart();
+  const loadForPurchasesRoute=()=>{
+    if($("#dashboard")?.dataset.activeRoute==="purchases") {
+      void refreshProcurement().catch(error=>{
+        const host=$("#suppliers-list-summary");
+        if(host)host.textContent=error?.message||"No se pudieron cargar las compras.";
+      });
+    }
+  };
+  $("#dashboard")?.addEventListener("jb:admin-route-change",event=>{
+    if(event.detail?.route==="purchases") loadForPurchasesRoute();
+  });
+  $("#dashboard")?.addEventListener("jb:admin-session-ready",loadForPurchasesRoute);
+  loadForPurchasesRoute();
 }
 
 function renderStats() {
