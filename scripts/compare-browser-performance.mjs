@@ -458,12 +458,12 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     }
 
     await openAdminNavigation();
-    const pdfNavigationVisible = await page.locator("#admin-nav-pdf").isVisible();
+    const pdfNavigationVisible = await page.locator("#admin-nav-catalog").isVisible();
     let pdfModuleLoadedAfterOpeningPreview = false;
     if (pdfNavigationVisible) {
       await page.evaluate(() => { window.location.hash = "pdf"; });
-      await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "pdf" &&
-        document.querySelector("#admin-nav-pdf")?.getAttribute("aria-current") === "page" &&
+      await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeRoute === "catalog" &&
+        document.querySelector("#admin-nav-catalog")?.getAttribute("aria-current") === "page" &&
         document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
       if (variant.name === "candidate") {
         await page.evaluate(() => {
@@ -504,7 +504,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       pdfModuleLoadedAfterOpeningPreview = true;
     } else {
       const restrictedState = await page.evaluate(() => ({
-        buttonHidden: document.querySelector("#admin-nav-pdf")?.hidden === true,
+        buttonHidden: document.querySelector("#admin-nav-catalog")?.hidden === true,
         panelHidden: document.querySelector("#admin-panel-pdf")?.hidden === true,
       }));
       if (!restrictedState.buttonHidden || !restrictedState.panelHidden) {
