@@ -276,6 +276,66 @@ try {
       cardCount: document.querySelectorAll("#product-grid > .product-card").length,
       cardText: card?.innerText || "",
       cardHeight: cardRect?.height ?? 0,
+      productGridRows: card?.parentElement ? getComputedStyle(card.parentElement).gridTemplateRows : "missing",
+      cardRows: card ? getComputedStyle(card).gridTemplateRows : "missing",
+      productOpenGeometry: (() => {
+        const node = card?.querySelector(":scope > .product-open");
+        const rect = node?.getBoundingClientRect();
+        const style = node ? getComputedStyle(node) : null;
+        return {
+          height: rect?.height ?? 0,
+          minHeight: style?.minHeight ?? "missing",
+          flex: style?.flex ?? "missing",
+          display: style?.display ?? "missing",
+          padding: style?.padding ?? "missing",
+        };
+      })(),
+      infoGeometry: (() => {
+        const node = info;
+        const rect = node?.getBoundingClientRect();
+        const style = node ? getComputedStyle(node) : null;
+        return {
+          height: rect?.height ?? 0,
+          minHeight: style?.minHeight ?? "missing",
+          flex: style?.flex ?? "missing",
+          display: style?.display ?? "missing",
+          gap: style?.gap ?? "missing",
+          padding: style?.padding ?? "missing",
+          children: Array.from(node?.children || []).map(child => {
+            const childRect = child.getBoundingClientRect();
+            const childStyle = getComputedStyle(child);
+            return {
+              className: child.className.baseVal ?? child.className,
+              text: (child.textContent || "").trim().slice(0, 70),
+              height: childRect.height,
+              width: childRect.width,
+              margin: childStyle.margin,
+              padding: childStyle.padding,
+              minHeight: childStyle.minHeight,
+              lineHeight: childStyle.lineHeight,
+              display: childStyle.display,
+              gap: childStyle.gap,
+            };
+          }),
+        };
+      })(),
+      profileGeometry: (() => {
+        const rect = profile?.getBoundingClientRect();
+        const labelRect = profileLabel?.getBoundingClientRect();
+        return {
+          height: rect?.height ?? 0,
+          labelHeight: labelRect?.height ?? 0,
+          chips: profileChips.map(chip => {
+            const chipRect = chip.getBoundingClientRect();
+            return {
+              text: chip.textContent.trim(),
+              width: chipRect.width,
+              height: chipRect.height,
+              top: chipRect.top - (rect?.top ?? 0),
+            };
+          }),
+        };
+      })(),
       imageWidth: mediaRect?.width ?? 0,
       imageHeight: mediaRect?.height ?? 0,
       imageRatio: mediaRect?.height ? mediaRect.width / mediaRect.height : 0,
