@@ -34,6 +34,21 @@ test("legacy fragrance templates map to BEAUTY while generic templates stay unas
   assert.equal(inferCatalogDepartmentId({ departmentId: null, templateId: "perfumes" }), null);
 });
 
+test("category hierarchy migration is additive, preserves legacy roots and enforces one child level", () => {
+  const migration = readFileSync(
+    new URL("../migrations/0043_catalog_category_hierarchy.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS parent_category_id TEXT/u);
+  assert.match(migration, /REFERENCES catalog_categories\(id\) ON DELETE SET NULL/u);
+  assert.match(migration, /parent_category_id IS NULL OR parent_category_id <> id/u);
+  assert.match(migration, /idx_catalog_categories_parent_active_sort/u);
+  assert.match(migration, /enforce_catalog_category_hierarchy_depth/u);
+  assert.match(migration, /Only one subcategory level is allowed/u);
+  assert.match(migration, /A category with subcategories cannot become a subcategory/u);
+  assert.doesNotMatch(migration, /UPDATE products|SET catalog_category_id/u);
+});
+
 test("department migration is additive and never guesses a department for generic categories", () => {
   const migration = readFileSync(
     new URL("../migrations/0034_catalog_category_departments.sql", import.meta.url),
