@@ -22,7 +22,7 @@ test("the route access registry contains exactly the thirteen Admin destinations
 
 test("route visibility preserves the existing least-privilege role matrix", () => {
   const expected = {
-    manager: EXPECTED_ROUTES,
+    manager: EXPECTED_ROUTES.filter(route => route !== "security"),
     warehouse: ["home", "catalog", "purchases", "inventory"],
     sales: ["home", "catalog", "sales", "orders", "logistics", "customers", "credits", "finance", "reports"],
     support: ["home", "catalog", "orders", "logistics", "customers", "reports"],
