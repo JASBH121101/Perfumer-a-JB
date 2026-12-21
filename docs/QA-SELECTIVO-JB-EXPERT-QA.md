@@ -27,7 +27,7 @@ Un cambio limitado al algoritmo de imágenes, sus pruebas y el cache key relacio
 
 ## Seguridad de regresión
 
-La clasificación no reemplaza las pruebas específicas. Si un cambio afecta una dependencia compartida o no puede clasificarse con certeza, se amplía a QA completo. Los cambios de arquitectura y del propio workflow siempre conservan el gate completo.
+La clasificación no reemplaza las pruebas específicas. Si un cambio afecta una dependencia compartida o no puede clasificarse con certeza, se amplía a QA completo. Los cambios a los workflows que definen los gates QA (`jb-expert-qa.yml` y `project-tests.yml`) o al selector/orquestador de alcance conservan el gate integral. Los workflows auxiliares de un dominio (por ejemplo, el bundle Worker) pueden mantener su perfil selectivo cuando su contrato y su matriz de impacto están explícitos.
 
 
 ## Actualización del motor — 2026-12-20
@@ -45,7 +45,7 @@ La fuente nueva está 197 commits por delante de la referencia anterior y contie
 ### Política operativa
 
 1. Los cambios de bajo riesgo y correctamente clasificados ejecutan únicamente sus pruebas de contrato y auditorías relacionadas.
-2. Los cambios en autenticación, RBAC, sesiones, Worker/API, migraciones, dependencias, workflows, automatización compartida o rutas sin clasificación requieren QA integral.
+2. Los cambios en autenticación, RBAC, sesiones, Worker/API, migraciones, dependencias, workflows que definen los gates QA, selector/orquestador de alcance o rutas sin clasificación requieren QA integral.
 3. Un error al detectar el diff o una ruta sin mapa nunca se interpreta como “sin impacto”; debe cerrar el gate o activar el fallback integral.
 4. La evidencia reutilizada debe coincidir con el fingerprint del código, configuración, perfil y herramientas. Evidencia antigua o incompleta no cuenta como PASS.
 5. Las auditorías contra producción son exclusivamente de lectura. Las pruebas de backend usan datos sintéticos/locales; no se ejecutan migraciones ni escrituras de prueba en Neon, R2, Workers o Pages de producción.
@@ -54,7 +54,7 @@ La fuente nueva está 197 commits por delante de la referencia anterior y contie
 
 ### Condiciones de aceptación para la actualización
 
-- [ ] La descarga confirma el SHA fijado y la versión del monorepo.
+- [x] La descarga confirma el SHA fijado y la versión del monorepo.
 - [ ] El paquete standalone se construye e instala sin alterar la versión declarada de su manifiesto.
 - [ ] Las pruebas de contrato/migración pasan.
 - [ ] El Worker se valida mediante dry-run, sin desplegar.
