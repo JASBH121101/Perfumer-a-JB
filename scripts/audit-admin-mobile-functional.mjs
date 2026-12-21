@@ -214,7 +214,7 @@ try{
   const routePanels={
     home:"home",catalog:"catalog",purchases:"catalog",inventory:"home",sales:"sales",
     orders:"orders",logistics:"orders",customers:"credits",credits:"credits",
-    finance:"expenses",reports:"home",settings:"settings",security:"settings",
+    finance:"expenses",reports:"home",settings:"settings",security:"security",
   };
   const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"];
   for(const section of routeKeys){
