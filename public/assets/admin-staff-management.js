@@ -189,7 +189,7 @@ function applyNavigationPermissions(user) {
     const supplierActions = supplierMenu.querySelectorAll("[data-supplier-open]");
     supplierActions.forEach(button => {
       const action = button.dataset.supplierOpen;
-      button.hidden = ["pending","history"].includes(action) ? !canReadInventory && !canReadProcurement :
+      button.hidden = ["pending","history"].includes(action) ? !canReadInventory :
         action === "directory" ? !canReadProcurement :
         action === "register" ? !canWriteProcurement :
         action === "purchase" ? !canWriteProcurement : true;
@@ -198,10 +198,14 @@ function applyNavigationPermissions(user) {
       const form = document.querySelector(selector);
       if (form) form.hidden = !canWriteProcurement;
     }
+    const supplierRegister = document.querySelector("#supplier-register-view");
+    if (supplierRegister) supplierRegister.hidden = !canWriteProcurement;
     const supplierDirectory = document.querySelector("#supplier-directory-view");
     if (supplierDirectory) supplierDirectory.hidden = !canReadProcurement;
+    const supplierPurchase = document.querySelector("#supplier-purchase-view");
+    if (supplierPurchase) supplierPurchase.hidden = !canWriteProcurement;
     const purchaseHistory = document.querySelector("#supplier-history-view");
-    if (purchaseHistory) purchaseHistory.hidden = !canReadInventory && !canReadProcurement;
+    if (purchaseHistory) purchaseHistory.hidden = !canReadInventory;
     for (const button of document.querySelectorAll("[data-purchase-payment]")) {
       button.hidden = !canReadProcurement;
     }
@@ -261,6 +265,10 @@ function applyNavigationPermissions(user) {
   }
 
   const activeRoute = dashboard?.dataset.activeRoute || "home";
+  if (dashboard) {
+    dashboard.dataset.adminPermissionsReady = "true";
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-permissions-ready"));
+  }
   if (dashboard && !routeAccess[activeRoute]) {
     const firstAllowed = Object.keys(routeAccess).find(route => routeAccess[route]);
     if (firstAllowed) document.querySelector('[data-admin-nav="' + firstAllowed + '"]')?.click();
