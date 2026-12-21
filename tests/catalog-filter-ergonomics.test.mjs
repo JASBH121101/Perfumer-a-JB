@@ -13,4 +13,7 @@ test("Desktop catalog filters keep a 15px legibility floor after the shared filt
     assert.ok(css.includes("select#" + id), "Missing explicit selector for " + id);
   }
   assert.match(css, /font-size:\s*15px\s*!important/u);
+  assert.ok(css.includes("body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#category-filter"));
+  assert.ok(css.includes("body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#availability-filter"));
+  assert.ok(html.includes("catalog-filter-ergonomics-desktop-floor.css?v=20261221-desktop-15px-v2"));
 });

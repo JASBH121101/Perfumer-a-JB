@@ -417,3 +417,11 @@ body .catalog-section .product-card :is(.text-link,.button){
     font-size: 15px !important;
   }
 }
+
+/* Campaign-aware desktop floor: win against legacy campaign-scoped filter rules. */
+@media (min-width: 651px) {
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#category-filter,
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#availability-filter {
+    font-size: 15px !important;
+  }
+}
