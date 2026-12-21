@@ -122,3 +122,38 @@ PR #446 es el PR canónico para reunir esta línea de trabajo. Los PR #438, #440
 - Pendiente: mapa fino de permisos por rol para las 13 secciones y auditoría de las vistas ambiguas.
 - Pendiente: inspección verificable de la referencia JB Collections.
 - Sin cambios: Worker, RBAC, base de datos, API, precios, ventas, stock, créditos, compras, pedidos, autenticación y persistencia.
+
+## Auditoría detallada de vistas actuales y permisos (verificado en el HTML y scripts)
+
+| Panel actual | Vista / control actual | Contenido real | Destino lógico | Requisito actual observado |
+|---|---|---|---|---|
+| Créditos | `menu` | Menú titulado “Clientes”: alta, directorio, cartera, venta a crédito y moderación de opiniones | Dividir en Clientes y Créditos; quitar el menú mezclado | Panel completo hoy depende de `credits.read` en frontend. |
+| Créditos | `customer-form`, `customer-directory`, `customer-profile` | Datos y ficha de cliente, búsqueda/estado/orden | Clientes | API `/api/admin/customers` está agrupada hoy con `credits.read/write` por el Worker. Reubicar visualmente no cambia esa regla sin migración RBAC explícita. |
+| Créditos | `portfolio`, `credit-payment` | Ventas a crédito, saldo, pagos/abonos y vencimientos | Créditos y cartera | `credits.read/write`; conservar el historial de crédito como dueño de la deuda. |
+| Créditos | `customer-reviews` | Moderación de reseñas de compras verificadas | Clientes | Frontend está dentro del panel Créditos; API `/api/admin/reviews` está protegida con `orders.read/write`. Requiere acceso por subvista, no conceder Clientes a todo rol de créditos automáticamente. |
+| PDF | `menu`, `filters`, `design`, `design-options` | Exportación PDF, selección de productos y disponibilidad, vista previa, plantilla/campaña | Catálogo | PDF todavía es un panel independiente y se carga con su propio flujo. |
+| Ventas | `menu`, `register`, `summary`, `history` | Registro, resumen y movimientos de ventas | Ventas | `sales.read/write`; selector estándar filtra a stock positivo en la implementación de PR #446. |
+| Gastos | `menu`, `register`, `summary`, `history`, `expense-payment` | Gastos operativos y abonos | Finanzas | Frontend actual lo cuelga de Gastos y exige `sales.read`; endpoints de gastos se resuelven a `sales.read/write`. |
+| Inicio | `analytics` | JB Analytics: visitas, sesiones, productos vistos, clics, conversión y señales comerciales | Reportes y analítica | `analytics.read`; datos por período de la API de analítica. |
+| Inicio | `bank-accounts` | Cuentas, saldos por moneda, movimientos y transferencias | Finanzas | API bancaria exige `finance.read/write` salvo ruta de opciones. El botón de menú actual no está dentro del filtro `menuPermissions` usado para el rol con solo `inventory.read`; validar visibilidad y carga al migrar. |
+| Inicio | `finance` | Resumen financiero, ventas, cobros, saldos, utilidad y acceso a cartera/ventas | Finanzas (con accesos a Ventas y Créditos) | Vista actual está dentro de Inicio; lectura financiera usa reglas `sales.read` / `finance.read` según endpoint. |
+| Inicio | `cash` | Apertura, cierre y arqueo físico de caja | Finanzas | APIs de caja actuales se agrupan bajo `sales.read/write`; debe conservarse el permiso al reubicar. |
+| Inicio | `inventory` | Alertas, disponibilidad, valor de inventario e inteligencia | Inventario | `inventory.read/write`; la parte de valor/costo está condicionada a permiso financiero. |
+| Ajustes | `currency` | Moneda base contable y tasa de cambio; el texto indica que no modifica precios históricos | Finanzas | Actualmente está bajo `settings.read/write` y API de monedas/configuración. Cambio de permiso requiere una migración aparte. |
+| Ajustes | `storefront` | Enlace público, abrir/compartir tienda, QR, presentación y colecciones curadas | Catálogo (presentación pública); dejar solo preferencias globales en Configuración | Combina controles de enlace/colecciones y por ello debe dividirse por responsabilidad antes de mover. |
+| Ajustes | `contacts` | Contactos WhatsApp visibles en tienda (hasta cinco), etiqueta, número, principal y publicación | Configuración | Actualmente bajo `settings.read/write`; afecta botones de contacto públicos. |
+| Ajustes | `data` | Exportación local de catálogo a JSON/CSV, verificación de archivo y preferencia “recordar sesión” | JSON/CSV y validación de catálogo a Catálogo; recordar sesión a Seguridad/Cuenta | No es el mismo respaldo cifrado de la base PostgreSQL. Separar claramente los conceptos. |
+| Ajustes | `staff` | Crear colaboradores, cambiar rol/estado y revisar auditoría de personal | Seguridad y usuarios | API de personal exige `staff.manage`; los roles estándar no incluyen esa clave, lo que deja administración de personal en manos de propietario/usuarios autorizados por regla específica. |
+| Ajustes / data | `admin-security-management` | Bitácora de seguridad, copias cifradas PostgreSQL en R2 y restauración confirmada | Seguridad y usuarios | El script solo carga para propietario; Worker añade guardas específicas `audit.read` y `backups.manage`. |
+| Ajustes | `account` | Cerrar sesión y passkeys del dispositivo | Seguridad y usuarios / Cuenta | Passkeys usa `/api/auth/passkeys`; debe conservarse la separación entre sesión personal y gestión de colaboradores. |
+| Transversal | `record-review` | Confirmación del operador antes de guardar un registro | No es módulo; servicio transversal | Se abre como operación inline desde formularios. |
+| Transversal | `menu` y `history` | Los mismos nombres de vista se repiten en paneles diferentes; `history` existe para Ventas y Gastos | Conservar claves diferenciadas por módulo o migrarlas a IDs únicos | `admin-operations-navigation.js` resuelve vistas dentro del panel que contiene el evento; no puede usar solamente el nombre para encontrar un destino global. |
+
+### Riesgos de autorización que se deben resolver en la migración (no cambiar en esta fase visual)
+
+1. La interfaz actual solo filtra ocho botones principales. Al migrar a 13, la matriz de navegación debe expresarse por subvista además del módulo, porque Clientes mezcla endpoints `credits.read` y `orders.read`.
+2. `customers.read/write` existe en `ADMIN_PERMISSIONS` del control de acceso, pero no aparece en los permisos asignados por los roles del módulo `admin-rbac.mjs`; las rutas de clientes actuales se resuelven como `credits.read/write`. No se debe asumir que basta con mostrar un nuevo botón Clientes.
+3. El módulo de compras tiene reglas separadas: proveedores/pagos usan `procurement.read/write`, mientras que la lista de compras y la recepción mantienen rutas con requisitos `inventory.read/write`. Un único botón “Compras” necesita una matriz de acciones más granular.
+4. Cuentas bancarias requieren `finance.read/write`; caja y gastos permanecen agrupados bajo `sales.read/write` en las rutas actuales. La reorganización de Finanzas debe conservar esos límites o migrarlos explícitamente con pruebas de permisos por rol.
+5. La seguridad del sitio usa dos guardas: `staff.manage` para personal y `audit.read` / `backups.manage` para las rutas de seguridad. No se debe exponer respaldo cifrado a un colaborador solo por otorgarle acceso a Configuración.
+6. Las passkeys son de cuenta/sesión y usan `/api/auth/passkeys`, no los endpoints de acceso de personal ni los respaldos PostgreSQL.
