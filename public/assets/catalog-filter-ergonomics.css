@@ -846,3 +846,25 @@ body .catalog-section .product-card :is(.text-link,.button){
     grid-column:auto!important;
   }
 }
+
+
+/* MAISON JB — desktop/tablet filter type scale: ID-level overrides win over legacy rules. */
+@media (min-width:651px) {
+  body .catalog-section .catalog-tools :is(
+    #inspiration-filter-wrap,
+    #category-filter-wrap,
+    #family-navigation,
+    #availability-filter-wrap
+  ) .filter-control-label {
+    font-size:14px!important;
+    line-height:20px!important;
+  }
+  body .catalog-section .catalog-tools :is(
+    #inspiration-filter-wrap,
+    #category-filter-wrap,
+    #family-navigation,
+    #availability-filter-wrap
+  ) select {
+    font-size:15px!important;
+  }
+}
