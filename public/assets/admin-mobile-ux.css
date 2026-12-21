@@ -497,8 +497,8 @@
 
 
 /* MAISON JB: campos sin halo decorativo al recibir foco. */
-.admin-body :is(input:not([type="checkbox]):not([type="radio]),select,textarea,[contenteditable="true"]):focus,
-.admin-body :is(input:not([type="checkbox]):not([type="radio]),select,textarea,[contenteditable="true"]):focus-visible,
+.admin-body :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,[contenteditable="true"]):focus,
+.admin-body :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,[contenteditable="true"]):focus-visible,
 .admin-body .login-panel :is(input,select,textarea):focus-visible,
 .admin-body .admin-module :is(input,select,textarea):focus-visible,
 .admin-body #product-editor :is(input,select,textarea):focus-visible {
