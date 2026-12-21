@@ -295,3 +295,15 @@ body[data-storefront-template][data-storefront-campaign] #catalog-secondary-filt
 @media(prefers-reduced-motion:reduce){
   body[data-storefront-template][data-storefront-campaign] .catalog-collection-tabs .catalog-filter-chip{transition:none}
 }
+
+
+/* MAISON JB: eliminar halos dorados de campos y contenedores de búsqueda. */
+body[data-storefront-template] :is(input:not([type="checkbox]):not([type="radio]),select,textarea,[contenteditable="true"]):focus,
+body[data-storefront-template] :is(input:not([type="checkbox]):not([type="radio]),select,textarea,[contenteditable="true"]):focus-visible,
+body[data-storefront-template] .catalog-tools .search-wrap:focus-within,
+body[data-storefront-template] .catalog-tools .filter-select-wrap:focus-within,
+body[data-storefront-template] .order-customer-form :is(input,textarea,select):focus,
+body[data-storefront-template] .order-cart-quantity input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
