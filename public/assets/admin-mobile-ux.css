@@ -932,3 +932,35 @@
   .admin-body :is(#login-panel,#setup-panel) .stack-form{gap:14px;}
   .admin-body :is(#login-panel,#setup-panel) .login-remember-note{font-size:14px;}
 }
+
+
+/* Category hierarchy controls: keep parent, department and status usable on narrow phones. */
+@media(max-width:767px){
+  .admin-body .admin-module .category-list>li.category-list-row{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:7px;
+    min-width:0;
+  }
+  .admin-body .admin-module .category-list-row__identity,
+  .admin-body .admin-module .category-list-row__controls{
+    width:100%;
+    min-width:0;
+  }
+  .admin-body .admin-module .category-list-row__controls{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px;
+    align-items:center;
+    gap:6px;
+  }
+  .admin-body .admin-module .category-list-row__controls select{
+    width:100%;
+    max-width:none;
+    min-width:0;
+    padding-inline:6px 18px;
+    text-overflow:ellipsis;
+  }
+  .admin-body .admin-module .category-status-switch{
+    justify-self:end;
+  }
+}
