@@ -194,7 +194,7 @@ body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-secti
 ) > .product-card--sensory {
   display: grid !important;
   grid-template-columns: minmax(0,1fr) !important;
-  grid-template-rows: 30px auto minmax(0,1fr) !important;
+  grid-template-rows: 30px minmax(130px,auto) auto !important;
   align-content: start;
   position: relative !important;
   height: auto !important;
@@ -298,7 +298,7 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
     #product-grid,
     .commercial-line-section__grid
   ) > .product-card--sensory {
-    grid-template-rows: 30px auto auto !important;
+    grid-template-rows: 30px minmax(130px,auto) auto !important;
   }
   body[data-storefront-template][data-storefront-campaign] :is(
     #product-grid,
@@ -344,4 +344,46 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
   border: 1px solid rgba(212,175,55,.6);
   background: rgba(30,30,30,.36);
   color: #F3EEE9;
+}
+
+
+/* Final row placement guard: older mobile card selectors position image/text at rows 1/2.
+   This higher-specificity guard keeps availability, photo and product copy in three distinct rows. */
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory {
+    grid-template-rows: 30px minmax(130px,auto) auto !important;
+    align-content: start !important;
+    height: auto !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-status-strip {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    position: relative !important;
+    inset: auto !important;
+    z-index: 2;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-visual {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    position: relative !important;
+    align-self: stretch !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-open {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    position: relative !important;
+    display: flex !important;
+    height: auto !important;
+    min-height: 0 !important;
+    align-self: stretch !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-open > .product-info {
+    display: flex !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 9px 10px 10px !important;
+    gap: 5px !important;
+    overflow: visible !important;
+  }
 }
