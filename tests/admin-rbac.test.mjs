@@ -288,3 +288,20 @@ test("migration 0040 aligns the persisted manager role with the TypeScript finan
   assert.match(migration, /SELECT DISTINCT/u);
   assert.doesNotMatch(migration, /UPDATE admin_user_roles|DELETE FROM admin_roles/u);
 });
+
+
+test("Admin navigation mirrors existing read/write scopes for Finance, Catalog, Orders and Inventory", async () => {
+  const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const staff = await readFile(new URL("../public/assets/admin-staff-management.js", import.meta.url), "utf8");
+  const commerce = await readFile(new URL("../public/assets/admin-commerce-operations.js", import.meta.url), "utf8");
+  const orders = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+  assert.match(html, /data-catalog-open="bundles"/u);
+  assert.match(staff, /action === "bundles"\) button\.hidden = !canCatalogWrite/u);
+  assert.match(staff, /reconciliation\.hidden = !has\("sales\.read"\)/u);
+  assert.match(staff, /afterSalesForm\.hidden = !has\("orders\.write"\)/u);
+  assert.match(staff, /dashboard\.dataset\.canWriteOrders = has\("orders\.write"\)/u);
+  assert.match(staff, /dashboard\.dataset\.canWriteInventory = has\("inventory\.write"\)/u);
+  assert.match(orders, /dashboard\?\.dataset\.canWriteInventory === "true"/u);
+  assert.match(orders, /dashboard\?\.dataset\.canWriteSales === "true"/u);
+  assert.match(commerce, /dashboard\?\.dataset\.canWriteOrders === "true"/u);
+});
