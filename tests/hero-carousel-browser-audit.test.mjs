@@ -214,44 +214,39 @@ test("Chromium visual audit measures all four catalog filter controls at readabl
   ]) assert.ok(audit.includes(metric), "Missing measured filter-control metric: " + metric);
   assert.match(audit, /document\.querySelectorAll\("\.catalog-section \.catalog-tools \.filter-select-wrap"\)/u);
   assert.match(audit, /catalogFilterControls\.length === 4/u);
-  assert.match(audit, /wrapperHeight: 82, labelFontSize: 15, selectHeight: 44, selectFontSize: 16/u);
-  assert.match(audit, /wrapperHeight: 78, labelFontSize: 14, selectHeight: 44, selectFontSize: 15/u);
-  assert.match(audit, /wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14/u);
+  assert.match(audit, /wrapperHeight: 78, labelFontSize: 14, selectHeight: 42, selectFontSize: 15/u);
+  assert.match(audit, /wrapperHeight: 58, labelFontSize: 10\.5, selectHeight: 39, selectFontSize: 12/u);
+  assert.match(audit, /wrapperHeight: 60, labelFontSize: 11, selectHeight: 40, selectFontSize: 12/u);
   assert.match(audit, /selectInsideWrapper/u);
 });
 
 
 
-test("catalog filters use full-size desktop, tablet, and mobile controls with a cache-busted stylesheet", () => {
-  assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css"));
-  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v5"));
-  const guard = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Final catalog-filter control sizing"));
-  assert.ok(guard.length > 0);
+test("catalog filters use a compact, readable mobile layout and the refreshed stylesheet", () => {
+  assert.ok(storefrontHtml.includes("catalog-filter-ergonomics.css"));
+  assert.ok(storefrontHtml.includes("storefront-density=20261221-v1"));
+  const compact = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("MAISON JB — compact, legible storefront controls"));
+  assert.ok(compact.length > 0);
   for (const declaration of [
-    "grid-template-columns: repeat(4, minmax(0, 1fr)) !important;",
-    "min-height: 82px !important;",
-    "font-size: 15px !important;",
-    "height: 44px !important;",
-    "font-size: 16px !important;",
-    "@media (min-width: 651px) and (max-width: 900px)",
-    "grid-template-columns: repeat(2, minmax(0, 1fr)) !important;",
-    "@media (max-width: 650px)",
-    "font-size: 13px !important;",
-    "font-size: 14px !important;",
-    "@media (max-width: 340px)",
-    "grid-template-columns: minmax(0, 1fr) !important;",
-  ]) assert.ok(guard.includes(declaration), "Missing expected filter-control rule: " + declaration);
-  const responsiveType = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Raise the two filters targeted"));
-  assert.ok(responsiveType.includes("#catalogo.catalog-section .catalog-tools select#category-filter"));
-  assert.ok(responsiveType.includes("#catalogo.catalog-section .catalog-tools select#availability-filter"));
-  assert.ok(!responsiveType.includes("#catalogo .catalog-section .catalog-tools"));
+    "grid-template-columns:repeat(2,minmax(0,1fr))",
+    "grid-template-rows:13px 40px",
+    "min-height:40px!important",
+    "height:40px!important",
+    "@media(max-width:360px)",
+    "grid-template-rows:12px 39px",
+    "min-height:39px!important",
+    "grid-column:1/-1",
+  ]) assert.ok(compact.includes(declaration), "Missing compact catalog-filter rule: " + declaration);
+  assert.ok(compact.includes("#inspiration-filter-wrap"));
+  assert.ok(compact.includes("#category-filter-wrap"));
+  assert.ok(compact.includes("#family-navigation"));
+  assert.ok(compact.includes("#availability-filter-wrap"));
 });
 
 
 test("catalog classification filter retains its distinct MAISON JB burgundy boundary", () => {
-  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v5"));
-  const classificationGuard = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Preserve the established burgundy classification control"));
-  assert.ok(classificationGuard.includes("#family-navigation"));
-  assert.ok(classificationGuard.includes("background: #1E1E1E !important;"));
-  assert.ok(classificationGuard.includes("border-color: #493740 !important;"));
+  assert.ok(storefrontHtml.includes("storefront-density=20261221-v1"));
+  assert.ok(catalogFilterCss.includes(".family-filter-wrap"));
+  assert.ok(catalogFilterCss.includes("background: #1E1E1E"));
+  assert.ok(catalogFilterCss.includes("border: 1px solid #493740"));
 });
