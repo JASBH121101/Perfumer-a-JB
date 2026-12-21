@@ -125,11 +125,15 @@ try {
           })() : null;
           const fabHidden = !fabStyle || fabStyle.display === "none" || fabStyle.visibility === "hidden";
           const fabRect = rect("#advisor-fab");
+          const filterWrapperSelectors = [
+            "#inspiration-filter-wrap",
+            "#category-filter-wrap",
+            "#family-navigation",
+            "#availability-filter-wrap"
+          ];
           const filterRects = [
             ["#search", rect("#search")],
-            ["#segment-filter-wrap", rect("#segment-filter-wrap")],
-            ["#category-filter-wrap", rect("#category-filter-wrap")],
-            ["#availability-filter-wrap", rect("#availability-filter-wrap")]
+            ...filterWrapperSelectors.map(selector => [selector, rect(selector)])
           ];
           const searchWrap = document.querySelector(".search-wrap");
           const catalogTools = document.querySelector(".catalog-section .catalog-tools");
@@ -137,23 +141,62 @@ try {
           const catalogToolsWidth = catalogTools?.getBoundingClientRect().width ?? 0;
           const tabletSearchWidthFailure = window.innerWidth > 650 && window.innerWidth <= 900
             && searchWrapWidth < catalogToolsWidth * .7;
+          const filterTextCanvas = document.createElement("canvas");
+          const filterTextContext = filterTextCanvas.getContext("2d");
           const filterControlMetrics = Object.fromEntries(
-            ["#segment-filter-wrap", "#category-filter-wrap", "#availability-filter-wrap"].map(selector => {
+            filterWrapperSelectors.map(selector => {
               const wrapper = document.querySelector(selector);
+              const label = wrapper?.querySelector(".filter-control-label");
               const control = wrapper?.querySelector("select");
-              if (!wrapper || wrapper.hidden || !control) return [selector, null];
-              const wrapperHeight = wrapper.getBoundingClientRect().height;
-              const controlHeight = control.getBoundingClientRect().height;
+              if (!wrapper || wrapper.hidden || !control || !label) return [selector, null];
+              const wrapperRect = wrapper.getBoundingClientRect();
+              const labelRect = label.getBoundingClientRect();
+              const controlRect = control.getBoundingClientRect();
+              const controlStyle = getComputedStyle(control);
+              if (filterTextContext) {
+                filterTextContext.font = controlStyle.font || `${controlStyle.fontSize} ${controlStyle.fontFamily}`;
+              }
+              const selectedText = control.selectedOptions?.[0]?.textContent?.trim() || "";
+              const selectedTextWidth = filterTextContext && selectedText
+                ? filterTextContext.measureText(selectedText).width
+                : 0;
+              const availableTextWidth = Math.max(0,
+                controlRect.width -
+                (Number.parseFloat(controlStyle.paddingLeft) || 0) -
+                (Number.parseFloat(controlStyle.paddingRight) || 0) - 2
+              );
+              const labelClipped = label.scrollWidth > label.clientWidth + 1 ||
+                label.scrollHeight > label.clientHeight + 1;
+              const labelAboveControl = labelRect.bottom <= controlRect.top + 1;
+              const labelInsideWrapper = labelRect.left >= wrapperRect.left - 1 &&
+                labelRect.right <= wrapperRect.right + 1;
+              const controlInsideWrapper = controlRect.left >= wrapperRect.left - 1 &&
+                controlRect.right <= wrapperRect.right + 1;
+              const selectedTextFits = selectedTextWidth <= availableTextWidth + 1;
               return [selector, {
-                wrapperHeight: Number(wrapperHeight.toFixed(1)),
-                controlHeight: Number(controlHeight.toFixed(1)),
-                excess: Number((wrapperHeight - controlHeight).toFixed(1))
+                wrapperWidth: Number(wrapperRect.width.toFixed(1)),
+                labelWidth: Number(labelRect.width.toFixed(1)),
+                controlWidth: Number(controlRect.width.toFixed(1)),
+                labelAboveControl,
+                labelInsideWrapper,
+                controlInsideWrapper,
+                labelClipped,
+                selectedText,
+                selectedTextWidth: Number(selectedTextWidth.toFixed(1)),
+                availableTextWidth: Number(availableTextWidth.toFixed(1)),
+                selectedTextFits
               }];
             })
           );
           const mobileFilterLayoutFailures = window.innerWidth <= 650
             ? Object.entries(filterControlMetrics)
-              .filter(([, value]) => value && value.excess > 20)
+              .filter(([, value]) => value && (!value.labelAboveControl ||
+                !value.labelInsideWrapper || !value.controlInsideWrapper))
+              .map(([selector, value]) => ({ selector, ...value }))
+            : [];
+          const mobileFilterTextClippingFailures = window.innerWidth <= 650
+            ? Object.entries(filterControlMetrics)
+              .filter(([, value]) => value && (value.labelClipped || !value.selectedTextFits))
               .map(([selector, value]) => ({ selector, ...value }))
             : [];
           const productCardHeights = [...document.querySelectorAll(".product-card")]
@@ -260,6 +303,7 @@ try {
             placeholderContrastFailure,
             filterControlMetrics,
             mobileFilterLayoutFailures,
+            mobileFilterTextClippingFailures,
             productCardHeights,
             productCardHeightSpread,
             collectionNavigationChecks,
@@ -299,6 +343,7 @@ try {
         if (metrics.advisorOverlaps.length) issues.push("advisor-overlaps-filter");
         if (metrics.contrastFailures.length) issues.push("text-contrast-below-aa");
         if (metrics.mobileFilterLayoutFailures.length) issues.push("mobile-filter-layout-gap");
+        if (metrics.mobileFilterTextClippingFailures.length) issues.push("mobile-filter-text-clipping");
         if (metrics.tabletSearchWidthFailure) issues.push("tablet-search-too-narrow");
         if (metrics.placeholderContrastFailure) issues.push("search-placeholder-contrast");
         if (metrics.productCardHeightSpread > 8) issues.push("product-card-height-inconsistent");
@@ -356,6 +401,7 @@ const report = {
     advisorOverlapSuppressedCases: results.filter((item) => item.metrics.advisorFabSuppressedForOverlap).length,
     contrastFailureCases: results.filter((item) => item.issues.includes("text-contrast-below-aa")).length,
     mobileFilterLayoutGapCases: results.filter((item) => item.issues.includes("mobile-filter-layout-gap")).length,
+    mobileFilterTextClippingCases: results.filter((item) => item.issues.includes("mobile-filter-text-clipping")).length,
     tabletSearchTooNarrowCases: results.filter((item) => item.issues.includes("tablet-search-too-narrow")).length,
     searchPlaceholderContrastCases: results.filter((item) => item.issues.includes("search-placeholder-contrast")).length,
     minimumSearchPlaceholderContrastRatio: Math.min(Infinity, ...results.map(item => item.metrics.placeholderContrastRatio ?? Infinity)),

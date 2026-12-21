@@ -320,3 +320,177 @@
     font-size: 19px;
   }
 }
+
+
+/* MAISON JB — accessible Admin authentication form controls. */
+.admin-body .admin-header .header-link {
+  color: #E6C96F;
+  font-size: 14px;
+}
+
+.admin-body .login-panel .eyebrow {
+  color: #E6C96F;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.admin-body .login-panel .stack-form > label {
+  color: #F3EEE9;
+  font-size: 16px;
+  line-height: 1.4;
+  gap: 8px;
+}
+
+.admin-body .login-panel > .muted,
+.admin-body .login-panel .login-remember-note,
+.admin-body .login-panel .form-message {
+  color: #D0C6CA !important;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.admin-body .login-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+  box-sizing: border-box;
+  min-height: 48px;
+  border: 1px solid #8A7580 !important;
+  border-radius: 10px;
+  background: #171518 !important;
+  color: #F3EEE9 !important;
+}
+
+.admin-body .login-panel :is(input, select, textarea):focus-visible {
+  border-color: #E6C96F !important;
+  outline: 3px solid rgba(230, 201, 111, .42);
+  outline-offset: 2px;
+}
+
+.admin-body :is(.admin-module, .admin-inline-operation, #product-editor) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select, textarea) {
+  border-color: #8A7580 !important;
+}
+
+.admin-body :is(.admin-module, .admin-inline-operation, #product-editor) :is(input, select, textarea):focus-visible {
+  border-color: #E6C96F !important;
+  outline: 3px solid rgba(230, 201, 111, .42);
+  outline-offset: 2px;
+}
+
+.admin-body .login-panel .password-field {
+  align-items: stretch;
+  gap: 8px;
+}
+
+.admin-body .login-panel .password-toggle {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-width: 92px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #D4AF37 !important;
+  border-radius: 10px;
+  background: #30242A !important;
+  color: #E6C96F !important;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.admin-body .login-panel .password-toggle:hover {
+  background: #493740 !important;
+  color: #FFF0B8 !important;
+}
+
+.admin-body .login-panel .button-dark {
+  min-height: 48px;
+  border: 1px solid #E6C96F;
+  border-radius: 10px;
+  background: #D4AF37 !important;
+  color: #171518 !important;
+  font-size: 14px;
+}
+
+.admin-body .login-panel .button-dark:hover {
+  background: #E6C96F !important;
+  color: #171518 !important;
+}
+
+.admin-body .login-panel #passkey-login-button {
+  min-height: 48px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.admin-body .login-panel .checkbox-row.login-remember-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #F3EEE9;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.admin-body .login-panel #login-remember-me {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-grid;
+  flex: 0 0 24px;
+  place-items: center;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #D4AF37 !important;
+  border-radius: 6px;
+  background: #8A7580 !important;
+  accent-color: #D4AF37;
+  cursor: pointer;
+}
+
+.admin-body .login-panel #login-remember-me:checked {
+  background: #D4AF37 !important;
+  border-color: #D4AF37 !important;
+}
+
+.admin-body .login-panel #login-remember-me:checked::before {
+  content: "✓";
+  color: #171518;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.admin-body .login-panel #login-remember-me:focus-visible {
+  outline: 3px solid #E6C96F;
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .admin-body .login-panel > .muted,
+  .admin-body .login-panel .login-remember-note,
+  .admin-body .login-panel .form-message {
+    font-size: 15px;
+  }
+
+  .admin-body .login-panel .stack-form > label,
+  .admin-body .login-panel .checkbox-row.login-remember-row {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 650px) {
+  .admin-body .admin-header .header-link {
+    font-size: 13px;
+  }
+
+  .admin-body .login-panel > .muted,
+  .admin-body .login-panel .login-remember-note,
+  .admin-body .login-panel .form-message {
+    font-size: 14px;
+  }
+
+  .admin-body .login-panel .stack-form > label,
+  .admin-body .login-panel .checkbox-row.login-remember-row {
+    font-size: 14px;
+  }
+}
