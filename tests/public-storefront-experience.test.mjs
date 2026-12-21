@@ -862,9 +862,10 @@ test("Chromium measures compact mobile card height, square image, readable profi
   assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipBorderWidth === "1px"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipWhiteSpace === "normal"/u);
   assert.match(catalogNavigationAudit, /!compactCardGeometry\.cardText\.includes\("Aromática, amaderada, especiada y cálida"\)/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "absolute"/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityInsideVisual/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityWithinImage/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "static"/u);
+  assert.match(catalogNavigationAudit, /!compactCardGeometry\.availabilityInsideVisual/u);
+  assert.match(catalogNavigationAudit, /!compactCardGeometry\.availabilityWithinImage/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityStripAboveImage/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.bottomDirection === "row"/u);
 });
 
