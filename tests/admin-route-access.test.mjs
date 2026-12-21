@@ -68,6 +68,9 @@ test("shared physical panels are visible only through an allowed logical route",
   assert.equal(canAccessAdminPanel(catalogRole, "security"), false);
   assert.equal(ADMIN_ROUTE_PANEL_MAP.security.includes("security"), true);
   assert.equal(ADMIN_ROUTE_PANEL_MAP.security.includes("settings"), false);
+  const settingsOnly = getAdminRouteAccess({ isOwner: false, permissions: ["settings.read"] });
+  assert.equal(settingsOnly.settings, true, "general settings permission keeps the Settings route");
+  assert.equal(settingsOnly.security, false, "general settings permission must not expose the independent Security route");
   const auditOnly = getAdminRouteAccess({ isOwner: false, permissions: ["audit.read"] });
   assert.equal(auditOnly.settings, false, "audit permission must not reveal general Settings");
   assert.equal(auditOnly.security, true, "audit permission opens only the Security route");
