@@ -99,6 +99,24 @@ function applyNavigationPermissions(user) {
   }
 
   const homePanel = document.querySelector("#admin-panel-home");
+  if (homePanel) {
+    for (const button of homePanel.querySelectorAll("[data-admin-nav]")) {
+      button.hidden = !routeAccess[button.dataset.adminNav];
+    }
+    const quickProduct = homePanel.querySelector("#admin-quick-new-product");
+    if (quickProduct) quickProduct.hidden = !(owner || permissions.has("catalog.write"));
+    const homeMenuPermissions = {
+      analytics: "analytics.read",
+      finance: "finance.read",
+      cash: "sales.read",
+      "bank-accounts": "finance.read",
+      inventory: "inventory.read",
+    };
+    for (const button of homePanel.querySelectorAll("[data-operation-open]")) {
+      const required = homeMenuPermissions[button.dataset.operationOpen];
+      if (required) button.hidden = !has(required);
+    }
+  }
   if (homePanel && !owner && permissions.has("inventory.read") && !permissions.has("analytics.read")) {
     homePanel.querySelector(".stats-grid")?.setAttribute("hidden", "");
     homePanel.querySelector(".admin-home-actions [data-open-sale-form]")?.setAttribute("hidden", "");
