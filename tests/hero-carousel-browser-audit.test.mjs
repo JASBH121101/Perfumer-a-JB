@@ -7,7 +7,7 @@ const store = readFileSync(new URL("../public/assets/store.js", import.meta.url)
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
-const catalogFilterCss = readFileSync(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
+const catalogFilterCss = readFileSync(new URL("../public/assets/catalog-filter-ergonomics.css", import.meta.url), "utf8");
 const storefrontHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const mobileCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 
@@ -246,7 +246,7 @@ test("catalog filters use a compact, readable mobile layout and the refreshed st
 
 test("catalog classification filter retains its distinct MAISON JB burgundy boundary", () => {
   assert.ok(storefrontHtml.includes("storefront-density=20261221-v1"));
-  assert.ok(catalogFilterCss.includes(".family-filter-wrap"));
+  assert.ok(catalogFilterCss.includes("#family-navigation"));
   assert.ok(catalogFilterCss.includes("background: #1E1E1E"));
   assert.ok(catalogFilterCss.includes("border: 1px solid #493740"));
 });
