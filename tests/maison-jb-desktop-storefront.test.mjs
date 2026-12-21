@@ -122,6 +122,7 @@ test("catalog filters expose selectable dark and warm light themes",()=>{
   assert.ok(filterThemes.includes('body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"]'));
   assert.ok(filterThemeScript.includes("localStorage.getItem(KEY)"));
   assert.ok(filterThemeScript.includes("localStorage.setItem(KEY, next)"));
+  assert.ok(filterThemeScript.includes('new URLSearchParams(window.location.search).get("catalog-theme")'));
   assert.ok(filterThemeScript.includes("body.dataset.catalogTheme = theme"));
   assert.ok(!desktop.includes("body[data-storefront-template] .catalog-section .catalog-tools .search-wrap"));
   assert.ok(!html.includes("search-dark=20261215-v1"));
