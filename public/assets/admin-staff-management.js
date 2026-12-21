@@ -189,7 +189,8 @@ function applyNavigationPermissions(user) {
     const supplierActions = supplierMenu.querySelectorAll("[data-supplier-open]");
     supplierActions.forEach(button => {
       const action = button.dataset.supplierOpen;
-      button.hidden = ["pending","history"].includes(action) ? !canReadInventory :
+      button.hidden = action === "pending" ? !canReadProcurement :
+        action === "history" ? !canReadInventory :
         action === "directory" ? !canReadProcurement :
         action === "register" ? !canWriteProcurement :
         action === "purchase" ? !canWriteProcurement : true;
