@@ -920,11 +920,11 @@ deliverySettings.bind();
 $("#public-orders-refresh")?.addEventListener("click", () => loadOrders());
 $("#public-orders-status-filter")?.addEventListener("change", () => loadOrders({ keepSelection: false }));
 dashboard?.addEventListener("jb:admin-module-change", event => {
-  if (event.detail?.module === "orders") loadOrders();
+  if (event.detail?.route === "orders") loadOrders();
 });
 dashboard?.addEventListener("jb:admin-session-ready", () => {
-  if (dashboard.dataset.activeModule === "orders") loadOrders();
+  if (dashboard.dataset.activeRoute === "orders") loadOrders();
 });
-if (dashboard?.dataset.activeModule === "orders" && !dashboard.hidden) {
+if (dashboard?.dataset.activeRoute === "orders" && !dashboard.hidden) {
   loadOrders();
 }
