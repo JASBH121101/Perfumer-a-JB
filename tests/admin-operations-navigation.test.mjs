@@ -2,14 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html,controller,navigation,catalogNavigation,adminJs,styles,worker]=await Promise.all([
+const [html,controller,navigation,catalogNavigation,adminJs,styles,worker,commerce,analytics,bank]=await Promise.all([
   readFile(new URL("../public/admin/index.html",import.meta.url),"utf8"),
   readFile(new URL("../public/assets/admin-operations-navigation.js",import.meta.url),"utf8"),
   readFile(new URL("../public/assets/admin-navigation.js",import.meta.url),"utf8"),
   readFile(new URL("../public/assets/admin-catalog-navigation.js",import.meta.url),"utf8"),
   readFile(new URL("../public/assets/admin-v2.js",import.meta.url),"utf8"),
   readFile(new URL("../public/assets/admin-mobile-pwa.css",import.meta.url),"utf8"),
-  readFile(new URL("../public/admin/sw.js",import.meta.url),"utf8")
+  readFile(new URL("../public/admin/sw.js",import.meta.url),"utf8"),
+  readFile(new URL("../public/assets/admin-commerce-operations.js",import.meta.url),"utf8"),
+  readFile(new URL("../public/assets/jb-analytics-admin.js",import.meta.url),"utf8"),
+  readFile(new URL("../public/assets/admin-bank-accounts.js",import.meta.url),"utf8")
 ]);
 
 const operationModules={
@@ -185,6 +188,51 @@ test("Home summary is compact and separates reports into four subviews",()=>{
   assert.doesNotMatch(panel,/<small><\/small>/u);
   assert.match(controller,/\["home", "sales", "expenses", "credits", "pdf", "settings"\]/u);
   assert.match(controller,/jb:admin-operation-view-change/u);
+});
+
+test("Catalog owns combo configuration while Logistics owns delivery and after-sales",()=>{
+  const catalogStart=html.indexOf('id="admin-panel-catalog"');
+  const ordersStart=html.indexOf('id="admin-panel-orders"');
+  const financeStart=html.indexOf('id="admin-panel-expenses"');
+  const catalog=html.slice(catalogStart,ordersStart);
+  const logistics=html.slice(ordersStart,financeStart);
+  assert.match(catalog,/id="catalog-bundles-view"[^>]*data-catalog-view="bundles"/u);
+  assert.match(catalog,/id="commerce-bundle-form"/u);
+  assert.match(catalog,/id="commerce-bundles-message"/u);
+  assert.doesNotMatch(logistics,/commerce-bundle-form|commerce-bundle-product|commerce-component-options|commerce-bundle-list/u);
+  assert.match(logistics,/class="public-orders-settings-group"/u);
+  assert.match(logistics,/id="delivery-settings"/u);
+  assert.match(logistics,/id="commerce-after-sales-form"/u);
+  assert.match(logistics,/id="commerce-after-sales-list"/u);
+  assert.match(logistics,/id="commerce-after-sales-refresh"/u);
+});
+
+test("Bundle API loads are isolated from the Orders and Logistics routes",()=>{
+  const bundleStart=commerce.indexOf("async function refreshBundles");
+  const afterSalesStart=commerce.indexOf("async function refreshAfterSales");
+  const bundleFormStart=commerce.indexOf('$("#commerce-bundle-form")');
+  assert.ok(bundleStart>=0&&afterSalesStart>bundleStart&&bundleFormStart>afterSalesStart);
+  const bundleLoader=commerce.slice(bundleStart,afterSalesStart);
+  const afterSalesLoader=commerce.slice(afterSalesStart,bundleFormStart);
+  assert.match(bundleLoader,/loadProducts\(\)[\s\S]*?loadBundles\(\)/u);
+  assert.doesNotMatch(bundleLoader,/loadOrders|loadCases|after-sales/u);
+  assert.match(afterSalesLoader,/loadOrders\(\)[\s\S]*?loadCases\(\)/u);
+  assert.doesNotMatch(afterSalesLoader,/loadProducts|loadBundles|commerce\/bundles/u);
+  assert.match(commerce,/event\.detail\?\.route==="catalog"[\s\S]*?refreshBundles/u);
+  assert.match(commerce,/event\.detail\?\.route==="orders"\|\|event\.detail\?\.route==="logistics"[\s\S]*?refreshAfterSales/u);
+});
+
+test("Analytics data loads only when the Reports route and analytics subview are active",()=>{
+  assert.match(analytics,/dashboard\.dataset\.activeRoute === "reports"/u);
+  assert.match(analytics,/event\.detail\?\.route === "reports"/u);
+  assert.match(analytics,/event\.detail\?\.view === "analytics"/u);
+  assert.doesNotMatch(analytics,/event\.detail\?\.route === "inventory"/u);
+});
+
+test("Bank account options are deferred until a payment workflow asks for them",()=>{
+  assert.match(bank,/event\.detail\?\.route === "sales"/u);
+  assert.match(bank,/target\.value === "transfer"[\s\S]*?loadAccountOptions\(\)/u);
+  assert.doesNotMatch(bank,/syncAllPaymentSelectors\(\);\s*loadAccountOptions\(\)\.catch/u);
 });
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
