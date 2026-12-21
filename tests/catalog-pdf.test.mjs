@@ -75,6 +75,29 @@ test("PDF filter applies category and preserves storefront featured/sort orderin
   );
 });
 
+test("PDF parent category filter includes its direct subcategories only", () => {
+  const hierarchy = [
+    { id: "root", name: "Fragancias", isActive: true, parentCategoryId: null },
+    { id: "women", name: "Mujer", isActive: true, parentCategoryId: "root" },
+    { id: "men", name: "Hombre", isActive: true, parentCategoryId: "root" },
+    { id: "body", name: "Body mist", isActive: true, parentCategoryId: null },
+  ];
+  const items = [
+    { id: "root-product", name: "Fragancia genérica", status: "published", catalogCategoryId: "root", productType: "perfume", attributes: {} },
+    { id: "women-product", name: "Fragancia mujer", status: "published", catalogCategoryId: "women", productType: "perfume", attributes: {} },
+    { id: "men-product", name: "Fragancia hombre", status: "published", catalogCategoryId: "men", productType: "perfume", attributes: {} },
+    { id: "body-product", name: "Bruma", status: "published", catalogCategoryId: "body", productType: "body_mist", attributes: {} },
+  ];
+  assert.deepEqual(
+    filterCatalogProductsForPdf(items, hierarchy, { categoryId: "root" }).map(item => item.id),
+    ["root-product", "women-product", "men-product"],
+  );
+  assert.deepEqual(
+    filterCatalogProductsForPdf(items, hierarchy, { categoryId: "women" }).map(item => item.id),
+    ["women-product"],
+  );
+});
+
 test("PDF renders the inspiration reference and only the commercial perfume essentials", () => {
   const html = buildCatalogPdfHtml({
     products: [{
