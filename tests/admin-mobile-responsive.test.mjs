@@ -116,7 +116,8 @@ test("Responsive Admin auditor classifies settings-style module headers as prima
   const admin = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(audit, /primaryHeadingSizes=visibleHeadings\.filter\(node=>!node\.closest\("\.card-heading"\)\)/u);
   assert.match(audit, /cardHeadingSizes=visibleHeadings\.filter\(node=>node\.closest\("\.card-heading"\)\)/u);
-  assert.match(admin, /<header class="admin-settings-heading public-orders-heading">[\\s\\S]*?<h2>Pedidos públicos<\\/h2>/u);
+  assert.ok(admin.includes('<header class="admin-settings-heading public-orders-heading">'));
+  assert.ok(admin.includes("<h2>Pedidos públicos</h2>"));
 });
 
 test("Responsive Admin auditor covers all six current Catalog operations", async () => {
