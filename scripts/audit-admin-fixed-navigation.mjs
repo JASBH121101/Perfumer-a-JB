@@ -23,7 +23,21 @@ const viewports=[
   {name:"desktop",width:1365,height:900}
 ];
 const themes=["light","dark"];
-const modules=["home","sales","orders","catalog","expenses","credits","pdf","settings"];
+const routes=[
+  {key:"home",panel:"home",owner:"home"},
+  {key:"catalog",panel:"catalog",owner:"catalog"},
+  {key:"purchases",panel:"catalog",owner:"catalog"},
+  {key:"inventory",panel:"home",owner:"home"},
+  {key:"sales",panel:"sales",owner:"sales"},
+  {key:"orders",panel:"orders",owner:"orders"},
+  {key:"logistics",panel:"orders",owner:"orders"},
+  {key:"customers",panel:"credits",owner:"credits"},
+  {key:"credits",panel:"credits",owner:"credits"},
+  {key:"finance",panel:"expenses",owner:"expenses"},
+  {key:"reports",panel:"home",owner:"home"},
+  {key:"settings",panel:"settings",owner:"settings"},
+  {key:"security",panel:"settings",owner:"settings"},
+];
 const result={schemaVersion:1,target:baseUrl.origin,viewports:[],checks:[],runtimeErrors:[],failures:[],passed:false};
 const assertCheck=(name,details={})=>result.checks.push({name,passed:true,...details});
 
@@ -89,27 +103,29 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             null,{timeout:5000});
         }
       };
-      const selectModule = async module => {
+      const selectModule = async route => {
         await openMobileNavigation();
-        await nav.locator('[data-admin-nav="' + module + '"]').click();
-        await page.locator('[data-admin-panel="' + module + '"]').waitFor({state:"visible",timeout:5000});
+        await nav.locator('[data-admin-nav="' + route.key + '"]').click();
+        await page.waitForFunction(key=>document.querySelector("#dashboard")?.dataset.activeRoute===key,route.key,{timeout:5000});
+        await page.locator('[data-admin-panel="' + route.panel + '"]').waitFor({state:"visible",timeout:5000});
       };
       const position=await nav.evaluate(node=>getComputedStyle(node).position);
       assert.equal(position,viewport.width<=900?"fixed":"sticky",`${viewport.name}/${theme}: unexpected navigation positioning ${position}`);
 
-      for(const module of modules){
-        await selectModule(module);
+      for(const route of routes){
+        await selectModule(route);
         await openMobileNavigation();
-        const state=await page.evaluate(({module})=>{
+        const state=await page.evaluate(({key,panel})=>{
           const nav=document.querySelector(".admin-nav");
           const dashboard=document.querySelector("#dashboard");
-          const button=nav.querySelector(`[data-admin-nav="${module}"]`);
+          const button=nav.querySelector(`[data-admin-nav="${key}"]`);
           const navRect=nav.getBoundingClientRect();
           const buttonRect=button.getBoundingClientRect();
-          const active=dashboard.querySelector(`[data-admin-panel="${module}"]`);
+          const active=dashboard.querySelector(`[data-admin-panel="${panel}"]`);
           const shown=[...dashboard.querySelectorAll("[data-admin-panel]")].filter(item=>!item.hidden);
           const style=getComputedStyle(nav);
           return {
+            activeRoute:dashboard.dataset.activeRoute,
             activeModule:dashboard.dataset.activeModule,
             navActiveModule:nav.dataset.activeModule,
             ariaCurrent:button.getAttribute("aria-current"),
@@ -131,13 +147,14 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             panelWidth:active.getBoundingClientRect().width,
             panelRight:active.getBoundingClientRect().right
           };
-        },{module});
-        assert.equal(state.activeModule,module,`${viewport.name}/${theme}: dashboard active module mismatch`);
-        assert.equal(state.navActiveModule,module,`${viewport.name}/${theme}: nav active module mismatch`);
+        },route);
+        assert.equal(state.activeRoute,route.key,`${viewport.name}/${theme}: logical route mismatch`);
+        assert.equal(state.activeModule,route.owner,`${viewport.name}/${theme}: owning module mismatch`);
+        assert.equal(state.navActiveModule,route.key,`${viewport.name}/${theme}: nav active route mismatch`);
         assert.equal(state.ariaCurrent,"page",`${viewport.name}/${theme}: active nav button lacks aria-current`);
-        assert.deepEqual(state.shownModules,[module],`${viewport.name}/${theme}: inactive modules are still visible`);
-        assert.ok(state.buttonWidth>=44,`${viewport.name}/${theme}: ${module} button width below 44px (${state.buttonWidth})`);
-        assert.ok(state.buttonHeight>=44,`${viewport.name}/${theme}: ${module} button height below 44px (${state.buttonHeight})`);
+        assert.deepEqual(state.shownModules,[route.panel],`${viewport.name}/${theme}: inactive physical panels are still visible`);
+        assert.ok(state.buttonWidth>=44,`${viewport.name}/${theme}: ${route.key} button width below 44px (${state.buttonWidth})`);
+        assert.ok(state.buttonHeight>=44,`${viewport.name}/${theme}: ${route.key} button height below 44px (${state.buttonHeight})`);
         assert.ok(state.navLeft>=0&&state.navRight<=state.viewportWidth+1,`${viewport.name}/${theme}: nav exceeds horizontal viewport`);
         assert.ok(state.panelWidth>0&&state.panelRight<=state.viewportWidth+1,`${viewport.name}/${theme}: module panel exceeds viewport`);
         if(viewport.width<=900){
@@ -153,16 +170,16 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
       }
 
       // Module transitions write shareable hash routes and participate in browser history.
-      await selectModule("catalog");
-      await selectModule("sales");
-      assert.equal(new URL(page.url()).hash,"#sales",`${viewport.name}/${theme}: active module was not written to the URL`);
+      await selectModule(routes.find(route=>route.key==="catalog"));
+      await selectModule(routes.find(route=>route.key==="finance"));
+      assert.equal(new URL(page.url()).hash,"#finance",`${viewport.name}/${theme}: active logical route was not written to the URL`);
       await page.goBack();
-      await page.waitForFunction(()=>location.hash==="#catalog"&&document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
+      await page.waitForFunction(()=>location.hash==="#catalog"&&document.querySelector("#dashboard")?.dataset.activeRoute==="catalog");
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
       await page.goForward();
-      await page.waitForFunction(()=>location.hash==="#sales"&&document.querySelector("#dashboard")?.dataset.activeModule==="sales");
-      assert.equal(await nav.locator('[data-admin-nav="sales"]').getAttribute("aria-current"),"page");
-      assertCheck("Module routes synchronize with browser back and forward",{viewport:viewport.name,theme,back:"#catalog",forward:"#sales"});
+      await page.waitForFunction(()=>location.hash==="#finance"&&document.querySelector("#dashboard")?.dataset.activeRoute==="finance");
+      assert.equal(await nav.locator('[data-admin-nav="finance"]').getAttribute("aria-current"),"page");
+      assertCheck("Logical route URLs synchronize with browser back and forward",{viewport:viewport.name,theme,back:"#catalog",forward:"#finance"});
 
       // Confirm that the fixed drawer remains anchored when the document scrolls.
       // The open drawer locks body scrolling, so inspect its closed fixed-position shell here.
