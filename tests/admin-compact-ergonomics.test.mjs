@@ -32,8 +32,8 @@ test("Responsive typography audit distinguishes route headings from compact card
   assert.ok(responsiveAudit.includes("const primaryHeadingSizes=visibleHeadings"));
   assert.ok(responsiveAudit.includes("size>=18&&size<=23"));
   assert.ok(responsiveAudit.includes("const cardHeadingSizes=visibleHeadings"));
-  assert.ok(responsiveAudit.includes('node=>!node.closest(".card-heading")'));
-  assert.ok(responsiveAudit.includes('node=>node.closest(".card-heading")'));
+  assert.ok(responsiveAudit.includes('node=>!node.closest(".card-heading,.admin-locations-module .admin-settings-heading")'));
+  assert.ok(responsiveAudit.includes('node=>node.closest(".card-heading,.admin-locations-module .admin-settings-heading")'));
   assert.ok(responsiveAudit.includes("size>=15&&size<=22"));
   assert.ok(compactStyles.includes("font-size:clamp(15px,1.2vw,18px);"));
 });
