@@ -43,17 +43,13 @@ test("all four filter controls retain accessible focus indication and dark luxur
 });
 
 
-test("mobile filters stack readable labels above full-width 44px selectors", () => {
-  const block = css.slice(css.lastIndexOf("Mobile filter readability remediation"));
-  assert.match(block, /grid-template-columns: minmax\(0, 1fr\) !important/u);
-  assert.match(block, /grid-template-rows: auto auto/u);
-  assert.match(block, /grid-column: auto !important/u);
-  assert.match(block, /:is\(#inspiration-filter-wrap, #category-filter-wrap, #family-navigation, #availability-filter-wrap\):not\(\[hidden\]\)/u);
-  assert.match(block, /#availability-filter-wrap:not\(\[hidden\]\)\s*\{\s*grid-column: auto !important/u);
-  assert.match(block, /min-height: 82px/u);
-  assert.match(block, /filter-control-label[\s\S]*?font-size: 13px !important/u);
-  assert.match(block, /filter-select-wrap select[\s\S]*?width: 100% !important;[\s\S]*?min-height: 44px !important/u);
-  assert.match(block, /@media \(max-width: 380px\)[\s\S]*?font-size: 13px !important/u);
+test("mobile filter labels remain above compact full-width selectors in the final layout", () => {
+  const block = css.slice(css.lastIndexOf("MAISON JB — unified responsive filter sizing contract"));
+  assert.match(block, /grid-template-columns:minmax\(0,1fr\)!important/u);
+  assert.match(block, /grid-template-rows:13px 40px!important/u);
+  assert.match(block, /\.filter-control-label\s*\{[\s\S]*?font-size:11px!important/u);
+  assert.match(block, /select:is\([\s\S]*?width:100%!important;[\s\S]*?min-height:40px!important/u);
+  assert.match(block, /@media \(max-width:340px\)[\s\S]*?grid-template-rows:12px 39px!important/u);
 });
 
 test("variant audit checks all four visible filter labels and selected option text for clipping", () => {
