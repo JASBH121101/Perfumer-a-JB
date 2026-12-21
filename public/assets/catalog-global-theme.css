@@ -138,14 +138,14 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
 }
 
 /* Search and filter controls use the same warm paper palette. */
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap,
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap:focus-within {
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap:focus-within {
   border: 1px solid #E0D5C1 !important;
   background: #FFFDF9 !important;
   color: #88672F !important;
   box-shadow: none !important;
 }
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap input,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap input,
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #search {
   border: 0 !important;
   background: transparent !important;
@@ -153,29 +153,29 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   -webkit-text-fill-color: #201911 !important;
   color-scheme: light !important;
 }
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap input::placeholder,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap input::placeholder,
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #search::placeholder {
   color: #7D7060 !important;
   -webkit-text-fill-color: #7D7060 !important;
   opacity: 1;
 }
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap {
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .filter-select-wrap {
   border-color: #E0D5C1 !important;
   background: #FFFDF9 !important;
 }
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label {
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .filter-control-label {
   color: #7D7060 !important;
 }
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select,
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools select {
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .filter-select-wrap select,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select {
   border-color: #E0D5C1 !important;
   background-color: #FFFDF9 !important;
   color: #201911 !important;
   -webkit-text-fill-color: #201911 !important;
   color-scheme: light !important;
 }
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools select option,
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools select optgroup {
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select option,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select optgroup {
   background: #FFFDF9 !important;
   color: #201911 !important;
 }
@@ -450,4 +450,49 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
 }
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-theme-toggle:focus-visible {
   outline-color: #88672F !important;
+}
+
+
+/* Legacy campaign controls used #catalogo ID-level !important rules.
+   Match that specificity so the global light palette wins without changing Dark Luxury. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap:focus-within {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #88672F !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap input#search,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools #search {
+  border: 0 !important;
+  background: transparent !important;
+  color: #201911 !important;
+  -webkit-text-fill-color: #201911 !important;
+  color-scheme: light !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is(
+  #inspiration-filter-wrap,
+  #category-filter-wrap,
+  #family-navigation,
+  #availability-filter-wrap
+) {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .filter-control-label {
+  color: #7D7060 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#inspiration-filter,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#category-filter,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#family-filter,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#availability-filter {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+  -webkit-text-fill-color: #201911 !important;
+  color-scheme: light !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select option {
+  background: #FFFDF9 !important;
+  color: #201911 !important;
 }
