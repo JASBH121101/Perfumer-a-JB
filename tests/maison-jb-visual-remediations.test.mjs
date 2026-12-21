@@ -73,11 +73,11 @@ test("mobile dashboard keeps the existing three product KPIs visible above secon
   assert.ok(adminUxCss.includes(".admin-body .admin-home-kpis"));
 });
 
-test("public order configuration is grouped without removing its four existing disclosures", () => {
+test("logistics configuration is grouped while payment reconciliation remains in Finance", () => {
   const group = adminHtml.indexOf('class="admin-card public-orders-settings-group"');
   const toolbar = adminHtml.indexOf('class="public-orders-toolbar"', group);
   assert.ok(group >= 0 && toolbar > group);
-  for (const id of ["delivery-settings", "payment-reconciliation", "after-sales-policy-settings", "commerce-operations"]) {
+  for (const id of ["delivery-settings", "after-sales-policy-settings", "commerce-operations"]) {
     const position = adminHtml.indexOf('id="' + id + '"', group);
     assert.ok(position > group && position < toolbar, "Missing order configuration disclosure: " + id);
   }
