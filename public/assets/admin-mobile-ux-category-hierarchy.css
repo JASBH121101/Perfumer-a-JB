@@ -25,9 +25,16 @@
 .admin-body .admin-module :is(.card-heading,.admin-settings-heading,.admin-list-toolbar,.product-list-toolbar){
   gap:9px;
 }
-.admin-body .admin-module :is(.card-heading h2,.admin-settings-heading h2,.admin-expenses-heading h2){
+/* Compact tier: card titles and the nested multi-location disclosure only. */
+.admin-body .admin-module .card-heading h2,
+.admin-body .admin-module .admin-locations-module .admin-settings-heading h2{
   font-size:clamp(15px,1.2vw,18px);
   line-height:1.25;
+}
+/* Primary route headings must retain the readable 18px mobile floor. */
+.admin-body .admin-module .admin-settings-heading h2{
+  font-size:clamp(18px,2vw,21px);
+  line-height:1.22;
 }
 .admin-body .admin-module :is(.muted,.form-message,.help-text){
   line-height:1.45;
