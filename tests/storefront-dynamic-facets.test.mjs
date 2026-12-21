@@ -56,7 +56,11 @@ test("Out-of-stock filter is accepted by shared route state and URL serializatio
 test("Browser QA opens the mobile drawer before checking role-based module visibility", () => {
   assert.match(browserAudit, /const openAdminNavigation = async/u);
   assert.match(browserAudit, /await openAdminNavigation\(\);\s*const salesNavigationVisible/u);
-  assert.match(browserAudit, /await openAdminNavigation\(\);\s*const pdfNavigationVisible/u);
+  assert.match(browserAudit, /await openAdminNavigation\(\);\s*\/\/ The baseline keeps PDF as a top-level module/u);
+  assert.match(browserAudit, /variant\.name === "candidate" \? "#admin-nav-catalog" : "#admin-nav-pdf"/u);
+  assert.match(browserAudit, /pdfNavigationSelector/u);
+  assert.match(browserAudit, /dataset\.activeRoute === "catalog"/u);
+  assert.match(browserAudit, /dataset\.activeModule === "pdf"/u);
 });
 
 test("Admin mobile navigation has an off-canvas toggle and dismissible backdrop", () => {
