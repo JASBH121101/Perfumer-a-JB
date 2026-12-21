@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const adminCss = await readFile(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
+const adminCss = [
+  await readFile(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8"),
+  await readFile(new URL("../public/assets/admin-mobile-ux-category-hierarchy.css", import.meta.url), "utf8"),
+].join("\n");
 const catalogCss = await readFile(new URL("../public/assets/catalog-editorial-controls.css", import.meta.url), "utf8");
 
 test("Admin form fields suppress decorative focus outlines and glow", () => {
