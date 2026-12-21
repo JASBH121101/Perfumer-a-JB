@@ -137,10 +137,12 @@ PR #446 es el PR canónico para reunir esta línea de trabajo. Los PR #438, #440
 
 ## Estado de esta iteración
 
-- En progreso: consolidación visual y corrección de tests de contratos obsoletos.
+- Implementación en progreso dentro de PR #446: consolidación visual, navegación lógica y jerarquía persistente de categorías en dos niveles.
+- Añadidos: migración 0043, validación de dominio y DB, endpoint de categoría principal, selector Admin, proyección pública, filtros de catálogo/PDF y pruebas de regresión.
+- Pendiente: aprobar y ejecutar la migración de base de datos; no se ha aplicado a Neon ni a producción.
 - Pendiente: mapa fino de permisos por rol para las 13 secciones y auditoría de las vistas ambiguas.
-- Pendiente: inspección verificable de la referencia JB Collections.
-- Sin cambios: Worker, RBAC, base de datos, API, precios, ventas, stock, créditos, compras, pedidos, autenticación y persistencia.
+- La navegación de 13 rutas ya existe en la interfaz, pero la migración física de todos los subpaneles/controladores todavía requiere revisión.
+- No se han cambiado precios, costos, stock, ventas, créditos, compras ni pedidos.
 
 ## Auditoría detallada de vistas actuales y permisos (verificado en el HTML y scripts)
 
@@ -176,14 +178,17 @@ PR #446 es el PR canónico para reunir esta línea de trabajo. Los PR #438, #440
 4. Cuentas bancarias requieren `finance.read/write`; caja y gastos permanecen agrupados bajo `sales.read/write` en las rutas actuales. La reorganización de Finanzas debe conservar esos límites o migrarlos explícitamente con pruebas de permisos por rol.
 5. La seguridad del sitio usa dos guardas: `staff.manage` para personal y `audit.read` / `backups.manage` para las rutas de seguridad. No se debe exponer respaldo cifrado a un colaborador solo por otorgarle acceso a Configuración.
 6. Las passkeys son de cuenta/sesión y usan `/api/auth/passkeys`, no los endpoints de acceso de personal ni los respaldos PostgreSQL.
-## Límite confirmado: categorías y subcategorías
+## Categorías y subcategorías persistentes
 
-En el HTML y los scripts actuales sí existe administración de categorías: alta con nombre, plantilla técnica y departamento; búsqueda, filtro por estado, ordenamiento y activación/desactivación. Los productos se relacionan con una categoría mediante catalogCategoryId / catalog_category_id.
+Se implementó en la rama una jerarquía real de dos niveles:
+- `catalog_categories.parent_category_id` establece una relación autorreferenciada; las categorías existentes se conservan como categorías principales (NULL).
+- La migración `0043_catalog_category_hierarchy.sql` agrega FK, índice, restricción anti-autorreferencia y trigger que rechaza padres inexistentes, sub-subcategorías y convertir una categoría con hijos en subcategoría.
+- El dominio Admin valida la misma regla y expone `PATCH /api/admin/categories/:id/parent`; el Worker mantiene la autorización existente `catalog.write`.
+- El formulario Admin permite crear subcategorías; la lista permite reasignar o quitar el padre cuando la regla de dos niveles lo permite.
+- Los productos conservan su `catalogCategoryId` actual. Sus selectores muestran la ruta `Categoría principal / Subcategoría` sin reasignar inventario ni registros.
+- El catálogo público muestra la relación y permite que el filtro de una categoría principal incluya sus subcategorías directas. El PDF aplica el mismo criterio.
 
-La búsqueda del repositorio no encontró una entidad, campo, relación padre-hijo, vista o endpoint de subcategorías (subcategory, parentCategoryId, parent_category_id, subcategory_id, sub_category_id). Por ello:
-- La compactación visual abarca la administración de categorías existente.
-- No se presentará como implementada una administración jerárquica de subcategorías, porque el modelo de datos actual no la respalda.
-- Cualquier introducción futura de subcategorías necesita definir relación, validación, API, persistencia, permisos, importación/exportación y compatibilidad con productos antes de modificar el catálogo.
+La migración está comprometida en el PR, pero **no se ha aplicado a Neon ni a producción**. El PR sigue sin merge y sin despliegue; la migración se aplicará únicamente mediante el proceso autorizado después de revisar y aprobar el PR.
 
 ## Estado real tras la primera implementación consolidada
 
