@@ -1288,7 +1288,10 @@ try{
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA PDF Published Perfume"));
   check("A published synthetic product is available to the PDF generator");
 
-  await navigateModule("pdf");
+  await navigateModule("catalog");
+  await page.locator('#catalog-menu [data-catalog-open="pdf"]').click();
+  await page.locator('[data-admin-panel="pdf"]').waitFor({state:"visible"});
+  assert.equal(await page.evaluate(()=>document.querySelector("#dashboard")?.dataset.activeSurface),"pdf");
   await openOperationView("pdf","filters");
   await page.locator("#preview-pdf").click();
   const pdfDialog=page.locator("#pdf-design-dialog");
