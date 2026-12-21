@@ -26,13 +26,6 @@ function initializeAdminOperationNavigation() {
     return "menu";
   };
 
-  // Payment reconciliation is a Finance subview, not a Logistics setting.
-  const reconciliationView = dashboard.querySelector('#admin-panel-expenses [data-operation-view="reconciliation"]');
-  const reconciliationPanel = dashboard.querySelector("#payment-reconciliation");
-  if (reconciliationView && reconciliationPanel && !reconciliationView.contains(reconciliationPanel)) {
-    reconciliationView.append(reconciliationPanel);
-  }
-
   // Move the operating-expense payment panel into its owning module before view discovery.
   dashboard.querySelectorAll("[data-admin-inline-module]").forEach(section => {
     const owner = panels.get(section.dataset.adminInlineModule);
