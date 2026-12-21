@@ -152,6 +152,26 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         });
         assert.ok(panelVisibility.width>0&&panelVisibility.height>0&&!panelVisibility.parentHidden,
           `${viewport.name}/${theme}/${module}: active panel is not rendered: ${JSON.stringify(panelVisibility)}`);
+        if(module==="purchases"){
+          const supplierView=page.locator("#catalog-suppliers-view");
+          await supplierView.waitFor({state:"visible"});
+          assert.equal(await page.locator("#supplier-module-menu").isVisible(),true,
+            "Purchases route must open the supplier and purchase operation menu");
+        }
+        if(module==="inventory"){
+          const inventoryView=page.locator('#admin-panel-home [data-operation-view="inventory"]');
+          await inventoryView.waitFor({state:"visible"});
+          assert.equal(await page.locator("#admin-locations-panel").count(),1,
+            "Multi-location management must be retained under Inventory");
+        }
+        if(module==="logistics"){
+          const logisticsMode=await page.locator("#dashboard").getAttribute("data-admin-logistics-mode");
+          assert.equal(logisticsMode,"true","Logistics must activate its dedicated route mode");
+          assert.equal(await page.locator("#admin-panel-orders .public-orders-settings-group").evaluate(node=>node.open),true,
+            "Logistics must open delivery and after-sales settings");
+          assert.equal(await page.locator("#admin-panel-orders .public-orders-layout").isVisible(),false,
+            "Logistics must not show the public-order inbox as its primary view");
+        }
         if(module==="home"){
           const disclosures=await page.evaluate(()=>{
             const insights=document.querySelector("#inventory-insights");
@@ -403,7 +423,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           // Return to the operation menu before testing the other credit subviews.
           const portfolioBack=page.locator('[data-admin-panel="credits"] [data-operation-view="portfolio"] [data-operation-back]');
           await portfolioBack.click();
-          await page.locator('[data-admin-panel="credits"] [data-operation-view="menu"]').waitFor({state:"visible",timeout:5000});
+          await page.locator('[data-admin-panel="credits"] [data-operation-view="credit-menu"]').waitFor({state:"visible",timeout:5000});
         }
         const operationViews = {
           sales: { panel:"sales", menu:"menu", views:["register","summary","history"] },
@@ -449,10 +469,10 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
               `${viewport.name}/${theme}/${module}/${view}: action target is smaller than 44px: ${JSON.stringify(geometry)}`);
             result.operationViewports.push({viewport:viewport.name,theme,module,view,...geometry,passed:true});
             await operationView.locator("[data-operation-back]").click();
-            await operationPanel.locator('[data-operation-view="menu"]').waitFor({state:"visible"});
+            await operationPanel.locator('[data-operation-view="' + operationConfig.menu + '"]').waitFor({state:"visible"});
           }
-          check("Every financial and PDF operation subview fits its responsive viewport",
-            {viewport:viewport.name,theme,module,views:operationViews[module]});
+          check("Every financial, customer, security and analytics subview fits its responsive viewport",
+            {viewport:viewport.name,theme,module,views:operationViews[module].views});
         }
         // Measure the drawer while open: its closed transform intentionally places it off-screen.
         await openMobileNavigation();
