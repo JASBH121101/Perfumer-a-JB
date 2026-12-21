@@ -65,7 +65,7 @@ test("Backup and export tools live under Security, not in the configuration menu
   const settingsMenuStart=html.indexOf('aria-labelledby="settings-menu-title"');
   const settingsMenuEnd=html.indexOf('data-operation-view="currency"',settingsMenuStart);
   assert.match(html.slice(securityMenuStart,html.indexOf('data-operation-view="currency"',securityMenuStart)),/data-operation-open="data"/u);
-  assert.doesNotMatch(html.slice(settingsMenuStart,settingsMenuEnd),/data-operation-open="data"|data-operation-open="account"/u);
+  assert.doesNotMatch(html.slice(settingsMenuStart,html.indexOf('data-operation-view="security-menu"',settingsMenuStart)),/data-operation-open="data"|data-operation-open="account"/u);
   assert.match(html, /class="admin-backup-actions" role="group" aria-label="Acciones de respaldo y exportación"/u);
   assert.match(html, /class="button button-outline admin-backup-action"/u);
 });
