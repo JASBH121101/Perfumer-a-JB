@@ -36,6 +36,14 @@ test("Name directories expose search, relevant filters and A-Z/Z-A ordering", ()
   assert.match(script, /category-search/u);
 });
 
+test("category administration exposes an optional parent selector and a persisted parent route", () => {
+  assert.match(html, /id="category-parent" name="parentCategoryId"/u);
+  assert.match(script, /data-category-parent/u);
+  assert.match(script, /\/parent/u);
+  assert.match(script, /parentCategoryId/);
+  assert.match(script, /Categoría principal/u);
+});
+
 test("Directory filter controls remain compact and responsive on mobile", () => {
   assert.match(styles, /\.admin-list-toolbar/u);
   assert.match(styles, /grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/u);
