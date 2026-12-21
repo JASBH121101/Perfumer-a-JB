@@ -119,7 +119,7 @@ test("catalog filters expose selectable dark and warm light themes",()=>{
   assert.ok(html.includes("catalog-filter-theme.js"));
   assert.ok(filterThemes.includes("--catalog-filter-light-bg: #F7F3EB"));
   assert.ok(filterThemes.includes("--catalog-filter-light-field: #FFFDF9"));
-  assert.ok(filterThemes.includes('body[data-catalog-theme="light"]'));
+  assert.ok(filterThemes.includes('body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"]'));
   assert.ok(filterThemeScript.includes("localStorage.getItem(KEY)"));
   assert.ok(filterThemeScript.includes("localStorage.setItem(KEY, next)"));
   assert.ok(filterThemeScript.includes("body.dataset.catalogTheme = theme"));
