@@ -239,7 +239,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         const stickyTop=await nav.evaluate(node=>parseFloat(getComputedStyle(node).top)||0);
         assert.ok(Math.abs(after.y-stickyTop)<=2,`${viewport.name}/${theme}: desktop sticky nav did not remain at its top offset during scroll (${after.y}px vs ${stickyTop}px); diagnostics=${JSON.stringify(stickyDiagnostics)}`);
       }
-      await selectModule("pdf");
+      await selectModule(routes.find(route=>route.key==="catalog"));
       const returnedTop=await page.evaluate(()=>window.scrollY);
       assert.ok(returnedTop<=1,`${viewport.name}/${theme}: switching modules did not return to the top`);
 
@@ -252,14 +252,14 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
       assert.equal(await keyboardButton.getAttribute("aria-current"),"page");
 
       // Dashboard quick actions outside the drawer must synchronize with the active navigation state.
-      await selectModule("home");
+      await selectModule(routes.find(route=>route.key==="home"));
       const homeQuickSale=viewport.width<=767
         ? page.locator('.admin-home-mobile-actions [data-admin-nav="sales"]')
         : page.locator('.admin-home-actions [data-admin-nav="sales"]');
       await homeQuickSale.click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
       assert.equal(await nav.locator('[data-admin-nav="sales"]').getAttribute("aria-current"),"page");
-      await selectModule("catalog");
+      await selectModule(routes.find(route=>route.key==="catalog"));
       await page.locator('#admin-panel-catalog [data-catalog-open="sale"]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales"&&location.hash==="#sales");
       assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
@@ -273,7 +273,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog"&&location.hash==="#catalog");
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
 
-      await selectModule("home");
+      await selectModule(routes.find(route=>route.key==="home"));
       const finalHomeSale=viewport.width<=767
         ? page.locator('.admin-home-mobile-actions [data-open-sale-form]')
         : page.locator('.admin-home-actions [data-open-sale-form]');
@@ -292,7 +292,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         await page.screenshot({path:resolve(screenshotRoot,"fixed-navigation-320px.png"),fullPage:true});
       }
       assertCheck("Navigation state and touch targets",{
-        viewport:viewport.name,theme,modules:[...modules],fixed:viewport.width<=900
+        viewport:viewport.name,theme,routes:routes.map(route=>route.key),fixed:viewport.width<=900
       });
       assertCheck("Navigation remains positioned during scroll and supports keyboard/quick actions",{
         viewport:viewport.name,theme
