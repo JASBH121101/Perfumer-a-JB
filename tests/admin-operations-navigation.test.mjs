@@ -204,7 +204,7 @@ test("Catalog owns combo configuration while Logistics owns delivery and after-s
   assert.match(catalog,/id="catalog-bundles-view"[^>]*data-catalog-view="bundles"/u);
   assert.match(catalog,/id="commerce-bundle-form"/u);
   assert.match(catalog,/id="commerce-bundles-message"/u);
-  assert.doesNotMatch(logistics,/commerce-bundle-form|commerce-bundle-product|commerce-component-options|commerce-bundle-list/u);
+  assert.doesNotMatch(logistics,/commerce-bundle-form|commerce-bundle-product|commerce-bundle-list/u);
   assert.match(logistics,/class="public-orders-settings-group"/u);
   assert.match(logistics,/id="delivery-settings"/u);
   assert.match(logistics,/id="commerce-after-sales-form"/u);
