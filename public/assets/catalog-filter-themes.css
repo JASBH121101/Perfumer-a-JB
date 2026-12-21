@@ -124,3 +124,14 @@ body[data-storefront-template][data-storefront-campaign][data-catalog-theme="lig
 @media(prefers-reduced-motion:reduce) {
   .catalog-theme-toggle { transition:none; }
 }
+
+
+/* Native select indicators must follow the selected palette too. */
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] #catalogo.catalog-section .catalog-tools select#category-filter,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] #catalogo.catalog-section .catalog-tools select#availability-filter {
+  color-scheme: light !important;
+  appearance: auto !important;
+  background-color: var(--catalog-filter-light-field) !important;
+  color: var(--catalog-filter-light-ink) !important;
+  -webkit-text-fill-color: var(--catalog-filter-light-ink) !important;
+}
