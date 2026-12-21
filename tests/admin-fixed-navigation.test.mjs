@@ -68,6 +68,15 @@ test("Drawer state supports Escape, focus return and inert closed navigation", (
   assert.match(navigation, /mobileDrawer\.addEventListener\("change"/u);
 });
 
+test("One logical route activation emits exactly one route-change event", () => {
+  const start = navigation.indexOf("const activateRoute = (key, {");
+  const end = navigation.indexOf("const activateSurface =", start);
+  assert.ok(start >= 0 && end > start);
+  const activateRoute = navigation.slice(start, end);
+  assert.equal((activateRoute.match(/new CustomEvent\("jb:admin-route-change"/g) || []).length, 1);
+  assert.match(activateRoute, /catalogView: route\.catalogView \|\| null/u);
+});
+
 test("Navigation activation updates active state and hides every inactive panel", () => {
   assert.match(navigation, /const activateRoute = \(key, \{/u);
   assert.match(navigation, /const ADMIN_ROUTES = Object\.freeze/u);
