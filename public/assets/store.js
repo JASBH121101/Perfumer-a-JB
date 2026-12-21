@@ -2,7 +2,7 @@ import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { parseOlfactoryNotes } from "./olfactory-notes.js?v=20261218-separated-notes-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
-import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261216-public-category-labels-v1";
+import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261221-category-hierarchy-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261216-double-tap-reset-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
