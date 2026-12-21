@@ -231,8 +231,9 @@ test("Admin staff panel is owner-only and exposes role controls and audit histor
   assert.match(script, /isOwner !== true/u);
   assert.match(script, /data-staff-role/u);
   assert.match(script, /api\/admin\/audit/u);
-  assert.match(script, /button\.hidden = !allowed/u);
-  assert.match(script, /home:\s*owner\s*\|\|\s*permissions\.has\("analytics\.read"\)\s*\|\|\s*permissions\.has\("inventory\.read"\)/u);
+  assert.match(script, /routeAccess = \{/u);
+  assert.match(script, /home: owner \|\| permissions\.has\("analytics\.read"\) \|\| permissions\.has\("inventory\.read"\)/u);
+  assert.match(script, /if \(button\) button\.hidden = !allowed/u);
   assert.match(script, /routePanels/u);
   assert.match(script, /admin-home-actions/u);
   assert.match(script, /stats-grid/u);
