@@ -192,3 +192,27 @@ La búsqueda del repositorio no encontró una entidad, campo, relación padre-hi
 - Pendiente al último sondeo: auditoría estática/visual opcional todavía estaba en ejecución; no se usa como certificación aprobada hasta recibir su resultado.
 - No implementado aún: migración física de 8 paneles a la navegación consolidada de 13 módulos. El mapa de destino y la auditoría de dependencias/permisos sí están documentados, pero cambiar el HTML/routers requiere migrar conjuntamente controladores, IDs, eventos, alias hash, permisos de subvista y pruebas de roles.
 - Sin merge ni despliegue.
+
+
+## Consolidación de PR anteriores revisada (21 dic 2026)
+
+Se compararon los cambios de los PR relacionados que quedaron cerrados sin merge:
+
+| PR anterior | Contenido útil | Tratamiento en #446 |
+|---|---|---|
+| #438 — accesibilidad del login | Contraste, campos, teclado y checkbox de recordar sesión | Incorporado y adaptado en la capa Admin y sus pruebas de accesibilidad. Se conserva el contorno neutro de foco; no se recupera el halo dorado en inputs. |
+| #440 — dimensiones de filtros | Auditoría de geometría de los cuatro filtros y controles responsivos | Se conserva la medición de geometría y la regresión visual. El CSS de controles grandes se sustituye por el contrato compacto de #446 para no sacrificar densidad ni legibilidad. |
+| #442 — auditoría visual del formulario | Medición de dimensiones, tipografía y desbordamiento en los tres pasos del alta de producto | Incorporado en el script de auditoría y pruebas del formulario. Sus cambios de filtros se reconciliaron con el contrato responsive final. |
+
+No se reabren ni se fusionan ramas antiguas. #446 permanece como único PR canónico de esta línea de consolidación.
+
+## Corrección responsive de filtros incluida en el último ajuste
+
+La primera pasada de compactación provocó una colisión con reglas de filtros anteriores. La auditoría de navegador detectó tamaños no consistentes en los puntos de quiebre. Se añadió un contrato final explícito que prevalece sobre las reglas históricas:
+
+- Escritorio y tablet: filtros de ancho suficiente, etiquetas de 14 px y controles de 42 px.
+- Móvil de 341–650 px: cuadrícula 2×2 con contenedores de 60 px y selectores de 40 px.
+- Móvil de hasta 340 px: contenedores de 58 px y selectores de 39 px.
+- Disponibilidad conserva una posición de filtro uniforme, sin expandirse arbitrariamente a una fila completa.
+
+La validación de esta corrección queda asociada al último SHA de #446; no se declara aprobada hasta terminar JB Expert QA.
