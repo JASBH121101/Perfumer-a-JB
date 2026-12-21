@@ -4314,7 +4314,9 @@
 /* Logical Logística route focuses the shared delivery / after-sales workspace. */
 #dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>.public-orders-heading,
 #dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>#public-orders-list,
-#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>#public-order-detail{
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>.public-orders-toolbar,
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>.public-orders-layout,
+#dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>#public-orders-message{
   display:none!important;
 }
 #dashboard[data-admin-logistics-mode="true"] #admin-panel-orders>.public-orders-settings-group{
