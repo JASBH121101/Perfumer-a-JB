@@ -18,18 +18,18 @@
 .catalog-theme-toggle:hover { border-color:#D4AF37; }
 .catalog-theme-toggle:focus-visible { outline:3px solid #D4AF37;outline-offset:3px; }
 .catalog-theme-toggle__icon { font-size:16px;line-height:1; }
-body[data-catalog-theme="light"] .catalog-theme-toggle {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-theme-toggle {
   background:var(--catalog-filter-light-field);color:var(--catalog-filter-light-ink);
   border-color:var(--catalog-filter-light-border);
 }
-body[data-catalog-theme="light"] .catalog-theme-toggle:hover { border-color:var(--catalog-filter-light-accent); }
-body[data-catalog-theme="light"] .catalog-theme-toggle:focus-visible {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-theme-toggle:hover { border-color:var(--catalog-filter-light-accent); }
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-theme-toggle:focus-visible {
   outline-color:var(--catalog-filter-light-accent);
 }
 
 /* Only the filter surface changes theme; product photography, cards and brand sections
    retain the existing MAISON JB Dark Luxury identity. */
-body[data-catalog-theme="light"] .catalog-section .catalog-tools {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools {
   color:var(--catalog-filter-light-ink);
   padding:16px;
   border:1px solid var(--catalog-filter-light-border);
@@ -38,84 +38,84 @@ body[data-catalog-theme="light"] .catalog-section .catalog-tools {
   box-shadow:0 10px 24px rgba(49,34,13,.045);
 }
 @media(max-width:650px) {
-  body[data-catalog-theme="light"] .catalog-section .catalog-tools {
+  body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools {
     padding:12px;
     border-radius:9px;
   }
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap,
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap:focus-within {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap:focus-within {
   background:var(--catalog-filter-light-field)!important;
   border:1px solid var(--catalog-filter-light-border)!important;
   box-shadow:none;
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap > span {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap > span {
   color:var(--catalog-filter-light-muted);
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap input#search {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap input#search {
   background:transparent!important;color:var(--catalog-filter-light-ink)!important;
   -webkit-text-fill-color:var(--catalog-filter-light-ink)!important;
   color-scheme:light;
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap input#search::placeholder {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap input#search::placeholder {
   color:var(--catalog-filter-light-muted)!important;
   -webkit-text-fill-color:var(--catalog-filter-light-muted)!important;opacity:1;
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap {
   background:var(--catalog-filter-light-field)!important;
   border:1px solid var(--catalog-filter-light-border)!important;
   border-radius:8px;
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .filter-control-label {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .filter-control-label {
   color:var(--catalog-filter-light-muted)!important;
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap select {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap select {
   background-color:var(--catalog-filter-light-field)!important;
   color:var(--catalog-filter-light-ink)!important;
   -webkit-text-fill-color:var(--catalog-filter-light-ink)!important;
   border-color:var(--catalog-filter-light-border)!important;
   color-scheme:light;
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap select option,
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap select optgroup {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap select option,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap select optgroup {
   background:var(--catalog-filter-light-field);color:var(--catalog-filter-light-ink);
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap:focus-within,
-body[data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap select:focus-visible {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap:focus-within,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-tools .filter-select-wrap select:focus-visible {
   border-color:var(--catalog-filter-light-accent)!important;
   outline:2px solid color-mix(in srgb,var(--catalog-filter-light-accent) 24%,transparent);
   outline-offset:1px;
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-filter-groups .catalog-filter-group {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-filter-groups .catalog-filter-group {
   background:var(--catalog-filter-light-field);border-color:var(--catalog-filter-light-border);
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-filter-group__label,
-body[data-catalog-theme="light"] .catalog-section .catalog-filter-group__label span {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-filter-group__label,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-filter-group__label span {
   color:var(--catalog-filter-light-muted);
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-filter-chip,
-body[data-catalog-theme="light"] .catalog-section .department-nav-link,
-body[data-catalog-theme="light"] .catalog-section .collection-nav-link {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-filter-chip,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .department-nav-link,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .collection-nav-link {
   background:var(--catalog-filter-light-field);color:var(--catalog-filter-light-ink);
   border-color:var(--catalog-filter-light-border);
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-filter-chip:hover,
-body[data-catalog-theme="light"] .catalog-section .department-nav-link:hover,
-body[data-catalog-theme="light"] .catalog-section .collection-nav-link:hover {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-filter-chip:hover,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .department-nav-link:hover,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .collection-nav-link:hover {
   background:#F1E9DC;color:var(--catalog-filter-light-ink);border-color:var(--catalog-filter-light-accent);
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-filter-chip.is-active,
-body[data-catalog-theme="light"] .catalog-section .catalog-filter-chip[aria-pressed="true"],
-body[data-catalog-theme="light"] .catalog-section .department-nav-link.is-active,
-body[data-catalog-theme="light"] .catalog-section .department-nav-link[aria-pressed="true"],
-body[data-catalog-theme="light"] .catalog-section .collection-nav-link.is-active,
-body[data-catalog-theme="light"] .catalog-section .collection-nav-link[aria-pressed="true"] {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-filter-chip.is-active,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-filter-chip[aria-pressed="true"],
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .department-nav-link.is-active,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .department-nav-link[aria-pressed="true"],
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .collection-nav-link.is-active,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .collection-nav-link[aria-pressed="true"] {
   background:var(--catalog-filter-light-accent);border-color:var(--catalog-filter-light-accent);
   color:#FFFDF9;
 }
-body[data-catalog-theme="light"] .catalog-section .catalog-filter-chip:focus-visible,
-body[data-catalog-theme="light"] .catalog-section .department-nav-link:focus-visible,
-body[data-catalog-theme="light"] .catalog-section .collection-nav-link:focus-visible {
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .catalog-filter-chip:focus-visible,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .department-nav-link:focus-visible,
+body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"] .catalog-section .collection-nav-link:focus-visible {
   outline-color:var(--catalog-filter-light-accent);
 }
 @media(max-width:650px) {
