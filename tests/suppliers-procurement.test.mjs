@@ -154,19 +154,18 @@ test("Admin includes supplier directory, purchase intake, supplier dossier and p
   assert.match(html, /Cuentas pendientes/u);
 });
 
-test("Admin wires procurement operations and inventory intelligence without adding navigation tabs", () => {
+test("Admin connects procurement to its logical route and keeps PDF under Catalog", () => {
   for (const route of [
     "/api/admin/suppliers", "/api/admin/purchases",
     "/api/admin/inventory/intelligence"
   ]) assert.ok(js.includes(route), "Admin calls " + route);
   assert.match(js, /refreshProcurement\(\)/u);
   assert.match(js, /refreshInventoryIntelligence\(\)/u);
-  assert.match(html, /data-admin-nav="home"/u);
-  assert.match(html, /data-admin-nav="catalog"/u);
-  assert.match(html, /data-admin-nav="sales"/u);
-  assert.match(html, /data-admin-nav="credits"/u);
-  assert.match(html, /data-admin-nav="pdf"/u);
-  assert.match(html, /data-admin-nav="settings"/u);
+  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
+    assert.match(html, new RegExp('data-admin-nav="' + route + '"'));
+  }
+  assert.match(html, /data-catalog-open="pdf"/u);
+  assert.doesNotMatch(html.slice(html.indexOf('<nav id="admin-nav"'),html.indexOf("</nav>")),/data-admin-nav="pdf"/u);
 });
 
 test("Mobile procurement controls remain compact and touch-friendly", () => {
