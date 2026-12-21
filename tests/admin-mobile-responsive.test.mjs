@@ -114,8 +114,8 @@ test("Synthetic mobile audit uses explicit one-shot bootstrap failure injection 
 test("Responsive Admin auditor classifies settings-style module headers as primary headings", async () => {
   const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
   const admin = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.match(audit, /primaryHeadingSizes=visibleHeadings\.filter\(node=>!node\.closest\("\.card-heading"\)\)/u);
-  assert.match(audit, /cardHeadingSizes=visibleHeadings\.filter\(node=>node\.closest\("\.card-heading"\)\)/u);
+  assert.match(audit, /primaryHeadingSizes=visibleHeadings\.filter\(node=>!node\.closest\("\.card-heading,\.admin-locations-module \.admin-settings-heading"\)\)/u);
+  assert.match(audit, /cardHeadingSizes=visibleHeadings\.filter\(node=>node\.closest\("\.card-heading,\.admin-locations-module \.admin-settings-heading"\)\)/u);
   assert.ok(admin.includes('<header class="admin-settings-heading public-orders-heading">'));
   assert.ok(admin.includes("<h2>Pedidos públicos</h2>"));
 });
