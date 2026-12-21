@@ -61,7 +61,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(adminHtml, /jbae-indexeddb=20261217-b2-cache-v2/u);
   assert.match(adminHtml, /catalog-share-qr\.js\?v=20261203-treinta-catalog-v1/u);
   assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
-  assert.match(adminJs, /catalog-pdf\.js\?v=20261216-photo-fill-campaign-art-v1/u);
+  assert.match(adminJs, /catalog-pdf\.js\?v=20261221-category-hierarchy-v1/u);
   assert.match(catalogPdf, /campaign-templates\.js\?v=20261216-maison-jb-flat-gold-v1/u);
   assert.ok(adminJs.includes("admin-session.js?v=20261122-remember-me-v2"));
   assert.match(worker, /"\/assets\/pwa-admin-apple-touch-icon\.png"/);
