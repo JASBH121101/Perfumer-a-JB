@@ -458,17 +458,20 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     }
 
     await openAdminNavigation();
-    const pdfNavigationVisible = await page.locator("#admin-nav-catalog").isVisible();
+    // The baseline keeps PDF as a top-level module. The candidate groups PDF
+    // inside Catalog, so compare each version through its real navigation path.
+    const pdfNavigationSelector = variant.name === "candidate" ? "#admin-nav-catalog" : "#admin-nav-pdf";
+    const pdfNavigationVisible = await page.locator(pdfNavigationSelector).isVisible();
     let pdfModuleLoadedAfterOpeningPreview = false;
     if (pdfNavigationVisible) {
       await page.evaluate(() => { window.location.hash = "pdf"; });
-      await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeRoute === "catalog" &&
-        document.querySelector("#admin-nav-catalog")?.getAttribute("aria-current") === "page" &&
-        document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
       if (variant.name === "candidate") {
+        await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeRoute === "catalog" &&
+          document.querySelector("#admin-nav-catalog")?.getAttribute("aria-current") === "page" &&
+          document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
         await page.evaluate(() => {
           const filters = document.querySelector('#admin-panel-pdf [data-operation-view="menu"] [data-operation-open="filters"]');
-          if (!filters) throw new Error("PDF filter operation is missing from the candidate Admin");
+          if (!filters) throw new Error("PDF filter operation is missing from the candidate Catalog view");
           filters.click();
         });
         await page.waitForFunction(() =>
@@ -476,6 +479,10 @@ async function runSample(browser, variant, surface, viewport, iteration) {
           null,
           { timeout: 5000 }
         );
+      } else {
+        await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "pdf" &&
+          document.querySelector("#admin-nav-pdf")?.getAttribute("aria-current") === "page" &&
+          document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
       }
       await page.evaluate(() => {
         const preview = document.querySelector("#preview-pdf");
@@ -503,10 +510,10 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       );
       pdfModuleLoadedAfterOpeningPreview = true;
     } else {
-      const restrictedState = await page.evaluate(() => ({
-        buttonHidden: document.querySelector("#admin-nav-catalog")?.hidden === true,
+      const restrictedState = await page.evaluate(selector => ({
+        buttonHidden: document.querySelector(selector)?.hidden === true,
         panelHidden: document.querySelector("#admin-panel-pdf")?.hidden === true,
-      }));
+      }), pdfNavigationSelector);
       if (!restrictedState.buttonHidden || !restrictedState.panelHidden) {
         throw new Error("PDF navigation is not visible but the RBAC-hidden state is inconsistent: " +
           JSON.stringify({ restrictedState, pageErrors, consoleErrors }));
