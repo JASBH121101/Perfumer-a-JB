@@ -333,13 +333,14 @@ body .catalog-section .product-card :is(.text-link,.button){
 }
 
 
-/* Wide desktop: search and active facets share one row, like JB Collections. */
+/* Wide desktop: search and active facets share one row, like JB Collections.
+   Campaign-scoped legacy rules need a matching specificity floor to release the search row. */
 @media (min-width: 901px) {
-  body .catalog-section .catalog-tools {
-    grid-template-columns: minmax(280px, 1.45fr) repeat(auto-fit, minmax(180px, 1fr));
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools {
+    grid-template-columns: minmax(280px, 1.45fr) repeat(auto-fit, minmax(180px, 1fr)) !important;
     align-items: stretch;
   }
-  body .catalog-section .catalog-tools .search-wrap {
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap {
     grid-column: auto !important;
     min-height: 46px;
     height: 46px;
