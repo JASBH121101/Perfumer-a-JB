@@ -2356,8 +2356,18 @@ $("#products-table")?.addEventListener("click",event=>{
 
 function renderCategories() {
   const templateSelect=$("#category-template");
+  const parentSelect=$("#category-parent");
   const departmentLabels={beauty:"BEAUTY",fashion:"FASHION",lifestyle:"LIFESTYLE"};
   const departmentOptions=[{id:"",label:"Sin departamento"},{id:"beauty",label:"BEAUTY"},{id:"fashion",label:"FASHION"},{id:"lifestyle",label:"LIFESTYLE"}];
+  const roots=data.categories.filter(category=>(category.parentCategoryId??category.parent_category_id)==null);
+  if(parentSelect){
+    const selectedParent=parentSelect.value;
+    parentSelect.innerHTML='<option value="">Categoría principal (sin padre)</option>'+roots
+      .filter(category=>category.isActive!==false)
+      .slice().sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"es"))
+      .map(category=>'<option value="'+escapeHtml(category.id)+'">'+escapeHtml(category.name)+'</option>').join("");
+    parentSelect.value=roots.some(category=>String(category.id)===selectedParent&&category.isActive!==false)?selectedParent:"";
+  }
   if(templateSelect){
     const existingValue=templateSelect.value;
     const availableTemplates=(data.productTemplates||[]).filter(template=>template?.isActive!==false);
@@ -2385,14 +2395,27 @@ function renderCategories() {
   }).sort((a,b)=>collator.compare(a.name||"",b.name||"")*(sort==="name-desc"?-1:1));
   $("#category-list").innerHTML=categories.map(category=>{
     const department=departmentLabels[category.departmentId]||"Sin departamento";
-    const options=departmentOptions.map(option=>'<option value="'+option.id+'"'+(option.id===String(category.departmentId||"")?" selected":"")+'>'+option.label+'</option>').join("");
+    const departmentHtml=departmentOptions.map(option=>'<option value="'+option.id+'"'+(option.id===String(category.departmentId||"")?" selected":"")+'>'+option.label+'</option>').join("");
+    const parentId=category.parentCategoryId??category.parent_category_id??null;
+    const parent=parentId==null?null:data.categories.find(item=>String(item.id)===String(parentId));
+    const childCount=data.categories.filter(item=>String(item.parentCategoryId??item.parent_category_id??"")===String(category.id)).length;
     const productCount=data.products.filter(product=>String(product.catalogCategoryId||product.catalog_category_id||"")===String(category.id)).length;
+    const parentOptions='<option value="">Categoría principal</option>'+roots
+      .filter(item=>String(item.id)!==String(category.id))
+      .sort((a,b)=>collator.compare(a.name||"",b.name||""))
+      .map(item=>'<option value="'+escapeHtml(item.id)+'"'+(String(item.id)===String(parentId||"")?" selected":"")+'>'+escapeHtml(item.name)+'</option>').join("");
+    const identity=parent?parent.name+' / '+category.name:category.name;
+    const hierarchyMeta=parent
+      ?'Subcategoría de '+escapeHtml(parent.name)
+      :childCount+' subcategoría'+(childCount===1?"":"s");
     return '<li class="category-list-row">'+
-      '<span class="category-list-row__identity"><strong>'+escapeHtml(category.name)+'</strong><small class="muted">'+department+' · '+productCount+' producto'+(productCount===1?"":"s")+'</small><small class="category-status-label '+(category.isActive?"is-active":"is-inactive")+'">'+(category.isActive?"Activa":"Inactiva")+'</small></span>'+
-      '<span class="category-list-row__controls"><select data-category-department="'+escapeHtml(category.id)+'" aria-label="Departamento de '+escapeHtml(category.name)+'">'+options+'</select>'+
+      '<span class="category-list-row__identity"><strong>'+escapeHtml(identity)+'</strong><small class="muted">'+escapeHtml(hierarchyMeta)+' · '+department+' · '+productCount+' producto'+(productCount===1?"":"s")+'</small><small class="category-status-label '+(category.isActive?"is-active":"is-inactive")+'">'+(category.isActive?"Activa":"Inactiva")+'</small></span>'+
+      '<span class="category-list-row__controls"><select data-category-parent="'+escapeHtml(category.id)+'" aria-label="Categoría principal de '+escapeHtml(category.name)+'"'+(childCount>0?" disabled title=\"Esta categoría tiene subcategorías\"":"")+'>'+parentOptions+'</select>'+
+      '<select data-category-department="'+escapeHtml(category.id)+'" aria-label="Departamento de '+escapeHtml(category.name)+'">'+departmentHtml+'</select>'+
       '<button type="button" role="switch" aria-checked="'+(category.isActive?"true":"false")+'" aria-label="'+(category.isActive?"Desactivar ":"Activar ")+escapeHtml(category.name)+'" class="category-status-switch" data-toggle-category="'+escapeHtml(category.id)+'" data-active="'+(category.isActive?"false":"true")+'"><span aria-hidden="true"></span></button></span>'+
       '</li>';
   }).join("") || '<li class="muted">No hay categorías que coincidan.</li>';
+  $("#category-list").querySelectorAll("[data-category-parent]").forEach(select=>select.addEventListener("change",()=>updateCategoryParent(select.dataset.categoryParent,select.value||null)));
   $("#category-list").querySelectorAll("[data-category-department]").forEach(select=>select.addEventListener("change",()=>updateCategoryDepartment(select.dataset.categoryDepartment,select.value||null)));
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
@@ -3267,6 +3290,16 @@ async function updateCategoryDepartment(id,departmentId) {
     message("#admin-message",error.message,true);
   }
 }
+async function updateCategoryParent(id,parentCategoryId) {
+  try {
+    await api("/api/admin/categories/"+encodeURIComponent(id)+"/parent",{method:"PATCH",body:JSON.stringify({parentCategoryId})});
+    await refresh();
+    message("#admin-message",parentCategoryId?"Subcategoría actualizada.":"Categoría principal actualizada.");
+  } catch(error) {
+    await refresh().catch(()=>{});
+    message("#admin-message",error.message,true);
+  }
+}
 $("#setup-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const formElement=event.currentTarget;
@@ -3392,8 +3425,12 @@ function renderPdfFilters() {
     .sort((a,b) => Number(a.sortOrder ?? a.sort_order ?? 0) - Number(b.sortOrder ?? b.sort_order ?? 0)
       || String(a.name || "").localeCompare(String(b.name || ""), "es"));
   select.innerHTML = '<option value="all">Todas las categorías</option>' +
-    categories.map(category => '<option value="' + escapeHtml(category.id) + '">' +
-      escapeHtml(category.name) + "</option>").join("");
+    categories.map(category => {
+      const parentId=category.parentCategoryId??category.parent_category_id??null;
+      const parent=parentId==null?null:categories.find(item=>String(item.id)===String(parentId));
+      const label=parent?parent.name+" / "+category.name:category.name;
+      return '<option value="' + escapeHtml(category.id) + '">' + escapeHtml(label) + "</option>";
+    }).join("");
   select.value = categories.some(category => String(category.id) === String(selected)) ? selected : "all";
 }
 
@@ -3452,7 +3489,9 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
       sets: "Sets",
       decants: "Decants",
     }[filters.productType] || filters.productType),
-    selectedCategory ? "Categoría: " + selectedCategory.name : "",
+    selectedCategory ? "Categoría: " + (selectedCategory.parentCategoryId
+      ? (data.categories.find(item=>String(item.id)===String(selectedCategory.parentCategoryId))?.name||"") + " / " + selectedCategory.name
+      : selectedCategory.name) : "",
   ].filter(Boolean);
   const officialLogoUrl = new URL("/assets/logo-jb-mark.svg", location.origin).href;
   let html;
@@ -5693,8 +5732,14 @@ $("#category-form").addEventListener("submit",async event=>{
   event.preventDefault();const input=$("#category-name");const name=input.value.trim();if(!name)return;
   const templateId=$("#category-template")?.value||"general-products";
   const departmentId=$("#category-department")?.value||null;
-  try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId,departmentId})});input.value="";await refresh();message("#admin-message","Categoría creada con su departamento y plantilla.");}
-  catch(error){message("#admin-message",error.message,true);}
+  const parentCategoryId=$("#category-parent")?.value||null;
+  try{
+    await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId,departmentId,parentCategoryId})});
+    input.value="";
+    $("#category-parent").value="";
+    await refresh();
+    message("#admin-message",parentCategoryId?"Subcategoría creada y vinculada a su categoría principal.":"Categoría principal creada.");
+  }catch(error){message("#admin-message",error.message,true);}
 });
 if (globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__) {
   globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__.phase = "admin-v2-initialization-complete";
