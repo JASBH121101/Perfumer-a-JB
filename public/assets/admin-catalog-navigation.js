@@ -69,6 +69,9 @@ function initializeAdminCatalogNavigation() {
       } else if (action === "suppliers") {
         catalogReturnFocus = button;
         setCatalogView("suppliers");
+      } else if (action === "bundles") {
+        catalogReturnFocus = button;
+        setCatalogView("bundles");
       } else if (action === "pdf") {
         dashboard?.dispatchEvent(new CustomEvent("jb:admin-surface-open", {
           detail: { route: "catalog", surface: "pdf" },
