@@ -243,8 +243,18 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
   const unmapped = [];
   // QA policy, authentication, Admin shell, Worker and sales changes require integral certification.
   const integralConfigChanged = files.includes("jb-expert-qa.config.json");
+  // Changes to gate-defining workflows or their impact selector require integral QA.
+  // Domain-specific helper workflows (for example, the Worker bundle workflow) retain
+  // their explicitly scoped contracts and do not automatically expand to every suite.
+  const qaGatePolicyChanged = files.some((path) =>
+    path === ".github/workflows/jb-expert-qa.yml" ||
+    path === ".github/workflows/project-tests.yml" ||
+    path === "scripts/select-qa-scope.mjs" ||
+    path === "scripts/qa-scope-cli.mjs" ||
+    path === "tests/qa-scope-selector.test.mjs"
+  );
   const criticalPathChanged = files.some((path) => INTEGRAL_QA_IMPACT_FILES.has(path));
-  let full = Boolean(forceFull || integralConfigChanged || criticalPathChanged);
+  let full = Boolean(forceFull || integralConfigChanged || criticalPathChanged || qaGatePolicyChanged);
   let dependencies = full;
   let worker = full;
   let policyOnly = false;
@@ -273,17 +283,6 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (isDocs(path)) continue;
 
       if (RETIRED_QA_ONLY_FILES.has(path)) {
-        addPolicy();
-        continue;
-      }
-
-      if (
-        path === ".github/workflows/jb-expert-qa.yml" ||
-        path === ".github/workflows/project-tests.yml" ||
-        path === "scripts/select-qa-scope.mjs" ||
-        path === "scripts/qa-scope-cli.mjs" ||
-        path === "tests/qa-scope-selector.test.mjs"
-      ) {
         addPolicy();
         continue;
       }
