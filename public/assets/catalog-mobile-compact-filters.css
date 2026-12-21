@@ -262,67 +262,6 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-
 }
 
 
-/* Equal-height horizontal controls: keep label and select on one compact row. */
-@media(max-width:650px){
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .inspiration-filter-wrap,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .category-filter-wrap,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .family-filter-wrap,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .availability-filter-wrap{
-    box-sizing:border-box;
-    display:grid;
-    grid-template-columns:max-content minmax(0,1fr);
-    align-items:center;
-    align-content:center;
-    gap:4px;
-    height:44px;
-    min-height:44px;
-    max-height:44px;
-    padding:2px 7px;
-  }
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label{
-    display:block;
-    min-width:0;
-    color:#E6C96F;
-    font-size:10px;
-    font-weight:700;
-    line-height:1.1;
-    white-space:nowrap;
-  }
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select{
-    box-sizing:border-box;
-    display:block;
-    width:100%;
-    min-width:0;
-    height:36px;
-    min-height:36px;
-    max-height:36px;
-    margin:0;
-    padding:0 13px 0 2px;
-    font-size:10px;
-    line-height:1.1;
-  }
-}
-@media(max-width:380px){
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .inspiration-filter-wrap,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .category-filter-wrap,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .family-filter-wrap,
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .availability-filter-wrap{
-    gap:3px;
-    padding-inline:5px;
-  }
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-control-label{font-size:9px}
-  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools .filter-select-wrap select{font-size:9px;padding-right:11px}
-}
-
-/* Keep filter labels readable on small phones without changing the two-row grid. */
-body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label {
-  font-size:12px !important;
-  line-height:1.2;
-}
-@media (max-width:380px) {
-  body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label { font-size:12px !important; }
-}
-
 /* Tablet-edge filters: avoid compressing the availability select at 651–720px. */
 @media (min-width: 651px) and (max-width: 820px) {
   body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-tools {
