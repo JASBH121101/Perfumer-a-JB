@@ -152,17 +152,17 @@ function applyNavigationPermissions(user) {
   const catalogPanel = document.querySelector("#admin-panel-catalog");
   if (catalogPanel) {
     const canProcure = owner || permissions.has("procurement.read");
-    const canInventory = has("inventory.read");
     const canCatalog = has("catalog.read");
     const canCatalogWrite = has("catalog.write");
     const canProcurementWrite = owner || permissions.has("procurement.write");
-    for (const action of ["products", "new-product", "sale", "suppliers", "pdf"]) {
+    for (const action of ["products", "new-product", "sale", "suppliers", "bundles", "pdf"]) {
       const button = catalogPanel.querySelector('[data-catalog-open="' + action + '"]');
       if (!button) continue;
       if (action === "products") button.hidden = !canCatalog;
       if (action === "new-product") button.hidden = !canCatalogWrite;
       if (action === "sale") button.hidden = !has("sales.read");
       if (action === "suppliers") button.hidden = !canProcure;
+      if (action === "bundles") button.hidden = !canCatalogWrite;
       if (action === "pdf") button.hidden = !canCatalog;
     }
     const newProductButton = catalogPanel.querySelector("#new-product");
