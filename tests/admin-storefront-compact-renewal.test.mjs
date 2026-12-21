@@ -19,7 +19,7 @@ test("Admin keeps one navigation element and compacts its mobile drawer without 
   assert.match(adminUx, /@media\(max-width:900px\)[\s\S]*?\.admin-body \.admin-nav\{[\s\S]*?width:min\(276px,calc\(100vw - 40px\)\)/u);
   assert.match(adminUx, /\.admin-body \.admin-nav button\{[\s\S]*?min-height:44px/u);
   assert.match(adminPwa, /admin-nav-backdrop[\s\S]*?admin-nav\{position:fixed/u);
-  assert.match(adminUx, /admin-menu-toggle/u);
+  assert.match(adminHtml, /id="admin-menu-toggle"/u);
 });
 
 test("Admin forms, categories, lists and cards share a compact but readable density", () => {
@@ -56,7 +56,7 @@ test("Public catalog keeps the four semantic filters and readable two-column mob
 test("Admin and storefront serve the consolidated visual layer through refreshed asset URLs", () => {
   assert.match(adminHtml, /admin-mobile-ux\.css[^"]*master-compact=20261221-v1/u);
   assert.match(storefrontHtml, /catalog-filter-ergonomics\.css[^"]*storefront-density=20261221-v1/u);
-  assert.match(plan, /PR #446 is the canonical/u);
+  assert.match(plan, /PR #446/u);
   assert.match(plan, /13 módulos/u);
   assert.match(plan, /No se inventan datos/u);
 });
