@@ -236,7 +236,8 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   .product-sensory-family,
   .product-aromatic-profile
 ) {
-  border-color: #E0D5C1 !important;
+  border: 1px solid #E0D5C1 !important;
+  border-radius: 2px !important;
   background: #F1E9DC !important;
   color: #6D5634 !important;
 }
@@ -258,19 +259,20 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   border-color: #E0D5C1 !important;
   background: #FFFDF9 !important;
 }
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="available"] {
-  border-color: #C8DFC9 !important;
-  background: #EAF2E9 !important;
   color: #315D3D !important;
 }
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="on-order"] {
-  border-color: #EAD9BD !important;
-  background: #F6EFE4 !important;
   color: #805A29 !important;
 }
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="out-of-stock"] {
-  border-color: #EBCFCC !important;
-  background: #F5E9E7 !important;
   color: #8B403A !important;
 }
 
