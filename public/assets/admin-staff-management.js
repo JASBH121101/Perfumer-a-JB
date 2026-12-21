@@ -57,7 +57,7 @@ function applyNavigationPermissions(user) {
   const routeAccess = {
     home: owner || permissions.has("analytics.read") || permissions.has("inventory.read"),
     catalog: has("catalog.read"),
-    purchases: owner || permissions.has("procurement.read") || permissions.has("inventory.read"),
+    purchases: owner || permissions.has("procurement.read"),
     inventory: has("inventory.read"),
     sales: has("sales.read"),
     orders: has("orders.read"),
@@ -146,11 +146,27 @@ function applyNavigationPermissions(user) {
   if (catalogPanel) {
     const canProcure = owner || permissions.has("procurement.read");
     const canInventory = has("inventory.read");
+    const canCatalog = has("catalog.read");
+    const canCatalogWrite = has("catalog.write");
+    const canProcurementWrite = owner || permissions.has("procurement.write");
+    for (const action of ["products", "new-product", "sale", "suppliers", "pdf"]) {
+      const button = catalogPanel.querySelector('[data-catalog-open="' + action + '"]');
+      if (!button) continue;
+      if (action === "products") button.hidden = !canCatalog;
+      if (action === "new-product") button.hidden = !canCatalogWrite;
+      if (action === "sale") button.hidden = !has("sales.read");
+      if (action === "suppliers") button.hidden = !canProcure;
+      if (action === "pdf") button.hidden = !canCatalog;
+    }
+    const newProductButton = catalogPanel.querySelector("#new-product");
+    if (newProductButton) newProductButton.hidden = !canCatalogWrite;
     const suppliersButton = catalogPanel.querySelector('[data-catalog-open="suppliers"]');
-    if (suppliersButton) suppliersButton.hidden = !(canProcure || canInventory);
+    if (suppliersButton) suppliersButton.hidden = !canProcure;
     for (const button of catalogPanel.querySelectorAll("[data-supplier-open]")) {
       const action = button.dataset.supplierOpen;
-      if (["register", "directory", "supplier-profile", "purchase-payment"].includes(action)) {
+      if (["register", "supplier-profile"].includes(action)) {
+        button.hidden = !canProcurementWrite;
+      } else if (["directory", "purchase-payment"].includes(action)) {
         button.hidden = !canProcure;
       } else {
         button.hidden = !(canProcure || canInventory);
@@ -167,7 +183,7 @@ function applyNavigationPermissions(user) {
     }
     for (const button of financeMenu.querySelectorAll("[data-admin-surface-open]")) {
       const surface = button.dataset.adminSurfaceOpen;
-      button.hidden = surface === "bank-accounts"
+      button.hidden = surface === "bank-accounts" || surface === "finance-summary"
         ? !canReadBanking
         : surface === "cash" ? !canReadExpenses : !(canReadExpenses || canReadBanking);
     }
