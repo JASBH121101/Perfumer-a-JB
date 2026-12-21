@@ -14,6 +14,19 @@ test("bank account creation retains its form reference across the async save", (
   assert.doesNotMatch(handler, /event\.currentTarget\.reset\(\)/u);
 });
 
+test("bank movement and transfer retain form references across asynchronous saves", () => {
+  for (const [id, endpoint] of [
+    ["bank-movement-form", "/movements"],
+    ["bank-transfer-form", "/transfers"],
+  ]) {
+    const handler = script.match(new RegExp('\\$\\("#'+id+'"\\)\\?\\.addEventListener\\("submit", async event => \\{([\\s\\S]*?)\\n  \\}\\);', "u"))?.[1] ?? "";
+    assert.match(handler, /const form = event\\.currentTarget;/u);
+    assert.match(handler, /await api\\(/u);
+    assert.match(handler, /form\\.reset\\(\\)/u);
+    assert.doesNotMatch(handler, /event\\.currentTarget\\.reset\\(\\)/u);
+  }
+});
+
 test("bank account save reports a successful creation separately from a failed list refresh", () => {
   const handler = script.match(/\$\("#bank-account-create-form"\)\?\.addEventListener\("submit", async event => \{([\s\S]*?)\n  \}\);/u)?.[1] ?? "";
   assert.match(handler, /Cuenta bancaria registrada\./u);
