@@ -13,7 +13,7 @@ test("final Admin certification preserves all thirteen logical routes and existi
   for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
     assert.match(html, new RegExp('data-admin-nav="' + route + '"'), "navigation route exists: " + route);
   }
-  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings"]) {
+  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings","security"]) {
     assert.match(html, new RegExp('data-admin-panel="' + panel + '"'), "physical panel exists: " + panel);
   }
   assert.match(html, /data-catalog-open="pdf"/u);
