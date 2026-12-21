@@ -497,12 +497,12 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           const visibleHeadings=[...panel.querySelectorAll("h2")].filter(isRendered);
           // Main route/subview headings and card headings intentionally use separate
           // typographic tiers. Card headings use a compact 15–18px scale.
-          const primaryHeadingSizes=visibleHeadings.filter(node=>!node.closest(".card-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
-          const cardHeadingSizes=visibleHeadings.filter(node=>node.closest(".card-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+          const primaryHeadingSizes=visibleHeadings.filter(node=>!node.closest(".card-heading,.admin-locations-module .admin-settings-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+          const cardHeadingSizes=visibleHeadings.filter(node=>node.closest(".card-heading,.admin-locations-module .admin-settings-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
           const headingSizes=visibleHeadings.map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
           const headingDetails=visibleHeadings.map(node=>{
             const rect=node.getBoundingClientRect();
-            const card=node.closest(".card-heading");
+            const card=node.closest(".card-heading,.admin-locations-module .admin-settings-heading");
             const operation=node.closest(".admin-operation-subview-heading,.admin-operation-menu-intro");
             const ancestors=[];
             for(let parent=node.parentElement;parent&&ancestors.length<5;parent=parent.parentElement){
