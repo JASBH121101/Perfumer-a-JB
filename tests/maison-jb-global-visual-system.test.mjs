@@ -40,6 +40,8 @@ test("product imagery keeps contain semantics and the smart frame owns the photo
   assert.ok(cardCss.includes("grid-row: 1 !important"));
   assert.ok(cardCss.includes("grid-row: 2 !important"));
   assert.ok(cardCss.includes("grid-row: 3 !important"));
+  assert.ok(cardCss.includes("flex-flow: row nowrap !important"));
+  assert.ok(cardCss.includes("min-height: 36px !important"));
   assert.ok(cardCss.includes("height: auto !important"));
   assert.ok(cardCss.includes("position: relative !important"));
   assert.ok(cardCss.includes("grid-row: 1 !important"));
