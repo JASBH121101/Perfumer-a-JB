@@ -354,15 +354,14 @@ function initializeForms() {
     }
   });
   document.querySelector("#dashboard")?.addEventListener("jb:admin-module-change", event => {
-    if (["sales", "expenses", "credits", "home", "catalog"].includes(event.detail?.module)) {
-      loadAccountOptions().catch(() => {});
-    }
+    // Account options are loaded only when the sales workflow is entered or
+    // when a payment control explicitly requests a transfer account.
+    if (event.detail?.route === "sales") loadAccountOptions().catch(() => {});
   });
   document.querySelector("#dashboard")?.addEventListener("jb:operating-expense-payment-saved", () => {
     loadAccounts({ force: true }).catch(() => {});
   });
   syncAllPaymentSelectors();
-  loadAccountOptions().catch(() => {});
 }
 
 initializeForms();
