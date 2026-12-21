@@ -493,3 +493,90 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   background: #FFFDF9 !important;
   color: #201911 !important;
 }
+
+/* Theme selector remains a visible, accessible pill in both color schemes. */
+.catalog-theme-switch-row {
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  margin:8px 0 8px;
+}
+.catalog-theme-toggle {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:38px;
+  padding:0 13px;
+  border:1px solid #A8893A;
+  border-radius:999px;
+  background:#1E1E1E;
+  color:#F3EEE9;
+  font:600 12px/1 var(--sans,Arial,sans-serif);
+  cursor:pointer;
+  white-space:nowrap;
+  box-shadow:0 4px 12px rgba(0,0,0,.12);
+}
+.catalog-theme-toggle:hover { border-color:#D4AF37; }
+.catalog-theme-toggle:focus-visible {
+  outline:3px solid #D4AF37;
+  outline-offset:3px;
+}
+.catalog-theme-toggle__icon { font-size:16px; line-height:1; }
+@media(max-width:650px) {
+  .catalog-theme-switch-row { margin:4px 0 7px; }
+  .catalog-theme-toggle { min-height:36px; padding-inline:11px; }
+}
+
+/* In light mode, cards and informational steps use readable warm surfaces. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-house-section {
+  border-color:#E0D5C1 !important;
+  background:linear-gradient(135deg,#EEE5D7,#F7F3EB 70%) !important;
+  color:#201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-house-intro :is(h2,p) {
+  color:#201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-house-intro .eyebrow,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-house-howto article > span {
+  color:#88672F !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-house-howto article {
+  border-color:#E0D5C1 !important;
+  background:#FFFDF9 !important;
+  box-shadow:0 6px 18px rgba(49,34,13,.045);
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-house-howto article h3 {
+  color:#201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-house-howto article p {
+  color:#7D7060 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-house-whatsapp {
+  border-color:#88672F !important;
+  background:#88672F !important;
+  color:#FFFDF9 !important;
+}
+
+/* Footer copy, all descendants included, must remain readable on warm ivory. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .site-footer {
+  background:#EEE5D7 !important;
+  color:#201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .site-footer :is(
+  p,span,small,div,a
+) {
+  color:#6D5634 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .site-footer .brand-footer {
+  color:#88672F !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .site-footer .brand-footer img {
+  opacity:1;
+}
+
+/* A visible divider makes stock state structurally distinct from the photograph. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip {
+  border-bottom:1px solid #E0D5C1 !important;
+  background:#FFFDF9 !important;
+}
