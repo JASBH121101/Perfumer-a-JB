@@ -1,0 +1,104 @@
+/* MAISON JB · sugerencias no bloqueantes de posibles productos duplicados. */
+.admin-product-duplicate-panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 8px 0 2px;
+  padding: 12px;
+  border: 1px solid rgba(212,175,55,.42);
+  border-left: 3px solid #D4AF37;
+  border-radius: 9px;
+  background: #1E1E1E;
+  color: #F3EEE9;
+}
+.admin-product-duplicate-panel[hidden] { display: none !important; }
+.admin-product-duplicate-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  margin-bottom: 9px;
+}
+.admin-product-duplicate-heading-copy { flex: 1 1 auto; min-width: 0; }
+.admin-product-duplicate-heading h3 {
+  margin: 0;
+  color: #E6C96F;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.admin-product-duplicate-heading p {
+  margin: 3px 0 0;
+  color: #BDB2B7;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.admin-product-duplicate-count {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border: 1px solid rgba(212,175,55,.35);
+  border-radius: 99px;
+  color: #E6C96F;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.admin-product-duplicate-results { display: grid; gap: 7px; }
+.admin-product-duplicate-result {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #493740;
+  border-radius: 7px;
+  background: #171518;
+}
+.admin-product-duplicate-copy { min-width: 0; }
+.admin-product-duplicate-name {
+  display: block;
+  color: #F3EEE9;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.admin-product-duplicate-meta {
+  margin: 3px 0 0;
+  color: #BDB2B7;
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.admin-product-duplicate-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.admin-product-duplicate-tag {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 1px solid rgba(212,175,55,.24);
+  border-radius: 99px;
+  color: #E6C96F;
+  font-size: 9px;
+  line-height: 1.2;
+}
+.admin-product-duplicate-open {
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid #D4AF37;
+  border-radius: 6px;
+  background: #5A0D1C;
+  color: #F3EEE9;
+  font: 700 11px/1.2 inherit;
+  cursor: pointer;
+}
+.admin-product-duplicate-open:focus-visible {
+  outline: 2px solid #E6C96F;
+  outline-offset: 2px;
+}
+@media(max-width:560px) {
+  .admin-product-duplicate-panel { padding: 9px; }
+  .admin-product-duplicate-result { grid-template-columns: minmax(0,1fr); }
+  .admin-product-duplicate-open { width: 100%; min-height: 42px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .admin-product-duplicate-open { transition: none; }
+}
