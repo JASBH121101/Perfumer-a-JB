@@ -157,3 +157,19 @@ PR #446 es el PR canónico para reunir esta línea de trabajo. Los PR #438, #440
 4. Cuentas bancarias requieren `finance.read/write`; caja y gastos permanecen agrupados bajo `sales.read/write` en las rutas actuales. La reorganización de Finanzas debe conservar esos límites o migrarlos explícitamente con pruebas de permisos por rol.
 5. La seguridad del sitio usa dos guardas: `staff.manage` para personal y `audit.read` / `backups.manage` para las rutas de seguridad. No se debe exponer respaldo cifrado a un colaborador solo por otorgarle acceso a Configuración.
 6. Las passkeys son de cuenta/sesión y usan `/api/auth/passkeys`, no los endpoints de acceso de personal ni los respaldos PostgreSQL.
+## Límite confirmado: categorías y subcategorías
+
+En el HTML y los scripts actuales sí existe administración de categorías: alta con nombre, plantilla técnica y departamento; búsqueda, filtro por estado, ordenamiento y activación/desactivación. Los productos se relacionan con una categoría mediante catalogCategoryId / catalog_category_id.
+
+La búsqueda del repositorio no encontró una entidad, campo, relación padre-hijo, vista o endpoint de subcategorías (subcategory, parentCategoryId, parent_category_id, subcategory_id, sub_category_id). Por ello:
+- La compactación visual abarca la administración de categorías existente.
+- No se presentará como implementada una administración jerárquica de subcategorías, porque el modelo de datos actual no la respalda.
+- Cualquier introducción futura de subcategorías necesita definir relación, validación, API, persistencia, permisos, importación/exportación y compatibilidad con productos antes de modificar el catálogo.
+
+## Estado real tras la primera implementación consolidada
+
+- Implementado en la rama PR #446: capa visual compacta adicional para Admin y filtros del catálogo público, cache-busting asociado, pruebas de regresión visual y auditoría de geometría del formulario de producto.
+- Verificado por CI en el último head consultado (3261c007a6aaab3d978fec4946051c402003427c): Node suite + Worker dry-run, smoke test, pruebas de catálogo/imagen/PDF y auditoría independiente de dependencias completaron en PASS.
+- Pendiente al último sondeo: auditoría estática/visual opcional todavía estaba en ejecución; no se usa como certificación aprobada hasta recibir su resultado.
+- No implementado aún: migración física de 8 paneles a la navegación consolidada de 13 módulos. El mapa de destino y la auditoría de dependencias/permisos sí están documentados, pero cambiar el HTML/routers requiere migrar conjuntamente controladores, IDs, eventos, alias hash, permisos de subvista y pruebas de roles.
+- Sin merge ni despliegue.
