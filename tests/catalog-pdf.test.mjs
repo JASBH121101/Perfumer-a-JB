@@ -90,7 +90,7 @@ test("PDF parent category filter includes its direct subcategories only", () => 
   ];
   assert.deepEqual(
     filterCatalogProductsForPdf(items, hierarchy, { categoryId: "root" }).map(item => item.id),
-    ["root-product", "women-product", "men-product"],
+    ["root-product", "men-product", "women-product"],
   );
   assert.deepEqual(
     filterCatalogProductsForPdf(items, hierarchy, { categoryId: "women" }).map(item => item.id),
