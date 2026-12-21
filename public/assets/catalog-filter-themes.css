@@ -31,6 +31,17 @@ body[data-catalog-theme="light"] .catalog-theme-toggle:focus-visible {
    retain the existing MAISON JB Dark Luxury identity. */
 body[data-catalog-theme="light"] .catalog-section .catalog-tools {
   color:var(--catalog-filter-light-ink);
+  padding:16px;
+  border:1px solid var(--catalog-filter-light-border);
+  border-radius:10px;
+  background:var(--catalog-filter-light-bg);
+  box-shadow:0 10px 24px rgba(49,34,13,.045);
+}
+@media(max-width:650px) {
+  body[data-catalog-theme="light"] .catalog-section .catalog-tools {
+    padding:12px;
+    border-radius:9px;
+  }
 }
 body[data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap,
 body[data-catalog-theme="light"] .catalog-section .catalog-tools .search-wrap:focus-within {
