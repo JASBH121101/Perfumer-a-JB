@@ -305,15 +305,25 @@ jobs:
             --format=json \
             --output=.jb-expert-qa/reports/project-audit.json
 
-      - name: Preparar baseline de main para comparación de rendimiento
+      - name: Preparar baseline anterior al cambio para comparación de rendimiento
         if: steps.qa_scope.outputs.run_performance == 'true'
+        env:
+          BASELINE_SHA: ${{ github.event.before || github.event.pull_request.base.sha || '' }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin main
+          baseline_sha="$BASELINE_SHA"
+          if [[ -z "$baseline_sha" || "$baseline_sha" =~ ^0+$ ]]; then
+            baseline_sha="$(git rev-parse HEAD^1)"
+          fi
+          test -n "$baseline_sha"
+          git fetch --no-tags --depth=1 origin "$baseline_sha"
+          actual_baseline_sha="$(git rev-parse FETCH_HEAD)"
+          test "$actual_baseline_sha" = "$baseline_sha"
           mkdir -p "$RUNNER_TEMP/perf-baseline"
-          git archive FETCH_HEAD public | tar -x -C "$RUNNER_TEMP/perf-baseline"
+          git archive "$actual_baseline_sha" public | tar -x -C "$RUNNER_TEMP/perf-baseline"
           test -f "$RUNNER_TEMP/perf-baseline/public/index.html"
-          echo "Baseline de main preparado desde $(git rev-parse FETCH_HEAD)"
+          echo "Baseline anterior preparado desde $actual_baseline_sha (evento: $EVENT_NAME)"
 
       # One browser installation is shared by every Chromium audit in this JB Expert QA job.
       - name: Instalar Chromium para la suite visual de JB Expert QA
