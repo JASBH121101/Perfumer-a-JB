@@ -500,10 +500,21 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           const primaryHeadingSizes=visibleHeadings.filter(node=>!node.closest(".card-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
           const cardHeadingSizes=visibleHeadings.filter(node=>node.closest(".card-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
           const headingSizes=visibleHeadings.map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+          const headingDetails=visibleHeadings.map(node=>{
+            const rect=node.getBoundingClientRect();
+            const card=node.closest(".card-heading");
+            const operation=node.closest(".admin-operation-subview-heading,.admin-operation-menu-intro");
+            const ancestors=[];
+            for(let parent=node.parentElement;parent&&ancestors.length<5;parent=parent.parentElement){
+              ancestors.push({tag:parent.tagName,id:parent.id||"",className:String(parent.className||"").slice(0,120)});
+            }
+            return {id:node.id||"",text:(node.innerText||node.textContent||"").replace(/\\s+/gu," ").trim().slice(0,100),className:String(node.className||""),fontSize:Number.parseFloat(getComputedStyle(node).fontSize),lineHeight:getComputedStyle(node).lineHeight,width:Number(rect.width.toFixed(1)),height:Number(rect.height.toFixed(1)),cardHeadingClass:card?String(card.className||""):null,operationHeadingClass:operation?String(operation.className||""):null,ancestors};
+          });
           return {
             scrollWidth:html.scrollWidth,
             buttonTargets,
             headingSizes,
+            headingDetails,
             primaryHeadingSizes,
             cardHeadingSizes,
             viewportWidth:html.clientWidth,
@@ -530,7 +541,12 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         assert.ok(metrics.panelWidth>0,`${viewport.name}/${theme}/${module}: panel has no visible width`);
         assert.ok(metrics.panelLeft>=-1&&metrics.panelRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}/${module}: module exceeds viewport bounds`);
         assert.ok(metrics.buttonTargets.every(item=>item.height>=43),`${viewport.name}/${theme}/${module}: a visible action button is smaller than 44px: ${JSON.stringify(metrics.buttonTargets)}`);
-        assert.ok(metrics.primaryHeadingSizes.length>0&&metrics.primaryHeadingSizes.every(size=>size>=18&&size<=23),`${viewport.name}/${theme}/${module}: primary heading typography is inconsistent: ${JSON.stringify(metrics.primaryHeadingSizes)}`);
+         if(!(metrics.primaryHeadingSizes.length>0&&metrics.primaryHeadingSizes.every(size=>size>=18&&size<=23))){
+           if(viewport.width===320&&theme==="light"&&module==="inventory"){
+             await page.screenshot({path:resolve(screenshotRoot,"narrow-mobile-light-inventory-heading-failure.png"),fullPage:true});
+           }
+           assert.fail(`${viewport.name}/${theme}/${module}: primary heading typography is inconsistent: ${JSON.stringify({primaryHeadingSizes:metrics.primaryHeadingSizes,headingDetails:metrics.headingDetails})}`);
+         }
         assert.ok(metrics.cardHeadingSizes.every(size=>size>=15&&size<=22),`${viewport.name}/${theme}/${module}: card heading typography is outside the compact readable range: ${JSON.stringify(metrics.cardHeadingSizes)}`);
         if(viewport.width<=900){
           assert.equal(metrics.navPosition,"fixed",`${viewport.name}/${theme}: mobile drawer is not fixed`);
