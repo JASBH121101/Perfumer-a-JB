@@ -209,7 +209,8 @@ try{
     orders:"orders",logistics:"orders",customers:"credits",credits:"credits",
     finance:"expenses",reports:"home",settings:"settings",security:"settings",
   };
-  for(const section of Object.keys(routePanels)){
+  const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"];
+  for(const section of routeKeys){
     await navigateModule(section);
     const panel=page.locator(`[data-admin-panel="${routePanels[section]}"]`);
     assert.equal(await panel.isVisible(),true,`Admin route ${section} should expose panel ${routePanels[section]}`);
