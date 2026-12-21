@@ -11,7 +11,7 @@ export const ADMIN_ROUTE_PANEL_MAP = Object.freeze({
   finance: Object.freeze(["expenses"]),
   reports: Object.freeze(["home"]),
   settings: Object.freeze(["settings"]),
-  security: Object.freeze(["settings"]),
+  security: Object.freeze(["security"]),
 });
 
 export const ADMIN_ROUTE_KEYS = Object.freeze(Object.keys(ADMIN_ROUTE_PANEL_MAP));
