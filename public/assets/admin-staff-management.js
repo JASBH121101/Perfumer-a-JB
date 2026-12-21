@@ -1,4 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
+import { canAccessAdminPanel, getAdminRouteAccess } from "./admin-route-access.mjs?v=20261221-route-access-matrix-v1";
 
 const dashboard = document.querySelector("#dashboard");
 const menuButton = document.querySelector("#admin-staff-access-menu");
@@ -54,36 +55,7 @@ function applyNavigationPermissions(user) {
   const permissions = new Set(Array.isArray(user?.permissions) ? user.permissions : []);
   const owner = user?.isOwner === true;
   const has = permission => owner || permissions.has(permission);
-  const routeAccess = {
-    home: owner || permissions.has("analytics.read") || permissions.has("inventory.read"),
-    catalog: has("catalog.read"),
-    purchases: owner || permissions.has("procurement.read") || permissions.has("inventory.read"),
-    inventory: has("inventory.read"),
-    sales: has("sales.read"),
-    orders: has("orders.read"),
-    logistics: has("orders.read"),
-    customers: owner || permissions.has("credits.read") || permissions.has("orders.read"),
-    credits: has("credits.read"),
-    finance: owner || permissions.has("sales.read") || permissions.has("finance.read"),
-    reports: has("analytics.read"),
-    settings: has("settings.read"),
-    security: has("settings.read") || permissions.has("staff.manage") || permissions.has("audit.read") || permissions.has("backups.manage"),
-  };
-  const routePanels = {
-    home: ["home"],
-    catalog: ["catalog", "pdf"],
-    purchases: ["catalog"],
-    inventory: ["home"],
-    sales: ["sales"],
-    orders: ["orders"],
-    logistics: ["orders"],
-    customers: ["credits"],
-    credits: ["credits"],
-    finance: ["expenses"],
-    reports: ["home"],
-    settings: ["settings"],
-    security: ["settings"],
-  };
+  const routeAccess = getAdminRouteAccess(user);
 
   for (const [route, allowed] of Object.entries(routeAccess)) {
     const button = document.querySelector('[data-admin-nav="' + route + '"]');
@@ -92,9 +64,7 @@ function applyNavigationPermissions(user) {
 
   for (const panel of document.querySelectorAll("#dashboard [data-admin-panel]")) {
     const panelKey = panel.dataset.adminPanel;
-    const allowed = Object.entries(routePanels).some(([route, panels]) =>
-      panels.includes(panelKey) && routeAccess[route]
-    );
+    const allowed = canAccessAdminPanel(routeAccess, panelKey);
     if (!allowed) panel.hidden = true;
   }
 
@@ -154,7 +124,6 @@ function applyNavigationPermissions(user) {
     const canProcure = owner || permissions.has("procurement.read");
     const canCatalog = has("catalog.read");
     const canCatalogWrite = has("catalog.write");
-    const canProcurementWrite = owner || permissions.has("procurement.write");
     for (const action of ["products", "new-product", "sale", "suppliers", "bundles", "pdf"]) {
       const button = catalogPanel.querySelector('[data-catalog-open="' + action + '"]');
       if (!button) continue;
@@ -169,16 +138,6 @@ function applyNavigationPermissions(user) {
     if (newProductButton) newProductButton.hidden = !canCatalogWrite;
     const suppliersButton = catalogPanel.querySelector('[data-catalog-open="suppliers"]');
     if (suppliersButton) suppliersButton.hidden = !canProcure;
-    for (const button of catalogPanel.querySelectorAll("[data-supplier-open]")) {
-      const action = button.dataset.supplierOpen;
-      if (["register", "supplier-profile"].includes(action)) {
-        button.hidden = !canProcurementWrite;
-      } else if (["directory", "purchase-payment"].includes(action)) {
-        button.hidden = !canProcure;
-      } else {
-        button.hidden = !(canProcure || canInventory);
-      }
-    }
   }
 
   const supplierMenu = document.querySelector("#supplier-module-menu");
