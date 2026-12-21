@@ -228,7 +228,11 @@ test("Admin staff panel is owner-only and exposes role controls and audit histor
   const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../public/assets/admin-staff-management.js", import.meta.url), "utf8");
   const serviceWorker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
-  assert.match(html, /id="admin-staff-access-menu"/u);
+  assert.match(html, /data-operation-view="security-menu"/u);
+  assert.match(html, /data-operation-open="staff"/u);
+  assert.match(html, /data-operation-open="data"/u);
+  assert.match(html, /data-operation-open="account"/u);
+  assert.doesNotMatch(html.slice(html.indexOf('aria-labelledby="settings-menu-title"'),html.indexOf('data-operation-view="currency"')),/data-operation-open="data"|data-operation-open="staff"|data-operation-open="account"/u);
   assert.match(html, /id="admin-staff-form"/u);
   assert.match(html, /id="admin-staff-audit-list"/u);
   assert.match(script, /isOwner !== true/u);
@@ -236,6 +240,8 @@ test("Admin staff panel is owner-only and exposes role controls and audit histor
   assert.match(script, /api\/admin\/audit/u);
   assert.match(script, /routeAccess = \{/u);
   assert.match(script, /home: owner \|\| permissions\.has\("analytics\.read"\) \|\| permissions\.has\("inventory\.read"\)/u);
+  assert.match(script, /security: has\("settings\.read"\) \|\| permissions\.has\("staff\.manage"\)/u);
+  assert.match(script, /action === "bundles"\) button\.hidden = !canCatalogWrite/u);
   assert.match(script, /if \(button\) button\.hidden = !allowed/u);
   assert.match(script, /routePanels/u);
   assert.match(script, /admin-home-actions/u);
