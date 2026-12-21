@@ -25,6 +25,8 @@ test("Admin keeps one navigation element and a compact, usable mobile drawer", (
 
 test("Admin forms, categories, lists and cards use the compact density layer", () => {
   assert.ok(adminUx.includes(".admin-body .admin-module form.stack-form"));
+  assert.ok(adminUx.includes(".admin-body #product-editor .product-form-scroll"));
+  assert.ok(adminUx.includes("min-height:44px;"), "Product editor retains 44px mobile controls");
   assert.ok(adminUx.includes(".admin-body .admin-module form.form-grid"));
   assert.ok(adminUx.includes("min-height:40px;"));
   assert.ok(adminUx.includes(".admin-body .admin-module .category-list-row__controls"));
