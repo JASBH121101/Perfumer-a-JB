@@ -972,7 +972,11 @@ function renderCategories(categories) {
   fragment.append(createCategoryOption("", "Todas"));
   for (const item of activeCategories) {
     const value = "category:" + String(item.slug || item.id);
-    const label = getCatalogCategoryLabel(item.name || item.slug || item.id);
+    const categoryName = getCatalogCategoryLabel(item.name || item.slug || item.id);
+    const parentName = item.parentCategoryName
+      ? getCatalogCategoryLabel(item.parentCategoryName)
+      : "";
+    const label = parentName ? parentName + " / " + categoryName : categoryName;
     fragment.append(createCategoryOption(value, label));
   }
 
