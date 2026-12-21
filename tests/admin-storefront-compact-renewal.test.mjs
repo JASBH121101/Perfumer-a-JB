@@ -5,10 +5,10 @@ import { readFile } from "node:fs/promises";
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 const [adminHtml, adminUx, adminPwa, storefrontHtml, storefrontFilters, analyticsUi, analyticsRepository, plan] = await Promise.all([
   read("../public/admin/index.html"),
-  read("../public/assets/admin-mobile-ux.css"),
-  read("../public/assets/admin-mobile-pwa.css"),
+  Promise.all([read("../public/assets/admin-mobile-ux.css"), read("../public/assets/admin-mobile-ux-category-hierarchy.css")]).then(parts => parts.join("\n")),
+  Promise.all([read("../public/assets/admin-mobile-pwa.css"), read("../public/assets/admin-mobile-pwa-navigation.css")]).then(parts => parts.join("\n")),
   read("../public/index.html"),
-  read("../public/assets/catalog-filter-ergonomics.css"),
+  Promise.all([read("../public/assets/catalog-filter-ergonomics.css"), read("../public/assets/catalog-filter-ergonomics-desktop-floor.css")]).then(parts => parts.join("\n")),
   read("../public/assets/jb-analytics-admin.js"),
   read("../src/platform/postgres-analytics-repository.mjs"),
   read("../docs/MAISON-JB-ADMIN-STOREFRONT-CONSOLIDATION.md"),

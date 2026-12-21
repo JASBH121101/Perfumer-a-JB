@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const audit = await readFile(new URL("../scripts/audit-admin-fixed-navigation.mjs", import.meta.url), "utf8");
-const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const styles = [
+  await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8"),
+  await readFile(new URL("../public/assets/admin-mobile-pwa-navigation.css", import.meta.url), "utf8"),
+].join("\n");
 
 test("Fixed navigation browser audit retains the complete responsive matrix", () => {
   for (const viewport of [

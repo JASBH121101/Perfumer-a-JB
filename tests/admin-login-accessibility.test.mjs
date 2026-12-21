@@ -4,7 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const [adminHtml, styles, worker] = await Promise.all([
   readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
-  readFile(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8"),
+  Promise.all([
+    readFile(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8"),
+    readFile(new URL("../public/assets/admin-mobile-ux-category-hierarchy.css", import.meta.url), "utf8"),
+  ]).then(parts => parts.join("\n")),
   readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
 ]);
 

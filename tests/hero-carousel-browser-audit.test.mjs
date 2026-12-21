@@ -7,7 +7,10 @@ const store = readFileSync(new URL("../public/assets/store.js", import.meta.url)
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
-const catalogFilterCss = readFileSync(new URL("../public/assets/catalog-filter-ergonomics.css", import.meta.url), "utf8");
+const catalogFilterCss = [
+  readFileSync(new URL("../public/assets/catalog-filter-ergonomics.css", import.meta.url), "utf8"),
+  readFileSync(new URL("../public/assets/catalog-filter-ergonomics-desktop-floor.css", import.meta.url), "utf8"),
+].join("\n");
 const storefrontHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const mobileCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 
