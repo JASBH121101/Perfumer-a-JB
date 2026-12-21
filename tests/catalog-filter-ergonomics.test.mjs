@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/catalog-filter-ergonomics.css", import.meta.url), "utf8");
+const visualAudit = readFileSync(new URL("../scripts/audit-storefront-variants.mjs", import.meta.url), "utf8");
 
 test("catalog loads the dedicated filter ergonomics layer after the existing visual styles", () => {
   const link = html.indexOf("catalog-filter-ergonomics.css?v=20261219-filter-scale-v2");
@@ -36,12 +37,25 @@ test("all four filter controls retain accessible focus indication and dark luxur
 });
 
 
-test("mobile filters align label and select in one row with a maximum 20px geometry delta", () => {
-  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?grid-template-columns: max-content minmax\(0, 1fr\)/u);
-  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 72px/u);
-  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 52px !important/u);
-  assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 70px/u);
-  assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 52px !important/u);
+test("mobile filters stack readable labels above full-width 44px selectors", () => {
+  const block = css.slice(css.lastIndexOf("Mobile filter readability remediation"));
+  assert.match(block, /grid-template-columns: minmax\(0, 1fr\) !important/u);
+  assert.match(block, /grid-template-rows: auto auto/u);
+  assert.match(block, /grid-column: auto !important/u);
+  assert.match(block, /min-height: 82px/u);
+  assert.match(block, /filter-control-label[\s\S]*?font-size: 13px !important/u);
+  assert.match(block, /filter-select-wrap select[\s\S]*?width: 100% !important;[\s\S]*?min-height: 44px !important/u);
+  assert.match(block, /@media \(max-width: 380px\)[\s\S]*?font-size: 13px !important/u);
+});
+
+test("variant audit checks all four visible filter labels and selected option text for clipping", () => {
+  for (const selector of ["#inspiration-filter-wrap", "#category-filter-wrap", "#family-navigation", "#availability-filter-wrap"]) {
+    assert.ok(visualAudit.includes('"'+selector+'"'), "variant audit must measure "+selector);
+  }
+  assert.match(visualAudit, /labelAboveControl/u);
+  assert.match(visualAudit, /labelClipped/u);
+  assert.match(visualAudit, /selectedTextFits/u);
+  assert.match(visualAudit, /mobileFilterTextClippingFailures/u);
 });
 
 
