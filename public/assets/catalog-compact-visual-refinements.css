@@ -49,8 +49,8 @@ body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-secti
   width: auto !important;
   min-width: 125px !important;
   max-width: none !important;
-  min-height: 50px !important;
-  height: 50px !important;
+  min-height: 60px !important;
+  height: 60px !important;
   padding: 3px 8px !important;
   border: 1px solid #493740 !important;
   border-radius: 8px !important;
