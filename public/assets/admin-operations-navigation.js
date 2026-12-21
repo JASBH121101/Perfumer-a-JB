@@ -3,7 +3,7 @@ function initializeAdminOperationNavigation() {
   if (!dashboard) return false;
   if (dashboard.dataset.operationNavigationInitialized === "true") return true;
 
-  const modules = ["home", "sales", "expenses", "credits", "pdf", "settings"];
+  const modules = ["home", "sales", "expenses", "credits", "pdf", "settings", "security"];
   const panels = new Map(modules.map(key => [
     key,
     dashboard.querySelector('[data-admin-panel="' + key + '"]')
@@ -22,7 +22,7 @@ function initializeAdminOperationNavigation() {
   const defaultMenuFor = module => {
     const route = dashboard.dataset.activeRoute || "";
     if (module === "credits") return route === "credits" ? "credit-menu" : "customer-menu";
-    if (module === "settings") return route === "security" ? "security-menu" : "menu";
+    if (module === "security") return "security-menu";
     return "menu";
   };
 
