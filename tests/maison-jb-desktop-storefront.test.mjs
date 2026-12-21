@@ -11,6 +11,7 @@ const navigationRefinement = read("../public/assets/maison-jb-navigation-refinem
 const editorialControls = read("../public/assets/catalog-editorial-controls.css");
 const filterThemes = read("../public/assets/catalog-filter-themes.css");
 const filterThemeScript = read("../public/assets/catalog-filter-theme.js");
+const filterResponsive = read("../public/assets/catalog-filter-ergonomics-desktop-floor.css");
 
 test("desktop brand hero starts the page without a separate top navigation bar", () => {
   assert.match(desktop, /#site-header\.maison-header\s*\{\s*display:\s*none\s*!important/u);
@@ -119,6 +120,9 @@ test("catalog filters expose selectable dark and warm light themes",()=>{
   assert.ok(html.includes("catalog-filter-theme.js"));
   assert.ok(filterThemes.includes("--catalog-filter-light-bg: #F7F3EB"));
   assert.ok(filterThemes.includes("--catalog-filter-light-field: #FFFDF9"));
+  assert.ok(filterThemes.includes("color-scheme: light !important"));
+  assert.ok(filterResponsive.includes("grid-template-columns: minmax(280px, 1.45fr) repeat(auto-fit, minmax(180px, 1fr))"));
+  assert.ok(filterResponsive.includes("grid-column: auto !important"));
   assert.ok(filterThemes.includes('body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"]'));
   assert.ok(filterThemeScript.includes("localStorage.getItem(KEY)"));
   assert.ok(filterThemeScript.includes("localStorage.setItem(KEY, next)"));
