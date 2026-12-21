@@ -256,7 +256,6 @@ function applyNavigationPermissions(user) {
     dashboard.dataset.canReadProcurement = has("procurement.read") ? "true" : "false";
     dashboard.dataset.canWriteProcurement = has("procurement.write") ? "true" : "false";
     dashboard.dataset.canReadInventory = has("inventory.read") ? "true" : "false";
-    dashboard.dataset.canWriteSales = has("sales.write") ? "true" : "false";
     dashboard.dataset.canReadSales = has("sales.read") ? "true" : "false";
     dashboard.dataset.canWriteSales = has("sales.write") ? "true" : "false";
     dashboard.dataset.canWriteOrders = has("orders.write") ? "true" : "false";
