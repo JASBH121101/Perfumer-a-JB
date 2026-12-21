@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { ADMIN_ROUTE_PANEL_MAP } from "../public/assets/admin-route-access.mjs";
 
 const playwrightModule=process.env.PLAYWRIGHT_MODULE;
 if(!playwrightModule)throw new Error("PLAYWRIGHT_MODULE is required");
@@ -34,8 +35,15 @@ const routes=[
   {key:"finance",panel:"expenses",owner:"expenses"},
   {key:"reports",panel:"home",owner:"home"},
   {key:"settings",panel:"settings",owner:"settings"},
-  {key:"security",panel:"settings",owner:"settings"},
+  {key:"security",panel:"security",owner:"security"},
 ];
+for (const route of routes) {
+  const allowedPanels = ADMIN_ROUTE_PANEL_MAP[route.key];
+  assert.ok(
+    Array.isArray(allowedPanels) && allowedPanels.includes(route.panel),
+    `Responsive audit route map is stale for ${route.key}: ${route.panel} is not registered in ADMIN_ROUTE_PANEL_MAP.`,
+  );
+}
 // Capture form overflow offenders as evidence; do not hide or silently waive visual findings.
 const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],operationViewports:[],productFormViewports:[],checks:[],runtimeErrors:[],passed:false};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
