@@ -1365,6 +1365,7 @@ try{
   await page.waitForFunction(()=>/copiado|seleccioná el enlace/i.test(document.querySelector("#public-catalog-copy-status")?.textContent||""));
   check("Settings required-field validation and public catalog URL copy fallback");
   await page.screenshot({path:resolve(screenshots,"settings-mobile.png"),fullPage:true});
+  await navigateModule("security");
   await openOperationView("settings","data");
 
   const jsonDownloadPromise=page.waitForEvent("download");
