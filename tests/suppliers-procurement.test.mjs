@@ -168,6 +168,32 @@ test("Admin connects procurement to its logical route and keeps PDF under Catalo
   assert.doesNotMatch(html.slice(html.indexOf('<nav id="admin-nav"'),html.indexOf("</nav>")),/data-admin-nav="pdf"/u);
 });
 
+test("Purchases route splits inventory reads from supplier and payable permissions", async () => {
+  const staff = await read("public/assets/admin-staff-management.js");
+  const start = js.indexOf("async function refresh()");
+  const end = js.indexOf("function supplierCurrencyOptions",start);
+  const bootstrap = js.slice(start,end);
+  const procurementStart = js.indexOf("async function refreshProcurement()");
+  const procurementEnd = js.indexOf("async function refreshInventoryIntelligence()",procurementStart);
+  const procurementRefresh = js.slice(procurementStart,procurementEnd);
+  assert.match(staff, /purchases: owner \|\| permissions\.has\("procurement\.read"\) \|\| permissions\.has\("inventory\.read"\)/u);
+  assert.match(staff, /dashboard\.dataset\.canReadProcurement = has\("procurement\.read"\)/u);
+  assert.match(staff, /dashboard\.dataset\.canWriteProcurement = has\("procurement\.write"\)/u);
+  assert.match(staff, /action === "pending" \? !canReadProcurement/u);
+  assert.match(staff, /action === "history" \? !canReadInventory/u);
+  assert.match(bootstrap, /initializeProcurement\(\)/u);
+  assert.doesNotMatch(bootstrap, /refreshProcurement\(\)\.catch/u);
+  assert.match(procurementRefresh, /canReadProcurement\?api\("\/api\/admin\/suppliers"\)/u);
+  assert.match(procurementRefresh, /canReadInventory\?api\("\/api\/admin\/purchases\?limit=100"\)/u);
+  assert.match(procurementRefresh, /canReadInventory\?api\("\/api\/admin\/purchases\?pendingOnly=true&limit=200"\)/u);
+  assert.match(js, /jb:admin-route-change[\s\S]*?route==="purchases"[\s\S]*?refreshProcurement/u);
+  const purchases = js.slice(js.indexOf("function renderPurchases()"),js.indexOf("async function refreshProcurement()"));
+  assert.match(purchases, /canWriteInventory[\s\S]*?data-purchase-receive/u);
+  assert.match(purchases, /canReadProcurement[\s\S]*?financialCells/u);
+  assert.match(purchases, /canReadProcurement[\s\S]*?purchase-payment-open/u);
+  assert.match(html, /data-admin-nav="purchases"/u);
+});
+
 test("Mobile procurement controls remain compact and touch-friendly", () => {
   assert.match(css, /\.procurement-form input,[\s\S]*?min-height:42px/u);
   assert.match(css, /@media\(max-width:650px\)/u);
