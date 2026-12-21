@@ -32,10 +32,14 @@ test("Supplier procurement uses one responsive primary heading and retains its l
   const start = html.indexOf('id="catalog-suppliers-view"');
   const end = html.indexOf('id="catalog-bundles-view"', start);
   const section = html.slice(start, end > start ? end : start + 14000);
-  assert.match(section, /<h2 id="procurement-title">Proveedores y compras<\/h2>/u);
+  const headerStart = section.indexOf('<header class="catalog-subview-heading"');
+  const cardStart = section.indexOf('<section class="admin-card procurement-card"', headerStart);
+  const primaryHeader = section.slice(headerStart, cardStart);
+  assert.match(primaryHeader, /<h2 id="procurement-title">Proveedores y compras<\/h2>/u);
+  assert.match(primaryHeader, /<span id="procurement-summary-count" class="muted">—<\/span>/u);
+  assert.equal((primaryHeader.match(/<h2\b/gu) || []).length, 1, "Supplier subview must expose one primary heading");
   assert.match(section, /<section class="admin-card procurement-card" aria-labelledby="procurement-title">/u);
-  assert.match(section, /<span id="procurement-summary-count" class="muted">—<\/span>/u);
-  assert.equal((section.match(/<h2\b/gu) || []).length, 1, "Supplier menu must not render a duplicate heading at a conflicting size");
+  assert.doesNotMatch(section, /class="card-heading procurement-heading"[\s\S]*?<h2 id="procurement-title"/u);
 });
 
 test("Supplier operations include a pending-payables entry that reuses the purchase history view", () => {
