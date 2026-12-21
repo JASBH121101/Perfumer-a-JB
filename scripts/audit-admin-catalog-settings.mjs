@@ -478,7 +478,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#category-name").fill("QA Colección temporal");
   await page.locator("#category-department").selectOption("fashion");
   await page.locator('#category-form button[type="submit"]').click();
-  await page.getByText("Categoría creada con su departamento y plantilla.").waitFor({ timeout: 10000 });
+  await page.getByText("Categoría principal creada.").waitFor({ timeout: 10000 });
   const categoryRow = page.locator("#category-list li").filter({ hasText: "QA Colección temporal" });
   await categoryRow.waitFor({ state: "visible" });
   await categoryRow.locator("small.muted").filter({ hasText: "FASHION" }).waitFor({ timeout: 10000 });
