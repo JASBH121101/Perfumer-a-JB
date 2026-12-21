@@ -82,8 +82,8 @@ test("Local catalog export stays in Settings while encrypted audit backups and a
   assert.match(securityPanel, /id="admin-passkeys-card"/u);
   assert.match(securityPanel, /id="logout-button"/u);
   assert.match(securityPanel, /id="remember-session-setting"/u);
-  assert.match(securityPanel, /class="admin-backup-actions" role="group" aria-label="Acciones de respaldo y exportación"/u);
-  assert.match(securityPanel, /class="button button-outline admin-backup-action"/u);
+  assert.match(settingsPanel, /class="admin-backup-actions" role="group" aria-label="Acciones de respaldo y exportación"/u);
+  assert.match(settingsPanel, /class="button button-outline admin-backup-action"/u);
 });
 
 test("Sales entry is expanded by default without changing the existing sale form identifier", () => {
