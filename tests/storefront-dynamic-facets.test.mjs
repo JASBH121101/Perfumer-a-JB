@@ -53,11 +53,15 @@ test("Out-of-stock filter is accepted by shared route state and URL serializatio
   assert.equal(url.searchParams.get("availability"), "out_of_stock");
 });
 
-test("Browser QA opens the mobile drawer before checking role-based module visibility", () => {
+test("Browser QA opens the mobile drawer and resolves PDF ownership from each preview DOM", () => {
   assert.match(browserAudit, /const openAdminNavigation = async/u);
   assert.match(browserAudit, /await openAdminNavigation\(\);\s*const salesNavigationVisible/u);
-  assert.match(browserAudit, /await openAdminNavigation\(\);\s*\/\/ The baseline keeps PDF as a top-level module/u);
-  assert.match(browserAudit, /variant\.name === "candidate" \? "#admin-nav-catalog" : "#admin-nav-pdf"/u);
+  assert.match(browserAudit, /await openAdminNavigation\(\);\s*\/\/ Resolve the PDF navigation owner from each preview's actual DOM/u);
+  assert.match(browserAudit, /legacyPdfNavigationExists = await page\.locator\("#admin-nav-pdf"\)\.count\(\) > 0/u);
+  assert.match(browserAudit, /catalogNavigationExists = await page\.locator\("#admin-nav-catalog"\)\.count\(\) > 0/u);
+  assert.match(browserAudit, /legacyPdfNavigationExists\s*\?\s*"pdf"\s*:\s*catalogNavigationExists\s*\?\s*"catalog"\s*:\s*null/u);
+  assert.match(browserAudit, /pdfNavigationOwner === "catalog"/u);
+  assert.doesNotMatch(browserAudit, /variant\.name === "candidate" \? "#admin-nav-catalog" : "#admin-nav-pdf"/u);
   assert.match(browserAudit, /pdfNavigationSelector/u);
   assert.match(browserAudit, /dataset\.activeRoute === "catalog"/u);
   assert.match(browserAudit, /dataset\.activeModule === "pdf"/u);

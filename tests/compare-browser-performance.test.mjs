@@ -28,3 +28,12 @@ test("browser performance audit waits for actual visibility and checks the share
   assert.match(source, /advisorDialogOpened = await page\.locator\("#advisor-dialog"\)\.evaluate\(element =>[\s\S]*?!element\.hidden && element\.getAttribute\("aria-hidden"\) === "false"/u);
   assert.doesNotMatch(source, /advisorDialogOpened = await page\\.locator\\("#advisor-dialog"\\)\\.evaluate\\(element => element\\.open\\)/u);
 });
+
+
+test("browser performance audit resolves PDF ownership from each preview DOM", async () => {
+  const source = await readFile(new URL("../scripts/compare-browser-performance.mjs", import.meta.url), "utf8");
+  assert.match(source, /legacyPdfNavigationExists = await page\.locator\("#admin-nav-pdf"\)\.count\(\) > 0/u);
+  assert.match(source, /catalogNavigationExists = await page\.locator\("#admin-nav-catalog"\)\.count\(\) > 0/u);
+  assert.match(source, /legacyPdfNavigationExists\s*\?\s*"pdf"\s*:\s*catalogNavigationExists\s*\?\s*"catalog"\s*:\s*null/u);
+  assert.doesNotMatch(source, /variant\.name === "candidate" \? "#admin-nav-catalog" : "#admin-nav-pdf"/u);
+});

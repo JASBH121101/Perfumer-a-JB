@@ -458,20 +458,29 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     }
 
     await openAdminNavigation();
-    // The baseline keeps PDF as a top-level module. The candidate groups PDF
-    // inside Catalog, so compare each version through its real navigation path.
-    const pdfNavigationSelector = variant.name === "candidate" ? "#admin-nav-catalog" : "#admin-nav-pdf";
+    // Resolve the PDF navigation owner from each preview's actual DOM.
+    // A PR baseline may already contain the new Catalog route; variant names
+    // describe the benchmark role, not the application's navigation structure.
+    const legacyPdfNavigationExists = await page.locator("#admin-nav-pdf").count() > 0;
+    const catalogNavigationExists = await page.locator("#admin-nav-catalog").count() > 0;
+    const pdfNavigationOwner = legacyPdfNavigationExists
+      ? "pdf"
+      : catalogNavigationExists ? "catalog" : null;
+    if (!pdfNavigationOwner) {
+      throw new Error("The Admin preview has neither a top-level PDF route nor a Catalog navigation route.");
+    }
+    const pdfNavigationSelector = pdfNavigationOwner === "catalog" ? "#admin-nav-catalog" : "#admin-nav-pdf";
     const pdfNavigationVisible = await page.locator(pdfNavigationSelector).isVisible();
     let pdfModuleLoadedAfterOpeningPreview = false;
     if (pdfNavigationVisible) {
       await page.evaluate(() => { window.location.hash = "pdf"; });
-      if (variant.name === "candidate") {
+      if (pdfNavigationOwner === "catalog") {
         await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeRoute === "catalog" &&
           document.querySelector("#admin-nav-catalog")?.getAttribute("aria-current") === "page" &&
           document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
         await page.evaluate(() => {
           const filters = document.querySelector('#admin-panel-pdf [data-operation-view="menu"] [data-operation-open="filters"]');
-          if (!filters) throw new Error("PDF filter operation is missing from the candidate Catalog view");
+          if (!filters) throw new Error("PDF filter operation is missing from the Catalog view");
           filters.click();
         });
         await page.waitForFunction(() =>
