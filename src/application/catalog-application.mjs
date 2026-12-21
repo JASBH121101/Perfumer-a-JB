@@ -11,6 +11,7 @@ import {
   deleteAdminProduct,
   updateAdminCategoryStatus,
   updateAdminCategoryDepartment,
+  updateAdminCategoryParent,
   updateAdminProduct,
 } from "../engines/admin-engine.mjs";
 import {
@@ -968,6 +969,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return updateAdminCategoryDepartment({ repository, categoryId, departmentId });
     },
 
+    async setCategoryParent(categoryId, parentCategoryId) {
+      return updateAdminCategoryParent({ repository, categoryId, parentCategoryId });
+    },
+
     async getPublicCatalog({ filters = {}, locale = "es", pageSize = 12 } = {}) {
       const currentTime = typeof clock === "function" ? clock() : new Date();
       if (typeof repository.getPublicCatalogPage === "function") {
@@ -1006,16 +1011,26 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           searchableKeysByCategory,
         });
         const categoryIdSet = new Set(page.categoryIds || []);
+        for (const category of categories) {
+          const parentId = category.parentCategoryId ?? category.parent_category_id ?? null;
+          if (parentId != null && categoryIdSet.has(String(category.id))) categoryIdSet.add(String(parentId));
+        }
         const allAvailableCategories = categories
           .filter(category => category.isActive !== false && categoryIdSet.has(String(category.id)))
-          .map(category => ({
-            id: String(category.id),
-            name: String(category.name ?? ""),
-            slug: category.slug || String(category.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""),
-            departmentId: category.departmentId ?? null,
-            templateId: category.templateId ?? category.template_id ?? null,
-            sortOrder: Number.isInteger(category.sortOrder) ? category.sortOrder : 0,
-          }))
+          .map(category => {
+            const parentCategoryId = category.parentCategoryId ?? category.parent_category_id ?? null;
+            const parent = parentCategoryId == null ? null : categories.find(item => String(item.id) === String(parentCategoryId));
+            return {
+              id: String(category.id),
+              name: String(category.name ?? ""),
+              slug: category.slug || String(category.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""),
+              departmentId: category.departmentId ?? null,
+              parentCategoryId: parentCategoryId == null ? null : String(parentCategoryId),
+              parentCategoryName: parent?.name ?? null,
+              templateId: category.templateId ?? category.template_id ?? null,
+              sortOrder: Number.isInteger(category.sortOrder) ? category.sortOrder : 0,
+            };
+          })
           .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
         const activeDepartmentIds = new Set(allAvailableCategories.map(category => category.departmentId).filter(Boolean));
         const availableDepartments = CATALOG_DEPARTMENTS.filter(department => activeDepartmentIds.has(department.id));
