@@ -497,8 +497,8 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           const visibleHeadings=[...panel.querySelectorAll("h2")].filter(isRendered);
           // Main route/subview headings and card headings intentionally use separate
           // typographic tiers. Card headings use a compact 15–18px scale.
-          const primaryHeadingSizes=visibleHeadings.filter(node=>!node.closest(".card-heading,.admin-settings-heading,.admin-expenses-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
-          const cardHeadingSizes=visibleHeadings.filter(node=>node.closest(".card-heading,.admin-settings-heading,.admin-expenses-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+          const primaryHeadingSizes=visibleHeadings.filter(node=>!node.closest(".card-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+          const cardHeadingSizes=visibleHeadings.filter(node=>node.closest(".card-heading")).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
           const headingSizes=visibleHeadings.map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
           return {
             scrollWidth:html.scrollWidth,
