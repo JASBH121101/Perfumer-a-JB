@@ -199,8 +199,14 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         if(module==="catalog"){
           const catalogMenu=page.locator("#catalog-menu");
           assert.ok(await catalogMenu.isVisible(),"Catalog should open on its operations menu");
-          const menuButtons=await catalogMenu.locator("[data-catalog-open]").evaluateAll(nodes=>nodes.map(node=>({label:node.innerText.trim(),height:node.getBoundingClientRect().height})));
-          assert.equal(menuButtons.length,4,"Catalog menu exposes products, new product, sale and suppliers");
+          const menuButtons=await catalogMenu.locator("[data-catalog-open]").evaluateAll(nodes=>nodes.map(node=>({
+            action:node.dataset.catalogOpen,
+            label:node.innerText.trim(),
+            height:node.getBoundingClientRect().height
+          })));
+          assert.deepEqual(menuButtons.map(item=>item.action),[
+            "products","new-product","sale","suppliers","bundles","pdf"
+          ],"Catalog menu exposes products, new product, sale, suppliers, bundles and PDF");
           assert.ok(menuButtons.every(item=>item.height>=44),"Catalog operation cards must be touch-friendly");
           const productsMenuCard=page.locator('[data-catalog-open="products"]');
           await productsMenuCard.click();

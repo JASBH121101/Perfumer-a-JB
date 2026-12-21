@@ -110,3 +110,11 @@ test("Synthetic mobile audit uses explicit one-shot bootstrap failure injection 
   assert.match(functionalAudit, /armCreateRefreshFailure[\s\S]*?createRefreshFailure[\s\S]*?Producto guardado, pero no se pudo actualizar la lista/u);
   assert.doesNotMatch(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\)/u);
 });
+
+test("Responsive Admin auditor covers all six current Catalog operations", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  for (const action of ["products","new-product","sale","suppliers","bundles","pdf"]) {
+    assert.ok(audit.includes('"'+action+'"'), "Catalog responsive audit must include " + action);
+  }
+  assert.match(audit, /menuButtons\.every\(item=>item\.height>=44\)/u);
+});
