@@ -977,4 +977,8 @@ test("product availability sits in a dedicated strip above the photo", async () 
   assert.ok(!sharing.includes(".product-visual > .product-availability{"));
   assert.ok(compact.includes(".product-status-strip .product-availability"));
   assert.ok(compact.includes("grid-template-rows: 30px minmax(130px,auto) auto !important"));
+  assert.ok(compact.includes("flex-flow: row nowrap !important"));
+  assert.ok(compact.includes("min-height: 36px !important"));
+  assert.ok(compact.includes("font-size: 12px !important"));
+  assert.ok(compact.includes("padding: 6px 8px 7px !important"));
 });
