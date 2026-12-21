@@ -387,3 +387,58 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
     overflow: visible !important;
   }
 }
+
+
+/* Compact product info: keep all core purchase information in a short, legible block. */
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-open > .product-info {
+    padding: 6px 8px 7px !important;
+    gap: 3px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-sensory-profile {
+    gap: 3px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-sensory-family {
+    padding: 1px 5px !important;
+    font-size: 12px !important;
+    line-height: 1.1 !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-bottom {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 3px !important;
+    width: 100% !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-bottom .product-price {
+    display: inline-flex !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-bottom .text-link {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    padding: 0 0 0 3px !important;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+}
