@@ -67,7 +67,7 @@ function syncResponsiveMode(){
     setWizardStep(currentStep);
   }
 }
-previousButton?.addEventListener("click",()=>setWizardStep(currentStep-1,{focus:true}));
+previousButton?.addEventListener("click",()=>setWizardStep(currentStep-1));
 function clearRequiredFieldFeedback(control){
   if(control?.hasAttribute?.("aria-invalid"))control.removeAttribute("aria-invalid");
   if(firstInvalidWithin(wizardSteps[currentStep-1]))return;
@@ -96,7 +96,7 @@ form?.addEventListener("click",event=>{
   }
   const editorMessage=document.querySelector("#editor-message");
   if(editorMessage)editorMessage.textContent="";
-  setWizardStep(currentStep+1,{focus:true});
+  setWizardStep(currentStep+1);
 },true);
 saveButton?.addEventListener("click",event=>{
   if(!mobileWizard.matches)return;
