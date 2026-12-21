@@ -188,24 +188,27 @@ body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-secti
 
 
 /* Product card media: retain full bottles while the existing smart frame fills margins safely. */
-body[data-storefront-template][data-storefront-campaign] :is(
-  #product-grid,
+:is(
+  #catalogo #product-grid,
   .commercial-line-section__grid
 ) > .product-card--sensory {
   display: grid !important;
   grid-template-columns: minmax(0,1fr) !important;
   grid-template-rows: 30px auto minmax(0,1fr) !important;
   align-content: start;
+  position: relative !important;
+  height: auto !important;
   min-width: 0;
   overflow: hidden;
 }
-body[data-storefront-template][data-storefront-campaign] :is(
-  #product-grid,
+:is(
+  #catalogo #product-grid,
   .commercial-line-section__grid
 ) > .product-card--sensory > .product-status-strip {
-  grid-column: 1;
-  grid-row: 1;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
   display: flex;
+  position: relative !important;
   align-items: center;
   justify-content: flex-start;
   min-width: 0;
@@ -235,12 +238,13 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
   white-space: nowrap;
   text-align: center;
 }
-body[data-storefront-template][data-storefront-campaign] :is(
-  #product-grid,
+:is(
+  #catalogo #product-grid,
   .commercial-line-section__grid
 ) > .product-card--sensory > .product-visual {
-  grid-column: 1;
-  grid-row: 2;
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  position: relative !important;
   width: 100%;
   min-width: 0;
   min-height: 0 !important;
@@ -250,24 +254,26 @@ body[data-storefront-template][data-storefront-campaign] :is(
   overflow: hidden;
   background: #111114;
 }
-body[data-storefront-template][data-storefront-campaign] :is(
-  #product-grid,
+:is(
+  #catalogo #product-grid,
   .commercial-line-section__grid
 ) > .product-card--sensory > .product-open {
-  grid-column: 1;
-  grid-row: 3;
+  grid-column: 1 !important;
+  grid-row: 3 !important;
   display: flex !important;
+  position: relative !important;
   flex-direction: column !important;
   width: 100%;
+  height: auto !important;
   min-width: 0;
   min-height: 0;
 }
-body[data-storefront-template][data-storefront-campaign] :is(
-  #product-grid,
+:is(
+  #catalogo #product-grid,
   .commercial-line-section__grid
 ) > .product-card--sensory .product-visual .product-image-open,
-body[data-storefront-template][data-storefront-campaign] :is(
-  #product-grid,
+:is(
+  #catalogo #product-grid,
   .commercial-line-section__grid
 ) > .product-card--sensory .product-visual .product-image-frame {
   display: block;
@@ -275,8 +281,8 @@ body[data-storefront-template][data-storefront-campaign] :is(
   height: 100%;
   min-height: 0;
 }
-body[data-storefront-template][data-storefront-campaign] :is(
-  #product-grid,
+:is(
+  #catalogo #product-grid,
   .commercial-line-section__grid
 ) > .product-card--sensory .product-visual .product-image-frame > img {
   display: block;
