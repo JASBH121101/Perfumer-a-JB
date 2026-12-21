@@ -116,7 +116,7 @@ test("clean fragrance carousel uses a strict vertical media stage with a non-ove
 
 
 test("public catalog labels keep the mobile 12px readability floor", () => {
-  assert.ok(compactCardsCss.includes("font-size: 12px !important"));
+  assert.ok(compactCardsCss.includes("font-size:12px !important"));
   assert.ok(visualRefinementsCss.includes("font-size: 12px !important"));
 });
 test("651px tablet-edge filter layout preserves a usable availability select", () => {
