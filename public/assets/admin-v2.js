@@ -1646,8 +1646,9 @@ function renderPurchases() {
     const receiveAction=canWriteInventory&&item.status==="reserved"
       ?'<button type="button" class="button button-outline purchase-receive-open" data-purchase-receive="'+escapeHtml(item.id)+'">Registrar recepción</button>'
       :"";
+    const canWriteProcurement=$("#dashboard")?.dataset.canWriteProcurement==="true";
     const paymentAction=canReadProcurement
-      ?'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Registrar abono":"Ver pagos")+'</button>'
+      ?'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(canWriteProcurement&&Number(item.balance)>0?"Registrar abono":"Ver pagos")+'</button>'
       :"";
     const financialCells=canReadProcurement
       ?'<td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td>'
