@@ -201,7 +201,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261216-photo-fill-campaign-art-v1").catch(error => {
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261221-category-hierarchy-v1").catch(error => {
     catalogPdfModulePromise = null;
     throw error;
   });
@@ -223,7 +223,7 @@ import {
   getActiveTemplateTypeOptions,
   parseProductTags,
   isCategoryActive,
-} from "./catalog-options.js?v=20261208-product-template-schema-v1";
+} from "./catalog-options.js?v=20261221-category-hierarchy-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261212-inventory-current-value-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
