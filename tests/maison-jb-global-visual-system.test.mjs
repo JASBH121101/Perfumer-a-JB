@@ -7,6 +7,7 @@ const store = await readFile(new URL("../public/assets/store.js", import.meta.ur
 const cardCss = await readFile(new URL("../public/assets/catalog-compact-visual-refinements.css", import.meta.url), "utf8");
 const sharingCss = await readFile(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
 const mobileCardsCss = await readFile(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
+const themeCss = await readFile(new URL("../public/assets/catalog-global-theme.css", import.meta.url), "utf8");
 
 test("product availability is a separate row and never overlays the photo", () => {
   assert.match(store, /statusStrip\.className = "product-status-strip"/u);
@@ -18,12 +19,23 @@ test("product availability is a separate row and never overlays the photo", () =
   assert.match(cardCss, /product-card--sensory\s*>\s*\.product-status-strip/u);
 });
 
+test("availability is plain text inside its status strip and aromatic chips are rectangular", () => {
+  assert.ok(cardCss.includes("border: 0 !important"));
+  assert.ok(cardCss.includes("border-radius: 0 !important"));
+  assert.ok(cardCss.includes("background: transparent !important"));
+  assert.ok(cardCss.includes("border-radius: 2px !important"));
+  assert.ok(cardCss.includes("product-sensory-family"));
+  assert.ok(themeCss.includes("border-radius: 2px !important"));
+  assert.ok(themeCss.includes(".product-status-strip .product-availability {"));
+  assert.ok(themeCss.includes("background: transparent !important"));
+});
+
 test("modified availability assets use fresh cache keys", () => {
   assert.ok(html.includes("catalog-sharing.css") && html.includes("photo-status-strip=20261221-v1"));
   assert.ok(html.includes("catalog-mobile-compact-cards.css") && html.includes("availability-strip=20261221-v1"));
   assert.ok(html.includes("store.js") && html.includes("availability-strip=20261221-v1"));
-  assert.ok(html.includes("catalog-compact-visual-refinements.css?v=20261221-compact-media-v6"));
-  assert.ok(html.includes("catalog-global-theme.css?v=20261221-global-theme-v2"));
+  assert.ok(html.includes("catalog-compact-visual-refinements.css?v=20261221-compact-media-v7"));
+  assert.ok(html.includes("catalog-global-theme.css?v=20261221-global-theme-v3"));
   assert.ok(!html.includes("photo-availability-overlay=20261218-v1"));
   assert.ok(!html.includes("availability-overlay=20261218-v1"));
 });
