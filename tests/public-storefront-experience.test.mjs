@@ -976,5 +976,5 @@ test("product availability sits in a dedicated strip above the photo", async () 
   assert.ok(!renderer.includes("product-availability--overlay"));
   assert.ok(!sharing.includes(".product-visual > .product-availability{"));
   assert.ok(compact.includes(".product-status-strip .product-availability"));
-  assert.ok(compact.includes("grid-template-rows: 30px auto minmax(0,1fr)"));
+  assert.ok(compact.includes("grid-template-rows: 30px minmax(130px,auto) auto !important"));
 });
