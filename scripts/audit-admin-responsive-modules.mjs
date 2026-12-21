@@ -21,7 +21,21 @@ const viewports=[
   {name:"desktop",width:1365,height:900}
 ];
 const themes=["light","dark"];
-const modules=["home","sales","orders","catalog","expenses","credits","pdf","settings"];
+const routes=[
+  {key:"home",panel:"home",owner:"home"},
+  {key:"catalog",panel:"catalog",owner:"catalog"},
+  {key:"purchases",panel:"catalog",owner:"catalog"},
+  {key:"inventory",panel:"home",owner:"home"},
+  {key:"sales",panel:"sales",owner:"sales"},
+  {key:"orders",panel:"orders",owner:"orders"},
+  {key:"logistics",panel:"orders",owner:"orders"},
+  {key:"customers",panel:"credits",owner:"credits"},
+  {key:"credits",panel:"credits",owner:"credits"},
+  {key:"finance",panel:"expenses",owner:"expenses"},
+  {key:"reports",panel:"home",owner:"home"},
+  {key:"settings",panel:"settings",owner:"settings"},
+  {key:"security",panel:"settings",owner:"settings"},
+];
 // Capture form overflow offenders as evidence; do not hide or silently waive visual findings.
 const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],operationViewports:[],productFormViewports:[],checks:[],runtimeErrors:[],passed:false};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
@@ -56,6 +70,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
          const navigation=document.querySelector(".admin-nav");
          return navigation?.dataset.initialized==="true" &&
            dashboard?.dataset.operationNavigationInitialized==="true" &&
+           dashboard?.dataset.activeRoute==="home" &&
            dashboard?.dataset.activeModule==="home";
        },null,{timeout:10000});
       const nav=page.locator(".admin-nav");
@@ -74,7 +89,10 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             navigation.getBoundingClientRect().width>0;
         },null,{timeout:5000});
       };
-      for(const module of modules){
+      for(const route of routes){
+         const module=route.key;
+         const panelKey=route.panel;
+         const owner=route.owner;
          if(module!=="home") {
            await openMobileNavigation();
            await nav.locator(`[data-admin-nav="${module}"]`).evaluate(button=>{
@@ -85,30 +103,33 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
            });
          }
          try {
-           await page.waitForFunction(expectedModule=>{
+           await page.waitForFunction(({key,panel,owner})=>{
              const dashboard=document.querySelector("#dashboard");
-             const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
-             if(dashboard?.dataset.activeModule!==expectedModule || !panel || panel.hidden) return false;
-             const style=getComputedStyle(panel);
-             const rect=panel.getBoundingClientRect();
+             const region=document.querySelector(`[data-admin-panel="${panel}"]`);
+             if(dashboard?.dataset.activeRoute!==key || dashboard?.dataset.activeModule!==owner || !region || region.hidden) return false;
+             const style=getComputedStyle(region);
+             const rect=region.getBoundingClientRect();
              return style.display!=="none" && style.visibility!=="hidden" && rect.width>0 && rect.height>0;
-           },module,{timeout:5000});
+           },route,{timeout:5000});
          } catch(error) {
-           const state=await page.evaluate(expectedModule=>{
+           const state=await page.evaluate(({key,panel,owner})=>{
              const dashboard=document.querySelector("#dashboard");
-             const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
-             const button=document.querySelector(`.admin-nav [data-admin-nav="${expectedModule}"]`);
-             const rect=panel?.getBoundingClientRect();
-             const style=panel?getComputedStyle(panel):null;
+             const region=document.querySelector(`[data-admin-panel="${panel}"]`);
+             const button=document.querySelector(`.admin-nav [data-admin-nav="${key}"]`);
+             const rect=region?.getBoundingClientRect();
+             const style=region?getComputedStyle(region):null;
              return {
-               expectedModule,
+               expectedRoute:key,
+               expectedPanel:panel,
+               expectedOwner:owner,
+               activeRoute:dashboard?.dataset.activeRoute,
                activeModule:dashboard?.dataset.activeModule,
                hash:location.hash,
                navigationInitialized:document.querySelector(".admin-nav")?.dataset.initialized,
                operationNavigationInitialized:dashboard?.dataset.operationNavigationInitialized,
                ariaCurrent:button?.getAttribute("aria-current"),
                buttonDisabled:button?.disabled,
-               panelHidden:panel?.hidden,
+               panelHidden:region?.hidden,
                display:style?.display,
                visibility:style?.visibility,
                width:rect?.width,
@@ -118,19 +139,19 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
                dashboardRect:dashboard?(()=>{const box=dashboard.getBoundingClientRect();return {width:box.width,height:box.height,left:box.left,right:box.right};})():null,
                shellRect:dashboard?.parentElement?(()=>{const box=dashboard.parentElement.getBoundingClientRect();return {width:box.width,height:box.height};})():null,
                viewport:{innerWidth,innerHeight,documentWidth:document.documentElement.scrollWidth},
-               parentHidden:Boolean(panel?.parentElement.closest("[hidden]"))
+               parentHidden:Boolean(region?.parentElement.closest("[hidden]"))
              };
-           },module);
+           },route);
            throw new Error(`Responsive navigation failed for ${viewport.name}/${theme}/${module}: ${JSON.stringify(state)}; ${error.message}`);
          }
-        const panel=page.locator(`[data-admin-panel="${module}"]`);
+        const panel=page.locator(`[data-admin-panel="${panelKey}"]`);
         const panelVisibility=await panel.evaluate(node=>{
           const style=getComputedStyle(node);
           const rect=node.getBoundingClientRect();
           return {hidden:node.hidden,display:style.display,visibility:style.visibility,width:rect.width,height:rect.height,parentHidden:Boolean(node.parentElement.closest("[hidden]"))};
         });
         assert.ok(panelVisibility.width>0&&panelVisibility.height>0&&!panelVisibility.parentHidden,
-          `${viewport.name}/${theme}/${module}: active module is not rendered: ${JSON.stringify(panelVisibility)}`);
+          `${viewport.name}/${theme}/${module}: active panel is not rendered: ${JSON.stringify(panelVisibility)}`);
         if(module==="home"){
           const disclosures=await page.evaluate(()=>{
             const insights=document.querySelector("#inventory-insights");
@@ -385,15 +406,18 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           await page.locator('[data-admin-panel="credits"] [data-operation-view="menu"]').waitFor({state:"visible",timeout:5000});
         }
         const operationViews = {
-          sales: ["register","summary","history"],
-          expenses: ["register","summary","history"],
-          credits: ["customer-form","customer-directory","portfolio"],
-          pdf: ["filters","design"]
+          sales: { panel:"sales", menu:"menu", views:["register","summary","history"] },
+          finance: { panel:"expenses", menu:"menu", views:["register","summary","history"] },
+          credits: { panel:"credits", menu:"credit-menu", views:["portfolio"] },
+          customers: { panel:"credits", menu:"customer-menu", views:["customer-form","customer-directory","customer-reviews"] },
+          security: { panel:"settings", menu:"security-menu", views:["staff","data","account"] },
+          reports: { panel:"home", menu:"menu", views:["analytics"] }
         };
         if (operationViews[module]) {
-          for (const view of operationViews[module]) {
-            const operationPanel = page.locator('[data-admin-panel="' + module + '"]');
-            const menuCard = operationPanel.locator('[data-operation-view="menu"] [data-operation-open="' + view + '"]');
+          const operationConfig=operationViews[module];
+          for (const view of operationConfig.views) {
+            const operationPanel = page.locator('[data-admin-panel="' + operationConfig.panel + '"]');
+            const menuCard = operationPanel.locator('[data-operation-view="' + operationConfig.menu + '"] [data-operation-open="' + view + '"]');
             await menuCard.click();
             const operationView = operationPanel.locator('[data-operation-view="' + view + '"]');
             await operationView.waitFor({state:"visible",timeout:5000});
@@ -432,9 +456,9 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         }
         // Measure the drawer while open: its closed transform intentionally places it off-screen.
         await openMobileNavigation();
-        const metrics=await page.evaluate(({module})=>{
+        const metrics=await page.evaluate(({panelKey})=>{
           const nav=document.querySelector(".admin-nav");
-          const panel=document.querySelector(`[data-admin-panel="${module}"]`);
+          const panel=document.querySelector(`[data-admin-panel="${panelKey}"]`);
           const navRect=nav.getBoundingClientRect();
           const panelRect=panel.getBoundingClientRect();
           const navStyle=getComputedStyle(nav);
@@ -465,7 +489,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
               .slice(0,12)
               .map(item=>({tag:item.node.tagName,id:item.node.id,className:String(item.node.className||"").slice(0,120),text:(item.node.innerText||item.node.getAttribute("aria-label")||"").slice(0,80),left:Math.round(item.rect.left),right:Math.round(item.rect.right),width:Math.round(item.rect.width),scrollWidth:item.node.scrollWidth,minWidth:item.style.minWidth,whiteSpace:item.style.whiteSpace,position:item.style.position}))
           };
-        },{module});
+        },{panelKey});
         if(metrics.scrollWidth>metrics.viewportWidth+1&&viewport.width===360&&module==="settings"&&theme==="light"){
           await page.screenshot({path:resolve(screenshotRoot,"settings-compact-overflow.png"),fullPage:true});
         }
@@ -493,7 +517,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           await page.screenshot({path:resolve(screenshotRoot,`${module}-mobile.png`),fullPage:true});
         }
       }
-      check("All Admin modules render without horizontal overflow",{viewport:viewport.name,theme,modules:[...modules]});
+      check("All thirteen logical Admin routes render without horizontal overflow",{viewport:viewport.name,theme,routes:routes.map(route=>route.key)});
       if(viewport.width<=900)check("Mobile Admin drawer stays within viewport",{viewport:viewport.name,theme});
       await context.close();
     }
