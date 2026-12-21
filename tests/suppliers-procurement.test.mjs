@@ -176,7 +176,8 @@ test("Purchases route splits inventory reads from supplier and payable permissio
   const procurementStart = js.indexOf("async function refreshProcurement()");
   const procurementEnd = js.indexOf("async function refreshInventoryIntelligence()",procurementStart);
   const procurementRefresh = js.slice(procurementStart,procurementEnd);
-  assert.match(staff, /purchases: owner \|\| permissions\.has\("procurement\.read"\) \|\| permissions\.has\("inventory\.read"\)/u);
+  assert.match(staff, /getAdminRouteAccess\(user\)/u);
+  assert.match(staff, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
   assert.match(staff, /dashboard\.dataset\.canReadProcurement = has\("procurement\.read"\)/u);
   assert.match(staff, /dashboard\.dataset\.canWriteProcurement = has\("procurement\.write"\)/u);
   assert.match(staff, /action === "pending" \? !canReadProcurement/u);
