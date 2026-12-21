@@ -82,7 +82,14 @@ function initializeAdminOperationNavigation() {
     });
 
     panel.querySelectorAll("[data-operation-back]").forEach(button => {
-      button.addEventListener("click", () => setView(module, "menu"));
+      button.addEventListener("click", () => {
+        if (module === "home" && dashboard.dataset.activeRoute === "finance" &&
+            ["finance", "cash", "bank-accounts"].includes(panel.dataset.activeOperation)) {
+          dashboard.dispatchEvent(new CustomEvent("jb:admin-route-select", { detail: { route: "finance" } }));
+          return;
+        }
+        setView(module, button.dataset.operationBackTo || "menu");
+      });
     });
 
     panel.querySelectorAll('[data-operation-action="open-pdf-design"]').forEach(button => {
