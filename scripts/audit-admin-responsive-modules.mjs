@@ -530,8 +530,8 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         assert.ok(metrics.panelWidth>0,`${viewport.name}/${theme}/${module}: panel has no visible width`);
         assert.ok(metrics.panelLeft>=-1&&metrics.panelRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}/${module}: module exceeds viewport bounds`);
         assert.ok(metrics.buttonTargets.every(item=>item.height>=43),`${viewport.name}/${theme}/${module}: a visible action button is smaller than 44px: ${JSON.stringify(metrics.buttonTargets)}`);
-         assert.ok(metrics.primaryHeadingSizes.length>0&&metrics.primaryHeadingSizes.every(size=>size>=18&&size<=23),`${viewport.name}/${theme}/${module}: primary heading typography is inconsistent: ${JSON.stringify(metrics.primaryHeadingSizes)}`);
-         assert.ok(metrics.cardHeadingSizes.every(size=>size>=15&&size<=22),`${viewport.name}/${theme}/${module}: card heading typography is outside the compact readable range: ${JSON.stringify(metrics.cardHeadingSizes)}`);
+        assert.ok(metrics.primaryHeadingSizes.length>0&&metrics.primaryHeadingSizes.every(size=>size>=18&&size<=23),`${viewport.name}/${theme}/${module}: primary heading typography is inconsistent: ${JSON.stringify(metrics.primaryHeadingSizes)}`);
+        assert.ok(metrics.cardHeadingSizes.every(size=>size>=15&&size<=22),`${viewport.name}/${theme}/${module}: card heading typography is outside the compact readable range: ${JSON.stringify(metrics.cardHeadingSizes)}`);
         if(viewport.width<=900){
           assert.equal(metrics.navPosition,"fixed",`${viewport.name}/${theme}: mobile drawer is not fixed`);
           assert.ok(metrics.navLeft>=0&&metrics.navRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}: navigation exceeds screen width`);
