@@ -5,21 +5,25 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
-const modules = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings"];
+const routes = ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security"];
 
-test("Fixed Admin navigation exposes eight real button controls and panel relationships", () => {
+test("Fixed Admin navigation exposes thirteen logical routes grouped in two compact sections", () => {
   const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const navEnd = html.indexOf("</nav>", navStart);
   assert.ok(navStart >= 0 && navEnd > navStart);
   const navMarkup = html.slice(navStart, navEnd);
-  for (const module of modules) {
-    assert.match(navMarkup, new RegExp(`data-admin-nav="${module}"`));
-    assert.match(navMarkup, new RegExp(`aria-controls="admin-panel-${module}"`));
-    assert.match(navMarkup, new RegExp(`id="admin-nav-${module}"`));
+  for (const route of routes) {
+    assert.match(navMarkup, new RegExp(`data-admin-nav="${route}"`), "route " + route);
+    assert.match(navMarkup, new RegExp(`id="admin-nav-${route === "finance" ? "expenses" : route}"`), "control id for " + route);
+  }
+  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings"]) {
+    assert.match(html, new RegExp(`data-admin-panel="${panel}"`), "physical panel " + panel);
   }
   assert.match(navMarkup, /aria-label="Secciones de administración"/);
+  assert.match(navMarkup, /aria-label="Operación diaria"/);
+  assert.match(navMarkup, /aria-label="Control y administración"/);
   assert.match(navMarkup, /aria-current="page"/);
-  assert.equal((navMarkup.match(/<button/g) || []).length, 8);
+  assert.equal((navMarkup.match(/<button/g) || []).length, 13);
 });
 
 test("Mobile navigation is an accessible left drawer instead of a compressed bottom row", () => {
@@ -28,7 +32,7 @@ test("Mobile navigation is an accessible left drawer instead of a compressed bot
   assert.match(html, /<nav id="admin-nav" class="admin-nav"/u);
   assert.match(styles, /Admin mobile off-canvas navigation/u);
   assert.match(styles, /\.admin-body\.admin-nav-open \.admin-nav/u);
-  assert.match(styles, /width:min\(320px,calc\(100vw - 36px\)\)/u);
+  assert.match(styles, /width:min\(304px,calc\(100vw - 30px\)\)/u);
 });
 
 test("Mobile drawer is fixed, safe-area aware and dims the page without reserving bottom-bar space", () => {
@@ -65,10 +69,15 @@ test("Drawer state supports Escape, focus return and inert closed navigation", (
 });
 
 test("Navigation activation updates active state and hides every inactive panel", () => {
-  assert.match(navigation, /const activate = \(key, \{ scrollToTop = true, updateLocation = false, replaceLocation = false \} = \{\}\)/);
+  assert.match(navigation, /const activateRoute = \(key, \{/u);
+  assert.match(navigation, /const ADMIN_ROUTES = Object\.freeze/u);
+  assert.match(navigation, /const LEGACY_ADMIN_ROUTES = Object\.freeze/u);
+  assert.match(navigation, /expenses: "finance"/u);
+  assert.match(navigation, /pdf: "catalog"/u);
   assert.match(navigation, /panel\.hidden = panel !== activePanel/);
   assert.match(navigation, /setAttribute\("aria-current", "page"\)/);
-  assert.match(navigation, /dashboard\.dataset\.activeModule = key/);
+  assert.match(navigation, /dashboard\.dataset\.activeRoute = key/);
+  assert.match(navigation, /dashboard\.dataset\.activeModule = owner/);
   assert.match(navigation, /navigation\.dataset\.activeModule = key/);
   assert.match(navigation, /window\.scrollTo\(\{ top: 0, behavior: "instant" \}\)/);
 });
@@ -82,7 +91,8 @@ test("Quick actions still open the corresponding module and sale entry", () => {
 
 
 test("Module URLs support browser back and forward without dropping the active panel", () => {
-  assert.match(navigation, /const moduleFromLocation = \(\) =>/u);
+  assert.match(navigation, /const resolveHash = hash =>/u);
+  assert.match(navigation, /LEGACY_ADMIN_ROUTES\[key\]/u);
   assert.match(navigation, /window\.history\.pushState\(currentState, "", url\)/u);
   assert.match(navigation, /window\.addEventListener\("popstate", syncFromLocation\)/u);
   assert.match(navigation, /window\.addEventListener\("hashchange", syncFromLocation\)/u);
