@@ -371,7 +371,7 @@ test("product editor keeps availability visible and explains original-image size
   assert.match(adminMarkup, /12 MB origen · 5 MB carga/u);
   assert.match(adminMarkup, /Foto principal/u);
   assert.match(adminMarkup, /Fragancias/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261216-multi-occasion-picker-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261221-stock-only-sales-v1/u);
   assert.match(adminMarkup, /admin-product-wizard\.js\?v=20261216-occasion-multiselect-v1/u);
 });
 
