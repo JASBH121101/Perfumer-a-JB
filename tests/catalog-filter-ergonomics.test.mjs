@@ -20,12 +20,18 @@ test("desktop search and filters have balanced, full-size control dimensions", (
   assert.match(css, /search-wrap input#search\s*\{[\s\S]*?font-size:\s*16px/u);
 });
 
-test("tablet and mobile filters use a two-column layout with larger touch controls", () => {
-  assert.match(css, /@media \(min-width:\s*651px\) and \(max-width:\s*820px\)[\s\S]*?repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
-  assert.match(css, /@media \(max-width:\s*650px\)[\s\S]*?repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
-  assert.match(css, /@media \(max-width:\s*650px\)[\s\S]*?min-height:\s*72px/u);
-  assert.match(css, /@media \(max-width:\s*650px\)[\s\S]*?font-size:\s*14px\s*!important/u);
-  assert.match(css, /@media \(max-width:\s*380px\)[\s\S]*?min-height:\s*70px/u);
+test("tablet and mobile filters use a compact, readable two-column sizing contract", () => {
+  const block = css.slice(css.lastIndexOf("MAISON JB — unified responsive filter sizing contract"));
+  assert.match(block, /@media \(min-width:651px\)[\s\S]*?repeat\(2,minmax\(170px,1fr\)\)/u);
+  assert.match(block, /@media \(min-width:901px\)[\s\S]*?repeat\(4,minmax\(170px,1fr\)\)/u);
+  assert.match(block, /min-height:78px!important/u);
+  assert.match(block, /font-size:14px!important/u);
+  assert.match(block, /min-height:42px!important/u);
+  assert.match(block, /@media \(min-width:341px\) and \(max-width:650px\)[\s\S]*?min-height:60px!important/u);
+  assert.match(block, /font-size:11px!important/u);
+  assert.match(block, /min-height:40px!important/u);
+  assert.match(block, /@media \(max-width:340px\)[\s\S]*?min-height:58px!important/u);
+  assert.match(block, /min-height:39px!important/u);
 });
 
 test("all four filter controls retain accessible focus indication and dark luxury surfaces", () => {
@@ -61,9 +67,10 @@ test("variant audit checks all four visible filter labels and selected option te
 });
 
 
-test("mobile availability filter spans both columns to preserve a usable selector width", () => {
-  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?#availability-filter-wrap\s*\{[^}]*grid-column:\s*1 \/ -1/u);
-  assert.match(css, /#availability-filter-wrap\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/u);
+test("mobile availability remains a peer facet in the compact two-column filter grid", () => {
+  const block = css.slice(css.lastIndexOf("MAISON JB — unified responsive filter sizing contract"));
+  assert.match(block, /#availability-filter-wrap:not\(\[hidden\]\)\s*\{\s*grid-column:auto!important/u);
+  assert.match(block, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
 });
 
 
@@ -75,22 +82,22 @@ test("filter sizing applies on the static storefront even when no campaign attri
 });
 
 
-test("sole visible availability facet expands to the full filter row instead of auto-fit shrinkage", () => {
-  assert.match(css, /\.catalog-tools:has\(#availability-filter-wrap:not\(\[hidden\]\)\):not\(:has\(#inspiration-filter-wrap:not\(\[hidden\]\), #category-filter-wrap:not\(\[hidden\]\), #family-navigation:not\(\[hidden\]\)\)\) #availability-filter-wrap/u);
-  assert.match(css, /#availability-filter-wrap\s*\{[^}]*grid-column:\s*1 \/ -1/u);
-  assert.match(css, /#availability-filter-wrap\s*\{[^}]*width:\s*100% !important/u);
-  assert.match(css, /#availability-filter\s*\{[^}]*min-width:\s*120px !important/u);
-  assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 72px/u);
-  assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 70px/u);
+test("the active responsive contract overrides legacy full-row availability rules", () => {
+  const block = css.slice(css.lastIndexOf("MAISON JB — unified responsive filter sizing contract"));
+  assert.ok(block.length > 0);
+  assert.match(block, /#availability-filter-wrap:not\(\[hidden\]\)\s*\{\s*grid-column:auto!important/u);
+  assert.doesNotMatch(block, /grid-column:\s*1 \/ -1/u);
+  assert.match(block, /height:60px!important/u);
+  assert.match(block, /@media \(max-width:340px\)[\s\S]*?height:58px!important/u);
 });
 
-test("final mobile filter override keeps all four facets compact", () => {
-  const block = css.slice(css.lastIndexOf("Mobile compact filter controls"));
-  assert.match(block, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
-  assert.match(block, /grid-template-rows: 13px 34px/u);
-  assert.match(block, /min-height: 54px !important/u);
-  assert.match(block, /height: 54px !important/u);
-  assert.match(block, /min-height: 34px !important/u);
-  assert.match(block, /#availability-filter-wrap:not\(\[hidden\]\)\s*\{\s*grid-column: auto !important/u);
-  assert.match(block, /@media \(max-width: 380px\)[\s\S]*?height: 50px !important/u);
+test("final mobile filter contract keeps controls compact without shrinking tap targets", () => {
+  const block = css.slice(css.lastIndexOf("MAISON JB — unified responsive filter sizing contract"));
+  assert.match(block, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(block, /grid-template-rows:13px 40px!important/u);
+  assert.match(block, /min-height:60px!important/u);
+  assert.match(block, /height:60px!important/u);
+  assert.match(block, /min-height:40px!important/u);
+  assert.match(block, /#availability-filter-wrap:not\(\[hidden\]\)\s*\{\s*grid-column:auto!important/u);
+  assert.match(block, /@media \(max-width:340px\)[\s\S]*?height:58px!important/u);
 });
