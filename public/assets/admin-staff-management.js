@@ -57,7 +57,7 @@ function applyNavigationPermissions(user) {
   const routeAccess = {
     home: owner || permissions.has("analytics.read") || permissions.has("inventory.read"),
     catalog: has("catalog.read"),
-    purchases: owner || permissions.has("procurement.read"),
+    purchases: owner || permissions.has("procurement.read") || permissions.has("inventory.read"),
     inventory: has("inventory.read"),
     sales: has("sales.read"),
     orders: has("orders.read"),
@@ -181,6 +181,32 @@ function applyNavigationPermissions(user) {
     }
   }
 
+  const supplierMenu = document.querySelector("#supplier-module-menu");
+  if (supplierMenu) {
+    const canReadProcurement = has("procurement.read");
+    const canWriteProcurement = owner || permissions.has("procurement.write");
+    const canReadInventory = has("inventory.read");
+    const supplierActions = supplierMenu.querySelectorAll("[data-supplier-open]");
+    supplierActions.forEach(button => {
+      const action = button.dataset.supplierOpen;
+      button.hidden = ["pending","history"].includes(action) ? !canReadInventory && !canReadProcurement :
+        action === "directory" ? !canReadProcurement :
+        action === "register" ? !canWriteProcurement :
+        action === "purchase" ? !canWriteProcurement : true;
+    });
+    for (const selector of ["#supplier-form", "#purchase-form"]) {
+      const form = document.querySelector(selector);
+      if (form) form.hidden = !canWriteProcurement;
+    }
+    const supplierDirectory = document.querySelector("#supplier-directory-view");
+    if (supplierDirectory) supplierDirectory.hidden = !canReadProcurement;
+    const purchaseHistory = document.querySelector("#supplier-history-view");
+    if (purchaseHistory) purchaseHistory.hidden = !canReadInventory && !canReadProcurement;
+    for (const button of document.querySelectorAll("[data-purchase-payment]")) {
+      button.hidden = !canReadProcurement;
+    }
+  }
+
   const financeMenu = document.querySelector('#admin-panel-expenses [data-operation-view="menu"]');
   if (financeMenu) {
     const canReadExpenses = has("sales.read");
@@ -222,6 +248,10 @@ function applyNavigationPermissions(user) {
   if (reconciliation) reconciliation.hidden = !has("sales.read");
 
   if (dashboard) {
+    dashboard.dataset.canReadProcurement = has("procurement.read") ? "true" : "false";
+    dashboard.dataset.canWriteProcurement = has("procurement.write") ? "true" : "false";
+    dashboard.dataset.canReadInventory = has("inventory.read") ? "true" : "false";
+    dashboard.dataset.canWriteSales = has("sales.write") ? "true" : "false";
     dashboard.dataset.canReadSales = has("sales.read") ? "true" : "false";
     dashboard.dataset.canWriteSales = has("sales.write") ? "true" : "false";
     dashboard.dataset.canWriteOrders = has("orders.write") ? "true" : "false";
