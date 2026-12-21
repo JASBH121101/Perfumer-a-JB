@@ -553,3 +553,132 @@ body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])
     font-size: 12px !important;
   }
 }
+
+
+/* MAISON JB — compact, legible storefront controls.
+   Two-column mobile filters retain labels and a usable 40px control target. */
+body .catalog-section .catalog-tools{
+  gap:9px;
+}
+body .catalog-section .catalog-tools .search-wrap{
+  min-height:44px;
+}
+body .catalog-section .catalog-tools .filter-select-wrap:not([hidden]){
+  min-width:0;
+  border-radius:9px;
+}
+body .catalog-section .catalog-tools .filter-select-wrap select{
+  border-radius:7px;
+  font-size:13px;
+}
+body .catalog-section .product-card{
+  min-width:0;
+  overflow:hidden;
+  border-radius:12px;
+}
+body .catalog-section .product-card .product-info{
+  gap:5px;
+}
+body .catalog-section .product-card .product-info h3{
+  line-height:1.2;
+}
+body .catalog-section .product-card .product-inspiration{
+  line-height:1.35;
+}
+body .catalog-section .product-card .product-bottom{
+  gap:7px;
+}
+body .catalog-section .product-card :is(.text-link,.button){
+  min-height:40px;
+}
+@media(max-width:650px){
+  body .catalog-section .catalog-tools{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    margin-block:9px 11px;
+  }
+  body .catalog-section .catalog-tools .search-wrap{
+    grid-column:1/-1;
+    min-height:44px;
+    height:44px;
+  }
+  body .catalog-section .catalog-tools .search-wrap input#search{
+    min-height:40px;
+    height:40px;
+    font-size:14px;
+  }
+  body .catalog-section .catalog-tools :is(
+    #inspiration-filter-wrap,
+    #category-filter-wrap,
+    #family-navigation,
+    #availability-filter-wrap
+  ):not([hidden]){
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:13px 40px;
+    gap:3px;
+    align-content:center;
+    min-width:0!important;
+    min-height:60px!important;
+    height:60px!important;
+    padding:4px 7px!important;
+    border-radius:8px;
+  }
+  body .catalog-section .catalog-tools .filter-control-label{
+    overflow:hidden;
+    font-size:11px!important;
+    line-height:13px;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+  }
+  body .catalog-section .catalog-tools select:is(
+    #inspiration-filter,
+    #category-filter,
+    #family-filter,
+    #availability-filter
+  ){
+    box-sizing:border-box;
+    width:100%!important;
+    min-width:0!important;
+    min-height:40px!important;
+    height:40px!important;
+    max-height:40px!important;
+    padding-inline:7px 21px;
+    font-size:12.5px!important;
+  }
+  body .catalog-section .catalog-tools #availability-filter-wrap:not([hidden]){
+    grid-column:auto!important;
+  }
+}
+@media(max-width:360px){
+  body .catalog-section .catalog-tools{
+    gap:6px;
+  }
+  body .catalog-section .catalog-tools :is(
+    #inspiration-filter-wrap,
+    #category-filter-wrap,
+    #family-navigation,
+    #availability-filter-wrap
+  ):not([hidden]){
+    min-height:58px!important;
+    height:58px!important;
+    grid-template-rows:12px 39px;
+    padding-inline:6px!important;
+  }
+  body .catalog-section .catalog-tools .filter-control-label{
+    font-size:10.5px!important;
+    line-height:12px;
+  }
+  body .catalog-section .catalog-tools select:is(
+    #inspiration-filter,
+    #category-filter,
+    #family-filter,
+    #availability-filter
+  ){
+    min-height:39px!important;
+    height:39px!important;
+    max-height:39px!important;
+    font-size:12px!important;
+  }
+}
