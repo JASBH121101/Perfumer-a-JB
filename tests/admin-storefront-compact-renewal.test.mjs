@@ -71,5 +71,5 @@ test("The consolidation plan retains legacy route and permission migration as a 
   assert.ok(plan.includes("permissionForAdminRoute"));
   assert.ok(plan.includes("canAccessAdminSecurityRoute"));
   assert.ok(plan.includes("compatibilidad temporal"));
-  assert.ok(plan.includes("La nueva ruta de categorías conserva la protección RBAC de catálogo"));
+  assert.ok(plan.includes("el Worker mantiene la autorización existente `catalog.write`"));
 });
