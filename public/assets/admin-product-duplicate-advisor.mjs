@@ -131,6 +131,9 @@ export function findPossibleProductDuplicates({
     .filter(product => {
       if (!product || String(product.id) === String(editingId ?? "")) return false;
       if (String(product.categoryId ?? "") !== categoryId) return false;
+      const draftType = normalize(draft.productType);
+      const savedType = normalize(product.productType);
+      if (draftType && savedType && draftType !== savedType) return false;
       return String(product.name ?? "").trim().length >= 3;
     })
     .map(product => {
