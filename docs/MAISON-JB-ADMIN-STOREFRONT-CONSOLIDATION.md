@@ -99,7 +99,26 @@ La compactación visual debe mejorar tarjetas, etiquetas, barras, espaciado y le
 
 El objetivo es trasladar principios de presentación que el usuario valora en JB Collections: jerarquía clara, catálogo visual, navegación sencilla, tarjetas cuidadas y fotografía protagonista. No se copia código ni se mezclan repositorios. MAISON JB mantiene su identidad propia Dark Luxury y su sistema de catálogo actual.
 
-Referencia comunicada: https://jb-collections.pages.dev/ . Durante esta auditoría la URL no fue accesible desde la herramienta de inspección; una comparación visual exacta de esa página queda pendiente de acceso verificable. Los cambios de compactación actuales se apoyan en los estilos y componentes existentes de MAISON JB, no en una inspección inventada del sitio de referencia.
+Referencia comunicada: https://jb-collections.pages.dev/ . La página en vivo no respondió a la inspección web, pero se localizó y revisó su código fuente público en el repositorio `JASBH121101/Cat-logo`, particularmente `perfumeria/index.html`, `perfumeria.css` y `perfumeria.js`. Esto permite documentar sus patrones de interfaz; no equivale a una captura de pantalla del render actual.
+
+### Patrones de JB Collections que sirven de referencia
+
+- Hero editorial dividido: mensaje de marca y selección visual de fragancias con carrusel, título serif de alta jerarquía y texto corto.
+- Accesos de categoría visuales, claros y clicables, no una lista de enlaces apretados.
+- Catálogo organizado con búsqueda, filtros de marca/categoría/género/presentación, presupuesto, orden y resumen de resultados.
+- Tarjeta de perfume estructurada: fotografía contenida como protagonista, familia/clasificación, nombre, marca, atributos olfativos, precio y acción clara.
+- Ficha de producto con galería, datos técnicos, precio y notas separadas en salida, corazón y fondo.
+- Asistente de descubrimiento/concierge que filtra por preferencias y presupuesto sin reemplazar los filtros normales.
+- Responsive real: hero vertical en móvil, accesos apilados, filtros de dos columnas y tarjetas reducidas sin sacrificar la foto ni el precio.
+
+### Adaptación a MAISON JB (sin copiar ni mezclar proyectos)
+
+- Conservar el esquema propio de MAISON JB: carbón `#121212` / panel carbón, borgoña y oro plano, y su fotografía de producto actual.
+- Reforzar la jerarquía editorial del hero y el carrusel de fragancias destacadas, respetando su activación configurable.
+- Mantener los accesos a colecciones/familias como navegación visual; no convertirlos en nuevas categorías de base de datos.
+- Unificar la información de cada tarjeta para que nombre, inspiración, perfil olfativo, disponibilidad y precio tengan orden y densidad consistentes.
+- La ficha de producto debe seguir siendo la fuente de detalle (galería, notas, atributos, presentación y CTA), sin duplicar información operativa en la tarjeta.
+- Reutilizar filtros y funciones existentes de MAISON JB; no trasladar su lógica Supabase ni código del proyecto Cat-logo.
 
 ## Consolidación de PR
 
