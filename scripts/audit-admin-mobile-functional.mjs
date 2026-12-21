@@ -194,25 +194,31 @@ try{
     const target=nav.locator('[data-admin-nav="'+section+'"]');
     await target.waitFor({state:"visible",timeout:5000});
     await target.click();
-    await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeModule===section,section,{timeout:5000});
+    await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeRoute===section,section,{timeout:5000});
   };
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
   assert.equal(navPosition,"fixed","Mobile Admin drawer must be fixed in the viewport");
   await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,8,"Eight Admin navigation modules must be present, including Orders");
+  assert.equal(touchTargets.length,13,"All thirteen logical Admin routes must be present");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Mobile drawer position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
-  for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"]){
+  const routePanels={
+    home:"home",catalog:"catalog",purchases:"catalog",inventory:"home",sales:"sales",
+    orders:"orders",logistics:"orders",customers:"credits",credits:"credits",
+    finance:"expenses",reports:"home",settings:"settings",security:"settings",
+  };
+  for(const section of Object.keys(routePanels)){
     await navigateModule(section);
-    const panel=page.locator(`[data-admin-panel="${section}"]`);
-    assert.equal(await panel.isVisible(),true,`Admin panel ${section} should be visible`);
+    const panel=page.locator(`[data-admin-panel="${routePanels[section]}"]`);
+    assert.equal(await panel.isVisible(),true,`Admin route ${section} should expose panel ${routePanels[section]}`);
     assert.equal(await page.locator(`.admin-nav [data-admin-nav="${section}"]`).getAttribute("aria-current"),"page");
-    assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one module panel should be active");
+    assert.equal(await page.evaluate(()=>document.querySelector("#dashboard")?.dataset.activeRoute),section);
+    assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one physical panel should be active");
   }
-  check("All eight modules navigate and expose the active ARIA state");
-  await navigateModule("expenses");
+  check("All thirteen logical routes navigate and expose the active ARIA state");
+  await navigateModule("finance");
   await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
   const expenseForm=page.locator("#operating-expense-form");
