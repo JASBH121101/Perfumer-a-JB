@@ -278,7 +278,7 @@ body[data-storefront-template][data-storefront-campaign] :is(
     #product-grid,
     .commercial-line-section__grid
   ) > .product-card--sensory > .product-visual {
-    aspect-ratio: 4 / 4.6;
+    aspect-ratio: 1 / 1;
   }
   body[data-storefront-template][data-storefront-campaign] :is(
     #product-grid,
