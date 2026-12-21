@@ -11,6 +11,8 @@ const mobileCarouselCss = await readFile(new URL("../public/assets/catalog-mobil
 const cleanCarouselCss = await readFile(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
 const compactCardsCss = await readFile(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
 const compactFiltersCss = await readFile(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
+const visualRefinementsCss = await readFile(new URL("../public/assets/catalog-compact-visual-refinements.css", import.meta.url), "utf8");
+const globalThemeCss = await readFile(new URL("../public/assets/catalog-global-theme.css", import.meta.url), "utf8");
 
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
