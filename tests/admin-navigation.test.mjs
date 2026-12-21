@@ -32,7 +32,7 @@ test("Admin exposes thirteen logical routes over the eight existing physical pan
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region"/u);
   assert.match(html, /id="admin-panel-pdf"[^>]*aria-labelledby="admin-nav-catalog"/u);
-  assert.match(html, /admin-navigation\.js\?v=20261221-thirteen-routes-v1/u);
+  assert.match(html, /admin-navigation\.js\?v=20261221-thirteen-routes-v2/u);
   assert.match(html, /admin-catalog-navigation\.js\?v=20261221-purchases-pdf-bundles-v2/u);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
