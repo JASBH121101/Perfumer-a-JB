@@ -67,7 +67,7 @@ function applyNavigationPermissions(user) {
     finance: owner || permissions.has("sales.read") || permissions.has("finance.read"),
     reports: has("analytics.read"),
     settings: has("settings.read"),
-    security: owner || permissions.has("staff.manage") || permissions.has("audit.read") || permissions.has("backups.manage"),
+    security: has("settings.read") || permissions.has("staff.manage") || permissions.has("audit.read") || permissions.has("backups.manage"),
   };
   const routePanels = {
     home: ["home"],
