@@ -15,7 +15,11 @@ const productRow = {
 };
 
 class QueryDatabase {
-  constructor() { this.calls = []; }
+  constructor() {
+    this.calls = [];
+    this.catalogProductCategoryIds = ["category-perfumes"];
+    this.scopedCategoryIds = ["category-perfumes"];
+  }
   async batch() { return []; }
   prepare(sql) {
     const database = this;
@@ -25,7 +29,10 @@ class QueryDatabase {
       async all() {
         database.calls.push({ kind: "all", sql, values });
         if (sql.includes("SELECT DISTINCT p.catalog_category_id")) {
-          return { success: true, results: [{ id: "category-perfumes" }] };
+          return { success: true, results: database.catalogProductCategoryIds.map(id => ({ id })) };
+        }
+        if (sql.includes("FROM catalog_categories") && sql.includes("parent_category_id")) {
+          return { success: true, results: database.scopedCategoryIds.map(id => ({ id })) };
         }
         if (sql.includes("AS classification") && sql.includes("AS commercial_family")) {
           return { success: true, results: [
@@ -120,6 +127,26 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
   assert.deepEqual(pageCall.values.slice(-2), [12, 12]);
   assert.equal(database.calls.some(call =>
     call.kind === "all" && call.sql.trim() === "SELECT * FROM products"), false);
+});
+
+test("Postgres category parent filter expands to active direct subcategories with bounded SQL IDs", async () => {
+  const database = new QueryDatabase();
+  database.catalogProductCategoryIds = ["category-perfumes", "category-women"];
+  database.scopedCategoryIds = ["category-perfumes", "category-women", "category-inactive"];
+  const repository = new PostgresCatalogRepository(database);
+  const result = await repository.getPublicCatalogPage({
+    filters: { category: "perfumes" },
+    pageSize: 12,
+  });
+  assert.deepEqual(result.categoryIds, ["category-perfumes", "category-women"]);
+  const childLookup = database.calls.find(call =>
+    call.kind === "all" && call.sql.includes("parent_category_id"));
+  assert.ok(childLookup);
+  assert.deepEqual(childLookup.values, ["category-perfumes", "category-perfumes"]);
+  const countCall = database.calls.find(call =>
+    call.kind === "first" && call.sql.includes("COUNT(*)"));
+  assert.match(countCall.sql, /p\.catalog_category_id IN \(\?, \?\)/u);
+  assert.deepEqual(countCall.values.slice(0, 2), ["category-perfumes", "category-women"]);
 });
 
 test("Postgres hero product lookup is bounded to selected published products", async () => {
