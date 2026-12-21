@@ -95,10 +95,12 @@ form?.addEventListener("submit", async event => {
     if (button) button.disabled = false;
   }
 });
+const policySettings = document.querySelector("#after-sales-policy-settings");
+const canReadPolicy = () => Boolean(policySettings && !policySettings.hidden);
 dashboard?.addEventListener("jb:admin-session-ready", () => {
-  if (dashboard.dataset.activeModule === "orders") void loadPolicy();
+  if (dashboard.dataset.activeRoute === "logistics" && canReadPolicy()) void loadPolicy();
 });
 dashboard?.addEventListener("jb:admin-module-change", event => {
-  if (event.detail?.module === "orders") void loadPolicy();
+  if (event.detail?.route === "logistics" && canReadPolicy()) void loadPolicy();
 });
-if (dashboard?.dataset.activeModule === "orders" && !dashboard.hidden) void loadPolicy();
+if (dashboard?.dataset.activeRoute === "logistics" && !dashboard.hidden && canReadPolicy()) void loadPolicy();
