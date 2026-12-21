@@ -1,10 +1,38 @@
+const ADMIN_ROUTES = Object.freeze({
+  home: { panel: "home", owner: "home", operationView: "menu" },
+  catalog: { panel: "catalog", owner: "catalog" },
+  purchases: { panel: "catalog", owner: "catalog", catalogView: "suppliers" },
+  inventory: { panel: "home", owner: "home", operationView: "inventory" },
+  sales: { panel: "sales", owner: "sales", operationView: "menu" },
+  orders: { panel: "orders", owner: "orders" },
+  logistics: { panel: "orders", owner: "orders", logistics: true },
+  customers: { panel: "credits", owner: "credits", operationView: "customer-menu" },
+  credits: { panel: "credits", owner: "credits", operationView: "credit-menu" },
+  finance: { panel: "expenses", owner: "expenses", operationView: "menu" },
+  reports: { panel: "home", owner: "home", operationView: "analytics" },
+  settings: { panel: "settings", owner: "settings", operationView: "menu" },
+  security: { panel: "settings", owner: "settings", operationView: "security-menu" },
+});
+
+const LEGACY_ADMIN_ROUTES = Object.freeze({
+  expenses: "finance",
+  pdf: "catalog",
+});
+
+const ADMIN_SURFACES = Object.freeze({
+  pdf: { panel: "pdf", owner: "pdf", operationView: "menu" },
+  "bank-accounts": { panel: "home", owner: "home", operationView: "bank-accounts" },
+  "finance-summary": { panel: "home", owner: "home", operationView: "finance" },
+  cash: { panel: "home", owner: "home", operationView: "cash" },
+  locations: { panel: "home", owner: "home", operationView: "inventory", openLocations: true },
+});
+
 function initializeAdminNavigation() {
   const dashboard = document.querySelector("#dashboard");
   const navigation = document.querySelector(".admin-nav");
   if (!dashboard || !navigation) return false;
   if (navigation.dataset.initialized === "true") return true;
 
-  const modules = new Set(["home", "catalog", "sales", "orders", "expenses", "credits", "pdf", "settings"]);
   const panels = [...dashboard.querySelectorAll("[data-admin-panel]")];
   const controls = [...dashboard.querySelectorAll("[data-admin-nav]")];
   const navigationControls = [...navigation.querySelectorAll("[data-admin-nav]")];
@@ -28,7 +56,7 @@ function initializeAdminNavigation() {
     navigation.setAttribute("aria-hidden", mobile && !open ? "true" : "false");
     navigation.inert = mobile && !open;
     if (menuBackdrop) menuBackdrop.hidden = !open;
-    if (open && focusFirst) navigationControls[0]?.focus();
+    if (open && focusFirst) navigationControls.find(button => !button.hidden)?.focus();
     else if (returnFocus && mobile) menuToggle?.focus();
   };
 
@@ -39,22 +67,18 @@ function initializeAdminNavigation() {
   });
   menuBackdrop?.addEventListener("click", () => closeDrawer({ returnFocus: true }));
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && menuToggle?.getAttribute("aria-expanded") === "true") closeDrawer({ returnFocus: true });
+    if (event.key === "Escape" && menuToggle?.getAttribute("aria-expanded") === "true") {
+      closeDrawer({ returnFocus: true });
+    }
   });
   navigation.addEventListener("click", event => {
-    // A selected destination may set its own focus (for example, Catalog's
-    // first operation card); do not override it by returning focus to the toggle.
+    // A selected destination may set its own focus; do not move it back to the toggle.
     if (event.target.closest("[data-admin-nav]") && mobileDrawer.matches) closeDrawer();
   });
   const syncDrawerViewport = () => closeDrawer();
   if (typeof mobileDrawer.addEventListener === "function") mobileDrawer.addEventListener("change", syncDrawerViewport);
   else mobileDrawer.addListener?.(syncDrawerViewport);
   setDrawerState(false);
-
-  const moduleFromLocation = () => {
-    const key = window.location.hash.slice(1).trim().toLowerCase();
-    return modules.has(key) ? key : "home";
-  };
 
   let lastSyncedRoute = window.location.hash.slice(1).trim().toLowerCase();
 
@@ -71,73 +95,168 @@ function initializeAdminNavigation() {
     else window.history.pushState(currentState, "", url);
   };
 
-  const activate = (key, { scrollToTop = true, updateLocation = false, replaceLocation = false } = {}) => {
-    if (!modules.has(key)) return false;
-    const activePanel = panels.find(panel => panel.dataset.adminPanel === key);
+  const setVisiblePanel = panelKey => {
+    const activePanel = panels.find(panel => panel.dataset.adminPanel === panelKey);
     if (!activePanel) return false;
+    panels.forEach(panel => { panel.hidden = panel !== activePanel; });
+    return true;
+  };
 
-    const changed = dashboard.dataset.activeModule !== key;
-    panels.forEach(panel => {
-      panel.hidden = panel !== activePanel;
-    });
-
+  const setCurrentNavigation = key => {
     navigationControls.forEach(button => {
-      if (button.dataset.adminNav === key) {
-        button.setAttribute("aria-current", "page");
-      } else {
-        button.removeAttribute("aria-current");
-      }
+      if (button.dataset.adminNav === key) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
     });
-
-    dashboard.dataset.activeModule = key;
     navigation.dataset.activeModule = key;
+  };
+
+  const dispatchModuleChange = (owner, route, surface = "") => {
+    dashboard.dataset.activeModule = owner;
+    dashboard.dataset.activeSurface = surface;
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-module-change", {
+      bubbles: false,
+      detail: { module: owner, route, surface },
+    }));
+  };
+
+  const openOperationView = (owner, view) => {
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-operation-open", {
+      detail: { module: owner, view },
+    }));
+  };
+
+  const activateRoute = (key, {
+    scrollToTop = true,
+    updateLocation = false,
+    replaceLocation = false,
+  } = {}) => {
+    const route = ADMIN_ROUTES[key];
+    if (!route || !setVisiblePanel(route.panel)) return false;
+
+    const changed = dashboard.dataset.activeRoute !== key ||
+      dashboard.dataset.activePanel !== route.panel ||
+      dashboard.dataset.activeSurface !== "";
+    dashboard.dataset.activeRoute = key;
+    dashboard.dataset.activePanel = route.panel;
+    dashboard.removeAttribute("data-admin-logistics-mode");
+    setCurrentNavigation(key);
 
     if (updateLocation) writeModuleLocation(key, { replace: replaceLocation });
-    // Module changes must jump immediately even when the page uses global smooth scrolling.
-    if (scrollToTop && changed) window.scrollTo({ top: 0, behavior: "instant" });
-    if (changed) {
-      dashboard.dispatchEvent(new CustomEvent("jb:admin-module-change", {
-        bubbles: false,
-        detail: { module: key }
+    dispatchModuleChange(route.owner, key);
+
+    if (route.operationView) openOperationView(route.owner, route.operationView);
+    if (route.catalogView) {
+      dashboard.dispatchEvent(new CustomEvent("jb:admin-route-change", {
+        detail: { route: key, owner: route.owner, catalogView: route.catalogView },
       }));
     }
+    if (route.logistics) {
+      dashboard.dataset.activeRoute = "logistics";
+      dashboard.setAttribute("data-admin-logistics-mode", "true");
+      const settings = dashboard.querySelector("#admin-panel-orders .public-orders-settings-group");
+      if (settings) settings.open = true;
+    } else {
+      const settings = dashboard.querySelector("#admin-panel-orders .public-orders-settings-group");
+      if (settings) settings.open = false;
+    }
+
+    if (scrollToTop && changed) window.scrollTo({ top: 0, behavior: "instant" });
+    if (changed) dashboard.dispatchEvent(new CustomEvent("jb:admin-route-change", {
+      detail: { route: key, owner: route.owner, panel: route.panel },
+    }));
     return true;
+  };
+
+  const activateSurface = (surfaceKey, routeKey = dashboard.dataset.activeRoute || "home") => {
+    const surface = ADMIN_SURFACES[surfaceKey];
+    if (!surface || !setVisiblePanel(surface.panel)) return false;
+    dashboard.dataset.activeRoute = routeKey;
+    dashboard.dataset.activePanel = surface.panel;
+    setCurrentNavigation(routeKey);
+    dispatchModuleChange(surface.owner, routeKey, surfaceKey);
+    openOperationView(surface.owner, surface.operationView);
+    if (surface.openLocations) {
+      const locations = dashboard.querySelector("#admin-locations-panel");
+      if (locations) locations.open = true;
+    }
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-surface-change", {
+      detail: { route: routeKey, surface: surfaceKey, owner: surface.owner },
+    }));
+    return true;
+  };
+
+  const resolveHash = hash => {
+    const key = String(hash || "").replace(/^#/, "").trim().toLowerCase();
+    if (key === "pdf") return { route: "catalog", surface: "pdf", legacy: true };
+    if (LEGACY_ADMIN_ROUTES[key]) return { route: LEGACY_ADMIN_ROUTES[key], legacy: true };
+    if (ADMIN_ROUTES[key]) return { route: key, legacy: false };
+    return null;
   };
 
   controls.forEach(button => {
     if (button.dataset.adminNavInitialized === "true") return;
     button.dataset.adminNavInitialized = "true";
     button.addEventListener("click", () => {
-      const activated = activate(button.dataset.adminNav, { updateLocation: true });
-      if (!activated) return;
+      const key = button.dataset.adminNav;
+      if (!activateRoute(key, { updateLocation: true })) return;
 
       if (button.hasAttribute("data-open-sale-form")) {
-        dashboard.dispatchEvent(new CustomEvent("jb:admin-operation-open", {
-          detail: { module: "sales", view: "register" }
-        }));
+        openOperationView("sales", "register");
         const formDetails = dashboard.querySelector(".sales-entry-details");
         if (formDetails) formDetails.open = true;
       }
     });
   });
 
+  dashboard.addEventListener("click", event => {
+    const surfaceButton = event.target.closest("[data-admin-surface-open]");
+    if (surfaceButton) {
+      const activeRoute = dashboard.dataset.activeRoute || "home";
+      activateSurface(surfaceButton.dataset.adminSurfaceOpen, activeRoute);
+      return;
+    }
+    const backButton = event.target.closest("[data-admin-surface-back]");
+    if (backButton) {
+      const destination = backButton.dataset.adminSurfaceBack;
+      activateRoute(destination, { updateLocation: false });
+    }
+  });
+
+  dashboard.addEventListener("jb:admin-route-select", event => {
+    const key = event.detail?.route;
+    if (typeof key === "string") activateRoute(key, { updateLocation: false });
+  });
+
+  dashboard.addEventListener("jb:admin-surface-open", event => {
+    const surface = event.detail?.surface;
+    const route = event.detail?.route || dashboard.dataset.activeRoute || "catalog";
+    if (typeof surface === "string") activateSurface(surface, route);
+  });
+
   const syncFromLocation = () => {
     const hash = window.location.hash.slice(1).trim().toLowerCase();
     if (hash === lastSyncedRoute) return;
     lastSyncedRoute = hash;
-    const key = moduleFromLocation();
-    if (!modules.has(hash)) {
+    const resolved = resolveHash(hash);
+    if (!resolved) {
       writeModuleLocation("home", { replace: true });
-      lastSyncedRoute = "home";
+      activateRoute("home", { scrollToTop: true });
+      return;
     }
-    activate(key, { scrollToTop: true });
-    closeDrawer();
+    activateRoute(resolved.route, { scrollToTop: true });
+    if (resolved.surface) activateSurface(resolved.surface, resolved.route);
   };
 
   navigation.dataset.initialized = "true";
   const initialHash = window.location.hash.slice(1).trim().toLowerCase();
-  if (!modules.has(initialHash)) writeModuleLocation("home", { replace: true });
-  activate(moduleFromLocation(), { scrollToTop: false });
+  const initial = resolveHash(initialHash);
+  if (!initial) {
+    writeModuleLocation("home", { replace: true });
+    activateRoute("home", { scrollToTop: false });
+  } else {
+    activateRoute(initial.route, { scrollToTop: false });
+    if (initial.surface) activateSurface(initial.surface, initial.route);
+  }
   window.addEventListener("popstate", syncFromLocation);
   window.addEventListener("hashchange", syncFromLocation);
   return true;
