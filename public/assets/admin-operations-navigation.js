@@ -12,6 +12,20 @@ function initializeAdminOperationNavigation() {
   const inlineReturn = new Map();
   const inlineOpeners = new Map();
 
+  // Multi-location stock belongs to Inventory, not general Settings.
+  const inventoryView = dashboard.querySelector('#admin-panel-home [data-operation-view="inventory"]');
+  const locationsPanel = dashboard.querySelector("#admin-locations-panel");
+  if (inventoryView && locationsPanel && !inventoryView.contains(locationsPanel)) {
+    inventoryView.append(locationsPanel);
+  }
+
+  const defaultMenuFor = module => {
+    const route = dashboard.dataset.activeRoute || "";
+    if (module === "credits") return route === "credits" ? "credit-menu" : "customer-menu";
+    if (module === "settings") return route === "security" ? "security-menu" : "menu";
+    return "menu";
+  };
+
   // Move the operating-expense payment panel into its owning module before view discovery.
   dashboard.querySelectorAll("[data-admin-inline-module]").forEach(section => {
     const owner = panels.get(section.dataset.adminInlineModule);
@@ -23,21 +37,22 @@ function initializeAdminOperationNavigation() {
   const setView = (module, view, { focusTarget = true, opener = null } = {}) => {
     const panel = panels.get(module);
     if (!panel) return false;
+    const resolvedView = view === "menu" ? defaultMenuFor(module) : view;
     const views = [...panel.querySelectorAll("[data-operation-view]")];
-    const target = views.find(section => section.dataset.operationView === view);
+    const target = views.find(section => section.dataset.operationView === resolvedView);
     if (!target) return false;
 
     if (opener) returnFocus.set(module, opener);
     views.forEach(section => {
       section.hidden = section !== target;
     });
-    panel.dataset.activeOperation = view;
+    panel.dataset.activeOperation = resolvedView;
     dashboard.dispatchEvent(new CustomEvent("jb:admin-operation-view-change", {
-      detail: { module, view }
+      detail: { module, view: resolvedView }
     }));
 
     if (focusTarget) {
-      if (view === "menu") {
+      if (resolvedView === "menu" || resolvedView.endsWith("-menu")) {
         const previous = returnFocus.get(module);
         focus(previous?.isConnected ? previous : target.querySelector("[data-operation-open], #credit-new-order"));
         returnFocus.delete(module);
