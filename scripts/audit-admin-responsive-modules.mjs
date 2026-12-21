@@ -444,6 +444,23 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           for (const view of operationConfig.views) {
             const operationPanel = page.locator('[data-admin-panel="' + operationConfig.panel + '"]');
             const menuCard = operationPanel.locator('[data-operation-view="' + operationConfig.menu + '"] [data-operation-open="' + view + '"]');
+            if (module === "reports") {
+              // Reports live inside the deliberately collapsed secondary dashboard disclosure on mobile.
+              // Open it through its visible summary before interacting with the analytics card.
+              const secondaryTools = operationPanel.locator(".admin-home-secondary");
+              const secondarySummary = secondaryTools.locator("summary");
+              assert.equal(await secondarySummary.isVisible(), true,
+                "Reports tools must remain reachable through the visible dashboard disclosure");
+              if (!(await secondaryTools.evaluate(node => node.open))) await secondarySummary.click();
+              await page.waitForFunction(() => {
+                const disclosure = document.querySelector("#admin-panel-home .admin-home-secondary");
+                return disclosure?.open === true;
+              }, null, {timeout:5000});
+              assert.equal(await menuCard.isVisible(), true,
+                "Analytics must become visible after opening the dashboard disclosure");
+              check("Reports submenu is revealed through the visible dashboard disclosure",
+                {viewport:viewport.name,theme,disclosureOpen:true});
+            }
             await menuCard.click();
             const operationView = operationPanel.locator('[data-operation-view="' + view + '"]');
             await operationView.waitFor({state:"visible",timeout:5000});
