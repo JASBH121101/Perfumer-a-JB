@@ -471,7 +471,7 @@ try {
         catalogFilterControlsMeetResponsiveDimensions: (() => {
           const desktop = initial.viewportWidth > 900;
           const tablet = initial.viewportWidth > 650 && initial.viewportWidth <= 900;
-          const mobileNarrow = initial.viewportWidth <= 340;
+          const mobileNarrow = initial.viewportWidth <= 380;
           const minimums = desktop
             ? { wrapperHeight: 60, labelFontSize: 12, selectHeight: 40, selectFontSize: 12, wrapperWidth: 125 }
             : tablet
