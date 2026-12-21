@@ -129,8 +129,8 @@ test("Maison JB exposes a persistent global light/dark storefront theme", () => 
   assert.ok(globalThemeScript.includes("localStorage.getItem(STORAGE_KEY)"));
   assert.ok(globalThemeScript.includes("localStorage.setItem(STORAGE_KEY, nextTheme)"));
   assert.ok(globalThemeScript.includes('new URLSearchParams(window.location.search).get("catalog-theme")'));
-  assert.ok(visualRefinements.includes("grid-template-rows: 12px 30px !important"));
-  assert.ok(visualRefinements.includes("min-height: 52px !important"));
+  assert.ok(visualRefinements.includes("grid-template-rows: 12px 40px !important"));
+  assert.ok(visualRefinements.includes("min-height: 60px !important"));
   assert.ok(!html.includes("catalog-filter-themes.css"));
   assert.ok(!html.includes("catalog-filter-theme.js"));
   assert.ok(!desktop.includes("body[data-storefront-template] .catalog-section .catalog-tools .search-wrap"));
