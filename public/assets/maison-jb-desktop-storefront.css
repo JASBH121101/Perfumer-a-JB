@@ -664,20 +664,4 @@
 }
 
 
-/* MAISON JB search field — keep Dark Luxury in every template and campaign state. */
-body[data-storefront-template] .catalog-section .catalog-tools .search-wrap,
-body[data-storefront-template] .catalog-section .catalog-tools .search-wrap:focus-within{
-  background:#1E1E1E!important;
-  border-color:#A8893A;
-}
-body[data-storefront-template] .catalog-section .catalog-tools .search-wrap input#search{
-  background:#1E1E1E!important;
-  color:#F3EEE9!important;
-  -webkit-text-fill-color:#F3EEE9;
-  color-scheme:dark;
-}
-body[data-storefront-template] .catalog-section .catalog-tools .search-wrap input#search::placeholder{
-  color:#BDB2B7!important;
-  -webkit-text-fill-color:#BDB2B7;
-  opacity:1;
-}
+/* Search theme colors are now owned by catalog-filter-themes.css. */
