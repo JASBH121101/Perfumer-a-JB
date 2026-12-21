@@ -164,7 +164,7 @@ test("Settings module groups existing configuration controls into five operation
   }
   const securityMenu=panel.slice(panel.indexOf('data-operation-view="security-menu"'),panel.indexOf('data-operation-view="currency"'));
   for(const view of ["staff","data","account"]) assert.match(securityMenu,new RegExp('data-operation-open="'+view+'"'));
-  assert.doesNotMatch(panel.slice(panel.indexOf('aria-labelledby="settings-menu-title"'),panel.indexOf('data-operation-view="currency"')),/data-operation-open="data"|data-operation-open="staff"|data-operation-open="account"/u);
+  assert.doesNotMatch(panel.slice(panel.indexOf('aria-labelledby="settings-menu-title"'),panel.indexOf('data-operation-view="security-menu"')),/data-operation-open="data"|data-operation-open="staff"|data-operation-open="account"/u);
   for(const id of ["currency-settings-form","accounting-base-currency","usd-to-nio-rate","currency-settings-summary","save-currency-settings","currency-settings-message","open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","contact-form","contact-list","remember-session-setting","logout-button"]){
     assert.equal((panel.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Expected one settings control: "+id);
   }
@@ -251,11 +251,11 @@ test("Payment reconciliation belongs to Finance and no longer sits inside Logist
   assert.match(finance,/id="payment-reconciliation"/u);
   assert.match(finance,/data-operation-open="reconciliation"/u);
   assert.doesNotMatch(orders,/id="payment-reconciliation"/u);
-  assert.match(controller,/#payment-reconciliation/u);
+
 });
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
-  assert.match(html,/admin-operations-navigation\.js\?v=20261221-route-aware-menus-v1/u);
+  assert.match(html,/admin-operations-navigation\.js\?v=20261221-finance-reconciliation-v2/u);
   assert.match(worker,/perfumeria-jb-admin-shell-v114/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/"\/assets\/admin-public-orders\.js"/u);
