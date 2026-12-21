@@ -9,6 +9,8 @@ const adminHtml = await readFile(new URL("../public/admin/index.html", import.me
 const adminCss = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const browserAudit = await readFile(new URL("../scripts/compare-browser-performance.mjs", import.meta.url), "utf8");
 const compactFiltersCss = await readFile(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
+const filterErgonomicsCss = await readFile(new URL("../public/assets/catalog-filter-ergonomics.css", import.meta.url), "utf8");
+const filterResponsiveCss = await readFile(new URL("../public/assets/catalog-filter-ergonomics-desktop-floor.css", import.meta.url), "utf8");
 
 // The visibility setting is sourced from catalog settings and defaults to automatic.
 test("Catalog type and commercial classification facets disappear when only one choice exists", () => {
@@ -36,14 +38,15 @@ test("Availability selector keeps its label fixed and its options concise", () =
 });
 
 
-test("Mobile independent filters keep their labels beside equal-height selects", () => {
-  const mobileBlock = compactFiltersCss.slice(compactFiltersCss.indexOf("/* Equal-height horizontal controls:"));
-  assert.match(mobileBlock, /grid-template-columns:max-content minmax\(0,1fr\)/u);
-  assert.match(mobileBlock, /height:44px;[\s\S]*?min-height:44px;[\s\S]*?max-height:44px/u);
-  assert.match(mobileBlock, /height:36px;[\s\S]*?min-height:36px;[\s\S]*?max-height:36px/u);
-  assert.match(mobileBlock, /white-space:nowrap/u);
-  assert.match(mobileBlock, /@media\(max-width:380px\)/u);
-  assert.doesNotMatch(mobileBlock, /height:74px|min-height:74px/u);
+test("Mobile independent filters keep labels above usable two-column selects", () => {
+  assert.match(filterErgonomicsCss, /@media \(max-width: 650px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
+  assert.match(filterErgonomicsCss, /grid-template-rows: auto auto/u);
+  assert.match(filterResponsiveCss, /grid-template-rows:13px 40px/u);
+  assert.match(filterResponsiveCss, /min-height:60px!important;[\s\S]*?height:60px!important/u);
+  assert.match(filterResponsiveCss, /min-height:40px!important;[\s\S]*?height:40px!important/u);
+  assert.match(compactFiltersCss, /filter-control-label[\s\S]*?font-size:12px !important/u);
+  assert.doesNotMatch(compactFiltersCss, /grid-template-columns:max-content minmax\(0,1fr\)/u);
+  assert.doesNotMatch(compactFiltersCss, /max-height:44px/u);
 });
 
 test("Out-of-stock filter is accepted by shared route state and URL serialization", () => {
