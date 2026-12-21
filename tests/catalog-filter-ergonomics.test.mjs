@@ -83,3 +83,14 @@ test("sole visible availability facet expands to the full filter row instead of 
   assert.match(css, /@media \(min-width: 381px\) and \(max-width: 650px\)[\s\S]*?height: 72px/u);
   assert.match(css, /@media \(max-width: 380px\)[\s\S]*?height: 70px/u);
 });
+
+test("final mobile filter override keeps all four facets compact", () => {
+  const block = css.slice(css.lastIndexOf("Mobile compact filter controls"));
+  assert.match(block, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
+  assert.match(block, /grid-template-rows: 13px 34px/u);
+  assert.match(block, /min-height: 54px !important/u);
+  assert.match(block, /height: 54px !important/u);
+  assert.match(block, /min-height: 34px !important/u);
+  assert.match(block, /#availability-filter-wrap:not\(\[hidden\]\)\s*\{\s*grid-column: auto !important/u);
+  assert.match(block, /@media \(max-width: 380px\)[\s\S]*?height: 50px !important/u);
+});
