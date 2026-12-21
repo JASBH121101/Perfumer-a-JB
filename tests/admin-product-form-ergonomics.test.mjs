@@ -104,3 +104,31 @@ test("Opening the product editor and changing wizard steps do not autofocus edit
   assert.doesNotMatch(wizard, /setWizardStep\(currentStep\+1,\{focus:true\}\)/u);
   assert.doesNotMatch(wizard, /setWizardStep\(currentStep-1,\{focus:true\}\)/u);
 });
+
+test("Admin browser audit records product-form geometry, typography and overflow evidence", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  for (const marker of [
+    "productFormViewports:[]",
+    "const measureProductForm=()=>editor.evaluate",
+    "undersizedControls:",
+    "smallLabels:",
+    "smallSupportingText:",
+    "undersizedActions:",
+    "pageOverflowElements:",
+    "editorOverflowElements:",
+    'product-form-"+viewport.name+"-"+theme+".png',
+  ]) assert.ok(audit.includes(marker), "Missing responsive product-form audit metric: " + marker);
+});
+
+test("Admin visual audit measures every product wizard step and advanced-field expansion", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  for (const marker of [
+    "for(let nextStep=2;nextStep<=3;nextStep++)",
+    "step-1-product-and-photos",
+    "step-2-details-and-olfactory-profile",
+    "step-3-inventory-and-publication",
+    "step-3-advanced-expanded",
+    "QA visual temporal",
+    "Never upload or submit files",
+  ]) assert.ok(audit.includes(marker), "Missing wizard visual-audit phase: " + marker);
+});
