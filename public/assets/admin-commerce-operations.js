@@ -230,9 +230,9 @@ $("#commerce-bundle-form")?.addEventListener("submit",async event=>{
     await adminApi("/api/admin/commerce/bundles",{method:"POST",body:JSON.stringify({
       bundleProductId:$("#commerce-bundle-product").value,components,
     })});
-    message("#commerce-operations-message","Combo guardado. La disponibilidad se calcula según el componente con menor existencia.","success");
+    message("#commerce-bundles-message","Combo guardado. La disponibilidad se calcula según el componente con menor existencia.","success");
     form.reset();renderProducts();await loadBundles();
-  }catch(error){message("#commerce-operations-message",error.message||"No se pudo guardar el combo.","error");}
+  }catch(error){message("#commerce-bundles-message",error.message||"No se pudo guardar el combo.","error");}
   finally{if(button)button.disabled=false;}
 });
 $("#commerce-bundle-list")?.addEventListener("click",async event=>{
@@ -242,8 +242,8 @@ $("#commerce-bundle-list")?.addEventListener("click",async event=>{
     await adminApi("/api/admin/commerce/bundles/"+encodeURIComponent(button.dataset.bundleProductId)+"/status",{
       method:"PATCH",body:JSON.stringify({isActive:button.dataset.bundleActive==="true"}),
     });
-    await loadBundles();message("#commerce-operations-message","Estado del combo actualizado.","success");
-  }catch(error){message("#commerce-operations-message",error.message||"No se pudo cambiar el combo.","error");}
+    await loadBundles();message("#commerce-bundles-message","Estado del combo actualizado.","success");
+  }catch(error){message("#commerce-bundles-message",error.message||"No se pudo cambiar el combo.","error");}
   finally{button.disabled=false;}
 });
 $("#commerce-after-sales-order")?.addEventListener("change",event=>{
