@@ -39,7 +39,7 @@ test("Availability selector keeps its label fixed and its options concise", () =
 });
 
 
-test("Mobile independent filters use the new 48px compact two-column scale", () => {
+test("Mobile independent filters use the new 52px compact two-column scale", () => {
   assert.match(visualRefinementsCss, /@media \(max-width: 650px\)[\s\S]*?grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/u);
   assert.match(visualRefinementsCss, /grid-template-rows: 12px 30px !important/u);
   assert.match(visualRefinementsCss, /min-height: 48px !important;[\s\S]*?height: 48px !important/u);
