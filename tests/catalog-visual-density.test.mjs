@@ -26,8 +26,8 @@ test("availability filter keeps all stock states and uses compact theme-aware co
     '<option value="on_order">Bajo pedido</option>',
     '<option value="out_of_stock">Agotado</option>',
   ]) assert.ok(selector.includes(option), "Missing availability option: " + option);
-  assert.ok(visualRefinementsCss.includes("height: 30px !important"));
-  assert.ok(visualRefinementsCss.includes("min-height: 52px !important"));
+  assert.ok(visualRefinementsCss.includes("height: 40px !important"));
+  assert.ok(visualRefinementsCss.includes("min-height: 60px !important"));
   assert.ok(globalThemeCss.includes('.product-status-strip .product-availability[data-availability="on-order"]'));
   assert.ok(store.includes("statusStrip.append(availabilityLabel)"));
 });
