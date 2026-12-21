@@ -13,11 +13,14 @@ test("Catalog opens with progressive-disclosure operation cards only", () => {
   const section = html.slice(catalogStart, catalogEnd);
   assert.ok(catalogStart >= 0 && catalogEnd > catalogStart);
   assert.match(section, /id="catalog-menu"[^>]*class="admin-card catalog-module-menu"/u);
-  for (const action of ["products", "new-product", "sale", "suppliers"]) {
+  for (const action of ["products", "new-product", "sale", "suppliers", "bundles", "pdf"]) {
     assert.match(section, new RegExp('data-catalog-open="' + action + '"', "u"));
   }
   assert.match(section, /data-catalog-view="products"[^>]*hidden/u);
   assert.match(section, /data-catalog-view="suppliers"[^>]*hidden/u);
+  assert.match(section, /data-catalog-view="bundles"[^>]*hidden/u);
+  assert.match(section, /id="commerce-bundle-form"/u);
+  assert.match(controller, /action === "bundles"[\s\S]*?setCatalogView\("bundles"\)/u);
   assert.match(section, /id="products-table"/u);
   assert.match(section, /id="category-form"/u);
   assert.match(html, /id="product-editor"/u);
