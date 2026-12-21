@@ -141,7 +141,7 @@ PR #446 es el PR canónico para reunir esta línea de trabajo. Los PR #438, #440
 - Añadidos: migración 0043, validación de dominio y DB, endpoint de categoría principal, selector Admin, proyección pública, filtros de catálogo/PDF y pruebas de regresión.
 - Pendiente: aprobar y ejecutar la migración de base de datos; no se ha aplicado a Neon ni a producción.
 - Pendiente: mapa fino de permisos por rol para las 13 secciones y auditoría de las vistas ambiguas.
-- La navegación de 13 rutas ya existe en la interfaz, pero la migración física de todos los subpaneles/controladores todavía requiere revisión.
+- La navegación de 13 rutas existe; Seguridad y usuarios ya tiene un panel físico propio. Las rutas compartidas restantes (Compras/Catálogo, Inventario/Inicio, Reportes/Inicio, Logística/Pedidos, Clientes/Créditos y Finanzas/Gastos) todavía requieren migración física con sus controladores y permisos por subvista.
 - No se han cambiado precios, costos, stock, ventas, créditos, compras ni pedidos.
 
 ## Auditoría detallada de vistas actuales y permisos (verificado en el HTML y scripts)
@@ -206,7 +206,7 @@ La migración está comprometida en el PR, pero **no se ha aplicado a Neon ni a 
 - La comparación de rendimiento contra `main` se hizo en previews locales con datos sintéticos. En Admin, el candidato aumentó DOM en 4.5% y transferencia en 4.2%; el LCP de escritorio fue 116 ms frente a 68 ms en baseline en esa medición. Son resultados de laboratorio, no una prueba de carga ni un SLA de producción.
 - La prueba de extremo a extremo contra staging fue **solo GET**: leyó catálogo, detalle y medios desde el Worker/Neon/R2 de staging. No usó credenciales, no inició sesión y no realizó escrituras; la lectura de reseñas exclusiva del candidato utilizó un fixture sintético.
 - La migración `0043_catalog_category_hierarchy.sql` sigue en el PR y no se ha aplicado a Neon ni a producción.
-- La navegación expone 13 rutas lógicas, pero siguen existiendo ocho paneles físicos. La migración física de todos los controladores, subpaneles y permisos por vista continúa pendiente.
+- La navegación expone 13 rutas lógicas y nueve paneles físicos. Seguridad y usuarios ya está separado de Configuración; las rutas compartidas restantes y la reasignación de vistas/controladores siguen pendientes.
 
 Este apartado sustituye el estado de sondeo anterior que indicaba que JB Expert QA aún estaba ejecutándose.
 
@@ -216,7 +216,7 @@ Este apartado sustituye el estado de sondeo anterior que indicaba que JB Expert 
 |---|---|---|---|
 | Pantallas y componentes | PASS parcial | Matrices responsive, accesibilidad automatizada, pruebas del formulario, visor, filtros y catálogo. | Resolver/revisar los hallazgos de tipografía, tamaños de controles, DOM y confirmar componentes no cubiertos por escenarios. |
 | Submódulos | PASS parcial | Flujos de catálogo, categorías, PDF, imágenes, contactos, navegación, PWA y pedido público con fixtures. | Completar recorridos cruzados y casos límite para cada subvista, sin asumir que un test puntual cubre todo el submódulo. |
-| Módulos principales | PENDING | Existen 13 rutas lógicas en navegación y matriz responsive. | La aplicación conserva ocho paneles físicos; falta migrar propiedad real de vistas/controladores y validar las 13 áreas de punta a punta. |
+| Módulos principales | PARCIAL | Existen 13 rutas lógicas y nueve paneles físicos, con Seguridad y usuarios ya independiente. | Falta separar físicamente los módulos restantes que todavía comparten panel y validar cada área de punta a punta. |
 | Autorización y seguridad | PARCIAL | Tests RBAC por roles/permisos, guardas del Worker, pruebas de sesión, origen y seguridad; `npm audit` encontró 0 vulnerabilidades. | Revisar manualmente sinks HTML marcados por heurística, validar rutas y vistas bajo cada rol en navegador y probar con identidad real. |
 | Base de datos e integraciones | PARCIAL | Pruebas de dominio/repositorio/SQL y lecturas GET de staging a Worker, Neon y R2. | Aplicar y verificar la migración 0043 mediante proceso autorizado; probar persistencia real y escrituras seguras en entorno de staging controlado. |
 | Admin completo | PENDING | Flujos locales aislados y fixtures sintéticos; varios checks automatizados PASS. | Autenticación real del propietario, permisos efectivos y persistencia real de ventas/compras/inventario/finanzas. |
@@ -254,3 +254,16 @@ La primera pasada de compactación provocó una colisión con reglas de filtros 
 - Disponibilidad conserva una posición de filtro uniforme, sin expandirse arbitrariamente a una fila completa.
 
 La corrección de filtros fue cubierta por JB Expert QA en el snapshot de código `64fd0c1ee8f6d41a41da616323ccb64392326a07` (run 6176, conclusión success). Los hallazgos de navegador que permanecen abiertos están enumerados en la matriz de certificación anterior.
+
+## Iteración 2 — separación física de Seguridad y usuarios (21 dic 2026)
+
+- Se creó el panel físico `#admin-panel-security`, independiente de `#admin-panel-settings`, y se actualizó `aria-controls` en la ruta principal.
+- Se trasladaron sin duplicar IDs ni formularios las vistas `security-menu`, `audit-backups`, `staff` y `account`; incluyen personal/roles, bitácora y respaldos cifrados de PostgreSQL, cierre de sesión y passkeys.
+- La preferencia «Recordar sesión» quedó dentro de Cuenta y sesión, dentro de Seguridad.
+- La exportación y verificación local JSON/CSV del catálogo permanece en Configuración → Exportación y verificación local; el mensaje UI diferencia esta exportación de una copia cifrada PostgreSQL en R2.
+- `admin-route-access.mjs` mantiene la matriz de trece rutas y ahora asigna Seguridad al panel físico `security`. La ruta Configuración conserva su panel y permiso separado. No se modificaron roles ni permisos del Worker, endpoints, API, tablas ni migraciones.
+- `admin-operations-navigation.js`, `admin-navigation.js`, `admin-staff-management.js` y `admin-security-management.js` quedaron conectados al módulo físico nuevo. El Service Worker ya precarga el módulo de matriz de permisos.
+- Se añadieron/actualizaron pruebas de navegación, operación, RBAC, paneles físicos y acceso por rol para distinguir Configuración de Seguridad.
+- Validación del último SHA funcional antes de documentación: suite, Worker dry-run, smoke y JB Expert QA pendientes de resultado final en el SHA vigente. No se presenta el cambio como aprobado hasta que terminen.
+
+**Pendiente:** la separación física de las rutas compartidas restantes y la verificación real de sesión/persistencia en staging. Sin merge, sin despliegue y sin migraciones a Neon.
