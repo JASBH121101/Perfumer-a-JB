@@ -224,29 +224,44 @@ test("RBAC migration seeds fixed least-privilege roles and indexed audit history
   assert.match(migration, /ON CONFLICT \(role_key\) DO UPDATE/u);
 });
 
-test("Admin staff panel is owner-only and exposes role controls and audit history", async () => {
+test("Security panel keeps staff, audit, encrypted backups and passkeys behind their owner and RBAC guards", async () => {
   const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../public/assets/admin-staff-management.js", import.meta.url), "utf8");
+  const securityManager = await readFile(new URL("../public/assets/admin-security-management.js", import.meta.url), "utf8");
   const serviceWorker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
-  assert.match(html, /data-operation-view="security-menu"/u);
-  assert.match(html, /data-operation-open="staff"/u);
-  assert.match(html, /data-operation-open="data"/u);
-  assert.match(html, /data-operation-open="account"/u);
-  assert.doesNotMatch(html.slice(html.indexOf('aria-labelledby="settings-menu-title"'),html.indexOf('data-operation-view="security-menu"')),/data-operation-open="data"|data-operation-open="staff"|data-operation-open="account"/u);
-  assert.match(html, /id="admin-staff-form"/u);
-  assert.match(html, /id="admin-staff-audit-list"/u);
+  const securityStart = html.indexOf('id="admin-panel-security"');
+  const settingsStart = html.indexOf('id="admin-panel-settings"');
+  const securityPanel = html.slice(securityStart, html.indexOf('id="product-editor"', securityStart));
+  const settingsPanel = html.slice(settingsStart, securityStart);
+
+  assert.match(html, /id="admin-nav-security"[^>]*aria-controls="admin-panel-security"/u);
+  assert.match(securityPanel, /data-admin-panel="security"/u);
+  assert.match(securityPanel, /data-operation-view="security-menu"/u);
+  assert.match(securityPanel, /data-operation-open="staff"/u);
+  assert.match(securityPanel, /data-operation-open="audit-backups"/u);
+  assert.match(securityPanel, /data-operation-open="account"/u);
+  assert.match(securityPanel, /data-operation-view="audit-backups"/u);
+  assert.match(securityPanel, /id="admin-staff-form"/u);
+  assert.match(securityPanel, /id="admin-staff-audit-list"/u);
+  assert.match(securityPanel, /id="admin-security-management"/u);
+  assert.match(securityPanel, /id="security-backup-register-form"/u);
+  assert.match(securityPanel, /id="admin-passkeys-card"/u);
+  assert.match(securityPanel, /id="logout-button"/u);
+  assert.match(securityPanel, /id="remember-session-setting"/u);
+  assert.match(settingsPanel, /data-operation-open="data"/u);
+  assert.match(settingsPanel, /id="export-json"/u);
+  assert.doesNotMatch(settingsPanel, /id="admin-security-management"|id="admin-staff-form"|id="admin-passkeys-card"/u);
+
   assert.match(script, /isOwner !== true/u);
   assert.match(script, /data-staff-role/u);
-  assert.match(script, /api\/admin\/audit/u);
   assert.match(script, /getAdminRouteAccess\(user\)/u);
   assert.match(script, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
-  assert.match(script, /admin-route-access\.mjs\?v=20261221-route-access-matrix-v1/u);
+  assert.match(script, /admin-route-access\.mjs\?v=20261221-route-access-matrix-v2-security-panel/u);
+  assert.match(script, /const securityPanel = document\.querySelector\("#admin-panel-security"\)/u);
+  assert.match(script, /dashboard\.dataset\.activeModule === "security"/u);
   assert.doesNotMatch(script, /canInventory/u);
-  assert.match(script, /action === "bundles"\) button\.hidden = !canCatalogWrite/u);
-  assert.match(script, /if \(button\) button\.hidden = !allowed/u);
-  assert.match(script, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
-  assert.match(script, /admin-home-actions/u);
-  assert.match(script, /stats-grid/u);
+  assert.match(securityManager, /currentUser\?\.isOwner/u);
+  assert.match(securityManager, /event\.detail\?\.module === "security"/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v116/u);
   assert.match(serviceWorker, /admin-staff-management\.js/u);
   assert.match(serviceWorker, /admin-security-management\.js/u);
