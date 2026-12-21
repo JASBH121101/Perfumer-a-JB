@@ -198,6 +198,7 @@ test("Catalog owns combo configuration while Logistics owns delivery and after-s
   const productEditorStart=html.indexOf('id="product-editor"',catalogStart);
   const ordersStart=html.indexOf('id="admin-panel-orders"');
   const financeStart=html.indexOf('id="admin-panel-expenses"');
+  assert.ok(productEditorStart>catalogStart,"Product editor follows the catalog module");
   const catalog=html.slice(catalogStart,productEditorStart);
   const logistics=html.slice(ordersStart,financeStart);
   assert.match(catalog,/id="catalog-bundles-view"[^>]*data-catalog-view="bundles"/u);
