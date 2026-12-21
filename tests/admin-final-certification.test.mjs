@@ -51,7 +51,7 @@ test("mobile Admin shell keeps responsive assets and the current PWA cache gener
 
 test("JB Expert QA includes the integrated mobile and responsive Admin certification", () => {
   assert.match(workflow, /node --test tests\/\*\.test\.mjs/u);
-  assert.match(workflow, /Matriz responsive del Admin/u);
+  assert.match(workflow, /Matriz responsive de las trece rutas Admin/u);
   assert.match(workflow, /Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión/u);
   assert.match(workflow, /Auditoría PWA instalable y fallback offline — Admin/u);
 });
