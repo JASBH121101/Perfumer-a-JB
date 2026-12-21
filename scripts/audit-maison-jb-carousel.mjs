@@ -473,12 +473,12 @@ try {
           const tablet = initial.viewportWidth > 650 && initial.viewportWidth <= 900;
           const mobileNarrow = initial.viewportWidth <= 340;
           const minimums = desktop
-            ? { wrapperHeight: 82, labelFontSize: 15, selectHeight: 44, selectFontSize: 16, wrapperWidth: 170 }
+            ? { wrapperHeight: 78, labelFontSize: 14, selectHeight: 42, selectFontSize: 15, wrapperWidth: 170 }
             : tablet
-              ? { wrapperHeight: 78, labelFontSize: 14, selectHeight: 44, selectFontSize: 15, wrapperWidth: 260 }
+              ? { wrapperHeight: 78, labelFontSize: 14, selectHeight: 42, selectFontSize: 15, wrapperWidth: 170 }
               : mobileNarrow
-                ? { wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14, wrapperWidth: initial.viewportWidth - 60 }
-                : { wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14, wrapperWidth: 145 };
+                ? { wrapperHeight: 58, labelFontSize: 10.5, selectHeight: 39, selectFontSize: 12, wrapperWidth: 120 }
+                : { wrapperHeight: 60, labelFontSize: 11, selectHeight: 40, selectFontSize: 12, wrapperWidth: 130 };
           return initial.catalogFilterControls.length === 4 &&
             initial.catalogFilterControls.every(control =>
               control.wrapperHeight >= minimums.wrapperHeight &&
