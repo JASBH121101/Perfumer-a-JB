@@ -45,7 +45,7 @@ test("Existing Admin DOM hooks remain unique and available", () => {
   }
 });
 
-test("Backup and export tools live in Settings, not in the dashboard header", () => {
+test("Backup and export tools live under Security, not in the configuration menu or dashboard header", () => {
   const titleStart = html.indexOf('<div class="admin-title">');
   const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const settingsStart = html.indexOf('id="admin-panel-settings"');
@@ -61,6 +61,11 @@ test("Backup and export tools live in Settings, not in the dashboard header", ()
     assert.ok(position > backupStart && position < editorStart, id + " must remain available in Settings");
   }
   assert.match(html, /id="admin-backup-title">Respaldo y exportación/u);
+  const securityMenuStart=html.indexOf('data-operation-view="security-menu"');
+  const settingsMenuStart=html.indexOf('aria-labelledby="settings-menu-title"');
+  const settingsMenuEnd=html.indexOf('data-operation-view="currency"',settingsMenuStart);
+  assert.match(html.slice(securityMenuStart,html.indexOf('data-operation-view="currency"',securityMenuStart)),/data-operation-open="data"/u);
+  assert.doesNotMatch(html.slice(settingsMenuStart,settingsMenuEnd),/data-operation-open="data"|data-operation-open="account"/u);
   assert.match(html, /class="admin-backup-actions" role="group" aria-label="Acciones de respaldo y exportación"/u);
   assert.match(html, /class="button button-outline admin-backup-action"/u);
 });
