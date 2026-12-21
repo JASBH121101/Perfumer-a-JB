@@ -7,6 +7,8 @@ const store = readFileSync(new URL("../public/assets/store.js", import.meta.url)
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
+const catalogFilterCss = readFileSync(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
+const storefrontHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const mobileCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 
 test("static hero browser audit runs only against an isolated local preview with the product carousel disabled", () => {
@@ -192,4 +194,64 @@ test("carousel audit measures desktop editorial text clipping and readability", 
   assert.ok(audit.includes("carouselEditorialDescriptionNotClipped"));
   assert.ok(audit.includes("carouselEditorialTypographyLegible"));
   assert.ok(audit.includes("desktopTypographyMeetsLegibilityFloor"));
+});
+
+
+test("Chromium visual audit measures all four catalog filter controls at readable, usable dimensions", () => {
+  for (const viewport of ["mobile-320", "mobile-360", "mobile-390", "mobile-breakpoint-650", "desktop-breakpoint-651", "tablet-768", "tablet-820", "small-desktop-1024", "laptop-1280", "desktop-1366", "desktop-1536", "wide-1920"]) {
+    assert.ok(audit.includes(viewport), "Missing filter-control viewport: " + viewport);
+  }
+  for (const metric of [
+    "catalogFilterControls",
+    "wrapperWidth",
+    "wrapperHeight",
+    "labelFontSize",
+    "selectWidth",
+    "selectHeight",
+    "selectFontSize",
+    "selectInsideWrapper",
+    "catalogFilterControlsMeetResponsiveDimensions",
+  ]) assert.ok(audit.includes(metric), "Missing measured filter-control metric: " + metric);
+  assert.match(audit, /document\.querySelectorAll\("\.catalog-section \.catalog-tools \.filter-select-wrap"\)/u);
+  assert.match(audit, /catalogFilterControls\.length === 4/u);
+  assert.match(audit, /wrapperHeight: 82, labelFontSize: 15, selectHeight: 44, selectFontSize: 16/u);
+  assert.match(audit, /wrapperHeight: 78, labelFontSize: 14, selectHeight: 44, selectFontSize: 15/u);
+  assert.match(audit, /wrapperHeight: 72, labelFontSize: 13, selectHeight: 42, selectFontSize: 14/u);
+  assert.match(audit, /selectInsideWrapper/u);
+});
+
+
+
+test("catalog filters use full-size desktop, tablet, and mobile controls with a cache-busted stylesheet", () => {
+  assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css"));
+  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v5"));
+  const guard = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Final catalog-filter control sizing"));
+  assert.ok(guard.length > 0);
+  for (const declaration of [
+    "grid-template-columns: repeat(4, minmax(0, 1fr)) !important;",
+    "min-height: 82px !important;",
+    "font-size: 15px !important;",
+    "height: 44px !important;",
+    "font-size: 16px !important;",
+    "@media (min-width: 651px) and (max-width: 900px)",
+    "grid-template-columns: repeat(2, minmax(0, 1fr)) !important;",
+    "@media (max-width: 650px)",
+    "font-size: 13px !important;",
+    "font-size: 14px !important;",
+    "@media (max-width: 340px)",
+    "grid-template-columns: minmax(0, 1fr) !important;",
+  ]) assert.ok(guard.includes(declaration), "Missing expected filter-control rule: " + declaration);
+  const responsiveType = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Raise the two filters targeted"));
+  assert.ok(responsiveType.includes("#catalogo.catalog-section .catalog-tools select#category-filter"));
+  assert.ok(responsiveType.includes("#catalogo.catalog-section .catalog-tools select#availability-filter"));
+  assert.ok(!responsiveType.includes("#catalogo .catalog-section .catalog-tools"));
+});
+
+
+test("catalog classification filter retains its distinct MAISON JB burgundy boundary", () => {
+  assert.ok(storefrontHtml.includes("filter-control-dimensions=20261219-v5"));
+  const classificationGuard = catalogFilterCss.slice(catalogFilterCss.lastIndexOf("Preserve the established burgundy classification control"));
+  assert.ok(classificationGuard.includes("#family-navigation"));
+  assert.ok(classificationGuard.includes("background: #1E1E1E !important;"));
+  assert.ok(classificationGuard.includes("border-color: #493740 !important;"));
 });
