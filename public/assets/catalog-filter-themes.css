@@ -8,6 +8,7 @@
   --catalog-filter-light-accent: #88672F;
   --catalog-filter-light-border: #E0D5C1;
 }
+.catalog-theme-switch-row { display:flex;justify-content:flex-end;align-items:center;margin:8px 0 0; }
 .catalog-theme-toggle {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   min-height:38px;padding:0 12px;border:1px solid #A8893A;border-radius:999px;
