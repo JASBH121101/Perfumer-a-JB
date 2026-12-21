@@ -111,6 +111,14 @@ test("Synthetic mobile audit uses explicit one-shot bootstrap failure injection 
   assert.doesNotMatch(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\)/u);
 });
 
+test("Responsive Admin auditor classifies settings-style module headers as primary headings", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  const admin = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(audit, /primaryHeadingSizes=visibleHeadings\.filter\(node=>!node\.closest\("\.card-heading"\)\)/u);
+  assert.match(audit, /cardHeadingSizes=visibleHeadings\.filter\(node=>node\.closest\("\.card-heading"\)\)/u);
+  assert.match(admin, /<header class="admin-settings-heading public-orders-heading">[\\s\\S]*?<h2>Pedidos públicos<\\/h2>/u);
+});
+
 test("Responsive Admin auditor covers all six current Catalog operations", async () => {
   const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
   for (const action of ["products","new-product","sale","suppliers","bundles","pdf"]) {
