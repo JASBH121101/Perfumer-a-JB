@@ -970,7 +970,7 @@ test("MAISON JB occasion carousel gives the bottle more visual space and opens t
 
 test("product availability sits in a dedicated strip above the photo", async () => {
   const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
-  const end = store.indexOf("\\nfunction renderOccasionDiscoverySections", start);
+  const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   const sharing = await readFile(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
   const compact = await readFile(new URL("../public/assets/catalog-compact-visual-refinements.css", import.meta.url), "utf8");
@@ -981,4 +981,4 @@ test("product availability sits in a dedicated strip above the photo", async () 
   assert.ok(!sharing.includes(".product-visual > .product-availability{"));
   assert.ok(compact.includes(".product-status-strip .product-availability"));
   assert.ok(compact.includes("grid-template-rows: 28px auto minmax(0,1fr)"));
-}););
+});
