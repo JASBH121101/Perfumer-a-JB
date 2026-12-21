@@ -108,7 +108,7 @@ body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-secti
   }
 }
 
-/* Mobile: full-width search followed by two columns of 48px filter controls. */
+/* Mobile: full-width search followed by two columns of compact, readable filter controls. */
 @media (max-width: 650px) {
   body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools {
     display: grid !important;
@@ -156,7 +156,7 @@ body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-secti
     height: 40px !important;
     max-height: 40px !important;
     padding-inline: 4px 18px !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
   }
 }
 
