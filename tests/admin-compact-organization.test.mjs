@@ -4,8 +4,14 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-const styles = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
-const adminMobileStyles = readFileSync(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
+const styles = [
+  readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8"),
+  readFileSync(new URL("../public/assets/admin-mobile-pwa-navigation.css", import.meta.url), "utf8"),
+].join("\n");
+const adminMobileStyles = [
+  readFileSync(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8"),
+  readFileSync(new URL("../public/assets/admin-mobile-ux-category-hierarchy.css", import.meta.url), "utf8"),
+].join("\n");
 const worker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Admin main navigation follows the operational priority order", () => {
@@ -60,5 +66,5 @@ test("Directory filter controls remain compact and responsive on mobile", () => 
 test("Admin assets and PWA shell invalidate the previous cached interface", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?v=20261221-stock-only-sales-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v115/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v116/u);
 });
