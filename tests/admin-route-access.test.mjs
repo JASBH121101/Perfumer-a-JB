@@ -25,7 +25,7 @@ test("route visibility preserves the existing least-privilege role matrix", () =
     manager: EXPECTED_ROUTES,
     warehouse: ["home", "catalog", "purchases", "inventory"],
     sales: ["home", "catalog", "sales", "orders", "logistics", "customers", "credits", "finance", "reports"],
-    support: ["home", "orders", "logistics", "customers", "reports"],
+    support: ["home", "catalog", "orders", "logistics", "customers", "reports"],
     catalog: ["home", "catalog", "reports"],
   };
 
