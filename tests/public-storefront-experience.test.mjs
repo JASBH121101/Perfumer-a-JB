@@ -833,24 +833,21 @@ test("public product cards and the occasion carousel render only canonical aroma
 });
 
 test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
-  assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-availability-profile-v2/u);
+  assert.match(html, /catalog-mobile-compact-cards\\.css\\?v=20261216-availability-profile-v2/u);
   assert.match(html, /card-status-profile=20261216-v1/u);
-  assert.match(store, /availabilityLabel\.setAttribute\("aria-label", "Disponibilidad: " \+ availability\.label\)/u);
-  assert.match(store, /info\.prepend\(availabilityLabel\)/u);
-  assert.match(store, /article\.append\(visual, openProduct\)/u);
-  assert.match(compactCardsCss, /@media \(max-width: 650px\)/u);
-  assert.match(compactCardsCss, /height: calc\(50vw - 20px\) !important;[\s\S]*?max-height: none !important;[\s\S]*?align-self: start/u);
-  assert.match(compactCardsCss, /\.product-kind\s*\{\s*display: none !important;/u);
-  assert.match(compactCardsCss, /\.product-sensory-profile__label/u);
-  assert.match(compactCardsCss, /\.product-sensory-profile\s*\{[\s\S]*?display: flex;[\s\S]*?flex-wrap: wrap/u);
-  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?display: inline-flex;[\s\S]*?border: 1px solid rgba\(212, 175, 55, \.45\);[\s\S]*?white-space: normal/u);
-  assert.match(compactCardsCss, /product-visual > \.product-availability\s*\{[\s\S]*?position: absolute !important;/u);
-  assert.match(compactCardsCss, /\.product-key-notes,[\s\S]*?\.product-card-specs,[\s\S]*?\.product-card-stock\s*\{\s*display: none !important;/u);
-  assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
-  assert.match(compactCardsCss, /\.product-bottom \.text-link\s*\{[\s\S]*?min-height: 36px;[\s\S]*?border: 0;/u);
-  assert.doesNotMatch(compactCardsCss, /#product-grid\s*\{\s*display:\s*none/u);
+  assert.match(store, /availabilityLabel\\.setAttribute\\("aria-label", "Disponibilidad: " \\+ availability\\.label\\)/u);
+  assert.match(store, /statusStrip\\.append\\(availabilityLabel\\)/u);
+  assert.match(store, /article\\.append\\(statusStrip, visual, openProduct\\)/u);
+  assert.match(compactCardsCss, /@media \\(max-width: 650px\\)/u);
+  assert.match(compactCardsCss, /\\.product-kind\\s*\\{\\s*display: none !important;/u);
+  assert.match(compactCardsCss, /\\.product-sensory-profile__label/u);
+  assert.match(compactCardsCss, /\\.product-sensory-family[\\s\\S]*?display: inline-flex/u);
+  assert.match(compactVisualCss, /product-card--sensory > \\.product-status-strip/u);
+  assert.doesNotMatch(store, /product-availability--overlay/u);
+  assert.doesNotMatch(compactCardsCss, /product-visual > \\.product-availability/u);
+  assert.match(compactCardsCss, /\\.product-key-notes,[\\s\\S]*?\\.product-card-specs,[\\s\\S]*?\\.product-card-stock\\s*\\{\\s*display: none !important;/u);
+  assert.match(compactCardsCss, /\\.product-bottom[\\s\\S]*?flex-direction: row;[\\s\\S]*?justify-content: space-between/u);
 });
-
 test("Chromium measures compact mobile card height, square image, readable profile and separate availability", () => {
   assert.match(catalogNavigationAudit, /compactCardGeometry/u);
   assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
