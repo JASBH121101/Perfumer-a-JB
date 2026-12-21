@@ -120,17 +120,28 @@ const availableTests = [
   "tests/security-headers.test.mjs",
 ];
 
-test("El cambio del selector/workflow ejecuta solo la certificación de política QA", () => {
+test("Cambiar los workflows que definen los gates o el selector exige certificación integral", () => {
   const result = classifyChangedFiles(
-    [".github/workflows/jb-expert-qa.yml", ".github/workflows/project-tests.yml", "scripts/select-qa-scope.mjs", "scripts/qa-scope-cli.mjs"],
+    [
+      ".github/workflows/jb-expert-qa.yml",
+      ".github/workflows/project-tests.yml",
+      "scripts/select-qa-scope.mjs",
+      "scripts/qa-scope-cli.mjs",
+      "tests/qa-scope-selector.test.mjs",
+    ],
     { availableTests },
   );
-  assert.equal(result.full, false);
-  assert.deepEqual(result.tests, ["tests/qa-scope-selector.test.mjs"]);
-  assert.equal(result.runBrowser, false);
-  assert.equal(result.runWorker, false);
-  assert.equal(result.runDependencies, false);
+  assert.equal(result.full, true);
+  assert.deepEqual(result.unmapped, []);
+  assert.deepEqual(result.tests, [...new Set(availableTests)].sort());
+  assert.equal(result.runBrowser, true);
+  assert.equal(result.runProjectAudit, true);
+  assert.equal(result.runWorker, true);
+  assert.equal(result.runDependencies, true);
+  assert.equal(result.runInstall, true);
+  assert.equal(result.runEngine, true);
   assert.equal(result.runScopeGuard, false);
+  assert.ok(Object.values(result.audits).every(Boolean));
 });
 
 test("Retirar el workflow, auditor y contrato exclusivos de PDF A4 ejecuta solo la política QA", () => {

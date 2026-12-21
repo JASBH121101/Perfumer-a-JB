@@ -193,7 +193,8 @@ jobs:
       - name: Obtener fuente versionada de JB Expert QA
         if: steps.source.outputs.found == 'true' && (steps.qa_scope.outputs.run_engine == 'true' || steps.npm_package_scope.outputs.run_validation == 'true')
         env:
-          ENGINE_SHA: f75b95744084f0ad4626eea7b1cdbe12dfd788ef
+          ENGINE_SHA: 415b67b0056fa641f93c47adb970f4927100f81c
+          ENGINE_RELEASE_VERSION: "0.8.1"
         run: |
           set -euo pipefail
           engine_source="$RUNNER_TEMP/jb-expert-qa-source"
@@ -204,7 +205,9 @@ jobs:
           git -C "$engine_source" checkout --detach FETCH_HEAD
           actual_sha="$(git -C "$engine_source" rev-parse HEAD)"
           test "$actual_sha" = "$ENGINE_SHA"
-          echo "JB Expert QA fuente fijada en $actual_sha"
+          engine_release_version="$(node -e 'const fs=require("node:fs"); process.stdout.write(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).version)' "$engine_source/package.json")"
+          test "$engine_release_version" = "$ENGINE_RELEASE_VERSION"
+          echo "JB Expert QA fuente fijada en $actual_sha (monorepo $engine_release_version)"
 
       - name: Preparar paquete npm local de JB Expert QA
         if: steps.source.outputs.found == 'true' && (steps.qa_scope.outputs.run_engine == 'true' || steps.npm_package_scope.outputs.run_validation == 'true')
