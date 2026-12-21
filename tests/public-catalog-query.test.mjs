@@ -108,7 +108,7 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
   assert.equal(result.selectedProductType, "");
 
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
-  assert.ok(countCall.sql.includes("catalog_category_id = ?"));
+  assert.ok(countCall.sql.includes("catalog_category_id IN (?)"));
   assert.ok(countCall.sql.includes("attributes_json::jsonb ->> ?"));
   assert.deepEqual(countCall.values, [
     "category-perfumes",
