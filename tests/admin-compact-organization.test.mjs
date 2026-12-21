@@ -44,6 +44,12 @@ test("category administration exposes an optional parent selector and a persiste
   assert.match(script, /Categoría principal/u);
 });
 
+test("Category hierarchy row controls become a three-column compact grid on mobile", () => {
+  assert.match(adminMobileStyles, /category-list-row__controls\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) 38px/u);
+  assert.match(adminMobileStyles, /category-list-row__controls select\{[\s\S]*?max-width:none/u);
+  assert.match(adminMarkup, /category-hierarchy=20261221-v1/u);
+});
+
 test("Directory filter controls remain compact and responsive on mobile", () => {
   assert.match(styles, /\.admin-list-toolbar/u);
   assert.match(styles, /grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/u);
