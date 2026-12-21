@@ -1665,7 +1665,7 @@ async function refreshProcurement() {
   const [supplierResult,purchaseResult,pendingResult]=await Promise.all([
     canReadProcurement?api("/api/admin/suppliers"):Promise.resolve({suppliers:[]}),
     canReadInventory?api("/api/admin/purchases?limit=100"):Promise.resolve({purchases:[]}),
-    canReadInventory?api("/api/admin/purchases?pendingOnly=true&limit=200"):Promise.resolve({purchases:[]}),
+    canReadProcurement?api("/api/admin/purchases?pendingOnly=true&limit=200"):Promise.resolve({purchases:[]}),
   ]);
   suppliers=Array.isArray(supplierResult.suppliers)?supplierResult.suppliers:[];
   purchases=Array.isArray(purchaseResult.purchases)?purchaseResult.purchases:[];
