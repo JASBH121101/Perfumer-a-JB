@@ -731,7 +731,7 @@ test("category hierarchy accepts one direct parent and rejects missing, nested, 
   }, { categories: [root, nested] }), /un nivel de subcategorías/u);
   assert.throws(() => prepareAdminCategory({
     ...root, parentCategoryId: "cat-root-two",
-  }, { categories: [root, rootTwo, child], existingCategory: root }), /tiene subcategorías no puede convertirse/u);
+  }, { categories: [root, rootTwo, child], existingCategory: root }), /con subcategorías no puede convertirse/u);
 });
 
 test("Admin category parent update persists a root assignment or clears it without changing template data", async () => {
