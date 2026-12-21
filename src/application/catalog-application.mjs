@@ -993,7 +993,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         ]));
         const selectedDepartment = CATALOG_DEPARTMENTS.find(item => item.id === String(filters.department ?? "").trim().toLowerCase()) ?? null;
         const departmentCategoryIds = selectedDepartment
-          ? categories.filter(category => category.isActive !== false && category.departmentId === selectedDepartment.id).map(category => String(category.id))
+          ? categories.filter(category => {
+            const parentId = category.parentCategoryId ?? category.parent_category_id ?? null;
+            const parent = parentId == null ? null : categories.find(item => String(item.id) === String(parentId));
+            const departmentId = category.departmentId ?? parent?.departmentId ?? parent?.department_id ?? null;
+            return category.isActive !== false && departmentId === selectedDepartment.id;
+          }).map(category => String(category.id))
           : undefined;
         const requestedCollection = String(filters.collection ?? "").trim();
         const curatedCollection = requestedCollection.startsWith("curated:")
@@ -1024,7 +1029,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
               id: String(category.id),
               name: String(category.name ?? ""),
               slug: category.slug || String(category.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""),
-              departmentId: category.departmentId ?? null,
+              departmentId: category.departmentId ?? parent?.departmentId ?? parent?.department_id ?? null,
               parentCategoryId: parentCategoryId == null ? null : String(parentCategoryId),
               parentCategoryName: parent?.name ?? null,
               templateId: category.templateId ?? category.template_id ?? null,
