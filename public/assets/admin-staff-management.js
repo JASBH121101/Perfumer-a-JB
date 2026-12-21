@@ -53,56 +53,154 @@ async function adminApi(path, options = {}) {
 function applyNavigationPermissions(user) {
   const permissions = new Set(Array.isArray(user?.permissions) ? user.permissions : []);
   const owner = user?.isOwner === true;
-  const requirements = {
-    home: "analytics.read",
-    sales: "sales.read",
-    orders: "orders.read",
-    catalog: "catalog.read",
-    credits: "credits.read",
-    expenses: "sales.read",
-    pdf: "catalog.read",
-    settings: "settings.read",
+  const has = permission => owner || permissions.has(permission);
+  const routeAccess = {
+    home: owner || permissions.has("analytics.read") || permissions.has("inventory.read"),
+    catalog: has("catalog.read"),
+    purchases: owner || permissions.has("procurement.read") || permissions.has("inventory.read"),
+    inventory: has("inventory.read"),
+    sales: has("sales.read"),
+    orders: has("orders.read"),
+    logistics: has("orders.read"),
+    customers: owner || permissions.has("credits.read") || permissions.has("orders.read"),
+    credits: has("credits.read"),
+    finance: owner || permissions.has("sales.read") || permissions.has("finance.read"),
+    reports: has("analytics.read"),
+    settings: has("settings.read"),
+    security: owner || permissions.has("staff.manage") || permissions.has("audit.read") || permissions.has("backups.manage"),
   };
-  const homeAllowed = owner || permissions.has("analytics.read") || permissions.has("inventory.read");
-  const hiddenActive = !owner && dashboard?.dataset.activeModule === "home" && !homeAllowed ||
-    !owner && requirements[dashboard?.dataset.activeModule] &&
-    dashboard.dataset.activeModule !== "home" && !permissions.has(requirements[dashboard.dataset.activeModule]);
-  for (const [module, permission] of Object.entries(requirements)) {
-    const allowed = module === "home" ? homeAllowed : owner || permissions.has(permission);
-    const button = document.querySelector('[data-admin-nav="' + module + '"]');
-    const panel = document.querySelector('[data-admin-panel="' + module + '"]');
+  const routePanels = {
+    home: ["home"],
+    catalog: ["catalog", "pdf"],
+    purchases: ["catalog"],
+    inventory: ["home"],
+    sales: ["sales"],
+    orders: ["orders"],
+    logistics: ["orders"],
+    customers: ["credits"],
+    credits: ["credits"],
+    finance: ["expenses"],
+    reports: ["home"],
+    settings: ["settings"],
+    security: ["settings"],
+  };
+
+  for (const [route, allowed] of Object.entries(routeAccess)) {
+    const button = document.querySelector('[data-admin-nav="' + route + '"]');
     if (button) button.hidden = !allowed;
-    if (panel && !allowed) panel.hidden = true;
   }
+
+  for (const panel of document.querySelectorAll("#dashboard [data-admin-panel]")) {
+    const panelKey = panel.dataset.adminPanel;
+    const allowed = Object.entries(routePanels).some(([route, panels]) =>
+      panels.includes(panelKey) && routeAccess[route]
+    );
+    panel.hidden = !allowed;
+  }
+
   const homePanel = document.querySelector("#admin-panel-home");
   if (homePanel && !owner && permissions.has("inventory.read") && !permissions.has("analytics.read")) {
     homePanel.querySelector(".stats-grid")?.setAttribute("hidden", "");
     homePanel.querySelector(".admin-home-actions [data-open-sale-form]")?.setAttribute("hidden", "");
     const menuPermissions = {
-      analytics: "analytics.read", finance: "sales.read", cash: "sales.read", inventory: "inventory.read",
+      analytics: "analytics.read",
+      finance: "sales.read",
+      cash: "sales.read",
+      "bank-accounts": "finance.read",
+      inventory: "inventory.read",
     };
     for (const button of homePanel.querySelectorAll("[data-operation-open]")) {
       const required = menuPermissions[button.dataset.operationOpen];
       if (required) button.hidden = !permissions.has(required);
     }
     for (const view of homePanel.querySelectorAll("[data-operation-view]")) {
-      if (["analytics", "finance", "cash"].includes(view.dataset.operationView)) view.hidden = true;
+      if (["analytics", "finance", "cash", "bank-accounts"].includes(view.dataset.operationView)) {
+        view.hidden = true;
+      }
     }
   }
+
+  const creditsPanel = document.querySelector("#admin-panel-credits");
+  if (creditsPanel) {
+    const canReadCustomers = has("credits.read");
+    const canReadReviews = has("orders.read");
+    for (const button of creditsPanel.querySelectorAll('[data-operation-open="customer-form"],[data-operation-open="customer-directory"]')) {
+      button.hidden = !canReadCustomers;
+    }
+    const reviewsButton = creditsPanel.querySelector('[data-operation-open="customer-reviews"]');
+    if (reviewsButton) reviewsButton.hidden = !canReadReviews;
+    const creditButton = creditsPanel.querySelector('[data-operation-open="portfolio"]');
+    if (creditButton) creditButton.hidden = !canReadCustomers;
+    const creditSaleButton = creditsPanel.querySelector("#credit-new-order");
+    if (creditSaleButton) creditSaleButton.hidden = !canReadCustomers;
+    const customerViews = ["customer-form", "customer-directory", "customer-profile"];
+    for (const view of customerViews) {
+      const section = creditsPanel.querySelector('[data-operation-view="' + view + '"]');
+      if (section && !canReadCustomers) section.hidden = true;
+    }
+    const reviewView = creditsPanel.querySelector('[data-operation-view="customer-reviews"]');
+    if (reviewView && !canReadReviews) reviewView.hidden = true;
+  }
+
+  const catalogPanel = document.querySelector("#admin-panel-catalog");
+  if (catalogPanel) {
+    const canProcure = owner || permissions.has("procurement.read");
+    const canInventory = has("inventory.read");
+    const suppliersButton = catalogPanel.querySelector('[data-catalog-open="suppliers"]');
+    if (suppliersButton) suppliersButton.hidden = !(canProcure || canInventory);
+    for (const button of catalogPanel.querySelectorAll("[data-supplier-open]")) {
+      const action = button.dataset.supplierOpen;
+      if (["register", "directory", "supplier-profile", "purchase-payment"].includes(action)) {
+        button.hidden = !canProcure;
+      } else {
+        button.hidden = !(canProcure || canInventory);
+      }
+    }
+  }
+
+  const financeMenu = document.querySelector('#admin-panel-expenses [data-operation-view="menu"]');
+  if (financeMenu) {
+    const canReadExpenses = has("sales.read");
+    const canReadBanking = has("finance.read");
+    for (const button of financeMenu.querySelectorAll('[data-operation-open="register"],[data-operation-open="summary"],[data-operation-open="history"]')) {
+      button.hidden = !canReadExpenses;
+    }
+    for (const button of financeMenu.querySelectorAll("[data-admin-surface-open]")) {
+      const surface = button.dataset.adminSurfaceOpen;
+      button.hidden = surface === "bank-accounts"
+        ? !canReadBanking
+        : surface === "cash" ? !canReadExpenses : !(canReadExpenses || canReadBanking);
+    }
+  }
+
+  const settingsPanel = document.querySelector("#admin-panel-settings");
+  if (settingsPanel) {
+    const securityMenu = settingsPanel.querySelector('[data-operation-view="security-menu"]');
+    if (securityMenu) {
+      const staffButton = securityMenu.querySelector('[data-operation-open="staff"]');
+      if (staffButton) staffButton.hidden = !(owner || permissions.has("staff.manage"));
+      const auditButton = securityMenu.querySelector('[data-operation-open="data"]');
+      if (auditButton) auditButton.hidden = !(owner || permissions.has("audit.read") || permissions.has("backups.manage"));
+    }
+    const securityEntry = settingsPanel.querySelector('[data-operation-open="staff"]');
+    if (securityEntry) securityEntry.hidden = !(owner || permissions.has("staff.manage"));
+    const canManageSettings = owner || permissions.has("settings.write");
+    for (const selector of ["#delivery-settings", "#after-sales-policy-settings"]) {
+      const section = document.querySelector(selector);
+      if (section) section.hidden = !canManageSettings;
+    }
+  }
+
   if (menuButton) menuButton.hidden = !owner;
   if (staffPanel) staffPanel.hidden = true;
-  const canManageSettings = owner || permissions.has("settings.write");
-  const canReadFinance = owner || permissions.has("sales.read");
-  for (const selector of ["#delivery-settings", "#after-sales-policy-settings"]) {
-    const section = document.querySelector(selector);
-    if (section) section.hidden = !canManageSettings;
-  }
+  const canReadFinance = owner || permissions.has("sales.read") || permissions.has("finance.read");
   const reconciliation = document.querySelector("#payment-reconciliation");
   if (reconciliation) reconciliation.hidden = !canReadFinance;
-  if (hiddenActive) {
-    const firstAllowed = [...document.querySelectorAll("[data-admin-nav]")]
-      .find(button => !button.hidden);
-    firstAllowed?.click();
+
+  const activeRoute = dashboard?.dataset.activeRoute || "home";
+  if (dashboard && !routeAccess[activeRoute]) {
+    const firstAllowed = Object.keys(routeAccess).find(route => routeAccess[route]);
+    if (firstAllowed) document.querySelector('[data-admin-nav="' + firstAllowed + '"]')?.click();
   }
 }
 async function loadSession() {
