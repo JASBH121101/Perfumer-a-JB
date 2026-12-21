@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const js = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const wizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Block 2 groups product data, photos and publication fields without removing controls", () => {
@@ -64,7 +65,7 @@ test("Block 2 improves validation and save feedback without losing product form 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
   assert.ok(html.includes("admin-mobile-pwa.css?v=20261214-product-photo-roles-v1"));
   assert.ok(html.includes("admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1"));
-  assert.ok(html.includes("admin-product-wizard.js?v=20261216-occasion-multiselect-v1"));
+  assert.ok(html.includes("admin-product-wizard.js?v=20261221-no-auto-keyboard-v1"));
   assert.ok(worker.includes("\"/assets/admin-mobile-ux.css\""));
   assert.ok(worker.includes("\"/assets/admin-product-wizard.js\""));
   assert.ok(html.includes("admin-v2.js?v=20261216-multi-occasion-picker-v1"));
@@ -94,4 +95,12 @@ test("Mobile product editor stacks above the fixed Admin navigation while Save s
   assert.ok(block.includes("position:absolute;"));
   assert.ok(block.includes("inset-block-end:0;"));
   assert.ok(css.includes(".admin-body .admin-nav{\n    position:fixed;\n    z-index:90;"));
+});
+
+test("Opening the product editor and changing wizard steps do not autofocus editable fields on mobile", () => {
+  assert.match(js, /\(touchDevice\?editor:\(firstField\|\|editor\)\)\.focus\(\{preventScroll:true\}\)/u);
+  assert.match(wizard, /previousButton\?\.addEventListener\("click",\(\)=>setWizardStep\(currentStep-1\)\)/u);
+  assert.match(wizard, /setWizardStep\(currentStep\+1\);/u);
+  assert.doesNotMatch(wizard, /setWizardStep\(currentStep\+1,\{focus:true\}\)/u);
+  assert.doesNotMatch(wizard, /setWizardStep\(currentStep-1,\{focus:true\}\)/u);
 });
