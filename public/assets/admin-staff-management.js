@@ -222,6 +222,15 @@ function applyNavigationPermissions(user) {
   const reconciliation = document.querySelector("#payment-reconciliation");
   if (reconciliation) reconciliation.hidden = !canReadFinance;
 
+  if (dashboard) {
+    dashboard.dataset.canWriteOrders = has("orders.write") ? "true" : "false";
+    const afterSalesForm = document.querySelector("#commerce-after-sales-form");
+    if (afterSalesForm) afterSalesForm.hidden = !has("orders.write");
+    const reconciliationForm = document.querySelector("#payment-reconciliation-form");
+    const reconciliationSubmit = reconciliationForm?.querySelector('button[type="submit"]');
+    if (reconciliationSubmit) reconciliationSubmit.hidden = !has("sales.write");
+  }
+
   const activeRoute = dashboard?.dataset.activeRoute || "home";
   if (dashboard && !routeAccess[activeRoute]) {
     const firstAllowed = Object.keys(routeAccess).find(route => routeAccess[route]);
