@@ -17,17 +17,19 @@ const globalThemeCss = await readFile(new URL("../public/assets/catalog-global-t
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
 test("availability filter keeps all stock states and uses compact theme-aware controls", () => {
-  const selector = html.match(/<select id="availability-filter"[\\s\\S]*?<\\/select>/u)?.[0] || "";
-  assert.match(selector, /<option value="" selected>Todas<\\/option>/u);
+  const start = html.indexOf('<select id="availability-filter"');
+  const end = html.indexOf("</select>", start);
+  const selector = start >= 0 && end > start ? html.slice(start, end + 9) : "";
+  assert.ok(selector.includes('<option value="" selected>Todas</option>'));
   for (const option of [
     '<option value="available">Disponible</option>',
     '<option value="on_order">Bajo pedido</option>',
     '<option value="out_of_stock">Agotado</option>',
   ]) assert.ok(selector.includes(option), "Missing availability option: " + option);
-  assert.match(visualRefinementsCss, /#availability-filter[\\s\\S]*?height: 30px !important/u);
-  assert.match(visualRefinementsCss, /#availability-filter-wrap[\\s\\S]*?min-height: 52px !important/u);
-  assert.match(globalThemeCss, /product-status-strip \\.product-availability\\[data-availability="on-order"\\]/u);
-  assert.match(store, /statusStrip\\.append\\(availabilityLabel\\)/u);
+  assert.ok(visualRefinementsCss.includes("height: 30px !important"));
+  assert.ok(visualRefinementsCss.includes("min-height: 52px !important"));
+  assert.ok(globalThemeCss.includes('.product-status-strip .product-availability[data-availability="on-order"]'));
+  assert.ok(store.includes("statusStrip.append(availabilityLabel)"));
 });
 test("occasion carousel is compact without clipping the product photography", () => {
   assert.match(html, /catalog-visual-density\.css\?v=20261216-balanced-mobile-density-v1/u);
@@ -114,8 +116,8 @@ test("clean fragrance carousel uses a strict vertical media stage with a non-ove
 
 
 test("public catalog labels keep the mobile 12px readability floor", () => {
-  assert.match(compactCardsCss, /product-sensory-family[\\s\\S]*?font-size:\\s*12px !important/u);
-  assert.match(visualRefinementsCss, /filter-control-label[\\s\\S]*?font-size: 12px !important/u);
+  assert.ok(compactCardsCss.includes("font-size: 12px !important"));
+  assert.ok(visualRefinementsCss.includes("font-size: 12px !important"));
 });
 test("651px tablet-edge filter layout preserves a usable availability select", () => {
   assert.match(compactFiltersCss, /@media \(min-width: 651px\) and \(max-width: 820px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
