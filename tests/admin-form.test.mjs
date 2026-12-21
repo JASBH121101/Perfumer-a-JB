@@ -221,7 +221,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261216-photo-fill-campaign-art-v1"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261221-category-hierarchy-v1"));
 });
 
 test("PDF type selector is populated only from active template categories", () => {
@@ -274,7 +274,7 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
 
 
 test("PDF prepares and frames loaded product photos before enabling print", () => {
-  assert.ok(source.includes('catalog-pdf.js?v=20261216-photo-fill-campaign-art-v1'));
+  assert.ok(source.includes('catalog-pdf.js?v=20261221-category-hierarchy-v1'));
   assert.ok(source.includes("printButton.disabled = true"));
   assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
   assert.ok(source.includes("printButton.disabled = false"));
@@ -307,7 +307,7 @@ test("Admin category creation can select a product template and dynamic fields s
   assert.match(source, /fieldType==="boolean"/u);
   assert.match(source, /for\(const systemKey of \["availabilityMode","availability"\]\)/u);
   assert.match(source, /JSON\.stringify\(payload\)/u);
-  assert.match(source, /body:JSON\.stringify\(\{name,templateId,departmentId\}\)/u);
+  assert.match(source, /body:JSON\.stringify\(\{name,templateId,departmentId,parentCategoryId\}\)/u);
 });
 
 test("perfume aromatic profiles use the shared Spanish taxonomy and override stale stored-template options", async () => {
