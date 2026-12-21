@@ -146,11 +146,6 @@ function initializeAdminNavigation() {
     dispatchModuleChange(route.owner, key);
 
     if (route.operationView) openOperationView(route.owner, route.operationView);
-    if (route.catalogView) {
-      dashboard.dispatchEvent(new CustomEvent("jb:admin-route-change", {
-        detail: { route: key, owner: route.owner, catalogView: route.catalogView },
-      }));
-    }
     if (route.logistics) {
       dashboard.dataset.activeRoute = "logistics";
       dashboard.setAttribute("data-admin-logistics-mode", "true");
@@ -163,7 +158,7 @@ function initializeAdminNavigation() {
 
     if (scrollToTop && changed) window.scrollTo({ top: 0, behavior: "instant" });
     if (changed) dashboard.dispatchEvent(new CustomEvent("jb:admin-route-change", {
-      detail: { route: key, owner: route.owner, panel: route.panel },
+      detail: { route: key, owner: route.owner, panel: route.panel, catalogView: route.catalogView || null, logistics: route.logistics === true },
     }));
     return true;
   };
