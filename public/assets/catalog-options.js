@@ -121,12 +121,19 @@ export function getTemplateCategories(categories, selectedId = null, productTemp
     const templateId = getTemplateIdForCatalogCategory(category, productTemplates);
     const template = TEMPLATE_CATEGORY_META.find(item => item.id === templateId)
       || productTemplates.find(item => String(item?.id) === templateId);
+    const parentId = category.parentCategoryId ?? category.parent_category_id ?? null;
+    const parent = parentId == null
+      ? null
+      : categories.find(item => String(item.id) === String(parentId));
+    const categoryName = getCatalogCategoryLabel(category.name || category.slug || template?.name || "Productos");
+    const parentName = parent?.name ? getCatalogCategoryLabel(parent.name) : "";
     return [{
       ...(template || {}),
       id: templateId,
       templateId,
-      name: getCatalogCategoryLabel(category.name || category.slug || template?.name || "Productos"),
+      name: parentName ? parentName + " / " + categoryName : categoryName,
       catalogCategoryId: String(category.id),
+      parentCategoryId: parentId == null ? null : String(parentId),
       active,
     }];
   });
