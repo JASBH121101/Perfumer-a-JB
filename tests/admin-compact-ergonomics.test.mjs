@@ -27,6 +27,12 @@ test("Block 1 keeps touch targets and all five Admin modules intact", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=/u);
 });
 
+test("Responsive typography audit distinguishes route headings from compact card headings", () => {
+  assert.match(responsiveAudit, /const primaryHeadingSizes=visibleHeadings[\\s\\S]*?size>=18&&size<=23/u);
+  assert.match(responsiveAudit, /const cardHeadingSizes=visibleHeadings[\\s\\S]*?size>=15&&size<=22/u);
+  assert.match(styles, /card-heading h2,.admin-settings-heading h2,.admin-expenses-heading h2\\)\\s*\\{\\s*font-size:clamp\\(15px,1\\.2vw,18px\\)/u);
+});
+
 test("Block 1 responsive certification includes narrow 320px phones", () => {
   assert.match(responsiveAudit, /name:"narrow-mobile",width:320,height:740/u);
   assert.match(responsiveAudit, /name:"compact-mobile",width:360,height:800/u);
