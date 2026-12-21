@@ -32,9 +32,9 @@ function memoryRepository() {
 
 test("standard sale picker only renders products with positive stock", async () => {
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-  assert.match(admin, /function renderAvailableSaleProducts\\(\\)/u);
-  assert.match(admin, /data\\.products\\.filter\\(product=>Number\\(product\\.stockQuantity\\)>0\\)/u);
-  assert.match(admin, /renderAvailableSaleProducts\\(\\);/u);
+  assert.match(admin, /function renderAvailableSaleProducts\(\)/u);
+  assert.match(admin, /data\.products\.filter\(product=>Number\(product\.stockQuantity\)>0\)/u);
+  assert.match(admin, /renderAvailableSaleProducts\(\);/u);
   assert.match(admin, /No hay productos con existencias disponibles/u);
 });
 
