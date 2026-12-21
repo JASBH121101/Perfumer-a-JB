@@ -28,6 +28,16 @@ test("Catalog opens with progressive-disclosure operation cards only", () => {
   assert.match(controller, /catalogViews\.forEach\(section => \{ section\.hidden = true; \}\)/u);
 });
 
+test("Supplier procurement uses one responsive primary heading and retains its live summary", () => {
+  const start = html.indexOf('id="catalog-suppliers-view"');
+  const end = html.indexOf('id="catalog-bundles-view"', start);
+  const section = html.slice(start, end > start ? end : start + 14000);
+  assert.match(section, /<h2 id="procurement-title">Proveedores y compras<\/h2>/u);
+  assert.match(section, /<section class="admin-card procurement-card" aria-labelledby="procurement-title">/u);
+  assert.match(section, /<span id="procurement-summary-count" class="muted">—<\/span>/u);
+  assert.equal((section.match(/<h2\b/gu) || []).length, 1, "Supplier menu must not render a duplicate heading at a conflicting size");
+});
+
 test("Supplier operations include a pending-payables entry that reuses the purchase history view", () => {
   for (const operation of ["register", "directory", "purchase", "history"]) {
     assert.match(html, new RegExp('data-supplier-open="' + operation + '"', "u"));
