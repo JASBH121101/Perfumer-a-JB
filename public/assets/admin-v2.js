@@ -4986,10 +4986,26 @@ function ensureSalesLoaded() {
   }
   return salesLoadingPromise;
 }
+function renderAvailableSaleProducts() {
+  const select=$("#sale-product");
+  if(!select)return;
+  const selected=String(select.value||"");
+  const available=data.products.filter(product=>Number(product.stockQuantity)>0);
+  select.innerHTML='<option value="">Seleccionar producto disponible</option>'+
+    available.map(product=>'<option value="'+escapeHtml(product.id)+'">'+escapeHtml(product.name)+' · '+Number(product.stockQuantity).toLocaleString("es-NI")+' en stock</option>').join("")+
+    (available.length?"":'<option value="" disabled>No hay productos con existencias disponibles</option>');
+  if(available.some(product=>String(product.id)===selected))select.value=selected;
+  else if(selected){
+    select.value="";
+    const salePrice=$("#sale-unit-sale-price"),unitCost=$("#sale-unit-cost");
+    if(salePrice)salePrice.value="";
+    if(unitCost)unitCost.value="";
+  }
+}
 function initializeSalesForm() {
   const form=$("#sale-form");if(!form)return;
   const date=$("#sale-date");if(!date.value)setDayFirstDateInputValue(date,currentLocalDate());
-  $("#sale-product").innerHTML='<option value="">Seleccionar producto</option>'+data.products.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join("");
+  renderAvailableSaleProducts();
   $("#sale-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(getCurrencySymbol(c.code))+'</option>').join("");
   $("#sale-historical-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(getCurrencySymbol(c.code))+'</option>').join("");
   $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
