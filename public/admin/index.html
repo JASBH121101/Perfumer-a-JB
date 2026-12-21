@@ -13,6 +13,7 @@
   <title>Administración — MAISON JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3&passkeys=20261212-passkeys-ui-v1&inventory-profit=20261212-v1&family-pricing=20261214-v1">
   <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261216-multi-occasion-picker-v1&row-refine=20261215-v3&inline-operations=20261215-v2&jbae-evidence=20261217-v1&forms=20261218-unified-v1">
+  <link rel="stylesheet" href="../assets/admin-product-duplicate-advisor.css?v=20261221-jb-collection-adapt-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&navigation-13=20261221-v2&forms=20261218-aroma-selected-v6&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261218-expanded-taxonomy-v1&studio-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa-navigation.css?v=20261221-drawer-13-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1&visual-remediation=20261217-v1&dashboard-orders-density=20261217-v1&form-a11y=20261220-v1&master-compact=20261221-v1&category-hierarchy=20261221-v1">
@@ -940,6 +941,7 @@
               <label class="product-search-field"><span>Buscar</span><input id="product-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar por nombre, marca, SKU o tipo" /></label>
               <label><span>Existencias</span><select id="product-stock-filter" aria-label="Filtrar por existencias"><option value="all">Todas</option><option value="available">Con stock</option><option value="low">Stock bajo</option><option value="out">Agotados</option></select></label>
               <label><span>Publicación</span><select id="product-status-filter" aria-label="Filtrar por publicación"><option value="all">Todos</option><option value="published">Publicados</option><option value="inactive">No publicados</option><option value="draft">Borradores</option></select></label>
+              <label><span>Familia olfativa</span><select id="product-olfactory-family-filter" aria-label="Filtrar por familia olfativa"><option value="all">Todas</option></select></label>
               <label><span>Ordenar</span><select id="product-sort" aria-label="Ordenar productos"><option value="default">Orden original</option><option value="name-asc" selected>Nombre A–Z</option><option value="name-desc">Nombre Z–A</option><option value="stock-desc">Más existencias</option><option value="stock-asc">Menos existencias</option></select></label>
             </div>
             <p id="product-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando productos…</p>
@@ -1598,6 +1600,16 @@
                   <h3 id="product-step-two-title">Detalles y perfil olfativo</h3>
                 </div>
                 <div id="attribute-fields" class="field-grid field-wide"></div>
+                <section id="product-duplicate-panel" class="admin-product-duplicate-panel field-wide" aria-labelledby="product-duplicate-title" aria-live="polite" hidden>
+                  <div class="admin-product-duplicate-heading">
+                    <div class="admin-product-duplicate-heading-copy">
+                      <h3 id="product-duplicate-title">Posibles coincidencias en el catálogo</h3>
+                      <p data-duplicate-summary>Comparando nombre, referencia, marca, concentración y volumen. Esta sugerencia no bloquea el registro ni modifica productos.</p>
+                    </div>
+                    <span class="admin-product-duplicate-count" data-duplicate-count hidden></span>
+                  </div>
+                  <div class="admin-product-duplicate-results" data-duplicate-results></div>
+                </section>
               </section>
               <section class="product-wizard-step" data-product-wizard-step="3" aria-labelledby="product-step-three-title">
                 <div class="field-wide product-form-section-heading">
@@ -1643,7 +1655,7 @@
 <script type="module" src="../assets/admin-navigation.js?v=20261221-security-panel-v3"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261221-purchases-pdf-bundles-v2"></script>
 <script type="module" src="../assets/admin-password-visibility.js?v=20261217-independent-v1"></script>
-  <script id="admin-core-module" type="module" src="../assets/admin-v2.js?v=20261221-stock-only-sales-v1&procurement-route-rbac=20261221-v2&category-hierarchy=20261221-persisted-two-level-v1&jbae-autofill=20261217-research-cache-b3-v1&forms=20261218-spanish-empty-search-v5&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&saved-photo-cleanup=20261216-v1&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261217-commercial-family-rules-v1&jbae-locale=20261218-v3&jbae-source-rights=20261215-v2&credits-payment-action=20261215-v1&jbae-first=20261215-v1&photo-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&credit-inline-fallback=20261215-v2&registration-ux=20261215-v3&forms=20261218-unified-v1&admin-boot-recovery=20261217-v1&password-visibility=20261217-independent-v1&auth-ui=20261217-independent-login-v3&boot-watchdog=20261217-v1&bootstrap-diagnostics=20261217-v1&aromatic-profile-taxonomy=20261217-spanish-v1&jbae-spanish-normalization=20261217-v1&credit-status=20261218-v1&setup-session-guard=20261218-v1"></script>
+  <script id="admin-core-module" type="module" src="../assets/admin-v2.js?v=20261221-stock-only-sales-v1&procurement-route-rbac=20261221-v2&category-hierarchy=20261221-persisted-two-level-v1&jb-collection-admin=20261221-v1&jbae-autofill=20261217-research-cache-b3-v1&forms=20261218-spanish-empty-search-v5&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&saved-photo-cleanup=20261216-v1&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261217-commercial-family-rules-v1&jbae-locale=20261218-v3&jbae-source-rights=20261215-v2&credits-payment-action=20261215-v1&jbae-first=20261215-v1&photo-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&credit-inline-fallback=20261215-v2&registration-ux=20261215-v3&forms=20261218-unified-v1&admin-boot-recovery=20261217-v1&password-visibility=20261217-independent-v1&auth-ui=20261217-independent-login-v3&boot-watchdog=20261217-v1&bootstrap-diagnostics=20261217-v1&aromatic-profile-taxonomy=20261217-spanish-v1&jbae-spanish-normalization=20261217-v1&credit-status=20261218-v1&setup-session-guard=20261218-v1"></script>
   <script type="module" src="../assets/admin-product-wizard.js?v=20261221-no-auto-keyboard-v1"></script>
   <script type="module" src="../assets/admin-passkeys.js?v=20261218-dual-rp-network-diagnostics-v5"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261221-lazy-account-options-v1&async-form-reset=20261221-v1"></script>
