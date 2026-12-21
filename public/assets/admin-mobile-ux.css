@@ -824,7 +824,7 @@
 .admin-body :is(#login-panel,#setup-panel) .password-toggle:focus-visible,
 .admin-body :is(#login-panel,#setup-panel) .button:focus-visible,
 .admin-body :is(#login-panel,#setup-panel) .login-remember-row input[type=checkbox]:focus-visible{
-  outline:2px solid #B59A78;
+  outline:2px solid #B59A78!important;
   outline-offset:2px;
   box-shadow:none;
 }
