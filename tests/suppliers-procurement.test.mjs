@@ -187,7 +187,7 @@ test("Purchases route splits inventory reads from supplier and payable permissio
   assert.match(procurementRefresh, /canReadInventory\?api\("\/api\/admin\/purchases\?limit=100"\)/u);
   assert.match(procurementRefresh, /canReadProcurement\?api\("\/api\/admin\/purchases\?pendingOnly=true&limit=200"\)/u);
   assert.match(js, /addEventListener\("jb:admin-route-change"[\s\S]*?event\.detail\?\.route==="purchases"\) loadForPurchasesRoute\(\)/u);
-  assert.match(js, /const loadForPurchasesRoute[\s\S]*?route==="purchases"[\s\S]*?refreshProcurement/u);
+  assert.match(js, /const loadForPurchasesRoute[\s\S]*?dataset\.activeRoute==="purchases"[\s\S]*?refreshProcurement/u);
   const purchases = js.slice(js.indexOf("function renderPurchases()"),js.indexOf("async function refreshProcurement()"));
   assert.match(purchases, /canWriteInventory[\s\S]*?data-purchase-receive/u);
   assert.match(purchases, /canReadProcurement[\s\S]*?financialCells/u);
