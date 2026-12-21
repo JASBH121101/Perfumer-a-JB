@@ -20,7 +20,8 @@ const operationModules={
   expenses:["register","summary","history"],
   credits:["customer-form","customer-directory","portfolio"],
   pdf:["filters","design"],
-  settings:["currency","storefront","contacts"]
+  settings:["currency","storefront","data","contacts"],
+  security:["audit-backups","staff","account"]
 };
 
 test("Sales module separates registration, financial summary and transaction history",()=>{
@@ -127,7 +128,7 @@ test("All Admin modules remain dashboard siblings and client profile is an integ
   const dashboardStart=html.indexOf('<section id="dashboard"');
   const dashboardEnd=html.indexOf('</main>',dashboardStart);
   const dashboard=html.slice(dashboardStart,dashboardEnd);
-  for(const module of ["home","catalog","sales","orders","expenses","credits","pdf","settings"]){
+  for(const module of ["home","catalog","sales","orders","expenses","credits","pdf","settings","security"]){
     assert.match(dashboard,new RegExp('<section id="admin-panel-'+module+'"[^>]*data-admin-panel="'+module+'"'));
   }
   const profile=html.match(/<section id="customer-profile-dialog"[^>]*>/u)?.[0]||"";
@@ -152,9 +153,9 @@ test("Operation menus and subviews remain touch-friendly and responsive",()=>{
 });
 
 
-test("Settings module groups existing configuration controls into five operation categories",()=>{
+test("Settings owns global configuration and local catalog export without Security controls",()=>{
   const start=html.indexOf('id="admin-panel-settings"');
-  const end=html.indexOf('id="product-editor"',start);
+  const end=html.indexOf('id="admin-panel-security"',start);
   const panel=html.slice(start,end);
   assert.match(panel,/data-operation-view="menu"/u);
   for(const view of operationModules.settings){
@@ -162,18 +163,42 @@ test("Settings module groups existing configuration controls into five operation
     assert.match(panel,new RegExp('data-operation-view="'+view+'"[^>]*hidden'));
     assert.match(panel,new RegExp('data-operation-open="'+view+'"'));
   }
-  const securityMenu=panel.slice(panel.indexOf('data-operation-view="security-menu"'),panel.indexOf('data-operation-view="currency"'));
-  for(const view of ["staff","data","account"]) assert.match(securityMenu,new RegExp('data-operation-open="'+view+'"'));
-  assert.doesNotMatch(panel.slice(panel.indexOf('aria-labelledby="settings-menu-title"'),panel.indexOf('data-operation-view="security-menu"')),/data-operation-open="data"|data-operation-open="staff"|data-operation-open="account"/u);
-  for(const id of ["currency-settings-form","accounting-base-currency","usd-to-nio-rate","currency-settings-summary","save-currency-settings","currency-settings-message","open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","contact-form","contact-list","remember-session-setting","logout-button"]){
+  const settingsMenu=panel.slice(panel.indexOf('aria-labelledby="settings-menu-title"'),panel.indexOf('data-operation-view="currency"'));
+  assert.match(settingsMenu,/data-operation-open="data"/u);
+  for(const action of ["staff","audit-backups","account"]) {
+    assert.doesNotMatch(settingsMenu,new RegExp('data-operation-open="'+action+'"'));
+  }
+  for(const id of ["currency-settings-form","accounting-base-currency","usd-to-nio-rate","currency-settings-summary","save-currency-settings","currency-settings-message","open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","catalog-backup-file","contact-form","contact-list"]){
     assert.equal((panel.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Expected one settings control: "+id);
+  }
+  for(const id of ["remember-session-setting","logout-button","admin-security-management","admin-staff-form","admin-passkeys-card"]) {
+    assert.equal(panel.includes('id="'+id+'"'),false,id+" belongs to Security");
   }
   for(const id of ["public-catalog-share","catalog-settings-card","storefront-admin-card"])assert.match(panel.slice(panel.indexOf('data-operation-view="storefront"'),panel.indexOf('data-operation-view="data"')),new RegExp(id));
   assert.match(panel.slice(panel.indexOf('data-operation-view="data"'),panel.indexOf('data-operation-view="contacts"')),/admin-backup-card/u);
-  assert.match(panel.slice(panel.indexOf('data-operation-view="contacts"'),panel.indexOf('data-operation-view="account"')),/contact-form/u);
-  assert.match(panel.slice(panel.indexOf('data-operation-view="account"'),panel.length),/logout-button/u);
+  assert.match(panel.slice(panel.indexOf('data-operation-view="contacts"'),panel.length),/contact-form/u);
 });
 
+test("Security and Users owns its own panel, subviews, session controls and encrypted audit backups",()=>{
+  const start=html.indexOf('id="admin-panel-security"');
+  const end=html.indexOf('id="product-editor"',start);
+  const panel=html.slice(start,end);
+  assert.match(panel,/data-admin-panel="security"/u);
+  for(const view of ["security-menu","audit-backups","staff","account"]){
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"'));
+  }
+  const menu=panel.slice(panel.indexOf('data-operation-view="security-menu"'),panel.indexOf('data-operation-view="audit-backups"'));
+  for(const action of ["staff","audit-backups","account"])assert.match(menu,new RegExp('data-operation-open="'+action+'"'));
+  assert.doesNotMatch(menu,/data-operation-open="data"/u);
+  const backup=panel.slice(panel.indexOf('data-operation-view="audit-backups"'),panel.indexOf('data-operation-view="staff"'));
+  for(const id of ["admin-security-management","admin-security-audit-list","security-backup-create","security-backup-register-form","security-backup-list"])assert.match(backup,new RegExp('id="'+id+'"'));
+  const account=panel.slice(panel.indexOf('data-operation-view="account"'));
+  for(const id of ["logout-button","admin-passkeys-card","remember-session-setting","remember-session-setting-message"])assert.match(account,new RegExp('id="'+id+'"'));
+  for(const id of ["admin-staff-form","admin-staff-list","admin-staff-audit-list"])assert.match(panel,new RegExp('id="'+id+'"'));
+  assert.match(controller,/module === "security"\) return "security-menu"/u);
+  assert.match(controller,/\["home", "sales", "expenses", "credits", "pdf", "settings", "security"\]/u);
+  assert.match(navigation,/security: \{ panel: "security", owner: "security", operationView: "security-menu" \}/u);
+});
 test("Home summary is compact and separates reports into four subviews",()=>{
   const start=html.indexOf('<section id="admin-panel-home"');
   const end=html.indexOf('<section id="admin-panel-',start+35);
