@@ -1568,7 +1568,7 @@ try{
   check("Successful DELETE followed by refresh failure is reported accurately; reload confirms the record is gone");
   await page.setViewportSize({width:390,height:844});
 
-  await navigateModule("settings");
+  await navigateModule("security");
   await openOperationView("settings","account");
   // Persist a synthetic storefront request and exercise the complete order/reservation lifecycle in the Admin inbox.
   await navigateModule("catalog");
@@ -1891,7 +1891,7 @@ try{
   assert.match(await page.locator("#public-order-detail").innerText(),/Cancelado/u);
   check("Admin inbox records the final cancellation after verified inventory return");
   // The logout control lives inside the account settings view; switch there before asserting logout.
-  await navigateModule("settings");
+  await navigateModule("security");
   await openOperationView("settings","account");
   await page.locator("#logout-button").waitFor({state:"visible"});
   await page.locator("#logout-button").click();
