@@ -2702,7 +2702,7 @@ function resolveTemplateProductTypes(categoryId){
     ? storedTemplate.productTypes
     : (productTypes[categoryId]||[]);
 }
-function renderTemplateFields(categoryId, values={}){
+function buildTemplateFieldsMarkup(categoryId, values={}){
   const fields=resolveTemplateFieldTuples(categoryId);
   const availableTypes=resolveTemplateProductTypes(categoryId);
   // Keep the product subtype in the payload without showing a duplicate selector.
@@ -2750,9 +2750,14 @@ function renderTemplateFields(categoryId, values={}){
       ?'<p class="field-wide muted inspiration-help">Indicá el perfume y la marca originales para mostrar “Inspirado en…” en el catálogo público.</p>':"")+
     (fields.some(([key])=>key==="concentration")
       ?'<p class="field-wide muted concentration-note">Elegí la denominación que aparece en la etiqueta del fabricante.</p>':"");
-  $("#attribute-fields").innerHTML=markup;
-  syncAromaticProfilePicker($("#attribute-fields .aromatic-profile-picker"));
   return markup;
+}
+function renderTemplateFields(categoryId, values={}) {
+  const host=$("#attribute-fields");
+  if(!host)return "";
+  host.innerHTML=buildTemplateFieldsMarkup(categoryId,values);
+  syncAromaticProfilePicker(host.querySelector(".aromatic-profile-picker"));
+  return host.innerHTML;
 }
 
 const jbaeResearchCache = createJbaeResearchCache({engineVersion:RESEARCH_ENGINE_VERSION});
@@ -4164,10 +4169,14 @@ function initializeOperatingExpenses() {
   if(!form||!monthInput||!dateInput||!currencySelect)return;
   if(!monthInput.value)monthInput.value=currentLocalDate().slice(0,7);
   if(!dateInput.value)setDayFirstDateInputValue(dateInput,currentLocalDate());
-  const options=(data.currencies||[]).filter(item=>item?.enabled!==false)
-    .map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(getCurrencySymbol(item.code)+' · '+item.name)+'</option>').join("");
+  const currencies=(data.currencies||[]).filter(item=>item?.enabled!==false);
   const previous=currencySelect.value;
-  currencySelect.innerHTML=options;
+  currencySelect.replaceChildren(...currencies.map(item=>{
+    const option=document.createElement("option");
+    option.value=String(item.code??"");
+    option.textContent=getCurrencySymbol(item.code)+" · "+String(item.name??"");
+    return option;
+  }));
   currencySelect.value=previous&&[...currencySelect.options].some(option=>option.value===previous)
     ?previous:(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
   if(form.dataset.initialized==="true")return;
