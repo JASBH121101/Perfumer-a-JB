@@ -583,6 +583,27 @@ export async function deleteAdminProduct({ repository, productId } = {}) {
   return Boolean(await repository.deleteProduct(productId));
 }
 
+function normalizeAdminCategoryParentId(value, { categories = [], categoryId = "" } = {}) {
+  const parentCategoryId = value == null || String(value).trim() === ""
+    ? null
+    : String(value).trim();
+  if (parentCategoryId === null) return null;
+  if (parentCategoryId === String(categoryId)) {
+    throw new TypeError("Una categoría no puede ser su propia categoría principal");
+  }
+  const parent = categories.find(category => String(category.id) === parentCategoryId);
+  if (!parent) throw new TypeError("La categoría principal seleccionada no existe");
+  if (parent.parentCategoryId != null && String(parent.parentCategoryId).trim() !== "") {
+    throw new TypeError("Solo se permite un nivel de subcategorías");
+  }
+  const hasChildren = categories.some(category =>
+    String(category.parentCategoryId ?? "") === String(categoryId));
+  if (hasChildren) {
+    throw new TypeError("Una categoría con subcategorías no puede convertirse en subcategoría");
+  }
+  return parentCategoryId;
+}
+
 export function prepareAdminCategory(input, { categories = [], existingCategory = null, idFactory } = {}) {
   if (!isObject(input)) throw new TypeError("Category input must be an object");
   const name = asText(input.name, "name");
@@ -612,12 +633,17 @@ export function prepareAdminCategory(input, { categories = [], existingCategory 
     templateId,
   });
   normalizeCatalogDepartmentId(departmentId);
+  const parentCategoryId = normalizeAdminCategoryParentId(
+    input.parentCategoryId !== undefined ? input.parentCategoryId : existingCategory?.parentCategoryId,
+    { categories, categoryId: id },
+  );
   return {
     id,
     name,
     slug,
     templateId,
     departmentId,
+    parentCategoryId,
     isActive: input.isActive === undefined ? (existingCategory?.isActive ?? true) : Boolean(input.isActive),
     sortOrder: Number.isInteger(input.sortOrder) && input.sortOrder >= 0
       ? input.sortOrder : (existingCategory?.sortOrder ?? categories.length),
@@ -654,6 +680,18 @@ export async function updateAdminCategoryDepartment({ repository, categoryId, de
   if (!category) throw new TypeError("Category not found: " + categoryId);
   const normalizedDepartmentId = normalizeCatalogDepartmentId(departmentId);
   return repository.saveCategory({ ...category, departmentId: normalizedDepartmentId });
+}
+
+export async function updateAdminCategoryParent({ repository, categoryId, parentCategoryId } = {}) {
+  assertRepository(repository, ["getCategory", "listCategories", "saveCategory"]);
+  const category = await repository.getCategory(categoryId);
+  if (!category) throw new TypeError("Category not found: " + categoryId);
+  const categories = await repository.listCategories();
+  const normalizedParentId = normalizeAdminCategoryParentId(parentCategoryId, {
+    categories,
+    categoryId: category.id,
+  });
+  return repository.saveCategory({ ...category, parentCategoryId: normalizedParentId });
 }
 
 export function getAdminEngineInfo() {
