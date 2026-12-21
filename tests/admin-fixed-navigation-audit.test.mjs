@@ -18,7 +18,11 @@ test("Fixed navigation browser audit retains the complete responsive matrix", ()
     assert.ok(audit.includes(viewport), `Missing viewport coverage: ${viewport}`);
   }
   assert.ok(audit.includes('const themes=["light","dark"]'));
-  assert.ok(audit.includes('const modules=["home","sales","orders","catalog","expenses","credits","pdf","settings"]'));
+  assert.ok(audit.includes('{key:"home",panel:"home",owner:"home"}'));
+  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
+    assert.ok(audit.includes('key:"' + route + '"'), "Missing logical route in responsive audit: " + route);
+  }
+  assert.ok(audit.includes('dashboard.dataset.activeRoute===key'));
 });
 
 test("Fixed navigation browser audit protects accessibility and interaction checks", () => {
@@ -44,9 +48,11 @@ test("Fixed navigation browser audit protects accessibility and interaction chec
 });
 
 
-test("Eight-module navigation preserves 44px touch targets on narrow viewports", () => {
-  assert.ok(styles.includes("overflow-x:auto;"), "Narrow navigation must allow horizontal touch scrolling");
-  assert.ok(styles.includes("overscroll-behavior-x:contain;"), "Horizontal navigation must contain scroll chaining");
-  assert.ok(styles.includes("flex:1 0 44px;"), "Navigation buttons must not shrink below 44px");
-  assert.ok(styles.includes("scroll-snap-type:x proximity;"), "Navigation items must provide a gentle snap target");
+test("Thirteen-route navigation preserves a vertically scrollable drawer and 44px touch targets", () => {
+  const navigationBlock = styles.slice(styles.lastIndexOf("/* MAISON JB — 13-module navigation"));
+  assert.match(navigationBlock, /overflow-y:auto!important/u);
+  assert.match(navigationBlock, /overscroll-behavior:contain/u);
+  assert.match(navigationBlock, /min-height:44px!important/u);
+  assert.match(navigationBlock, /\.admin-nav-group\s*\{/u);
+  assert.match(navigationBlock, /max-height:none!important/u);
 });
