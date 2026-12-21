@@ -305,17 +305,28 @@ if (root) {
   if (dashboard) {
     const maybeLoad = () => {
       const home = document.querySelector("#admin-panel-home");
-      if (!dashboard.hidden && home && !home.hidden) void loadDashboard();
+      const analyticsView = home?.querySelector('[data-operation-view="analytics"]');
+      if (
+        !dashboard.hidden &&
+        dashboard.dataset.activeRoute === "reports" &&
+        home && !home.hidden &&
+        analyticsView && !analyticsView.hidden
+      ) void loadDashboard();
     };
     const observer = new MutationObserver(maybeLoad);
     observer.observe(dashboard, { attributes: true, attributeFilter: ["hidden"] });
     const home = document.querySelector("#admin-panel-home");
-    if (home) observer.observe(home, { attributes: true, attributeFilter: ["hidden"] });
+    if (home) {
+      observer.observe(home, { attributes: true, attributeFilter: ["hidden"] });
+      const analyticsView = home.querySelector('[data-operation-view="analytics"]');
+      if (analyticsView) observer.observe(analyticsView, { attributes: true, attributeFilter: ["hidden"] });
+    }
     dashboard.addEventListener("jb:admin-module-change", event => {
-      if (event.detail?.module === "home") void loadDashboard();
+      if (event.detail?.route === "reports") maybeLoad();
     });
     dashboard.addEventListener("jb:admin-operation-view-change", event => {
-      if (event.detail?.module === "home" && event.detail?.view === "analytics") void loadDashboard();
+      if (event.detail?.module === "home" && event.detail?.view === "analytics" &&
+          dashboard.dataset.activeRoute === "reports") maybeLoad();
     });
     maybeLoad();
   }
