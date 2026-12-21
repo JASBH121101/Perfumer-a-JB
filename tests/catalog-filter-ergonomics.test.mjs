@@ -42,6 +42,8 @@ test("mobile filters stack readable labels above full-width 44px selectors", () 
   assert.match(block, /grid-template-columns: minmax\(0, 1fr\) !important/u);
   assert.match(block, /grid-template-rows: auto auto/u);
   assert.match(block, /grid-column: auto !important/u);
+  assert.match(block, /:is\(#inspiration-filter-wrap, #category-filter-wrap, #family-navigation, #availability-filter-wrap\):not\(\[hidden\]\)/u);
+  assert.match(block, /#availability-filter-wrap:not\(\[hidden\]\)\s*\{\s*grid-column: auto !important/u);
   assert.match(block, /min-height: 82px/u);
   assert.match(block, /filter-control-label[\s\S]*?font-size: 13px !important/u);
   assert.match(block, /filter-select-wrap select[\s\S]*?width: 100% !important;[\s\S]*?min-height: 44px !important/u);

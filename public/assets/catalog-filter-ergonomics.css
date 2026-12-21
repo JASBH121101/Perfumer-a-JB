@@ -434,3 +434,28 @@ body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])
     font-size: 13px !important;
   }
 }
+
+
+/* Override earlier ID-level mobile sizing rules after the legacy compact-filter layer. */
+@media (max-width: 650px) {
+  body .catalog-section .catalog-tools :is(#inspiration-filter-wrap, #category-filter-wrap, #family-navigation, #availability-filter-wrap):not([hidden]) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto;
+    grid-column: auto !important;
+    align-content: center;
+    align-items: stretch;
+    gap: 6px;
+    min-height: 82px !important;
+    height: auto !important;
+    padding: 8px 10px !important;
+  }
+
+  body .catalog-section .catalog-tools #availability-filter-wrap:not([hidden]) {
+    grid-column: auto !important;
+  }
+
+  body .catalog-section .catalog-tools:has(#availability-filter-wrap:not([hidden])):not(:has(#inspiration-filter-wrap:not([hidden]), #category-filter-wrap:not([hidden]), #family-navigation:not([hidden]))) #availability-filter-wrap {
+    grid-column: 1 / -1 !important;
+  }
+}
