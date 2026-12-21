@@ -36,5 +36,9 @@ test("product imagery keeps contain semantics and the smart frame owns the photo
   assert.ok(cardCss.includes("height: calc(50vw - 20px) !important"));
   assert.ok(cardCss.includes("aspect-ratio: 1 / 1 !important"));
   assert.ok(cardCss.includes("aspect-ratio: 4 / 4.5 !important"));
+  assert.ok(cardCss.includes("grid-row: 1 !important"));
+  assert.ok(cardCss.includes("grid-row: 2 !important"));
+  assert.ok(cardCss.includes("grid-row: 3 !important"));
+  assert.ok(cardCss.includes("grid-template-rows: 30px minmax(130px,auto) auto !important"));
   assert.match(html, /catalog-compact-visual-refinements\.css/u);
 });
