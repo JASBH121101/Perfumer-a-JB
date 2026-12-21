@@ -34,8 +34,7 @@ export function getAdminRouteAccess(user) {
     finance: has("sales.read") || has("finance.read"),
     reports: has("analytics.read"),
     settings: has("settings.read"),
-    security: has("settings.read") || has("staff.manage") ||
-      has("audit.read") || has("backups.manage"),
+    security: has("staff.manage") || has("audit.read") || has("backups.manage"),
   });
 }
 
