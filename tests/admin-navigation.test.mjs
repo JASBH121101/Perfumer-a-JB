@@ -11,9 +11,9 @@ const navigationScript = await readFile(new URL("../public/assets/admin-navigati
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
 const routes = ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security"];
-const physicalPanels = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings"];
+const physicalPanels = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings", "security"];
 const existingHooks = [
-  "setup-panel", "login-panel", "dashboard", "export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file", "logout-button",
+  "setup-panel", "login-panel", "dashboard", "admin-panel-security", "admin-security-management", "admin-staff-form", "admin-passkeys-card", "remember-session-setting", "export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file", "logout-button",
   "pdf-availability", "pdf-classification", "pdf-product-type", "pdf-category", "preview-pdf",
   "export-pdf", "sales-period", "sales-summary-cards", "sale-form", "sale-product", "sale-date",
   "sale-currency", "sale-message", "sales-table", "stat-products", "stat-published", "stat-drafts",
@@ -26,12 +26,14 @@ const existingHooks = [
   "product-image-gallery", "image-upload-status", "retry-photo-uploads", "editor-message"
 ];
 
-test("Admin exposes thirteen logical routes over the eight existing physical panels", () => {
+test("Admin exposes thirteen logical routes over nine physical panels, with Security separated", () => {
   for (const route of routes) assert.match(html, new RegExp('data-admin-nav="' + route + '"'));
   for (const panel of physicalPanels) assert.match(html, new RegExp('data-admin-panel="' + panel + '"'));
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region"/u);
   assert.match(html, /id="admin-panel-pdf"[^>]*aria-labelledby="admin-nav-catalog"/u);
+  assert.match(html, /id="admin-nav-security"[^>]*data-admin-nav="security"[^>]*aria-controls="admin-panel-security"/u);
+  assert.match(html, /id="admin-panel-security"[^>]*data-admin-panel="security"[^>]*role="region"/u);
   assert.match(html, /admin-navigation\.js\?v=20261221-thirteen-routes-v2/u);
   assert.match(html, /admin-catalog-navigation\.js\?v=20261221-purchases-pdf-bundles-v2/u);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
@@ -45,29 +47,43 @@ test("Existing Admin DOM hooks remain unique and available", () => {
   }
 });
 
-test("Backup and export tools live under Security, not in the configuration menu or dashboard header", () => {
+test("Local catalog export stays in Settings while encrypted audit backups and account controls live in Security", () => {
   const titleStart = html.indexOf('<div class="admin-title">');
   const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const settingsStart = html.indexOf('id="admin-panel-settings"');
-  const editorStart = html.indexOf('id="product-editor"', settingsStart);
-  const backupStart = html.indexOf('<section class="admin-card admin-backup-card"', settingsStart);
+  const securityStart = html.indexOf('id="admin-panel-security"');
+  const editorStart = html.indexOf('id="product-editor"');
+  const settingsPanel = html.slice(settingsStart, securityStart);
+  const securityPanel = html.slice(securityStart, editorStart);
   const header = html.slice(titleStart, navStart);
+
   assert.ok(titleStart >= 0 && navStart > titleStart);
-  assert.ok(settingsStart >= 0 && editorStart > settingsStart);
-  assert.ok(backupStart > settingsStart && backupStart < editorStart);
+  assert.ok(settingsStart >= 0 && securityStart > settingsStart && editorStart > securityStart);
+  assert.match(settingsPanel, /data-operation-view="data"/u);
   for (const id of ["export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file"]) {
     assert.equal(header.includes('id="' + id + '"'), false, id + " must not occupy the dashboard header");
-    const position = html.indexOf('id="' + id + '"');
-    assert.ok(position > backupStart && position < editorStart, id + " must remain available in Settings");
+    assert.equal((settingsPanel.match(new RegExp('id="' + id + '"', "g")) || []).length, 1, id + " remains in Settings");
+    assert.equal(securityPanel.includes('id="' + id + '"'), false, id + " is not a PostgreSQL backup control");
   }
-  assert.match(html, /id="admin-backup-title">Respaldo y exportación/u);
-  const securityMenuStart=html.indexOf('data-operation-view="security-menu"');
-  const settingsMenuStart=html.indexOf('aria-labelledby="settings-menu-title"');
-  const settingsMenuEnd=html.indexOf('data-operation-view="currency"',settingsMenuStart);
-  assert.match(html.slice(securityMenuStart,html.indexOf('data-operation-view="currency"',securityMenuStart)),/data-operation-open="data"/u);
-  assert.doesNotMatch(html.slice(settingsMenuStart,html.indexOf('data-operation-view="security-menu"',settingsMenuStart)),/data-operation-open="data"|data-operation-open="account"/u);
-  assert.match(html, /class="admin-backup-actions" role="group" aria-label="Acciones de respaldo y exportación"/u);
-  assert.match(html, /class="button button-outline admin-backup-action"/u);
+  assert.match(settingsPanel, /data-operation-open="data"/u);
+  assert.match(settingsPanel, /id="admin-backup-title">Respaldo y exportación local/u);
+  assert.match(settingsPanel, /Esto no es un respaldo cifrado de PostgreSQL/u);
+
+  const securityMenuStart = securityPanel.indexOf('data-operation-view="security-menu"');
+  const auditViewStart = securityPanel.indexOf('data-operation-view="audit-backups"');
+  assert.ok(securityMenuStart >= 0 && auditViewStart > securityMenuStart);
+  const securityMenu = securityPanel.slice(securityMenuStart, auditViewStart);
+  for (const action of ["staff", "audit-backups", "account"]) {
+    assert.match(securityMenu, new RegExp('data-operation-open="' + action + '"'));
+  }
+  assert.match(securityPanel, /id="admin-security-management"/u);
+  assert.match(securityPanel, /id="admin-staff-form"/u);
+  assert.match(securityPanel, /id="admin-staff-audit-list"/u);
+  assert.match(securityPanel, /id="admin-passkeys-card"/u);
+  assert.match(securityPanel, /id="logout-button"/u);
+  assert.match(securityPanel, /id="remember-session-setting"/u);
+  assert.match(securityPanel, /class="admin-backup-actions" role="group" aria-label="Acciones de respaldo y exportación"/u);
+  assert.match(securityPanel, /class="button button-outline admin-backup-action"/u);
 });
 
 test("Sales entry is expanded by default without changing the existing sale form identifier", () => {
