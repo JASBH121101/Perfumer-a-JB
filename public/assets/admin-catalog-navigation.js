@@ -69,6 +69,10 @@ function initializeAdminCatalogNavigation() {
       } else if (action === "suppliers") {
         catalogReturnFocus = button;
         setCatalogView("suppliers");
+      } else if (action === "pdf") {
+        dashboard?.dispatchEvent(new CustomEvent("jb:admin-surface-open", {
+          detail: { route: "catalog", surface: "pdf" },
+        }));
       }
     });
   });
@@ -120,6 +124,15 @@ function initializeAdminCatalogNavigation() {
       setCatalogView(restore.catalogView || "menu");
     }
     focus(restore.opener?.isConnected ? restore.opener : catalog.querySelector("[data-catalog-open]"));
+  });
+
+  // Purchases is a first-class navigation route, while the supplier/purchase UI
+  // remains the single existing implementation hosted inside Catalog.
+  dashboard?.addEventListener("jb:admin-route-change", event => {
+    if (event.detail?.route === "purchases") {
+      catalogReturnFocus = null;
+      setCatalogView("suppliers");
+    }
   });
 
   // Re-entering Catalog starts from the operations menu rather than a stale subview.
