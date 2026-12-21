@@ -22,7 +22,8 @@ const viewports=[
 ];
 const themes=["light","dark"];
 const modules=["home","sales","orders","catalog","expenses","credits","pdf","settings"];
-const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],operationViewports:[],checks:[],runtimeErrors:[],passed:false};
+// Capture form overflow offenders as evidence; do not hide or silently waive visual findings.
+const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],operationViewports:[],productFormViewports:[],checks:[],runtimeErrors:[],passed:false};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 
 await mkdir(screenshotRoot,{recursive:true});
@@ -189,6 +190,120 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           });
           assert.ok(formGeometry.left>=-1&&formGeometry.right<=formGeometry.viewport+1,"Product editor must fit the viewport: "+JSON.stringify(formGeometry));
           assert.ok(!formGeometry.fieldOverflow,"Product form controls must stay inside modal bounds");
+          const measureProductForm=()=>editor.evaluate(node=>{
+            const visible=element=>element.getClientRects().length>0&&!element.closest("[hidden]");
+            const text=value=>String(value||"").replace(/\s+/gu," ").trim().slice(0,90);
+            const controls=[...node.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea")]
+              .filter(visible).map(element=>{
+                const box=element.getBoundingClientRect(),style=getComputedStyle(element);
+                const label=element.labels?.[0]||element.closest("label");
+                return {
+                  id:element.id||"",name:element.name||"",type:element.type||element.tagName.toLowerCase(),
+                  label:text(label?.childNodes?.[0]?.textContent||label?.textContent||element.getAttribute("aria-label")),
+                  height:Number(box.height.toFixed(1)),width:Number(box.width.toFixed(1)),
+                  fontSize:Number.parseFloat(style.fontSize),minHeight:style.minHeight,
+                  labelFontSize:label?Number.parseFloat(getComputedStyle(label).fontSize):null,
+                  left:Number(box.left.toFixed(1)),right:Number(box.right.toFixed(1))
+                };
+              });
+            const labels=[...node.querySelectorAll(".product-form-fields label")].filter(visible).map(label=>({
+              text:text(label.childNodes?.[0]?.textContent||label.textContent),
+              fontSize:Number.parseFloat(getComputedStyle(label).fontSize)
+            }));
+            const supportingText=[...node.querySelectorAll(".product-form-fields small,.product-required-hint,.product-photo-limit,.product-photo-guidance,.admin-product-gallery-summary")]
+              .filter(visible).map(element=>({text:text(element.textContent),fontSize:Number.parseFloat(getComputedStyle(element).fontSize)}));
+            const actions=[...node.querySelectorAll(".product-form-actions button,.product-photo-picker,.admin-quick-chip")]
+              .filter(visible).map(element=>({text:text(element.textContent),height:Number(element.getBoundingClientRect().height.toFixed(1)),fontSize:Number.parseFloat(getComputedStyle(element).fontSize)}));
+            const steps=[...node.querySelectorAll("[data-product-wizard-step]")].filter(visible).map(step=>step.dataset.productWizardStep);
+            const editorBounds=node.getBoundingClientRect();
+            return {
+              visibleStepCount:steps.length,visibleSteps:steps,controlCount:controls.length,controls,labels,supportingText,actions,
+              undersizedControls:controls.filter(item=>item.height<(innerWidth<=767?44:40)).length,
+              smallLabels:labels.filter(item=>item.fontSize<12).length,
+              smallSupportingText:supportingText.filter(item=>item.fontSize<11).length,
+              undersizedActions:actions.filter(item=>item.height<44).length,
+              horizontalOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
+              pageOverflowElements:[...document.body.querySelectorAll("*")].map(element=>{
+                const box=element.getBoundingClientRect(),style=getComputedStyle(element);
+                return {tag:element.tagName,id:element.id,className:String(element.className||"").slice(0,100),text:text(element.innerText||element.getAttribute("aria-label")),left:Number(box.left.toFixed(1)),right:Number(box.right.toFixed(1)),width:Number(box.width.toFixed(1)),scrollWidth:element.scrollWidth,display:style.display,position:style.position};
+              }).filter(item=>item.display!=="none"&&item.width>0&&(item.left < -1 || item.right > document.documentElement.clientWidth+1)).slice(0,12),
+              editorOverflowElements:[...node.querySelectorAll("*")].map(element=>{
+                const box=element.getBoundingClientRect(),style=getComputedStyle(element);
+                return {tag:element.tagName,id:element.id,className:String(element.className||"").slice(0,100),text:text(element.innerText||element.getAttribute("aria-label")),left:Number(box.left.toFixed(1)),right:Number(box.right.toFixed(1)),width:Number(box.width.toFixed(1)),scrollWidth:element.scrollWidth,clientWidth:element.clientWidth,display:style.display};
+              }).filter(item=>item.display!=="none"&&item.width>0&&(item.left < editorBounds.left-1 || item.right > editorBounds.right+1 || item.scrollWidth > item.width+2)).slice(0,12)
+            };
+          });
+          let formVisualMetrics=await measureProductForm();
+          const recordProductFormStep=async(wizardStep)=>{
+            assert.ok(formVisualMetrics.controlCount>0,"Product registration form must expose measurable controls in "+wizardStep);
+            result.productFormViewports.push({viewport:viewport.name,width:viewport.width,theme,wizardStep,...formGeometry,...formVisualMetrics});
+            check("Product registration form exposes measurable visual metrics",{viewport:viewport.name,theme,wizardStep,visibleSteps:formVisualMetrics.visibleSteps,controlCount:formVisualMetrics.controlCount,smallLabels:formVisualMetrics.smallLabels,smallSupportingText:formVisualMetrics.smallSupportingText,undersizedControls:formVisualMetrics.undersizedControls,undersizedActions:formVisualMetrics.undersizedActions,horizontalOverflow:formVisualMetrics.horizontalOverflow});
+            if((viewport.width===390||viewport.width===1365)&&theme==="light"){
+              await editor.screenshot({path:resolve(screenshotRoot,"product-form-"+viewport.name+"-"+theme+"-"+wizardStep+".png")});
+            }
+          };
+          await recordProductFormStep(viewport.width<=767?"step-1-product-and-photos":"desktop-all-steps");
+          if(viewport.width<=767){
+            for(let nextStep=2;nextStep<=3;nextStep++){
+              await editor.evaluate(()=>{
+                const active=document.querySelector('[data-product-wizard-step]:not([hidden])');
+                const controls=[...(active?.querySelectorAll("input[required],select[required],textarea[required]")||[])]
+                  .filter(element=>!element.disabled&&!element.closest("[hidden]"));
+                for(const element of controls){
+                  const type=String(element.type||element.tagName).toLowerCase();
+                  if(element instanceof HTMLSelectElement){
+                    const candidate=[...element.options].find(option=>!option.disabled&&option.value!=="");
+                    if(candidate){
+                      if(element.multiple)candidate.selected=true;
+                      else element.value=candidate.value;
+                    }
+                  }else if(element instanceof HTMLInputElement&&type==="checkbox"){
+                    element.checked=true;
+                  }else if(element instanceof HTMLInputElement&&type==="radio"){
+                    element.checked=true;
+                  }else if(type==="file"){
+                    // Product photography is optional for this visual-only pass. Never upload or submit files.
+                    continue;
+                  }else if(type==="number"){
+                    const minimum=Number(element.min);
+                    element.value=Number.isFinite(minimum)&&element.min!==""?String(minimum):"1";
+                  }else if(type==="email"){
+                    element.value="qa-visual@example.invalid";
+                  }else if(type==="url"){
+                    element.value="https://example.invalid";
+                  }else if(element instanceof HTMLTextAreaElement){
+                    element.value="Texto sintético para auditoría visual; no se guarda.";
+                  }else{
+                    element.value="QA visual temporal";
+                  }
+                  element.dispatchEvent(new Event("input",{bubbles:true}));
+                  element.dispatchEvent(new Event("change",{bubbles:true}));
+                }
+              });
+              await editor.locator("[data-product-wizard-next]").click();
+              await page.waitForFunction(expectedStep=>{
+                const target=document.querySelector('[data-product-wizard-step="'+expectedStep+'"]');
+                return Boolean(target&&!target.hidden&&getComputedStyle(target).display!=="none");
+              },nextStep,{timeout:5000});
+              formVisualMetrics=await measureProductForm();
+              await recordProductFormStep(nextStep===2?"step-2-details-and-olfactory-profile":"step-3-inventory-and-publication");
+              if(nextStep===3){
+                const advanced=editor.locator(".product-advanced-fields");
+                if(await advanced.count()){
+                  await advanced.locator("summary").click();
+                  await page.waitForFunction(()=>document.querySelector(".product-advanced-fields")?.open===true,null,{timeout:3000});
+                  formVisualMetrics=await measureProductForm();
+                  await recordProductFormStep("step-3-advanced-expanded");
+                }
+              }
+            }
+          }
+
+          result.productFormViewports.push({viewport:viewport.name,width:viewport.width,theme,...formGeometry,...formVisualMetrics});
+          check("Product registration form exposes measurable visual metrics",{viewport:viewport.name,theme,controlCount:formVisualMetrics.controlCount,smallLabels:formVisualMetrics.smallLabels,smallSupportingText:formVisualMetrics.smallSupportingText,undersizedControls:formVisualMetrics.undersizedControls,undersizedActions:formVisualMetrics.undersizedActions});
+          if((viewport.width===390||viewport.width===1365)&&theme==="light"){
+            await editor.screenshot({path:resolve(screenshotRoot,"product-form-"+viewport.name+"-"+theme+".png")});
+          }
           await page.locator("#cancel-editor").click();
           await page.locator("#catalog-products-view").waitFor({state:"visible"});
           await page.locator("#catalog-products-view [data-catalog-back]").click();
