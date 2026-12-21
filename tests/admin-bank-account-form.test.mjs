@@ -35,5 +35,5 @@ test("bank account save reports a successful creation separately from a failed l
 });
 
 test("Admin loads the repaired bank account module with a fresh cache key", () => {
-  assert.match(html, /admin-bank-accounts\.js\?v=20261213-expense-installments-v1/u);
+  assert.match(html, /admin-bank-accounts\\.js\\?v=20261221-async-form-reset-v1/u);
 });
