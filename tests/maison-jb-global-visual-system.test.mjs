@@ -18,6 +18,13 @@ test("product availability is a separate row and never overlays the photo", () =
   assert.match(cardCss, /product-card--sensory\s*>\s*\.product-status-strip/u);
 });
 
+test("modified availability assets use fresh cache keys", () => {
+  assert.match(html, /catalog-sharing\\.css\\?[^"]*photo-status-strip=20261221-v1/u);
+  assert.match(html, /catalog-mobile-compact-cards\\.css\\?[^"]*availability-strip=20261221-v1/u);
+  assert.match(html, /store\\.js\\?[^"]*availability-strip=20261221-v1/u);
+  assert.doesNotMatch(html, /photo-availability-overlay=20261218-v1|availability-overlay=20261218-v1/u);
+});
+
 test("product imagery keeps contain semantics and the smart frame owns the photo area only", () => {
   assert.match(store, /image\.dataset\.productImageFrame = ""/u);
   assert.match(store, /article\.append\(statusStrip, visual, openProduct\)/u);
