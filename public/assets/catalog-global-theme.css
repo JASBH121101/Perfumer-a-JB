@@ -1,0 +1,453 @@
+/* MAISON JB — global light/dark storefront theme.
+   Dark Luxury remains the default. Light theme adapts every public storefront surface.
+   The burgundy brand masthead (#inicio) is intentionally preserved in both themes. */
+
+html[data-theme="light"] {
+  color-scheme: light;
+  background: #F7F3EB;
+  color: #201911;
+}
+
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] {
+  --paper: #F7F3EB !important;
+  --white: #FFFDF9 !important;
+  --line: #E0D5C1 !important;
+  --ink: #201911 !important;
+  --muted: #7D7060 !important;
+  --gold: #88672F !important;
+  --gold-contrast: #88672F !important;
+  --dark: #5A0D1C !important;
+  --campaign-accent: #88672F !important;
+  --campaign-deep: #EEE5D7 !important;
+  --campaign-line: #C3A56C !important;
+  --campaign-ink: #201911 !important;
+  color-scheme: light;
+  background: #F7F3EB !important;
+  color: #201911 !important;
+}
+
+/* Global page surfaces. Keep the MAISON JB burgundy logo masthead untouched. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #storefront-main {
+  background: #F7F3EB !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #site-header.maison-header {
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+  border-bottom: 1px solid #E0D5C1 !important;
+  box-shadow: 0 4px 16px rgba(49,34,13,.045);
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-header :is(a,button,summary) {
+  color: #201911;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-header-wordmark small {
+  color: #7D7060 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-header-order {
+  border-color: #5A0D1C !important;
+  background: #5A0D1C !important;
+  color: #FFFDF9 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu nav a {
+  color: #201911 !important;
+}
+
+/* Campaign banner, collection and editorial sections. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .storefront-campaign-banner {
+  border-color: #E0D5C1 !important;
+  background: #EEE5D7 !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .storefront-campaign-banner :is(h2,p,.eyebrow) {
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-section,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #la-casa,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .about-section,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .commercial-line-section,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .aromatic-discovery {
+  background: #F7F3EB !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .about-section {
+  border-top: 1px solid #E0D5C1;
+  border-bottom: 1px solid #E0D5C1;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .catalog-section-heading h2,
+  .section-heading h2,
+  .about-section h2,
+  .commercial-line-section h2,
+  .aromatic-discovery h2,
+  .catalog-heading-copy h2
+) {
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .catalog-section-heading #catalog-count,
+  .catalog-heading-copy #catalog-count,
+  .muted,
+  .status-line,
+  .catalog-commercial-status,
+  .about-section > p,
+  .commercial-line-section p,
+  .aromatic-discovery p
+) {
+  color: #7D7060 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .eyebrow {
+  color: #88672F !important;
+}
+
+/* Collection chips and discovery controls. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .collection-nav-link,
+  .catalog-filter-chip,
+  .department-nav-link,
+  .collection-nav-link
+) {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .collection-nav-link.is-active,
+  .collection-nav-link[aria-pressed="true"],
+  .catalog-filter-chip.is-active,
+  .catalog-filter-chip[aria-pressed="true"],
+  .department-nav-link.is-active,
+  .department-nav-link[aria-pressed="true"]
+) {
+  border-color: #88672F !important;
+  background: #88672F !important;
+  color: #FFFDF9 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .collection-nav-link:hover,
+  .catalog-filter-chip:hover,
+  .department-nav-link:hover
+) {
+  border-color: #88672F !important;
+  background: #F1E9DC !important;
+  color: #201911 !important;
+}
+
+/* Search and filter controls use the same warm paper palette. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap:focus-within {
+  border: 1px solid #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #88672F !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap input,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #search {
+  border: 0 !important;
+  background: transparent !important;
+  color: #201911 !important;
+  -webkit-text-fill-color: #201911 !important;
+  color-scheme: light !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap input::placeholder,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #search::placeholder {
+  color: #7D7060 !important;
+  -webkit-text-fill-color: #7D7060 !important;
+  opacity: 1;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-control-label {
+  color: #7D7060 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools .filter-select-wrap select,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools select {
+  border-color: #E0D5C1 !important;
+  background-color: #FFFDF9 !important;
+  color: #201911 !important;
+  -webkit-text-fill-color: #201911 !important;
+  color-scheme: light !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools select option,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-tools select optgroup {
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+}
+
+/* Product cards, imagery and product copy. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid > .product-card,
+  .commercial-line-section__grid > .product-card,
+  .related-product-card,
+  .catalog-skeleton
+) {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+  box-shadow: 0 8px 22px rgba(49,34,13,.055) !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid > .product-card,
+  .commercial-line-section__grid > .product-card,
+  .related-product-card
+):hover {
+  border-color: #C3A56C !important;
+  box-shadow: 0 12px 28px rgba(49,34,13,.09) !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid > .product-card .product-info,
+  .commercial-line-section__grid > .product-card .product-info,
+  .related-product-card .related-product-copy
+) {
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid > .product-card .product-info h3,
+  .commercial-line-section__grid > .product-card .product-info h3,
+  .related-product-card strong
+) {
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid > .product-card .product-category,
+  .commercial-line-section__grid > .product-card .product-category,
+  #product-grid > .product-card .product-price,
+  .commercial-line-section__grid > .product-card .product-price,
+  .product-sensory-profile__label
+) {
+  color: #88672F !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid > .product-card .product-inspiration,
+  .commercial-line-section__grid > .product-card .product-inspiration,
+  #product-grid > .product-card .product-key-notes,
+  #product-grid > .product-card .product-card-specs,
+  #product-grid > .product-card .product-card-stock
+) {
+  color: #7D7060 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .product-sensory-family,
+  .product-aromatic-profile
+) {
+  border-color: #E0D5C1 !important;
+  background: #F1E9DC !important;
+  color: #6D5634 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-bottom {
+  border-color: #E0D5C1 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-bottom .text-link {
+  color: #88672F !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-visual {
+  background: #F1EADD !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-visual.has-image {
+  background: radial-gradient(ellipse at 50% 25%, #FFFDF9 0, #F1EADD 72%) !important;
+}
+
+/* Static availability strip is outside the photo and follows the chosen theme. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="available"] {
+  border-color: #C8DFC9 !important;
+  background: #EAF2E9 !important;
+  color: #315D3D !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="on-order"] {
+  border-color: #EAD9BD !important;
+  background: #F6EFE4 !important;
+  color: #805A29 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="out-of-stock"] {
+  border-color: #EBCFCC !important;
+  background: #F5E9E7 !important;
+  color: #8B403A !important;
+}
+
+/* Product-detail page, gallery, attributes and related products. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-page,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-page,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-page-shell {
+  background: #F7F3EB !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-page-header {
+  border-color: #E0D5C1 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .product-page-header,
+  .product-detail-summary,
+  .product-detail-layout,
+  .product-detail-media
+) {
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-page-header .product-back-button {
+  color: #7D7060 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-page-brand,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-summary .eyebrow,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-price {
+  color: #88672F !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-title,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-detail-description,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes dd {
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-detail-description {
+  color: #6D6256 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .detail-gallery-main,
+  .detail-gallery-empty,
+  .detail-gallery-thumb,
+  .related-product-image
+) {
+  border-color: #E0D5C1 !important;
+  background: #F1EADD !important;
+  color: #6D5634 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes > div {
+  border: 1px solid #E0D5C1 !important;
+  background: #FFFDF9 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes dt {
+  color: #88672F !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-detail-tags span,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .related-product-audience {
+  border-color: #E0D5C1 !important;
+  background: #F1E9DC !important;
+  color: #6D5634 !important;
+}
+
+/* Editorial carousels: recolor copy panels, not photography or bottle imagery. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .maison-occasion-slide__copy,
+  .maison-occasion-slide__profiles,
+  .occasion-discovery-copy,
+  .aromatic-discovery__copy
+) {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .maison-occasion-slide__title,
+  .maison-occasion-slide__description,
+  .maison-occasion-slide__reason,
+  .occasion-discovery-copy h3,
+  .aromatic-discovery__copy h3
+) {
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .maison-occasion-slide__eyebrow,
+  .maison-occasion-slide__brand
+) {
+  color: #88672F !important;
+}
+
+/* Order/cart dialog and customer-facing controls. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .order-dialog {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+  box-shadow: 0 24px 80px rgba(49,34,13,.18) !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .order-dialog :is(
+  h2,h3,strong,label,.order-dialog-note,.order-dialog-disclaimer,.order-customer-heading p,
+  .order-cart-copy > span,.order-cart-quantity,.order-customer-form label
+) {
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .order-cart-row {
+  border-color: #E0D5C1 !important;
+  background: #F7F3EB !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .order-cart-quantity input,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .order-customer-form :is(input,textarea,select) {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+  -webkit-text-fill-color: #201911 !important;
+  color-scheme: light !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .order-cart-remove {
+  border-color: #E0D5C1 !important;
+  background: #F1E9DC !important;
+  color: #6D5634 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .order-dialog-heading,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .order-dialog-footer {
+  border-color: #E0D5C1 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .order-dialog-heading .dialog-close {
+  border-color: #E0D5C1 !important;
+  background: #F1E9DC !important;
+  color: #201911 !important;
+}
+
+/* Footer adapts too; the masthead remains the fixed brand signature. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .site-footer {
+  border-top: 1px solid #E0D5C1 !important;
+  background: #EEE5D7 !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .site-footer :is(
+  .brand-footer,.footer-note,.footer-contact,.after-sales-footer-link,a
+) {
+  color: #6D5634 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .site-footer .brand-mark {
+  border-color: #88672F !important;
+  color: #88672F !important;
+}
+
+/* Shared forms (e.g. contact and account panels) follow the selected palette. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .customer-account-dialog,
+  .customer-account-panel,
+  .contact-panel,
+  .contact-form-panel
+) {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea,
+  select
+) {
+  color-scheme: light;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea
+):focus-visible,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] select:focus-visible {
+  outline-color: #88672F !important;
+  border-color: #88672F !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-theme-toggle {
+  border-color: #E0D5C1 !important;
+  background: #FFFDF9 !important;
+  color: #201911 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .catalog-theme-toggle:focus-visible {
+  outline-color: #88672F !important;
+}
