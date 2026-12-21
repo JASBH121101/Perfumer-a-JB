@@ -219,6 +219,7 @@ test("Chromium visual audit measures all four catalog filter controls at readabl
   assert.match(audit, /catalogFilterControls\.length === 4/u);
   assert.match(audit, /wrapperHeight: 60, labelFontSize: 12, selectHeight: 40, selectFontSize: 12/u);
   assert.match(audit, /wrapperHeight: 58, labelFontSize: 12, selectHeight: 39, selectFontSize: 12/u);
+  assert.match(audit, /const mobileNarrow = initial\.viewportWidth <= 380/u);
   assert.match(audit, /selectInsideWrapper/u);
 });
 
