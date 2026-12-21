@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const responsiveAudit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+const compactStyles = await readFile(new URL("../public/assets/admin-mobile-ux-category-hierarchy.css", import.meta.url), "utf8");
 
 test("Block 1 compacts Admin cards and dashboard rhythm at mobile and tablet widths", () => {
   const block = styles.slice(styles.lastIndexOf("/* Block 1 — compact Admin ergonomics"));
@@ -32,7 +33,7 @@ test("Responsive typography audit distinguishes route headings from compact card
   assert.ok(responsiveAudit.includes("size>=18&&size<=23"));
   assert.ok(responsiveAudit.includes("const cardHeadingSizes=visibleHeadings"));
   assert.ok(responsiveAudit.includes("size>=15&&size<=22"));
-  assert.ok(styles.includes("font-size:clamp(15px,1.2vw,18px);"));
+  assert.ok(compactStyles.includes("font-size:clamp(15px,1.2vw,18px);"));
 });
 
 test("Block 1 responsive certification includes narrow 320px phones", () => {
