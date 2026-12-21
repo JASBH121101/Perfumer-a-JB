@@ -45,7 +45,7 @@ test("Mobile independent filters use the new 48px compact two-column scale", () 
   assert.match(visualRefinementsCss, /min-height: 48px !important;[\s\S]*?height: 48px !important/u);
   assert.match(visualRefinementsCss, /search-wrap[\s\S]*?min-height: 42px !important/u);
   assert.match(visualRefinementsCss, /font-size: 9px !important/u);
-  assert.doesNotMatch(visualRefinementsCss, /min-height: 72px/ u);
+  assert.doesNotMatch(visualRefinementsCss, /min-height: 72px/u);
 });
 
 test("Out-of-stock filter is accepted by shared route state and URL serialization", () => {
