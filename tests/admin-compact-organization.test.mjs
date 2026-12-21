@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const adminMobileStyles = readFileSync(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Admin main navigation follows the operational priority order", () => {
@@ -47,7 +48,7 @@ test("category administration exposes an optional parent selector and a persiste
 test("Category hierarchy row controls become a three-column compact grid on mobile", () => {
   assert.match(adminMobileStyles, /category-list-row__controls\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) 38px/u);
   assert.match(adminMobileStyles, /category-list-row__controls select\{[\s\S]*?max-width:none/u);
-  assert.match(adminMarkup, /category-hierarchy=20261221-v1/u);
+  assert.match(html, /category-hierarchy=20261221-v1/u);
 });
 
 test("Directory filter controls remain compact and responsive on mobile", () => {
