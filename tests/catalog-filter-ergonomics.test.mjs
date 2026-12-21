@@ -97,3 +97,11 @@ test("final mobile filter contract keeps controls compact without shrinking tap 
   assert.match(block, /#availability-filter-wrap:not\(\[hidden\]\)\s*\{\s*grid-column:auto!important/u);
   assert.match(block, /@media \(max-width:340px\)[\s\S]*?height:58px!important/u);
 });
+
+
+test("Desktop and tablet filter labels/selectors override legacy ID-level typography",()=>{
+  const block=css.slice(css.lastIndexOf("MAISON JB — desktop/tablet filter type scale"));
+  assert.match(block,/@media \(min-width:651px\)/u);
+  assert.match(block,/\) \.filter-control-label\s*\{\s*font-size:14px!important/u);
+  assert.match(block,/\) select\s*\{\s*font-size:15px!important/u);
+});
