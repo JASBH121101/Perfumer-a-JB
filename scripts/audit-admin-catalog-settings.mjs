@@ -479,7 +479,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#category-department").selectOption("fashion");
   await page.locator('#category-form button[type="submit"]').click();
   await page.getByText("Categoría principal creada.").waitFor({ timeout: 10000 });
-  const categoryRow = page.locator("#category-list li").filter({ hasText: "QA Colección temporal" });
+  const categoryRow = page.locator("#category-list li").filter({ has: page.locator('strong:text-is("QA Colección temporal")') });
   await categoryRow.waitFor({ state: "visible" });
   await categoryRow.locator("small.muted").filter({ hasText: "FASHION" }).waitFor({ timeout: 10000 });
   const categoryToggle = categoryRow.locator("[data-toggle-category]");
@@ -503,7 +503,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#cancel-editor").click();
   check("Inactive categories disappear from the new-product category selector");
 
-  const bodyMistRow = page.locator("#category-list li").filter({ hasText: "Body mist" });
+  const bodyMistRow = page.locator("#category-list li").filter({ has: page.locator('strong:text-is("Body mist")') });
   const bodyMistToggle = bodyMistRow.locator("[data-toggle-category]");
   const bodyMistCategoryId = await bodyMistToggle.getAttribute("data-toggle-category");
   assert.ok(bodyMistCategoryId);
