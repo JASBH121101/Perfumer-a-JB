@@ -5,10 +5,12 @@
   if (!body || !button) return;
 
   const valid = value => value === "light" || value === "dark";
-  let theme = "dark";
+  const requestedTheme = new URLSearchParams(window.location.search).get("catalog-theme");
+  let theme = valid(requestedTheme) ? requestedTheme : "dark";
   try {
     const saved = localStorage.getItem(KEY);
-    if (valid(saved)) theme = saved;
+    if (!valid(requestedTheme) && valid(saved)) theme = saved;
+    if (valid(requestedTheme)) localStorage.setItem(KEY, requestedTheme);
   } catch (_) {}
 
   const apply = next => {
