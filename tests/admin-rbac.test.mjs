@@ -232,7 +232,7 @@ test("Admin staff panel is owner-only and exposes role controls and audit histor
   assert.match(html, /data-operation-open="staff"/u);
   assert.match(html, /data-operation-open="data"/u);
   assert.match(html, /data-operation-open="account"/u);
-  assert.doesNotMatch(html.slice(html.indexOf('aria-labelledby="settings-menu-title"'),html.indexOf('data-operation-view="currency"')),/data-operation-open="data"|data-operation-open="staff"|data-operation-open="account"/u);
+  assert.doesNotMatch(html.slice(html.indexOf('aria-labelledby="settings-menu-title"'),html.indexOf('data-operation-view="security-menu"')),/data-operation-open="data"|data-operation-open="staff"|data-operation-open="account"/u);
   assert.match(html, /id="admin-staff-form"/u);
   assert.match(html, /id="admin-staff-audit-list"/u);
   assert.match(script, /isOwner !== true/u);
