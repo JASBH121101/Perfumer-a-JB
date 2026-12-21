@@ -24,5 +24,5 @@ test("bank movement and transfer preserve their form references after awaiting t
 });
 
 test("bank account form loads the corrected module with a fresh cache key", () => {
-  assert.match(html, /admin-bank-accounts\.js\?v=20261221-async-form-reset-v1/u);
+  assert.match(html, /admin-bank-accounts\.js\?v=20261221-lazy-account-options-v1/u);
 });
