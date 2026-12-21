@@ -1785,7 +1785,7 @@ async function openPurchasePayment(id) {
   $("#purchase-payment-summary").textContent="Total "+formatMoney(order.total,order.currency)+" · Pendiente "+formatMoney(order.balance,order.currency);
   $("#purchase-payment-amount").max=String(order.balance);$("#purchase-payment-amount").value="";
   $("#purchase-payment-kind").value=order.status==="reserved"?"pickup":"installment";
-  $("#purchase-payment-form").hidden=Number(order.balance)<=0;
+  $("#purchase-payment-form").hidden=Number(order.balance)<=0 || $("#dashboard")?.dataset.canWriteProcurement!=="true";
   setDayFirstDateInputValue($("#purchase-payment-date"),currentLocalDate());
   $("#purchase-payment-history").innerHTML='<li class="muted">Cargando pagos…</li>';
   const dialog=$("#purchase-payment-dialog");
@@ -1962,7 +1962,9 @@ function initializeProcurement() {
   supplierCurrencyOptions(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
   syncPurchaseStatusControls();renderPurchaseCart();
   const loadForPurchasesRoute=()=>{
-    if($("#dashboard")?.dataset.activeRoute==="purchases") {
+    const dashboard=$("#dashboard");
+    if(dashboard?.dataset.adminPermissionsReady!=="true") return;
+    if(dashboard?.dataset.activeRoute==="purchases") {
       void refreshProcurement().catch(error=>{
         const host=$("#suppliers-list-summary");
         if(host)host.textContent=error?.message||"No se pudieron cargar las compras.";
@@ -1973,6 +1975,7 @@ function initializeProcurement() {
     if(event.detail?.route==="purchases") loadForPurchasesRoute();
   });
   $("#dashboard")?.addEventListener("jb:admin-session-ready",loadForPurchasesRoute);
+  $("#dashboard")?.addEventListener("jb:admin-permissions-ready",loadForPurchasesRoute);
   loadForPurchasesRoute();
 }
 
