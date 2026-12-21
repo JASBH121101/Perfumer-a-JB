@@ -165,7 +165,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         }else{
           assert.equal(state.navPosition,"sticky",`${viewport.name}/${theme}: desktop navigation is not sticky`);
         }
-        result.viewports.push({name:`${viewport.name}/${theme}/${module}`,...state,passed:true});
+        result.viewports.push({name:`${viewport.name}/${theme}/${route.key}`,...state,passed:true});
         await closeMobileNavigation();
       }
 
