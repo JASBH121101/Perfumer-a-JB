@@ -214,7 +214,7 @@ test("Home summary is compact and separates reports into four subviews",()=>{
   }
   assert.match(panel,/Privacidad y uso de datos/u);
   assert.doesNotMatch(panel,/<small><\/small>/u);
-  assert.match(controller,/\["home", "sales", "expenses", "credits", "pdf", "settings"\]/u);
+  assert.match(controller,/\["home", "sales", "expenses", "credits", "pdf", "settings", "security"\]/u);
   assert.match(controller,/jb:admin-operation-view-change/u);
 });
 
@@ -280,7 +280,7 @@ test("Payment reconciliation belongs to Finance and no longer sits inside Logist
 });
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
-  assert.match(html,/admin-operations-navigation\.js\?v=20261221-finance-reconciliation-v2/u);
+  assert.match(html,/admin-operations-navigation\.js\?v=20261221-security-panel-v3/u);
   assert.match(worker,/perfumeria-jb-admin-shell-v116/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/"\/assets\/admin-public-orders\.js"/u);
