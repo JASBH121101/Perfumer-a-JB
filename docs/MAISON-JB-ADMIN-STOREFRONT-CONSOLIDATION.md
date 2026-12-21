@@ -253,4 +253,4 @@ La primera pasada de compactación provocó una colisión con reglas de filtros 
 - Móvil de hasta 340 px: contenedores de 58 px y selectores de 39 px.
 - Disponibilidad conserva una posición de filtro uniforme, sin expandirse arbitrariamente a una fila completa.
 
-La validación de esta corrección queda asociada al último SHA de #446; no se declara aprobada hasta terminar JB Expert QA.
+La corrección de filtros fue cubierta por JB Expert QA en el snapshot de código `64fd0c1ee8f6d41a41da616323ccb64392326a07` (run 6176, conclusión success). Los hallazgos de navegador que permanecen abiertos están enumerados en la matriz de certificación anterior.
