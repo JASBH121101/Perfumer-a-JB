@@ -67,14 +67,21 @@ try{
   page.on("console",message=>{
     if(message.type()==="error")result.consoleErrors.push(message.text());
   });
+  const isOperationMenu=view=>typeof view==="string"&&(view==="menu"||view.endsWith("-menu"));
   const openOperationView=async(module,view)=>{
     const panel=page.locator('[data-admin-panel="'+module+'"]');
-    const activeView=await panel.getAttribute("data-active-operation");
-    if(activeView&&activeView!=="menu"){
+    await panel.waitFor({state:"visible"});
+    let activeView=await panel.getAttribute("data-active-operation");
+    if(!isOperationMenu(activeView)){
+      assert.ok(activeView, "Admin module "+module+" must expose its active operation view before opening "+view);
       await panel.locator('[data-operation-view="'+activeView+'"] [data-operation-back], [data-operation-view="'+activeView+'"] [data-admin-inline-close]').first().click();
-      await panel.locator('[data-operation-view="menu"]').waitFor({state:"visible"});
+      activeView=await panel.getAttribute("data-active-operation");
     }
-    await panel.locator('[data-operation-view="menu"] [data-operation-open="'+view+'"]').click();
+    assert.ok(isOperationMenu(activeView), 'Expected an operation menu for "'+module+'", received "'+activeView+'".');
+    await panel.locator('[data-operation-view="'+activeView+'"]').waitFor({state:"visible"});
+    const opener=panel.locator('[data-operation-view="'+activeView+'"] [data-operation-open="'+view+'"]');
+    assert.equal(await opener.count(),1,'Operation view "'+view+'" must be opened from "'+activeView+'" in "'+module+'".');
+    await opener.click();
     await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
   };
   const openProductDeleteAction=async productId=>{
@@ -789,7 +796,7 @@ try{
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
   // Create an isolated synthetic customer; customer registration stays separate from credit-sale creation.
-  await navigateModule("credits");
+  await navigateModule("customers");
   await openOperationView("credits","customer-form");
   await page.locator("#customer-full-name").fill("QA Credit Customer");
   await page.locator("#customer-phone").fill("87654321");
@@ -1106,6 +1113,7 @@ try{
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
 
   // Customer account profile — exercise the new Blocks 1–2 UI against isolated synthetic data.
+  await navigateModule("customers");
   await openOperationView("credits","customer-directory");
   await page.locator("#customers-list [data-customer-profile]").first().click();
   const customerProfile=page.locator("#customer-profile-dialog");
@@ -1908,7 +1916,7 @@ try{
   await page.screenshot({path:resolve(screenshots,"login-success-mobile.png"),fullPage:true});
 
   // Standard cash purchase — customer association is optional and must be present in the 360° profile.
-  await navigateModule("credits");
+  await navigateModule("customers");
   await openOperationView("credits","customer-directory");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
   await navigateModule("sales");
@@ -1929,7 +1937,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"),null,{timeout:10000});
   check("Standard cash sale optionally records its customer while anonymous cash sales remain allowed");
 
-  await navigateModule("credits");
+  await navigateModule("customers");
   await openOperationView("credits","customer-directory");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
   await page.locator("#customers-list li").filter({hasText:"QA Credit Customer"}).locator("[data-customer-profile]").click();
