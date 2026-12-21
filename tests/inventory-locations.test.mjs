@@ -280,6 +280,19 @@ function createInventoryMockDatabase({
 }
 
 
+test("Inventory location workspace keeps read access separate from inventory write actions", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const ui = await readFile(new URL("../public/assets/admin-locations.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="admin-locations-panel"/u);
+  assert.match(ui, /dashboard\?\.dataset\.canWriteInventory === "true"/u);
+  assert.match(ui, /#location-branch-form[\s\S]*?#location-warehouse-form[\s\S]*?#location-transfer-form/u);
+  assert.match(ui, /if \(canWrite && transfer\.status === "draft"\)/u);
+  assert.match(ui, /else if \(canWrite && transfer\.status === "in_transit"\)/u);
+  assert.match(ui, /jb:admin-permissions-ready/u);
+  assert.match(ui, /api\("\/api\/admin\/locations\/branches"\)/u);
+});
+
 test("location transfers lock products and account for both active orders and transfer holds", async () => {
   const { readFile } = await import("node:fs/promises");
   const repository = await readFile(new URL("../src/platform/postgres-inventory-locations-repository.mjs", import.meta.url), "utf8");
