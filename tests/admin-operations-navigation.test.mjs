@@ -20,7 +20,7 @@ const operationModules={
   expenses:["register","summary","history"],
   credits:["customer-form","customer-directory","portfolio"],
   pdf:["filters","design"],
-  settings:["currency","storefront","data","contacts","account"]
+  settings:["currency","storefront","contacts"]
 };
 
 test("Sales module separates registration, financial summary and transaction history",()=>{
@@ -162,6 +162,9 @@ test("Settings module groups existing configuration controls into five operation
     assert.match(panel,new RegExp('data-operation-view="'+view+'"[^>]*hidden'));
     assert.match(panel,new RegExp('data-operation-open="'+view+'"'));
   }
+  const securityMenu=panel.slice(panel.indexOf('data-operation-view="security-menu"'),panel.indexOf('data-operation-view="currency"'));
+  for(const view of ["staff","data","account"]) assert.match(securityMenu,new RegExp('data-operation-open="'+view+'"'));
+  assert.doesNotMatch(panel.slice(panel.indexOf('aria-labelledby="settings-menu-title"'),panel.indexOf('data-operation-view="currency"')),/data-operation-open="data"|data-operation-open="staff"|data-operation-open="account"/u);
   for(const id of ["currency-settings-form","accounting-base-currency","usd-to-nio-rate","currency-settings-summary","save-currency-settings","currency-settings-message","open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","contact-form","contact-list","remember-session-setting","logout-button"]){
     assert.equal((panel.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Expected one settings control: "+id);
   }
@@ -234,6 +237,20 @@ test("Bank account options are deferred until a payment workflow asks for them",
   assert.match(bank,/event\.detail\?\.route === "sales"/u);
   assert.match(bank,/target\.value === "transfer"[\s\S]*?loadAccountOptions\(\)/u);
   assert.doesNotMatch(bank,/syncAllPaymentSelectors\(\);\s*loadAccountOptions\(\)\.catch/u);
+});
+
+
+test("Payment reconciliation belongs to Finance and no longer sits inside Logistics",()=>{
+  const financeStart=html.indexOf('id="admin-panel-expenses"');
+  const homeStart=html.indexOf('id="admin-panel-home"',financeStart);
+  const ordersStart=html.indexOf('id="admin-panel-orders"');
+  const finance=html.slice(financeStart,homeStart);
+  const orders=html.slice(ordersStart,financeStart);
+  assert.match(finance,/data-operation-view="reconciliation"/u);
+  assert.match(finance,/id="payment-reconciliation"/u);
+  assert.match(finance,/data-operation-open="reconciliation"/u);
+  assert.doesNotMatch(orders,/id="payment-reconciliation"/u);
+  assert.match(controller,/#payment-reconciliation/u);
 });
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
