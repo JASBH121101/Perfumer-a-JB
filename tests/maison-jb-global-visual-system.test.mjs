@@ -22,6 +22,9 @@ test("product imagery keeps contain semantics and the smart frame owns the photo
   assert.match(store, /image\.dataset\.productImageFrame = ""/u);
   assert.match(store, /article\.append\(statusStrip, visual, openProduct\)/u);
   assert.match(cardCss, /object-fit: contain !important/u);
-  assert.match(cardCss, /aspect-ratio: 4 \/ 4\.5/u);
+  assert.match(cardCss, /height: clamp\\(190px, 21vw, 270px\\) !important/u);
+  assert.match(cardCss, /height: calc\\(50vw - 20px\\) !important/u);
+  assert.match(cardCss, /aspect-ratio: 1 \/ 1 !important/u);
+  assert.match(cardCss, /aspect-ratio: 4 \/ 4\\.5 !important/u);
   assert.match(html, /catalog-compact-visual-refinements\.css/u);
 });
