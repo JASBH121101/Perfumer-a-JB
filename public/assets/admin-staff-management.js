@@ -188,17 +188,21 @@ function applyNavigationPermissions(user) {
     }
   }
 
-  const settingsPanel = document.querySelector("#admin-panel-settings");
-  if (settingsPanel) {
-    const securityMenu = settingsPanel.querySelector('[data-operation-view="security-menu"]');
+  const securityPanel = document.querySelector("#admin-panel-security");
+  if (securityPanel) {
+    const securityMenu = securityPanel.querySelector('[data-operation-view="security-menu"]');
     if (securityMenu) {
       const staffButton = securityMenu.querySelector('[data-operation-open="staff"]');
       if (staffButton) staffButton.hidden = !(owner || permissions.has("staff.manage"));
-      const auditButton = securityMenu.querySelector('[data-operation-open="data"]');
+      const auditButton = securityMenu.querySelector('[data-operation-open="audit-backups"]');
       if (auditButton) auditButton.hidden = !(owner || permissions.has("audit.read") || permissions.has("backups.manage"));
     }
-    const securityEntry = settingsPanel.querySelector('[data-operation-open="staff"]');
+    const securityEntry = securityPanel.querySelector('[data-operation-open="staff"]');
     if (securityEntry) securityEntry.hidden = !(owner || permissions.has("staff.manage"));
+  }
+
+  const settingsPanel = document.querySelector("#admin-panel-settings");
+  if (settingsPanel) {
     const canManageSettings = owner || permissions.has("settings.write");
     for (const selector of ["#delivery-settings", "#after-sales-policy-settings"]) {
       const section = document.querySelector(selector);
@@ -370,12 +374,12 @@ document.querySelector("#admin-staff-refresh")?.addEventListener("click", () => 
 dashboard?.addEventListener("jb:admin-session-ready", async () => {
   try {
     await loadSession();
-    if (dashboard.dataset.activeModule === "settings") void loadStaff();
+    if (dashboard.dataset.activeModule === "security") void loadStaff();
   } catch {}
 });
 dashboard?.addEventListener("jb:admin-module-change", event => {
-  if (event.detail?.module === "settings") void loadStaff();
+  if (event.detail?.module === "security") void loadStaff();
 });
 void loadSession().then(user => {
-  if (dashboard?.dataset.activeModule === "settings" && user?.isOwner) void loadStaff();
+  if (dashboard?.dataset.activeModule === "security" && user?.isOwner) void loadStaff();
 }).catch(() => {});
