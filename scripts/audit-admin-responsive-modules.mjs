@@ -226,7 +226,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             return {visible:rect.width>0&&rect.height>0,height:rect.height,left:rect.left,right:rect.right};
           }));
           const geometry=await toolbar.evaluate(node=>({width:node.clientWidth,scrollWidth:node.scrollWidth,viewportWidth:document.documentElement.clientWidth}));
-          assert.equal(controls.length,4,"Product search and all three filters must remain present");
+          assert.equal(controls.length,5,"Product search, three filters and sorting must remain present");
           assert.ok(controls.every(item=>item.visible&&item.height>=44),"All product filters must remain visible and touch-friendly");
           assert.ok(controls.every(item=>item.left>=0&&item.right<=geometry.viewportWidth+1),"Product filters must stay inside the viewport");
           assert.ok(geometry.scrollWidth<=geometry.width+1,"Product filter toolbar must not overflow horizontally");
