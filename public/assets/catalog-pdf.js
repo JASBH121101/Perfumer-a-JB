@@ -149,6 +149,18 @@ export function filterCatalogProductsForPdf(products, categories, filters = {}) 
   const productType = filters.productType || "all";
   const categoryId = filters.categoryId || "all";
   const typeSet = TYPE_GROUPS[productType];
+  const selectedCategoryIds = new Set();
+  if (categoryId !== "all") {
+    selectedCategoryIds.add(String(categoryId));
+    const selectedCategory = categoryMap.get(String(categoryId));
+    if (selectedCategory && (selectedCategory.parentCategoryId ?? selectedCategory.parent_category_id) == null) {
+      for (const category of categoryList) {
+        if (String(category.parentCategoryId ?? category.parent_category_id ?? "") === String(categoryId)) {
+          selectedCategoryIds.add(String(category.id));
+        }
+      }
+    }
+  }
 
   return (Array.isArray(products) ? products : [])
     .filter(product => {
@@ -160,7 +172,7 @@ export function filterCatalogProductsForPdf(products, categories, filters = {}) 
       if (availability !== "both" && availabilityOf(product) !== availability) return false;
       if (classification !== "all" && normalizeClassification(product.attributes?.classification) !== classification) return false;
       if (typeSet && !typeSet.has(product.productType)) return false;
-      if (categoryId !== "all" && String(product.catalogCategoryId ?? product.categoryId ?? "") !== String(categoryId)) return false;
+      if (categoryId !== "all" && !selectedCategoryIds.has(String(product.catalogCategoryId ?? product.categoryId ?? ""))) return false;
       return true;
     })
     .slice()
