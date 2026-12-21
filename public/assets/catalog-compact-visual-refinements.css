@@ -216,10 +216,10 @@ body[data-storefront-template][data-storefront-campaign] :is(
   grid-row: 2;
   width: 100%;
   min-width: 0;
-  min-height: 0;
-  height: auto !important;
+  min-height: 0 !important;
+  height: clamp(190px, 21vw, 270px) !important;
   max-height: none !important;
-  aspect-ratio: 4 / 4.5;
+  aspect-ratio: 4 / 4.5 !important;
   overflow: hidden;
   background: #111114;
 }
@@ -278,7 +278,9 @@ body[data-storefront-template][data-storefront-campaign] :is(
     #product-grid,
     .commercial-line-section__grid
   ) > .product-card--sensory > .product-visual {
-    aspect-ratio: 1 / 1;
+    height: calc(50vw - 20px) !important;
+    min-height: 130px !important;
+    aspect-ratio: 1 / 1 !important;
   }
   body[data-storefront-template][data-storefront-campaign] :is(
     #product-grid,
