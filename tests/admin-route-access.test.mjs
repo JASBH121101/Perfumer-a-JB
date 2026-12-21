@@ -65,6 +65,16 @@ test("shared physical panels are visible only through an allowed logical route",
   assert.equal(canAccessAdminPanel(catalogRole, "catalog"), true);
   assert.equal(canAccessAdminPanel(catalogRole, "pdf"), true);
   assert.equal(canAccessAdminPanel(catalogRole, "settings"), false);
+  assert.equal(canAccessAdminPanel(catalogRole, "security"), false);
+  assert.equal(ADMIN_ROUTE_PANEL_MAP.security.includes("security"), true);
+  assert.equal(ADMIN_ROUTE_PANEL_MAP.security.includes("settings"), false);
+  const auditOnly = getAdminRouteAccess({ isOwner: false, permissions: ["audit.read"] });
+  assert.equal(auditOnly.settings, false, "audit permission must not reveal general Settings");
+  assert.equal(auditOnly.security, true, "audit permission opens only the Security route");
+  assert.equal(canAccessAdminPanel(auditOnly, "security"), true);
+  assert.equal(canAccessAdminPanel(auditOnly, "settings"), false);
+  assert.equal(canAccessAdminPanel(inventoryOnly, "security"), false);
+  assert.equal(canAccessAdminPanel(support, "security"), false);
   assert.equal(canAccessAdminPanel(support, "orders"), true);
   assert.equal(canAccessAdminPanel(support, "credits"), true, "customer reviews share the existing Credits panel");
   assert.equal(canAccessAdminPanel(support, "expenses"), false);
@@ -81,7 +91,7 @@ test("staff permission controller and PWA cache use the same pure route access m
   assert.match(staff, /getAdminRouteAccess\(user\)/u);
   assert.match(staff, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
   assert.doesNotMatch(staff, /canInventory/u);
-  assert.match(html, /admin-staff-management\.js\?v=20261221-split-security-routes-rbac-v6/u);
+  assert.match(html, /admin-staff-management\.js\?v=20261221-split-security-routes-rbac-v7/u);
   assert.match(serviceWorker, /"\/assets\/admin-route-access\.mjs"/u);
   for (const route of EXPECTED_ROUTES) {
     assert.match(navigation, new RegExp("\\b" + route + "\\s*:", "u"), "navigation defines route " + route);
