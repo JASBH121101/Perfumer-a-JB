@@ -108,8 +108,7 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
   .collection-nav-link,
   .catalog-filter-chip,
-  .department-nav-link,
-  .collection-nav-link
+  .department-nav-link
 ) {
   border-color: #E0D5C1 !important;
   background: #FFFDF9 !important;
@@ -479,9 +478,7 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   background: #FFFDF9 !important;
   color: #201911 !important;
 }
-html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .filter-control-label {
-  color: #7D7060 !important;
-}
+
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#inspiration-filter,
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#category-filter,
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#family-filter,
