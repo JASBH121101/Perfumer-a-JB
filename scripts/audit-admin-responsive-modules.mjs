@@ -444,7 +444,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           finance: { panel:"expenses", menu:"menu", views:["register","summary","history"] },
           credits: { panel:"credits", menu:"credit-menu", views:["portfolio"] },
           customers: { panel:"credits", menu:"customer-menu", views:["customer-form","customer-directory","customer-reviews"] },
-          security: { panel:"settings", menu:"security-menu", views:["staff","data","account"] },
+          security: { panel:"security", menu:"security-menu", views:["staff","data","account"] },
           reports: { panel:"home", menu:"menu", views:["analytics"] }
         };
         if (operationViews[module]) {
