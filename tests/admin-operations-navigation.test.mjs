@@ -192,9 +192,10 @@ test("Home summary is compact and separates reports into four subviews",()=>{
 
 test("Catalog owns combo configuration while Logistics owns delivery and after-sales",()=>{
   const catalogStart=html.indexOf('id="admin-panel-catalog"');
+  const productEditorStart=html.indexOf('id="product-editor"',catalogStart);
   const ordersStart=html.indexOf('id="admin-panel-orders"');
   const financeStart=html.indexOf('id="admin-panel-expenses"');
-  const catalog=html.slice(catalogStart,ordersStart);
+  const catalog=html.slice(catalogStart,productEditorStart);
   const logistics=html.slice(ordersStart,financeStart);
   assert.match(catalog,/id="catalog-bundles-view"[^>]*data-catalog-view="bundles"/u);
   assert.match(catalog,/id="commerce-bundle-form"/u);
@@ -218,8 +219,8 @@ test("Bundle API loads are isolated from the Orders and Logistics routes",()=>{
   assert.doesNotMatch(bundleLoader,/loadOrders|loadCases|after-sales/u);
   assert.match(afterSalesLoader,/loadOrders\(\)[\s\S]*?loadCases\(\)/u);
   assert.doesNotMatch(afterSalesLoader,/loadProducts|loadBundles|commerce\/bundles/u);
-  assert.match(commerce,/event\.detail\?\.route==="catalog"[\s\S]*?refreshBundles/u);
-  assert.match(commerce,/event\.detail\?\.route==="orders"\|\|event\.detail\?\.route==="logistics"[\s\S]*?refreshAfterSales/u);
+  assert.match(commerce,/const route=event\.detail\?\.route;[\s\S]*?route==="catalog"[\s\S]*?refreshBundles/u);
+  assert.match(commerce,/const route=event\.detail\?\.route;[\s\S]*?route==="orders"\|\|route==="logistics"[\s\S]*?refreshAfterSales/u);
 });
 
 test("Analytics data loads only when the Reports route and analytics subview are active",()=>{
