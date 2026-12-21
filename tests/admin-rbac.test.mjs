@@ -232,7 +232,8 @@ test("Admin staff panel is owner-only and exposes role controls and audit histor
   assert.match(script, /data-staff-role/u);
   assert.match(script, /api\/admin\/audit/u);
   assert.match(script, /button\.hidden = !allowed/u);
-  assert.match(script, /homeAllowed/u);
+  assert.match(script, /home:\s*owner\s*\|\|\s*permissions\.has\("analytics\.read"\)\s*\|\|\s*permissions\.has\("inventory\.read"\)/u);
+  assert.match(script, /routePanels/u);
   assert.match(script, /admin-home-actions/u);
   assert.match(script, /stats-grid/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v114/u);
