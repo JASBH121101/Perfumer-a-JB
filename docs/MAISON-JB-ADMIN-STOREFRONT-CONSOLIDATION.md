@@ -190,14 +190,47 @@ Se implementó en la rama una jerarquía real de dos niveles:
 
 La migración está comprometida en el PR, pero **no se ha aplicado a Neon ni a producción**. El PR sigue sin merge y sin despliegue; la migración se aplicará únicamente mediante el proceso autorizado después de revisar y aprobar el PR.
 
-## Estado real tras la primera implementación consolidada
+## Estado real tras la primera implementación consolidada — actualización 21 dic 2026
 
-- Implementado en la rama PR #446: capa visual compacta adicional para Admin y filtros del catálogo público, cache-busting asociado, pruebas de regresión visual y auditoría de geometría del formulario de producto.
-- Verificado por CI en el último head consultado (3261c007a6aaab3d978fec4946051c402003427c): Node suite + Worker dry-run, smoke test, pruebas de catálogo/imagen/PDF y auditoría independiente de dependencias completaron en PASS.
-- Pendiente al último sondeo: auditoría estática/visual opcional todavía estaba en ejecución; no se usa como certificación aprobada hasta recibir su resultado.
-- No implementado aún: migración física de 8 paneles a la navegación consolidada de 13 módulos. El mapa de destino y la auditoría de dependencias/permisos sí están documentados, pero cambiar el HTML/routers requiere migrar conjuntamente controladores, IDs, eventos, alias hash, permisos de subvista y pruebas de roles.
-- Sin merge ni despliegue.
+- PR canónico: #446, abierto y sin merge.
+- Rama: `fix/admin-sales-stock-expense-errors-mobile-20261221`.
+- SHA verificado: `64fd0c1ee8f6d41a41da616323ccb64392326a07`.
+- En este SHA finalizaron con conclusión `success`: JB Expert QA (run 6176), suite completa del proyecto (run 578), smoke test de API (run 3281) y pruebas de recorte/encuadre/imágenes/catálogo (run 2869).
+- La auditoría independiente de dependencias ejecutó `npm audit --audit-level=high` y reportó **0 vulnerabilidades**.
+- JB Expert QA ejecutó 40 reglas estáticas, sin errores de ejecución ni timeouts. El análisis estático cubrió 457 archivos (409 fuentes). La cobertura del escaneo figura completa, pero el estado de evaluación global es parcial por los límites descritos abajo.
+- La puntuación ponderada fue 90/80 y el veredicto de esa puerta estática fue PASS. La puntuación absoluta fue 75/80 y **no alcanzó el mínimo**. El informe contiene 724 hallazgos: 118 clasificados como `failure` (la mayoría son heurísticas de severidad informativa) y 606 observaciones. No se debe presentar el PASS ponderado como certificación integral.
+- La auditoría del Admin cubrió seis combinaciones de viewport/tema y no falló viewports; registró 14 hallazgos, incluidos seis avisos repetidos de DOM grande (2,509 nodos). La auditoría pública cubrió seis combinaciones y registró 36 avisos: texto pequeño y controles de tarjeta altos. Los viewports aprobados no significan que el informe esté libre de hallazgos.
+- La matriz responsive registró 152 checks, 130 registros de viewport, 140 mediciones de vistas operativas y 38 del formulario de producto. La navegación fija registró 56 checks y 182 registros de viewport. La PWA registró 16 checks.
+- La auditoría funcional móvil del Admin registró 79 checks sin fallos, pero declara explícitamente autenticación real del propietario y persistencia de ventas en producción como PENDING: sus credenciales, login y escrituras son fixtures locales sintéticos.
+- Las pruebas específicas del catálogo/configuración, navegación de producto, visor de imágenes, foco del asesor y flujo comercial público terminaron sin fallos (25, 48, 21, 14 y 67 checks respectivamente). La matriz de plantillas/campañas completó 240/240 casos.
+- La comparación de rendimiento contra `main` se hizo en previews locales con datos sintéticos. En Admin, el candidato aumentó DOM en 4.5% y transferencia en 4.2%; el LCP de escritorio fue 116 ms frente a 68 ms en baseline en esa medición. Son resultados de laboratorio, no una prueba de carga ni un SLA de producción.
+- La prueba de extremo a extremo contra staging fue **solo GET**: leyó catálogo, detalle y medios desde el Worker/Neon/R2 de staging. No usó credenciales, no inició sesión y no realizó escrituras; la lectura de reseñas exclusiva del candidato utilizó un fixture sintético.
+- La migración `0043_catalog_category_hierarchy.sql` sigue en el PR y no se ha aplicado a Neon ni a producción.
+- La navegación expone 13 rutas lógicas, pero siguen existiendo ocho paneles físicos. La migración física de todos los controladores, subpaneles y permisos por vista continúa pendiente.
 
+Este apartado sustituye el estado de sondeo anterior que indicaba que JB Expert QA aún estaba ejecutándose.
+
+## Matriz de certificación por niveles — snapshot `64fd0c1ee8f6d41a41da616323ccb64392326a07`
+
+| Nivel | Estado | Evidencia disponible | Pendiente para certificar |
+|---|---|---|---|
+| Pantallas y componentes | PASS parcial | Matrices responsive, accesibilidad automatizada, pruebas del formulario, visor, filtros y catálogo. | Resolver/revisar los hallazgos de tipografía, tamaños de controles, DOM y confirmar componentes no cubiertos por escenarios. |
+| Submódulos | PASS parcial | Flujos de catálogo, categorías, PDF, imágenes, contactos, navegación, PWA y pedido público con fixtures. | Completar recorridos cruzados y casos límite para cada subvista, sin asumir que un test puntual cubre todo el submódulo. |
+| Módulos principales | PENDING | Existen 13 rutas lógicas en navegación y matriz responsive. | La aplicación conserva ocho paneles físicos; falta migrar propiedad real de vistas/controladores y validar las 13 áreas de punta a punta. |
+| Autorización y seguridad | PARCIAL | Tests RBAC por roles/permisos, guardas del Worker, pruebas de sesión, origen y seguridad; `npm audit` encontró 0 vulnerabilidades. | Revisar manualmente sinks HTML marcados por heurística, validar rutas y vistas bajo cada rol en navegador y probar con identidad real. |
+| Base de datos e integraciones | PARCIAL | Pruebas de dominio/repositorio/SQL y lecturas GET de staging a Worker, Neon y R2. | Aplicar y verificar la migración 0043 mediante proceso autorizado; probar persistencia real y escrituras seguras en entorno de staging controlado. |
+| Admin completo | PENDING | Flujos locales aislados y fixtures sintéticos; varios checks automatizados PASS. | Autenticación real del propietario, permisos efectivos y persistencia real de ventas/compras/inventario/finanzas. |
+| Ecosistema | PENDING | Pages/Worker/R2/Neon observados en lecturas staging; auditoría npm independiente PASS. | Certificar contratos y operaciones entre todos los motores, servicios y módulos; completar auditorías de dependencias/CVE y localización no ejecutadas por el perfil estático. |
+
+### Límites explícitos del informe estático y de seguridad
+
+- El score ponderado `90/80` aprueba la puerta configurada, pero `absoluteScoring` informa `75/80` y `passed: false`. No se aumentará ni reducirá el umbral para convertirlo artificialmente en PASS.
+- El informe marca 46 usos de sinks HTML como revisión manual; varios ejemplos usan `escapeHtml`, por lo que la alerta es heurística y no confirma por sí sola una vulnerabilidad. También detecta dos cadenas de credenciales de prueba y dos URLs HTTP en pruebas de origen negativo; son fixtures/casos de prueba, no credenciales de producción ni tráfico real confirmado.
+- El lookup OSV del análisis estático está desactivado. La comprobación de dependencias que sí se ejecutó fue `npm audit --audit-level=high`, con cero vulnerabilidades en esa ejecución.
+- La auditoría de idiomas se omitió porque no encontró directorios de localización compatibles. No se considera certificada la cobertura de traducciones por ese resultado.
+- El informe de navegador contiene hallazgos aunque todos los viewports figuren aprobados; los resultados no se deben resumir como “cero problemas”.
+
+**Estado global: CI aprobado en el SHA indicado; certificación integral aún PENDING.** No se ha hecho merge, despliegue ni migración a Neon.
 
 ## Consolidación de PR anteriores revisada (21 dic 2026)
 
