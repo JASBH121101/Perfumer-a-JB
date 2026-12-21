@@ -188,6 +188,8 @@ function applyNavigationPermissions(user) {
     for (const button of financeMenu.querySelectorAll('[data-operation-open="register"],[data-operation-open="summary"],[data-operation-open="history"]')) {
       button.hidden = !canReadExpenses;
     }
+    const reconciliationButton = financeMenu.querySelector('[data-operation-open="reconciliation"]');
+    if (reconciliationButton) reconciliationButton.hidden = !(canReadExpenses || canReadBanking);
     for (const button of financeMenu.querySelectorAll("[data-admin-surface-open]")) {
       const surface = button.dataset.adminSurfaceOpen;
       button.hidden = surface === "bank-accounts" || surface === "finance-summary"
