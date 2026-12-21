@@ -171,8 +171,9 @@ function renderCases() {
         (SETTLEMENT_LABELS[item.type]||item.type)+" · "+formatMoney(item.amountMinor,item.currencyCode)+(item.reference?" · "+item.reference:"")));
     }
     const actions=node("div","commerce-case-actions");
+    const canWriteAfterSales = dashboard?.dataset.canWriteOrders === "true";
     const next=CASE_TRANSITIONS[record.status]||[];
-    if(next.length){
+    if(canWriteAfterSales&&next.length){
       const form=node("form","commerce-case-transition");
       const select=node("select");select.name="status";select.setAttribute("aria-label","Nuevo estado del caso");
       for(const status of next)option(select,status,CASE_LABELS[status]||status);
@@ -180,7 +181,7 @@ function renderCases() {
       const submit=node("button","button button-outline","Actualizar estado");submit.type="submit";
       form.dataset.caseId=record.id;form.append(select,note,submit);actions.append(form);
     }
-    if(["approved","received"].includes(record.status)){
+    if(canWriteAfterSales&&["approved","received"].includes(record.status)){
       const form=node("form","commerce-case-settlement");
       form.dataset.caseId=record.id;
       const type=node("select");type.name="settlementType";type.setAttribute("aria-label","Tipo de liquidación");
