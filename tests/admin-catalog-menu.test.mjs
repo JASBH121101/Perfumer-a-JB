@@ -59,13 +59,15 @@ test("Bundle administration belongs to Catalog and retains the existing product 
 test("Bundle reads and writes are isolated from Logistics after-sales loading", async () => {
   const commerce = await readFile(new URL("../public/assets/admin-commerce-operations.js", import.meta.url), "utf8");
   const bundleRefresh = commerce.slice(commerce.indexOf("async function refreshBundles"),commerce.indexOf("async function refreshAfterSales"));
-  const afterSalesRefresh = commerce.slice(commerce.indexOf("async function refreshAfterSales"),commerce.indexOf('\$("#commerce-bundle-product")'));
+  const afterSalesStart = commerce.indexOf("async function refreshAfterSales");
+  const afterSalesEnd = commerce.indexOf("\n}", afterSalesStart) + 2;
+  const afterSalesRefresh = commerce.slice(afterSalesStart, afterSalesEnd);
   assert.match(bundleRefresh, /Promise\.all\(\[loadProducts\(\),loadBundles\(\)\]\)/u);
   assert.doesNotMatch(bundleRefresh, /loadOrders|loadCases|after-sales/u);
   assert.match(afterSalesRefresh, /Promise\.all\(\[loadOrders\(\),loadCases\(\)\]\)/u);
   assert.doesNotMatch(afterSalesRefresh, /loadProducts|loadBundles|commerce\/bundles/u);
-  assert.match(commerce, /event\.detail\?\.route==="catalog"[\s\S]*?refreshBundles/u);
-  assert.match(commerce, /event\.detail\?\.route==="orders"\|\|event\.detail\?\.route==="logistics"[\s\S]*?refreshAfterSales/u);
+  assert.match(commerce, /const route=event\.detail\?\.route;[\s\S]*?route==="catalog"[\s\S]*?refreshBundles/u);
+  assert.match(commerce, /const route=event\.detail\?\.route;[\s\S]*?route==="orders"\|\|route==="logistics"[\s\S]*?refreshAfterSales/u);
   assert.match(commerce, /#commerce-bundles-message/u);
   assert.match(commerce, /#commerce-operations-message/u);
 });
