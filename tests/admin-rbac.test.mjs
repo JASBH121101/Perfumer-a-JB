@@ -238,12 +238,13 @@ test("Admin staff panel is owner-only and exposes role controls and audit histor
   assert.match(script, /isOwner !== true/u);
   assert.match(script, /data-staff-role/u);
   assert.match(script, /api\/admin\/audit/u);
-  assert.match(script, /routeAccess = \{/u);
-  assert.match(script, /home: owner \|\| permissions\.has\("analytics\.read"\) \|\| permissions\.has\("inventory\.read"\)/u);
-  assert.match(script, /security: has\("settings\.read"\) \|\| permissions\.has\("staff\.manage"\)/u);
+  assert.match(script, /getAdminRouteAccess\(user\)/u);
+  assert.match(script, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
+  assert.match(script, /admin-route-access\.mjs\?v=20261221-route-access-matrix-v1/u);
+  assert.doesNotMatch(script, /canInventory/u);
   assert.match(script, /action === "bundles"\) button\.hidden = !canCatalogWrite/u);
   assert.match(script, /if \(button\) button\.hidden = !allowed/u);
-  assert.match(script, /routePanels/u);
+  assert.match(script, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
   assert.match(script, /admin-home-actions/u);
   assert.match(script, /stats-grid/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v116/u);
