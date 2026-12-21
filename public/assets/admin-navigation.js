@@ -131,7 +131,8 @@ function initializeAdminNavigation() {
     replaceLocation = false,
   } = {}) => {
     const route = ADMIN_ROUTES[key];
-    if (!route || !setVisiblePanel(route.panel)) return false;
+    const routeControl = navigation.querySelector('[data-admin-nav="' + key + '"]');
+    if (!route || !routeControl || routeControl.hidden || !setVisiblePanel(route.panel)) return false;
 
     const changed = dashboard.dataset.activeRoute !== key ||
       dashboard.dataset.activePanel !== route.panel ||
@@ -243,7 +244,13 @@ function initializeAdminNavigation() {
       activateRoute("home", { scrollToTop: true });
       return;
     }
-    activateRoute(resolved.route, { scrollToTop: true });
+    const activated = activateRoute(resolved.route, { scrollToTop: true });
+    if (!activated) {
+      const fallback = navigationControls.find(button => !button.hidden)?.dataset.adminNav || "home";
+      writeModuleLocation(fallback, { replace: true });
+      activateRoute(fallback, { scrollToTop: true });
+      return;
+    }
     if (resolved.surface) activateSurface(resolved.surface, resolved.route);
   };
 
@@ -254,8 +261,13 @@ function initializeAdminNavigation() {
     writeModuleLocation("home", { replace: true });
     activateRoute("home", { scrollToTop: false });
   } else {
-    activateRoute(initial.route, { scrollToTop: false });
-    if (initial.surface) activateSurface(initial.surface, initial.route);
+    if (!activateRoute(initial.route, { scrollToTop: false })) {
+      const fallback = navigationControls.find(button => !button.hidden)?.dataset.adminNav || "home";
+      writeModuleLocation(fallback, { replace: true });
+      activateRoute(fallback, { scrollToTop: false });
+    } else if (initial.surface) {
+      activateSurface(initial.surface, initial.route);
+    }
   }
   window.addEventListener("popstate", syncFromLocation);
   window.addEventListener("hashchange", syncFromLocation);
