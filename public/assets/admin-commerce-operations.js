@@ -198,9 +198,23 @@ async function loadCases() {
   const result=await adminApi("/api/admin/after-sales?status=all&limit=100");
   state.cases=result.cases||[];renderCases();
 }
-async function refresh() {
-  try{message("#commerce-operations-message","Actualizando…");await Promise.all([loadProducts(),loadBundles(),loadOrders(),loadCases()]);message("#commerce-operations-message","Información actualizada.","success");}
-  catch(error){message("#commerce-operations-message",error.message||"No se pudo actualizar.","error");}
+async function refreshBundles() {
+  try {
+    message("#commerce-bundles-message","Actualizando combos…");
+    await Promise.all([loadProducts(),loadBundles()]);
+    message("#commerce-bundles-message","Combos actualizados.","success");
+  } catch(error) {
+    message("#commerce-bundles-message",error.message||"No se pudieron actualizar los combos.","error");
+  }
+}
+async function refreshAfterSales() {
+  try {
+    message("#commerce-operations-message","Actualizando casos…");
+    await Promise.all([loadOrders(),loadCases()]);
+    message("#commerce-operations-message","Casos de posventa actualizados.","success");
+  } catch(error) {
+    message("#commerce-operations-message",error.message||"No se pudieron actualizar los casos de posventa.","error");
+  }
 }
 $("#commerce-bundle-product")?.addEventListener("change",renderComponentChoices);
 $("#commerce-bundle-form")?.addEventListener("submit",async event=>{
@@ -284,7 +298,20 @@ $("#commerce-after-sales-list")?.addEventListener("submit",async event=>{
   }catch(error){message("#commerce-operations-message",error.message||"No se pudo completar la operación.","error");}
   finally{if(button)button.disabled=false;}
 });
-$("#commerce-operations-refresh")?.addEventListener("click",refresh);
-dashboard?.addEventListener("jb:admin-module-change",event=>{if(event.detail?.module==="orders")refresh();});
-dashboard?.addEventListener("jb:admin-session-ready",()=>{if(dashboard.dataset.activeModule==="orders")refresh();});
-if(dashboard?.dataset.activeModule==="orders"&&!dashboard.hidden)refresh();
+$("#commerce-operations-refresh")?.addEventListener("click",refreshBundles);
+$("#commerce-after-sales-refresh")?.addEventListener("click",refreshAfterSales);
+dashboard?.addEventListener("jb:admin-module-change",event=>{
+  const route=event.detail?.route;
+  if(route==="catalog") void refreshBundles();
+  if(route==="orders"||route==="logistics") void refreshAfterSales();
+});
+dashboard?.addEventListener("jb:admin-session-ready",()=>{
+  const route=dashboard.dataset.activeRoute;
+  if(route==="catalog") void refreshBundles();
+  if(route==="orders"||route==="logistics") void refreshAfterSales();
+});
+if(!dashboard?.hidden){
+  const route=dashboard?.dataset.activeRoute;
+  if(route==="catalog") void refreshBundles();
+  if(route==="orders"||route==="logistics") void refreshAfterSales();
+}
