@@ -48,6 +48,8 @@ test("public catalogue shortens redundant perfume and fragrance labels without c
   assert.equal(getCatalogCategoryLabel("Fragancias / Perfumes"), "Fragancia");
   assert.equal(getCatalogCategoryLabel("Mujer"), "Dama");
   assert.equal(getCatalogCategoryLabel("Hombre"), "Caballero");
+  assert.equal(getCatalogCategoryLabel("Fragancias / Mujer"), "Fragancias / Dama");
+  assert.equal(getCatalogCategoryLabel("Fragancias · Hombre"), "Fragancias · Caballero");
 });
 
 test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
