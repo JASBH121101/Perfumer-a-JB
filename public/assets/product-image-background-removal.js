@@ -235,11 +235,14 @@ export function analyzeForegroundComponents(imageData, width, height, background
       const horizontalOverlap = overlapWidth / Math.max(1, Math.min(main.width, fragment.width));
       const mainCenter = (main.left + main.right) / 2;
       const fragmentCenter = (fragment.left + fragment.right) / 2;
+      const verticalOverlap = Math.max(0,
+        Math.min(main.bottom, fragment.bottom) - Math.max(main.top, fragment.top) + 1);
       const verticalGap = fragment.bottom < main.top
         ? main.top - fragment.bottom - 1
         : fragment.top > main.bottom
           ? fragment.top - main.bottom - 1
-          : Number.POSITIVE_INFINITY;
+          : verticalOverlap <= maximumAttachedGap
+            ? 0 : Number.POSITIVE_INFINITY;
       return verticalGap >= 0 &&
         verticalGap <= maximumAttachedGap &&
         horizontalOverlap >= 0.72 &&
