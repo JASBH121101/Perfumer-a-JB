@@ -322,18 +322,28 @@ try {
       profileGeometry: (() => {
         const rect = profile?.getBoundingClientRect();
         const labelRect = profileLabel?.getBoundingClientRect();
+        const chipRects = profileChips.map(chip => chip.getBoundingClientRect());
+        const horizontalGaps = [];
+        for (let i = 0; i < chipRects.length; i += 1) {
+          for (let j = i + 1; j < chipRects.length; j += 1) {
+            if (Math.abs(chipRects[i].top - chipRects[j].top) > 2) continue;
+            const left = chipRects[i].left <= chipRects[j].left ? chipRects[i] : chipRects[j];
+            const right = left === chipRects[i] ? chipRects[j] : chipRects[i];
+            horizontalGaps.push(right.left - left.right);
+          }
+        }
         return {
           height: rect?.height ?? 0,
           labelHeight: labelRect?.height ?? 0,
-          chips: profileChips.map(chip => {
-            const chipRect = chip.getBoundingClientRect();
-            return {
-              text: chip.textContent.trim(),
-              width: chipRect.width,
-              height: chipRect.height,
-              top: chipRect.top - (rect?.top ?? 0),
-            };
-          }),
+          labelToChipGap: labelRect && chipRects[0] ? chipRects[0].top - labelRect.bottom : -1,
+          labelFullRow: Boolean(rect && labelRect && labelRect.width >= rect.width - 1),
+          minimumChipGap: horizontalGaps.length ? Math.min(...horizontalGaps) : Number.POSITIVE_INFINITY,
+          chips: profileChips.map((chip, index) => ({
+            text: chip.textContent.trim(),
+            width: chipRects[index]?.width ?? 0,
+            height: chipRects[index]?.height ?? 0,
+            top: chipRects[index] ? chipRects[index].top - (rect?.top ?? 0) : 0,
+          })),
         };
       })(),
       imageWidth: mediaRect?.width ?? 0,
@@ -396,6 +406,9 @@ try {
     compactCardGeometry.profileChipDisplay === "flex" &&
     compactCardGeometry.profileChipBorderWidth === "1px" &&
     compactCardGeometry.profileChipWhiteSpace === "normal" &&
+    compactCardGeometry.profileGeometry.labelFullRow &&
+    compactCardGeometry.profileGeometry.labelToChipGap >= 5 &&
+    compactCardGeometry.profileGeometry.minimumChipGap >= 7 &&
     !compactCardGeometry.cardText.includes("Aromática, amaderada, especiada y cálida") &&
     compactCardGeometry.availabilityPosition === "static" &&
     !compactCardGeometry.availabilityInsideInfo &&
@@ -410,6 +423,52 @@ try {
     compactCardGeometry,
   );
   report.measurements.compactMobileProductCard = compactCardGeometry;
+
+  // Recheck profile spacing on a wide desktop card, then restore the mobile viewport.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(100);
+  const desktopProfileGeometry = await page.evaluate(() => {
+    const card = document.querySelector("#product-grid > .product-card");
+    const profile = card?.querySelector(".product-sensory-profile");
+    const label = profile?.querySelector(":scope > .product-sensory-profile__label");
+    const chips = Array.from(profile?.querySelectorAll(":scope > .product-sensory-family") || []);
+    const profileRect = profile?.getBoundingClientRect();
+    const labelRect = label?.getBoundingClientRect();
+    const chipRects = chips.map(chip => chip.getBoundingClientRect());
+    const gaps = [];
+    for (let i = 0; i < chipRects.length; i += 1) {
+      for (let j = i + 1; j < chipRects.length; j += 1) {
+        if (Math.abs(chipRects[i].top - chipRects[j].top) > 2) continue;
+        const left = chipRects[i].left <= chipRects[j].left ? chipRects[i] : chipRects[j];
+        const right = left === chipRects[i] ? chipRects[j] : chipRects[i];
+        gaps.push(right.left - left.right);
+      }
+    }
+    return {
+      cardWidth: card?.getBoundingClientRect().width ?? 0,
+      display: profile ? getComputedStyle(profile).display : "missing",
+      columnGap: profile ? getComputedStyle(profile).columnGap : "missing",
+      profileWidth: profileRect?.width ?? 0,
+      labelWidth: labelRect?.width ?? 0,
+      labelFullRow: Boolean(profileRect && labelRect && labelRect.width >= profileRect.width - 1),
+      labelToChipGap: labelRect && chipRects[0] ? chipRects[0].top - labelRect.bottom : -1,
+      minimumChipGap: gaps.length ? Math.min(...gaps) : Number.POSITIVE_INFINITY,
+      chipCount: chips.length,
+    };
+  });
+  check(
+    desktopProfileGeometry.display === "flex" &&
+    desktopProfileGeometry.chipCount >= 3 &&
+    desktopProfileGeometry.labelFullRow &&
+    desktopProfileGeometry.labelToChipGap >= 5 &&
+    desktopProfileGeometry.minimumChipGap >= 7,
+    "Desktop product cards render separated aromatic-profile chips below their own label",
+    desktopProfileGeometry,
+  );
+  report.measurements.desktopAromaticProfileSpacing = desktopProfileGeometry;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(50);
+
   check(
     compactCardGeometry.imageOpenPosition === "absolute" &&
     compactCardGeometry.imageOpenInsideVisual &&
