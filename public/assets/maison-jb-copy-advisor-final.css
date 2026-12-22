@@ -12,38 +12,6 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.maison-occasion-slide__description.is-expanded {
-  display: block;
-  -webkit-line-clamp: unset;
-  overflow: visible;
-}
-.maison-occasion-slide__description-toggle {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  min-height: 32px;
-  margin: 4px 0 2px;
-  padding: 0 3px;
-  border: 0;
-  background: transparent;
-  color: #E6C96F;
-  font: 700 10px/1.35 var(--sans, Arial, sans-serif);
-  letter-spacing: .06em;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.maison-occasion-slide__description-toggle[hidden] {
-  display: none !important;
-}
-.maison-occasion-slide.is-description-expanded {
-  min-height: 0;
-  align-items: start;
-}
-.maison-occasion-slide.is-description-expanded .maison-occasion-slide__copy {
-  align-self: start;
-  padding-bottom: 58px;
-}
 
 /* Force a dark, high-contrast field even when mobile browser form defaults intervene. */
 #advisor-dialog #advisor-message,
@@ -102,13 +70,6 @@
   }
   #advisor-fab .advisor-fab-label::after {
     content: none;
-  }
-  .maison-occasion-slide.is-description-expanded {
-    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
-    min-height: 0;
-  }
-  .maison-occasion-slide.is-description-expanded .maison-occasion-slide__copy {
-    padding-bottom: 56px;
   }
 }
 
