@@ -331,13 +331,6 @@
   color:#F3EEE9;
   font:500 clamp(27px,3.5vw,42px)/1.08 var(--serif,"Bodoni MT",Georgia,serif);
 }
-.maison-occasion-intro {
-  max-width:62ch;
-  margin:0;
-  color:#BDB2B7;
-  font-size:13px;
-  line-height:1.55;
-}
 .maison-occasion-carousel {
   position:relative;
   display:grid;
@@ -537,7 +530,6 @@
   }
   .maison-occasion-block {gap:11px}
   
-  .maison-occasion-intro {font-size:12px}
   .maison-occasion-slide {
     grid-template-columns:minmax(112px,38%) minmax(0,1fr);
     min-height:250px;
