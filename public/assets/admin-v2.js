@@ -254,7 +254,7 @@ const templateFields = {
     ["commercialFamily","Familia comercial","select",["Árabe","Diseñador","Nicho"]],
     ["brand","Marca comercial","text"],["inspiredBy","Perfume de referencia","text"],["inspiredBrand","Marca original","text"],
     ["concentration","Concentración","select",["Parfum","Extrait","EDP","EDT","EDC","Eau Fraîche","Aceite perfumado"]],
-    ["volumeMl","Contenido (ml)","number"],["audience","Público objetivo","select",["Mujer","Hombre","Unisex"]],
+    ["volumeMl","Contenido (ml)","number"],["audience","Público objetivo","select",["Dama","Caballero","Unisex"]],
     ["olfactoryFamily","Familia olfativa específica","text"],
     ["topNotes","Notas de salida","textarea"],["heartNotes","Notas de corazón","textarea"],["baseNotes","Notas de fondo","textarea"],
     ["characterTraits","Carácter del aroma","text"],
@@ -265,7 +265,7 @@ const templateFields = {
   ],
   "body-mist":[
     ["brand","Marca comercial","text"],["aroma","Aroma","text"],["volumeMl","Contenido (ml)","number"],
-    ["audience","Público objetivo","select",["Mujer","Hombre","Unisex"]],
+    ["audience","Público objetivo","select",["Dama","Caballero","Unisex"]],
     ["olfactoryFamily","Familia olfativa","select",["Floral","Frutal","Cítrica","Dulce","Fresca","Amaderada","Otra"]],
     ["characterTraits","Carácter del aroma","text"],
     ["intensityLevel","Intensidad","select",["Suave","Moderada","Intensa","Muy intensa"]],
@@ -273,7 +273,7 @@ const templateFields = {
     ["sillageLevel","Estela","select",["Baja","Moderada","Alta","Muy alta"]],
     ["timesOfDay","Ocasión / momento","text"],["climateTags","Clima recomendado","text"]
   ],
-  sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público objetivo","select",["Mujer","Hombre","Unisex"]]],
+  sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público objetivo","select",["Dama","Caballero","Unisex"]]],
   decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]],
   "general-products":[
     ["brand","Marca","text"],["model","Modelo","text"],
