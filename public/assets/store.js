@@ -319,38 +319,46 @@ window.visualViewport?.addEventListener("resize", scheduleAdvisorFabLayoutSettle
 // Observe the full cards as well as the catalogue root so the floating advisor
 // yields when image loading, font metrics or responsive layout changes their bounds.
 const catalogueLayoutRoot = $("#catalogo");
+const campaignBannerLayoutRoot = $("#storefront-campaign-banner");
 const occasionLayoutRoot = $("#occasion-discovery-sections");
 let catalogueResizeObserver = null;
 const catalogueObservedTargets = new WeakSet();
+const catalogueObstructionSelectors = [
+  ".product-card",
+  "#search",
+  "#availability-filter-wrap",
+  "#inspiration-filter-wrap",
+  "#category-filter-wrap",
+  "#family-navigation",
+  "#department-navigation",
+  "#product-type-navigation",
+  "#classification-navigation",
+  "#collection-navigation",
+].join(", ");
 const observeCatalogueObstructionTargets = () => {
-  if (!catalogueLayoutRoot || !catalogueResizeObserver) return;
+  if (!catalogueResizeObserver) return;
+  // The campaign banner sits immediately before the catalogue and can change
+  // the filter's document position without changing the filter's own size.
+  // Observe it and the controls directly, even when they are outside #catalogo.
   const targets = [
     catalogueLayoutRoot,
-    ...catalogueLayoutRoot.querySelectorAll([
-      ".product-card",
-      "#search",
-      "#availability-filter-wrap",
-      "#inspiration-filter-wrap",
-      "#category-filter-wrap",
-      "#family-navigation",
-      "#department-navigation",
-      "#product-type-navigation",
-      "#classification-navigation",
-      "#collection-navigation",
-    ].join(", ")),
-  ];
+    campaignBannerLayoutRoot,
+    ...document.querySelectorAll(catalogueObstructionSelectors),
+  ].filter(Boolean);
   for (const target of targets) {
     if (catalogueObservedTargets.has(target)) continue;
     catalogueObservedTargets.add(target);
     catalogueResizeObserver.observe(target);
   }
 };
-if (catalogueLayoutRoot && typeof ResizeObserver !== "undefined") {
+if (typeof ResizeObserver !== "undefined") {
   catalogueResizeObserver = new ResizeObserver(scheduleAdvisorFabObstructionCheck);
   observeCatalogueObstructionTargets();
-  catalogueLayoutRoot.addEventListener("load", event => {
-    if (event.target instanceof HTMLImageElement) scheduleAdvisorFabObstructionCheck();
-  }, true);
+  for (const root of [catalogueLayoutRoot, campaignBannerLayoutRoot].filter(Boolean)) {
+    root.addEventListener("load", event => {
+      if (event.target instanceof HTMLImageElement) scheduleAdvisorFabObstructionCheck();
+    }, true);
+  }
 }
 let occasionResizeObserver = null;
 const occasionObservedTargets = new WeakSet();
@@ -391,7 +399,7 @@ if (typeof MutationObserver !== "undefined") {
     observeOccasionObstructionTargets();
     scheduleAdvisorFabObstructionCheck();
   });
-  for (const root of [catalogueLayoutRoot, occasionLayoutRoot].filter(Boolean)) {
+  for (const root of [catalogueLayoutRoot, campaignBannerLayoutRoot, occasionLayoutRoot].filter(Boolean)) {
     obstructionLayoutObserver.observe(root, {
       childList: true,
       subtree: true,
