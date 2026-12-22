@@ -411,3 +411,83 @@ body.is-product-page > #advisor-fab{display:none!important}
 /* MAISON JB — role labels for the two-photo product story */
 .detail-gallery-thumb{position:relative;gap:5px;padding:7px 7px 5px}
 .detail-gallery-thumb span{display:block;max-width:100%;overflow:hidden;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.06em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
+
+
+/* Desktop fragrance detail: use the available canvas and keep the bottle in view
+   while the longer product information continues scrolling beside it. */
+@media (min-width: 1100px) {
+  .product-page-shell {
+    width: min(1480px, 100%);
+    padding: clamp(22px, 3vw, 42px) clamp(28px, 4vw, 52px) 84px;
+  }
+  .product-detail-layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(460px, .9fr);
+    gap: clamp(34px, 4vw, 62px);
+  }
+  .product-detail-media {
+    position: sticky;
+    top: 22px;
+    align-self: start;
+  }
+  .detail-gallery-main,
+  .detail-gallery-empty {
+    min-height: min(52vw, 640px, calc(100dvh - 168px));
+    max-height: calc(100dvh - 168px);
+  }
+  .detail-gallery-main img {
+    max-height: 640px;
+    padding: clamp(18px, 2.2vw, 32px);
+  }
+  .product-detail-summary .detail-title {
+    font-size: clamp(44px, 4.1vw, 62px);
+  }
+  .product-detail-price {
+    font-size: clamp(28px, 2.45vw, 36px);
+  }
+  .product-detail-description {
+    max-width: 66ch;
+    font-size: 16px;
+    line-height: 1.75;
+  }
+  .product-detail-tags {
+    gap: 9px;
+    margin: 22px 0 6px;
+  }
+  .product-detail-tags span {
+    min-height: 32px;
+    padding: 6px 12px;
+    font-size: 12px;
+    letter-spacing: .02em;
+  }
+  .product-olfactory-notes {
+    margin-top: 28px;
+    padding: 22px 0;
+  }
+  .product-olfactory-notes h2 {
+    font-size: 24px;
+  }
+  .product-olfactory-note-grid {
+    gap: 16px;
+  }
+  .product-olfactory-note span {
+    font-size: 11px;
+  }
+  .product-olfactory-note p {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .product-detail-summary .detail-attributes {
+    gap: 14px;
+    margin-top: 24px;
+    font-size: 14px;
+  }
+  .product-detail-summary .detail-attributes > div {
+    padding: 14px;
+  }
+  .product-detail-summary .detail-attributes dt {
+    font-size: 11px;
+  }
+  .product-detail-summary .detail-attributes dd {
+    font-size: 14px;
+  }
+}
