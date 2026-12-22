@@ -1079,3 +1079,133 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   text-shadow: none !important;
 }
 
+
+
+/* MAISON JB — use the original portrait photograph as the whole visual surface.
+   No blurred duplicate, no black side gutters and no letterboxed contain image. */
+body[data-storefront-template][data-storefront-campaign] :is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual.has-image {
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 4 !important;
+  overflow: hidden;
+  background: #24191F !important;
+}
+body[data-storefront-template][data-storefront-campaign] .product-visual__backdrop,
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-backdrop {
+  display: none !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual.has-image::after {
+  content: none !important;
+  display: none !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual.has-image > .product-image-open,
+body[data-storefront-template][data-storefront-campaign] :is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual.has-image .product-image-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+body[data-storefront-template][data-storefront-campaign] :is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual.has-image .product-image-frame > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none !important;
+  padding: 0 !important;
+  aspect-ratio: auto !important;
+  object-fit: cover !important;
+  object-position: center;
+  background: transparent !important;
+}
+
+/* Detail view follows the same portrait ratio as the source photograph. */
+body[data-storefront-template][data-storefront-campaign] .product-detail-media {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-media .detail-gallery {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main {
+  display: block;
+  width: auto;
+  height: min(calc(100dvh - 168px), 660px);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid #493740;
+  background: #24191F !important;
+}
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main::after {
+  content: none !important;
+  display: none !important;
+}
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main > #product-main-image {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none !important;
+  padding: 0 !important;
+  aspect-ratio: auto !important;
+  object-fit: cover !important;
+  object-position: center;
+  background: transparent !important;
+}
+@media (max-width: 900px) {
+  body[data-storefront-template][data-storefront-campaign] .product-detail-media {
+    display: block;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-media .detail-gallery {
+    display: grid;
+    justify-items: stretch;
+  }
+  body[data-storefront-template][data-storefront-campaign] .detail-gallery-main {
+    width: 100%;
+    height: auto;
+    max-width: none;
+    min-height: 0;
+    aspect-ratio: 3 / 4;
+  }
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] :is(
+    #catalogo #product-grid,
+    .commercial-line-section__grid
+  ) > .product-card--sensory > .product-visual.has-image {
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 3 / 4 !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .detail-gallery-main {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+  }
+}
