@@ -411,7 +411,8 @@ try {
   });
   check(
     compactCardGeometry.cardCount > 0 &&
-    Math.abs(compactCardGeometry.imageRatio - 1) <= 0.03 &&
+    Math.abs(compactCardGeometry.imageRatio - 0.75) <= 0.03 &&
+    compactCardGeometry.computedAspectRatio === "3 / 4" &&
     compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 215 &&
     compactCardGeometry.kindDisplay === "none" &&
     compactCardGeometry.profileDisplay === "flex" &&
