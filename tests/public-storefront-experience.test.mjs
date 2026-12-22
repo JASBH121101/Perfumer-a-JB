@@ -645,6 +645,23 @@ test("product detail uses a sticky larger desktop gallery and readable light-mod
   assert.match(globalThemeCss, /html\[data-theme="light"\][\s\S]*?\.product-olfactory-note p\s*\{[^}]*color: #4B4035 !important/u);
 });
 
+test("catalog and detail photography fill the image frame with a blurred edge-to-edge backdrop", () => {
+  assert.match(store, /className = "product-visual__backdrop"/u);
+  assert.match(store, /visual\.append\(backdrop, imageOpen\)/u);
+  assert.match(detailPage, /id="product-main-image-backdrop"/u);
+  assert.match(detailPage, /if \(backdrop\) backdrop\.src = images\[index\]/u);
+  assert.match(globalThemeCss, /product-visual__backdrop[\s\S]*?object-fit: cover !important[\s\S]*?filter: blur\(26px\)/u);
+  assert.match(globalThemeCss, /detail-gallery-backdrop[\s\S]*?object-fit: cover !important[\s\S]*?filter: blur\(34px\)/u);
+});
+
+test("product detail badges and aromatic chips have explicit spacing and responsive wrapping", () => {
+  assert.match(detailPage, /class="product-detail-badges" role="group"/u);
+  assert.match(globalThemeCss, /\.product-detail-badges \{[\s\S]*?column-gap: 12px !important;[\s\S]*?row-gap: 10px !important/u);
+  assert.match(globalThemeCss, /\.product-detail-badges > \.detail-product-inspiration[\s\S]*?margin: 0 !important/u);
+  assert.match(globalThemeCss, /\.product-sensory-profile \{[\s\S]*?column-gap: 12px !important;[\s\S]*?row-gap: 9px !important/u);
+  assert.match(globalThemeCss, /\.product-detail-badges \{[\s\S]*?@media/u);
+});
+
 test("MAISON JB about section and SEO copy describe the current fragrance business", () => {
   assert.match(html, /Perfumería MAISON JB: fragancias que dejan huella\. Esencias para cada ocasión\./u);
   assert.match(html, /data-brand-about-description>Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada\.</u);
