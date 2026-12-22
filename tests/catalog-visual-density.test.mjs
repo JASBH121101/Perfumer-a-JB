@@ -51,14 +51,20 @@ test("occasion carousel uses one crisp product photo over a solid full-stage bra
   assert.doesNotMatch(globalThemeCss, /\.maison-occasion-slide__backdrop\s*\{[^}]*filter:\s*blur/u);
 });
 
-test("occasion carousel continues autoplay on hover and animates each active slide", () => {
+test("occasion carousel continues autoplay on hover and slides the full fragrance from right to left", () => {
   assert.match(store, /dailyOccasionAutoplayTimer = window\.setInterval\([\s\S]*?activateSlide\(activeSlideIndex \+ 1\),\s*4000/u);
   assert.doesNotMatch(store, /pointerInside|carousel\.addEventListener\("mouseenter"/u);
   assert.match(store, /pause\.addEventListener\("click",[\s\S]*?manuallyPaused = !manuallyPaused/u);
   assert.match(store, /focusInside = event\.target\?\.matches\?\.\(":focus-visible"\) === true/u);
-  assert.match(store, /slide\.classList\.toggle\("is-active", !inactive\)/u);
-  assert.match(cleanCarouselCss, /\.maison-occasion-slide\.is-active:not\(\[hidden\]\)[\s\S]*?animation: maison-occasion-slide-enter/u);
-  assert.match(cleanCarouselCss, /@keyframes maison-occasion-slide-enter[\s\S]*?opacity: 0[\s\S]*?opacity: 1/u);
+  assert.match(store, /previousSlide\.classList\.add\("is-leaving-to-left"\)/u);
+  assert.match(store, /previousSlide\.hidden = false;[\s\S]*?event\.animationName === "maison-occasion-slide-exit-left"[\s\S]*?previousSlide\.hidden = true/u);
+  assert.match(store, /nextSlide\.classList\.add\("is-entering-from-right"\)/u);
+  assert.match(store, /activateSlide\(0, false\)/u);
+  assert.match(cleanCarouselCss, /\\.maison-occasion-slide\.is-entering-from-right:not\(\[hidden\]\)[\s\S]*?animation: maison-occasion-slide-enter-left/u);
+  assert.match(cleanCarouselCss, /\\.maison-occasion-slide\.is-leaving-to-left:not\(\[hidden\]\)[\s\S]*?animation: maison-occasion-slide-exit-left/u);
+  assert.match(cleanCarouselCss, /@keyframes maison-occasion-slide-enter-left[\s\S]*?translate3d\(100%, 0, 0\)[\s\S]*?translate3d\(0, 0, 0\)/u);
+  assert.match(cleanCarouselCss, /@keyframes maison-occasion-slide-exit-left[\s\S]*?translate3d\(0, 0, 0\)[\s\S]*?translate3d\(-100%, 0, 0\)/u);
+  assert.match(cleanCarouselCss, /prefers-reduced-motion: reduce[\s\S]*?animation: none !important/u);
 });
 
 test("La Casa owns the only public footer-free WhatsApp CTA", () => {
