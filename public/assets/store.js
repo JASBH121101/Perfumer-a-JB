@@ -299,11 +299,22 @@ function scheduleAdvisorFabObstructionCheck() {
     });
   });
 }
+let advisorFabLayoutSettleTimers = [];
+function scheduleAdvisorFabLayoutSettleChecks() {
+  scheduleAdvisorFabObstructionCheck();
+  for (const timer of advisorFabLayoutSettleTimers) window.clearTimeout(timer);
+  // Breakpoint changes can reposition a fixed filter without resizing its
+  // observed box. Recheck after the browser finishes responsive reflow too.
+  advisorFabLayoutSettleTimers = [120, 360].map(delay =>
+    window.setTimeout(scheduleAdvisorFabObstructionCheck, delay)
+  );
+}
 window.addEventListener("scroll", scheduleAdvisorFabObstructionCheck, { passive: true });
-window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
-window.addEventListener("pageshow", scheduleAdvisorFabObstructionCheck);
-window.addEventListener("load", scheduleAdvisorFabObstructionCheck, true);
-window.visualViewport?.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
+window.addEventListener("resize", scheduleAdvisorFabLayoutSettleChecks, { passive: true });
+window.addEventListener("orientationchange", scheduleAdvisorFabLayoutSettleChecks, { passive: true });
+window.addEventListener("pageshow", scheduleAdvisorFabLayoutSettleChecks);
+window.addEventListener("load", scheduleAdvisorFabLayoutSettleChecks, true);
+window.visualViewport?.addEventListener("resize", scheduleAdvisorFabLayoutSettleChecks, { passive: true });
 // Catalogue controls and product cards are populated and reflowed asynchronously.
 // Observe the full cards as well as the catalogue root so the floating advisor
 // yields when image loading, font metrics or responsive layout changes their bounds.
@@ -315,7 +326,18 @@ const observeCatalogueObstructionTargets = () => {
   if (!catalogueLayoutRoot || !catalogueResizeObserver) return;
   const targets = [
     catalogueLayoutRoot,
-    ...catalogueLayoutRoot.querySelectorAll(".product-card"),
+    ...catalogueLayoutRoot.querySelectorAll([
+      ".product-card",
+      "#search",
+      "#availability-filter-wrap",
+      "#inspiration-filter-wrap",
+      "#category-filter-wrap",
+      "#family-navigation",
+      "#department-navigation",
+      "#product-type-navigation",
+      "#classification-navigation",
+      "#collection-navigation",
+    ].join(", ")),
   ];
   for (const target of targets) {
     if (catalogueObservedTargets.has(target)) continue;
