@@ -635,3 +635,159 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
     font-size: 10px !important;
   }
 }
+
+
+/* One clear WhatsApp conversion point: center and enlarge the La Casa CTA. */
+body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  align-self: center;
+  width: min(100%, 360px);
+  min-width: 260px;
+  min-height: 58px;
+  padding: 16px 28px;
+  border: 1px solid #D4AF37;
+  border-radius: 5px;
+  background: #D4AF37;
+  color: #171416;
+  box-shadow: 0 9px 24px rgba(0,0,0,.22), 0 3px 10px rgba(168,137,58,.2);
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: .025em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp:hover {
+  transform: translateY(-2px);
+  background: #E6C96F;
+  box-shadow: 0 13px 28px rgba(0,0,0,.25);
+}
+body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp:focus-visible {
+  outline: 3px solid #D4AF37;
+  outline-offset: 4px;
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp {
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    padding: 15px 20px;
+    font-size: 15px;
+  }
+}
+
+/* Footer is now a quiet signature: brand, after-sales link and copyright only. */
+body[data-storefront-template][data-storefront-campaign] .site-footer {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: clamp(18px,3vw,42px);
+  padding: 24px clamp(24px,5vw,80px);
+}
+body[data-storefront-template][data-storefront-campaign] .site-footer .after-sales-footer-link {
+  justify-self: center;
+}
+body[data-storefront-template][data-storefront-campaign] .site-footer .footer-note {
+  justify-self: end;
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .site-footer {
+    grid-template-columns: minmax(0,1fr);
+    justify-items: center;
+    gap: 10px;
+    padding: 22px 18px calc(24px + env(safe-area-inset-bottom,0px));
+    text-align: center;
+  }
+  body[data-storefront-template][data-storefront-campaign] .site-footer .after-sales-footer-link,
+  body[data-storefront-template][data-storefront-campaign] .site-footer .footer-note {
+    justify-self: center;
+  }
+}
+
+/* The occasion image stage uses a full-bleed, softly defocused copy of the
+   product photo behind the undistorted foreground image. No black side bands. */
+#occasion-discovery-sections .maison-occasion-slide__media {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: 0 !important;
+  overflow: hidden;
+  background: #21191C !important;
+}
+#occasion-discovery-sections .maison-occasion-slide__backdrop {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(26px) brightness(.68) saturate(.92);
+  opacity: .95;
+  transform: scale(1.12);
+  pointer-events: none;
+  user-select: none;
+}
+#occasion-discovery-sections .maison-occasion-slide__media::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block !important;
+  background: linear-gradient(115deg, rgba(17,17,20,.18), rgba(17,17,20,.34) 58%, rgba(17,17,20,.48));
+  pointer-events: none;
+}
+#occasion-discovery-sections .maison-occasion-slide__image-open {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  border: 0;
+  background: transparent !important;
+}
+#occasion-discovery-sections .maison-occasion-slide__image {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: none !important;
+  padding: 12px;
+  object-fit: contain;
+  object-position: center;
+  transform: none !important;
+  filter: drop-shadow(0 18px 24px rgba(0,0,0,.42)) !important;
+}
+@media (max-width: 650px) {
+  #occasion-discovery-sections .maison-occasion-slide__media {
+    flex-basis: clamp(245px,64vw,310px);
+    height: clamp(245px,64vw,310px);
+  }
+  #occasion-discovery-sections .maison-occasion-slide__image-open {
+    padding: 10px;
+  }
+  #occasion-discovery-sections .maison-occasion-slide__image {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp {
+    transition: none;
+  }
+}
