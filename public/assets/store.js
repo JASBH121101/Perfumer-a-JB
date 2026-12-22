@@ -211,35 +211,31 @@ function safeWhatsAppContactUrl(contact, message = "") {
   return "https://wa.me/" + digits + (query ? "?text=" + encodeURIComponent(query) : "");
 }
 function renderContacts(contacts = []) {
-  const container = $("#contact-links");
-  if (!container) return;
-  const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
-  container.replaceChildren();
-  for (const item of valid) {
-    const url = safeWhatsAppContactUrl(item, storefrontBrand.contactMessage);
-    if (!url) continue;
-    const link = document.createElement("a");
-    link.className = "button button-light";
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "WhatsApp · " + String(item.label || "Consultar") + " ↗";
-    container.append(link);
-  }
-  container.hidden = valid.length === 0;
-
+  // Public WhatsApp contact has one deliberate home: the centered La Casa CTA.
+  // The footer stays informational and never duplicates carrier buttons.
   const houseLink = $("#maison-house-whatsapp");
-  const firstValidContact = valid.find(item => safeWhatsAppContactUrl(item, storefrontBrand.contactMessage));
-  const houseUrl = firstValidContact ? safeWhatsAppContactUrl(firstValidContact, storefrontBrand.contactMessage) : null;
-  if (houseLink) {
-    houseLink.href = houseUrl || "#contacto";
-    if (houseUrl) {
-      houseLink.target = "_blank";
-      houseLink.rel = "noopener noreferrer";
-    } else {
-      houseLink.removeAttribute("target");
-      houseLink.removeAttribute("rel");
-    }
+  if (!houseLink) return;
+  const valid = contacts.filter(item =>
+    item && typeof item.phone === "string" &&
+    item.phone.replace(/\D/gu, "").length >= 8
+  );
+  const firstValidContact = valid.find(item =>
+    safeWhatsAppContactUrl(item, storefrontBrand.contactMessage)
+  );
+  const houseUrl = firstValidContact
+    ? safeWhatsAppContactUrl(firstValidContact, storefrontBrand.contactMessage)
+    : null;
+  houseLink.hidden = !houseUrl;
+  if (houseUrl) {
+    houseLink.href = houseUrl;
+    houseLink.target = "_blank";
+    houseLink.rel = "noopener noreferrer";
+    houseLink.removeAttribute("aria-disabled");
+  } else {
+    houseLink.removeAttribute("href");
+    houseLink.removeAttribute("target");
+    houseLink.removeAttribute("rel");
+    houseLink.setAttribute("aria-disabled", "true");
   }
 }
 const ADVISOR_COLLISION_CLEARANCE_PX = 12;
@@ -782,6 +778,17 @@ function renderOccasionDiscoverySections(products) {
       imageOpen.dataset.imagePreview = cover;
       imageOpen.dataset.imageAlt = "Fotografía de " + String(product.name || "la fragancia");
       imageOpen.setAttribute("aria-label", "Ampliar fotografía de " + String(product.name || "la fragancia"));
+      // A decorative blurred copy fills the media stage edge-to-edge;
+      // the original foreground photo remains crisp and keeps its natural ratio.
+      const backdrop = document.createElement("img");
+      backdrop.className = "maison-occasion-slide__backdrop";
+      backdrop.src = cover;
+      backdrop.alt = "";
+      backdrop.width = 1000;
+      backdrop.height = 1000;
+      backdrop.loading = slideIndex === 0 ? "eager" : "lazy";
+      backdrop.decoding = "async";
+      backdrop.setAttribute("aria-hidden", "true");
       const image = document.createElement("img");
       image.className = "maison-occasion-slide__image";
       image.src = cover;
@@ -792,7 +799,7 @@ function renderOccasionDiscoverySections(products) {
       image.decoding = "async";
       if (slideIndex === 0) image.fetchPriority = "high";
       imageOpen.append(image);
-      media.append(imageOpen);
+      media.append(backdrop, imageOpen);
     } else {
       const imageFallback = document.createElement("span");
       imageFallback.className = "maison-occasion-slide__fallback";
