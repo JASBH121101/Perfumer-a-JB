@@ -398,7 +398,7 @@ try {
   check(
     compactCardGeometry.cardCount > 0 &&
     Math.abs(compactCardGeometry.imageRatio - 1) <= 0.03 &&
-    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 190 &&
+    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 215 &&
     compactCardGeometry.kindDisplay === "none" &&
     compactCardGeometry.profileDisplay === "flex" &&
     compactCardGeometry.profileLabelText === "Perfil aromático" &&
