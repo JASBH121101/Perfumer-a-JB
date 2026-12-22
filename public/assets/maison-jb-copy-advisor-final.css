@@ -1,5 +1,5 @@
 /* MAISON JB — final copy readability and mobile advisor contrast. */
-/* Keep the preview compact, but make its expansion action reliably available. */
+/* Keep the active slide description compact with readable line wrapping. */
 .maison-occasion-slide__description {
   display: -webkit-box;
   -webkit-box-orient: vertical;
