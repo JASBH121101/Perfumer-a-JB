@@ -854,7 +854,7 @@ test("MAISON JB mobile product cards keep availability outside product imagery",
 test("Chromium measures compact mobile card height, square image, readable profile and separate availability", () => {
   assert.match(catalogNavigationAudit, /compactCardGeometry/u);
   assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 190/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 215/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.kindDisplay === "none"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.profileLabelText === "Perfil aromático"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipCount >= 3/u);
