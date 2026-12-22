@@ -128,11 +128,21 @@ function renderCategories() {
   $("#category-list").innerHTML=data.categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("");
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
+function normalizeLegacyAdminAudience(value) {
+  const key=String(value??"").normalize("NFD").replace(/[\\u0300-\\u036f]/gu,"").toLocaleLowerCase("es").trim();
+  if(["dama","mujer","femenino","femenina","women","woman"].includes(key))return "Dama";
+  if(["caballero","hombre","masculino","masculina","men","man"].includes(key))return "Caballero";
+  if(["unisex","neutro","neutral"].includes(key))return "Unisex";
+  return String(value??"");
+}
 function renderTemplateFields(categoryId, values={}) {
   const fields=templateFields[categoryId]||[];
   $("#attribute-fields").innerHTML='<p class="eyebrow field-wide">DETALLES DE LA FRAGANCIA</p>'+fields.map(([key,label,type,options])=>{
     const value=values[key]??"";
-    if(type==="select") return `<label>${escapeHtml(label)}<select name="attribute:${key}"><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(option)}</option>`).join("")}</select></label>`;
+    const selected=option=>key==="audience"
+      ? normalizeLegacyAdminAudience(value)===normalizeLegacyAdminAudience(option)
+      : value===option;
+    if(type==="select") return `<label>${escapeHtml(label)}<select name="attribute:${key}"><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${selected(option)?"selected":""}>${escapeHtml(option)}</option>`).join("")}</select></label>`;
     if(type==="textarea") return `<label>${escapeHtml(label)}<textarea name="attribute:${key}" rows="2">${escapeHtml(value)}</textarea></label>`;
     return `<label>${escapeHtml(label)}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""} value="${escapeHtml(value)}"></label>`;
   }).join("");
