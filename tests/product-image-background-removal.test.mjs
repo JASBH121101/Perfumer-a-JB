@@ -166,6 +166,24 @@ test("accepts a centered cap separated from the bottle by a hairline gap", () =>
   assert.equal(result.attachedDetails, 1);
 });
 
+
+test("accepts an aligned cap whose bounds touch the bottle body at one row", () => {
+  const image = rgbaImage(40, 40, [0, 0, 0, 0]);
+  paintRect(image, 11, 17, 18, 19, [38, 34, 32, 255]);
+  // Keep the cap and body as separate components, but make their bounding
+  // boxes touch on one row as happens with the pale cap in the catalog photo.
+  for (let y = 17; y <= 18; y += 1) {
+    for (let x = 15; x <= 24; x += 1) {
+      image.data[(y * 40 + x) * 4 + 3] = 0;
+    }
+  }
+  paintRect(image, 17, 8, 6, 10, [70, 65, 60, 255]);
+  const result = analyzeForegroundComponents(image, 40, 40, new Uint8Array(40 * 40));
+  assert.equal(result.safe, true);
+  assert.equal(result.reason, "coherent-bottle-with-attached-detail");
+  assert.equal(result.componentCount, 2);
+});
+
 test("rejects malformed pixel buffers", () => {
   assert.throws(() => buildConnectedBackgroundMask({ data: [] }, 4, 4, [255, 255, 255]), /valid RGBA/u);
 });
