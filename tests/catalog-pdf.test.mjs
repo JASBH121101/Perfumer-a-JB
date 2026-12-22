@@ -150,6 +150,7 @@ test("PDF renders format-specific fields for Body mist and Sets", () => {
   assert.match(html, /Productos incluidos/u);
   assert.match(html, /Perfume \+ crema/u);
   assert.match(html, /2 piezas/u);
+  assert.match(html, /Dama/u);
 });
 
 test("PDF resolves a decant origin name and never exposes an opaque product identifier", () => {
