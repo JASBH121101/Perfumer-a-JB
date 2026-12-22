@@ -735,7 +735,6 @@ function renderOccasionDiscoverySections(products) {
   let activeSlideIndex = 0;
   let slides = [];
   let manuallyPaused = false;
-  let pointerInside = false;
   let focusInside = false;
   let inViewport = typeof IntersectionObserver !== "function";
 
@@ -757,7 +756,7 @@ function renderOccasionDiscoverySections(products) {
   const startAutoplay = () => {
     stopAutoplay();
     refreshPauseControl();
-    if (reducedMotion() || document.hidden || !inViewport || pointerInside ||
+    if (reducedMotion() || document.hidden || !inViewport ||
         focusInside || manuallyPaused || slides.length < 2) return;
     dailyOccasionAutoplayTimer = window.setInterval(
       () => activateSlide(activeSlideIndex + 1),
@@ -772,6 +771,7 @@ function renderOccasionDiscoverySections(products) {
       const inactive = index !== activeSlideIndex;
       slide.hidden = inactive;
       slide.inert = inactive;
+      slide.classList.toggle("is-active", !inactive);
       slide.setAttribute("aria-hidden", inactive ? "true" : "false");
       slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
     });
@@ -935,14 +935,6 @@ function renderOccasionDiscoverySections(products) {
   pause.addEventListener("click", () => {
     manuallyPaused = !manuallyPaused;
     refreshPauseControl();
-    startAutoplay();
-  });
-  carousel.addEventListener("mouseenter", () => {
-    pointerInside = true;
-    stopAutoplay();
-  });
-  carousel.addEventListener("mouseleave", () => {
-    pointerInside = false;
     startAutoplay();
   });
   carousel.addEventListener("focusin", () => {
