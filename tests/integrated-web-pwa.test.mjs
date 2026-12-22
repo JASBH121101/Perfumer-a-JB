@@ -206,7 +206,7 @@ test("Block 4 stock alert module is connected to dashboard and cache version is 
 
 test("Inventory audience chart uses catalog audience and the stock-weighted breakdown", () => {
   assert.match(adminHtml, /id="inventory-audience-chart"/u);
-  assert.match(adminHtml, /Inventario por género/u);
+  assert.match(adminHtml, /Inventario por público objetivo/u);
   assert.match(adminJs, /buildInventoryAudienceBreakdown\(data\.products\)/u);
   assert.match(adminJs, /renderInventoryAudienceChart\(\)/u);
   assert.match(adminJs, /\["audience","Público objetivo","select",\["Dama","Caballero","Unisex"\]\]/u);
