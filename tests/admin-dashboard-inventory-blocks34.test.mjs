@@ -71,7 +71,7 @@ test("Blocks 3 and 4 compact details, search controls and product identity on mo
   const block=css.slice(css.lastIndexOf("/* Block 3 — dashboard hierarchy"));
   assert.ok(block.length>0);
   assert.match(block, /\.admin-home-chart-grid\s*\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
-  assert.match(block, /\.product-list-toolbar\s*\{[\s\S]*?grid-template-columns:minmax\(180px,1.8fr\)/u);
+  assert.match(block, /\.product-list-toolbar\s*\{[\s\S]*?grid-template-columns:minmax\(180px,1.7fr\)/u);
   assert.match(block, /\.product-list-thumbnail/u);
   assert.match(block, /\.product-stock-state\.is-out/u);
   assert.match(block, /@media\(max-width:650px\)/u);
@@ -81,7 +81,7 @@ test("Blocks 3 and 4 compact details, search controls and product identity on mo
 test("Admin asset URLs and PWA shell cache point to the new dashboard/inventory block", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?[^"]*forms=20261218-unified-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v116/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
 });
 
 test("Block 4 keeps all product search and filter controls at touch-friendly height", () => {

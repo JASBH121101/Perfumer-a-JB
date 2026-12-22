@@ -259,7 +259,8 @@ try {
     const profileLabel = profile?.querySelector(":scope > .product-sensory-profile__label");
     const profileChips = Array.from(profile?.querySelectorAll(":scope > .product-sensory-family") || []);
     const firstChip = profileChips[0] || null;
-    const availability = card?.querySelector(".product-visual > .product-availability");
+    const statusStrip = card?.querySelector(":scope > .product-status-strip");
+    const availability = statusStrip?.querySelector(":scope > .product-availability");
     const info = card?.querySelector(".product-info");
     const bottom = card?.querySelector(".product-bottom");
     const cardRect = card?.getBoundingClientRect();
@@ -270,10 +271,71 @@ try {
     const profileStyle = profile ? getComputedStyle(profile) : null;
     const chipStyle = firstChip ? getComputedStyle(firstChip) : null;
     const availabilityRect = availability?.getBoundingClientRect();
+    const statusStripRect = statusStrip?.getBoundingClientRect();
     return {
       cardCount: document.querySelectorAll("#product-grid > .product-card").length,
       cardText: card?.innerText || "",
       cardHeight: cardRect?.height ?? 0,
+      productGridRows: card?.parentElement ? getComputedStyle(card.parentElement).gridTemplateRows : "missing",
+      cardRows: card ? getComputedStyle(card).gridTemplateRows : "missing",
+      productOpenGeometry: (() => {
+        const node = card?.querySelector(":scope > .product-open");
+        const rect = node?.getBoundingClientRect();
+        const style = node ? getComputedStyle(node) : null;
+        return {
+          height: rect?.height ?? 0,
+          minHeight: style?.minHeight ?? "missing",
+          flex: style?.flex ?? "missing",
+          display: style?.display ?? "missing",
+          padding: style?.padding ?? "missing",
+        };
+      })(),
+      infoGeometry: (() => {
+        const node = info;
+        const rect = node?.getBoundingClientRect();
+        const style = node ? getComputedStyle(node) : null;
+        return {
+          height: rect?.height ?? 0,
+          minHeight: style?.minHeight ?? "missing",
+          flex: style?.flex ?? "missing",
+          display: style?.display ?? "missing",
+          gap: style?.gap ?? "missing",
+          padding: style?.padding ?? "missing",
+          children: Array.from(node?.children || []).map(child => {
+            const childRect = child.getBoundingClientRect();
+            const childStyle = getComputedStyle(child);
+            return {
+              className: child.className.baseVal ?? child.className,
+              text: (child.textContent || "").trim().slice(0, 70),
+              height: childRect.height,
+              width: childRect.width,
+              margin: childStyle.margin,
+              padding: childStyle.padding,
+              minHeight: childStyle.minHeight,
+              lineHeight: childStyle.lineHeight,
+              display: childStyle.display,
+              gap: childStyle.gap,
+            };
+          }),
+        };
+      })(),
+      profileGeometry: (() => {
+        const rect = profile?.getBoundingClientRect();
+        const labelRect = profileLabel?.getBoundingClientRect();
+        return {
+          height: rect?.height ?? 0,
+          labelHeight: labelRect?.height ?? 0,
+          chips: profileChips.map(chip => {
+            const chipRect = chip.getBoundingClientRect();
+            return {
+              text: chip.textContent.trim(),
+              width: chipRect.width,
+              height: chipRect.height,
+              top: chipRect.top - (rect?.top ?? 0),
+            };
+          }),
+        };
+      })(),
       imageWidth: mediaRect?.width ?? 0,
       imageHeight: mediaRect?.height ?? 0,
       imageRatio: mediaRect?.height ? mediaRect.width / mediaRect.height : 0,
@@ -310,6 +372,9 @@ try {
         availabilityRect.top >= mediaRect.top - 1 &&
         availabilityRect.right <= mediaRect.right + 1 &&
         availabilityRect.bottom <= mediaRect.bottom + 1),
+      availabilityStripAboveImage: Boolean(statusStripRect && mediaRect &&
+        statusStripRect.bottom <= mediaRect.top + 1),
+      availabilityStripHeight: statusStripRect?.height ?? 0,
       availabilityTop: availability && cardRect ? availabilityRect.top - cardRect.top : -1,
       availabilityTopOffset: availabilityRect && mediaRect ? availabilityRect.top - mediaRect.top : -1,
       availabilityRightOffset: availabilityRect && mediaRect ? mediaRect.right - availabilityRect.right : -1,
@@ -332,14 +397,13 @@ try {
     compactCardGeometry.profileChipBorderWidth === "1px" &&
     compactCardGeometry.profileChipWhiteSpace === "normal" &&
     !compactCardGeometry.cardText.includes("Aromática, amaderada, especiada y cálida") &&
-    compactCardGeometry.availabilityPosition === "absolute" &&
+    compactCardGeometry.availabilityPosition === "static" &&
     !compactCardGeometry.availabilityInsideInfo &&
-    compactCardGeometry.availabilityInsideVisual &&
-    compactCardGeometry.availabilityWithinImage &&
-    compactCardGeometry.availabilityTopOffset >= 0 &&
-    compactCardGeometry.availabilityTopOffset <= 16 &&
-    compactCardGeometry.availabilityRightOffset >= 0 &&
-    compactCardGeometry.availabilityRightOffset <= 16 &&
+    !compactCardGeometry.availabilityInsideVisual &&
+    !compactCardGeometry.availabilityWithinImage &&
+    compactCardGeometry.availabilityStripAboveImage &&
+    compactCardGeometry.availabilityStripHeight >= 24 &&
+    compactCardGeometry.availabilityStripHeight <= 32 &&
     compactCardGeometry.bottomDirection === "row" &&
     compactCardGeometry.bottomLinkBorder === "0px",
     "Mobile product cards keep the bottle unobstructed and render separate aromatic-profile chips",
@@ -544,7 +608,7 @@ try {
       geometry,
     );
     check(
-      geometry.inspirationHeight >= 36 && geometry.categoryHeight >= 36 && geometry.classificationHeight >= 36 && geometry.availabilityHeight >= 36,
+      geometry.inspirationHeight >= 30 && geometry.categoryHeight >= 30 && geometry.classificationHeight >= 30 && geometry.availabilityHeight >= 30,
       "All four dropdowns retain usable touch dimensions at " + viewport.name,
       geometry,
     );

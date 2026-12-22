@@ -26,47 +26,7 @@
   background:#f5e9e7;
   border-color:#ebd0cc;
 }
-.product-visual > .product-availability{
-  position:absolute;
-  z-index:5;
-  top:10px;
-  right:10px;
-  left:auto;
-  bottom:auto;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  max-width:calc(100% - 20px);
-  min-height:30px;
-  padding:6px 9px;
-  border-radius:5px;
-  box-shadow:0 5px 16px rgba(0,0,0,.28);
-  backdrop-filter:blur(8px);
-  -webkit-backdrop-filter:blur(8px);
-  font-size:12px;
-  line-height:1.2;
-  text-align:center;
-}
-.product-visual > .product-availability[data-availability="available"]{
-  color:#EAF4EC;
-  background:rgba(31,75,48,.94);
-  border-color:rgba(155,197,165,.8);
-}
-.product-visual > .product-availability[data-availability="on-order"]{
-  color:#F7E8C5;
-  background:rgba(90,13,28,.95);
-  border-color:rgba(212,175,55,.85);
-}
-.product-visual > .product-availability[data-availability="out-of-stock"]{
-  color:#FFE4E0;
-  background:rgba(91,35,35,.96);
-  border-color:rgba(232,158,150,.8);
-}
-.product-visual > .product-availability[data-availability="unknown"]{
-  color:#F3EEE9;
-  background:rgba(30,30,30,.95);
-  border-color:rgba(212,175,55,.7);
-}
+/* Availability is rendered in a separate product-status-strip above the photo. */
 .product-detail-availability{margin:10px 0 4px}
 .public-catalog-qr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .public-catalog-qr-actions .button{min-height:42px}

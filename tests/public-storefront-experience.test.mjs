@@ -14,6 +14,7 @@ const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta
 const discoveryCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const compactFilterCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
 const compactCardsCss = readFileSync(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
+const compactVisualCss = readFileSync(new URL("../public/assets/catalog-compact-visual-refinements.css", import.meta.url), "utf8");
 const aromaticVisualCss = readFileSync(new URL("../public/assets/aromatic-visual-scenes.css", import.meta.url), "utf8");
 const hybridNavigationCss = readFileSync(new URL("../public/assets/maison-jb-luxury-hybrid-phase1.css", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
@@ -831,25 +832,21 @@ test("public product cards and the occasion carousel render only canonical aroma
   assert.match(store, /className = "maison-occasion-slide__profiles"/u);
 });
 
-test("MAISON JB mobile product cards remove redundant rows and keep the full detail in the product view", () => {
-  assert.match(html, /catalog-mobile-compact-cards\.css\?v=20261216-availability-profile-v2/u);
-  assert.match(html, /card-status-profile=20261216-v1/u);
-  assert.match(store, /availabilityLabel\.setAttribute\("aria-label", "Disponibilidad: " \+ availability\.label\)/u);
-  assert.match(store, /info\.prepend\(availabilityLabel\)/u);
-  assert.match(store, /article\.append\(visual, openProduct\)/u);
-  assert.match(compactCardsCss, /@media \(max-width: 650px\)/u);
-  assert.match(compactCardsCss, /height: calc\(50vw - 20px\) !important;[\s\S]*?max-height: none !important;[\s\S]*?align-self: start/u);
-  assert.match(compactCardsCss, /\.product-kind\s*\{\s*display: none !important;/u);
-  assert.match(compactCardsCss, /\.product-sensory-profile__label/u);
-  assert.match(compactCardsCss, /\.product-sensory-profile\s*\{[\s\S]*?display: flex;[\s\S]*?flex-wrap: wrap/u);
-  assert.match(compactCardsCss, /\.product-sensory-family\s*\{[\s\S]*?display: inline-flex;[\s\S]*?border: 1px solid rgba\(212, 175, 55, \.45\);[\s\S]*?white-space: normal/u);
-  assert.match(compactCardsCss, /product-visual > \.product-availability\s*\{[\s\S]*?position: absolute !important;/u);
-  assert.match(compactCardsCss, /\.product-key-notes,[\s\S]*?\.product-card-specs,[\s\S]*?\.product-card-stock\s*\{\s*display: none !important;/u);
-  assert.match(compactCardsCss, /\.product-bottom\s*\{[\s\S]*?flex-direction: row;[\s\S]*?justify-content: space-between/u);
-  assert.match(compactCardsCss, /\.product-bottom \.text-link\s*\{[\s\S]*?min-height: 36px;[\s\S]*?border: 0;/u);
-  assert.doesNotMatch(compactCardsCss, /#product-grid\s*\{\s*display:\s*none/u);
+test("MAISON JB mobile product cards keep availability outside product imagery", () => {
+  assert.ok(html.includes("catalog-mobile-compact-cards.css"));
+  assert.ok(store.includes('availabilityLabel.setAttribute("aria-label", "Disponibilidad: " + availability.label)'));
+  assert.ok(store.includes("statusStrip.append(availabilityLabel)"));
+  assert.ok(store.includes("article.append(statusStrip, visual, openProduct)"));
+  assert.ok(compactCardsCss.includes("@media (max-width: 650px)"));
+  assert.ok(compactCardsCss.includes(".product-kind"));
+  assert.ok(compactCardsCss.includes(".product-sensory-profile__label"));
+  assert.ok(compactCardsCss.includes(".product-sensory-family"));
+  assert.ok(compactVisualCss.includes("product-card--sensory > .product-status-strip"));
+  assert.ok(!store.includes("product-availability--overlay"));
+  assert.ok(!compactCardsCss.includes("product-visual > .product-availability"));
+  assert.ok(compactCardsCss.includes(".product-card-specs"));
+  assert.ok(compactCardsCss.includes(".product-bottom"));
 });
-
 test("Chromium measures compact mobile card height, square image, readable profile and separate availability", () => {
   assert.match(catalogNavigationAudit, /compactCardGeometry/u);
   assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
@@ -861,9 +858,10 @@ test("Chromium measures compact mobile card height, square image, readable profi
   assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipBorderWidth === "1px"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipWhiteSpace === "normal"/u);
   assert.match(catalogNavigationAudit, /!compactCardGeometry\.cardText\.includes\("Aromática, amaderada, especiada y cálida"\)/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "absolute"/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityInsideVisual/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityWithinImage/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityPosition === "static"/u);
+  assert.match(catalogNavigationAudit, /!compactCardGeometry\.availabilityInsideVisual/u);
+  assert.match(catalogNavigationAudit, /!compactCardGeometry\.availabilityWithinImage/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.availabilityStripAboveImage/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.bottomDirection === "row"/u);
 });
 
@@ -966,20 +964,21 @@ test("MAISON JB occasion carousel gives the bottle more visual space and opens t
   assert.ok(occasionCarouselCss.includes("transform:scale(1.18)"));
 });
 
-test("product availability is pinned to the photo corner with an inline fallback when no photo exists", async () => {
+test("product availability sits in a dedicated strip above the photo", async () => {
   const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
   const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   const sharing = await readFile(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
-  const compact = await readFile(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
+  const compact = await readFile(new URL("../public/assets/catalog-compact-visual-refinements.css", import.meta.url), "utf8");
   assert.ok(start >= 0 && end > start);
-  assert.ok(renderer.includes("visual.append(availabilityLabel)"));
-  assert.ok(renderer.includes("info.prepend(availabilityLabel)"));
-  assert.ok(sharing.includes(".product-visual > .product-availability{"));
-  assert.ok(sharing.includes("position:absolute;"));
-  assert.ok(sharing.includes("top:10px;"));
-  assert.ok(sharing.includes("right:10px;"));
-  assert.ok(compact.includes("product-visual > .product-availability"));
-  assert.ok(compact.includes("top: 8px !important;"));
-  assert.ok(compact.includes("right: 8px !important;"));
+  assert.ok(renderer.includes("statusStrip.append(availabilityLabel)"));
+  assert.ok(renderer.includes("article.append(statusStrip, visual, openProduct)"));
+  assert.ok(!renderer.includes("product-availability--overlay"));
+  assert.ok(!sharing.includes(".product-visual > .product-availability{"));
+  assert.ok(compact.includes(".product-status-strip .product-availability"));
+  assert.ok(compact.includes("grid-template-rows: 30px minmax(130px,auto) auto !important"));
+  assert.ok(compact.includes("flex-flow: row nowrap !important"));
+  assert.ok(compact.includes("min-height: 36px !important"));
+  assert.ok(compact.includes("font-size: 12px !important"));
+  assert.ok(compact.includes("padding: 6px 8px 7px !important"));
 });

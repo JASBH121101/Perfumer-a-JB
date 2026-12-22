@@ -9,8 +9,9 @@ const css = read("../public/assets/styles.css");
 const desktop = read("../public/assets/maison-jb-desktop-storefront.css");
 const navigationRefinement = read("../public/assets/maison-jb-navigation-refinement.css");
 const editorialControls = read("../public/assets/catalog-editorial-controls.css");
-const filterThemes = read("../public/assets/catalog-filter-themes.css");
-const filterThemeScript = read("../public/assets/catalog-filter-theme.js");
+const globalTheme = read("../public/assets/catalog-global-theme.css");
+const globalThemeScript = read("../public/assets/catalog-theme.js");
+const visualRefinements = read("../public/assets/catalog-compact-visual-refinements.css");
 const filterResponsive = read("../public/assets/catalog-filter-ergonomics-desktop-floor.css");
 
 test("desktop brand hero starts the page without a separate top navigation bar", () => {
@@ -114,21 +115,23 @@ test("desktop hero gives the master logo clear space above the crown", () => {
 });
 
 
-test("catalog filters expose selectable dark and warm light themes",()=>{
+test("Maison JB exposes a persistent global light/dark storefront theme", () => {
   assert.ok(html.includes('id="catalog-theme-toggle"'));
-  assert.ok(html.includes("catalog-filter-themes.css"));
-  assert.ok(html.includes("catalog-filter-theme.js"));
-  assert.ok(filterThemes.includes("--catalog-filter-light-bg: #F7F3EB"));
-  assert.ok(filterThemes.includes("--catalog-filter-light-field: #FFFDF9"));
-  assert.ok(filterThemes.includes("color-scheme: light !important"));
-  assert.ok(filterResponsive.includes("grid-template-columns: minmax(280px, 1.45fr) repeat(auto-fit, minmax(180px, 1fr))"));
-  assert.ok(filterResponsive.includes('body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools'));
-  assert.ok(filterResponsive.includes("grid-column: auto !important"));
-  assert.ok(filterThemes.includes('body[data-storefront-template][data-storefront-campaign][data-catalog-theme="light"]'));
-  assert.ok(filterThemeScript.includes("localStorage.getItem(KEY)"));
-  assert.ok(filterThemeScript.includes("localStorage.setItem(KEY, next)"));
-  assert.ok(filterThemeScript.includes('new URLSearchParams(window.location.search).get("catalog-theme")'));
-  assert.ok(filterThemeScript.includes("body.dataset.catalogTheme = theme"));
+  assert.ok(html.includes("catalog-global-theme.css"));
+  assert.ok(html.includes("catalog-theme.js"));
+  assert.ok(globalTheme.includes('html[data-theme="light"] body[data-storefront-template][data-storefront-campaign]'));
+  assert.ok(globalTheme.includes("--paper: #F7F3EB"));
+  assert.ok(globalTheme.includes("--white: #FFFDF9"));
+  assert.ok(globalTheme.includes(".site-footer"));
+  assert.ok(globalTheme.includes(".product-page"));
+  assert.ok(globalTheme.includes(".order-dialog"));
+  assert.ok(globalThemeScript.includes('root.dataset.theme = theme'));
+  assert.ok(globalThemeScript.includes("localStorage.getItem(STORAGE_KEY)"));
+  assert.ok(globalThemeScript.includes("localStorage.setItem(STORAGE_KEY, nextTheme)"));
+  assert.ok(globalThemeScript.includes('new URLSearchParams(window.location.search).get("catalog-theme")'));
+  assert.ok(visualRefinements.includes("grid-template-rows: 12px 40px !important"));
+  assert.ok(visualRefinements.includes("min-height: 60px !important"));
+  assert.ok(!html.includes("catalog-filter-themes.css"));
+  assert.ok(!html.includes("catalog-filter-theme.js"));
   assert.ok(!desktop.includes("body[data-storefront-template] .catalog-section .catalog-tools .search-wrap"));
-  assert.ok(!html.includes("search-dark=20261215-v1"));
 });

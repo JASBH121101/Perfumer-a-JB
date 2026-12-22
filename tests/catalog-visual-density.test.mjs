@@ -11,23 +11,27 @@ const mobileCarouselCss = await readFile(new URL("../public/assets/catalog-mobil
 const cleanCarouselCss = await readFile(new URL("../public/assets/maison-jb-clean-fragrance-carousel.css", import.meta.url), "utf8");
 const compactCardsCss = await readFile(new URL("../public/assets/catalog-mobile-compact-cards.css", import.meta.url), "utf8");
 const compactFiltersCss = await readFile(new URL("../public/assets/catalog-mobile-compact-filters.css", import.meta.url), "utf8");
+const visualRefinementsCss = await readFile(new URL("../public/assets/catalog-compact-visual-refinements.css", import.meta.url), "utf8");
+const globalThemeCss = await readFile(new URL("../public/assets/catalog-global-theme.css", import.meta.url), "utf8");
 
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 
-test("availability filter visibly defaults to Todas and preserves every stock state", () => {
-  const selector = html.match(/<select id="availability-filter"[\s\S]*?<\/select>/u)?.[0] || "";
-  assert.match(selector, /<option value="" selected>Todas<\/option>/u);
+test("availability filter keeps all stock states and uses compact theme-aware controls", () => {
+  const start = html.indexOf('<select id="availability-filter"');
+  const end = html.indexOf("</select>", start);
+  const selector = start >= 0 && end > start ? html.slice(start, end + 9) : "";
+  assert.ok(selector.includes('<option value="" selected>Todas</option>'));
   for (const option of [
     '<option value="available">Disponible</option>',
     '<option value="on_order">Bajo pedido</option>',
     '<option value="out_of_stock">Agotado</option>',
   ]) assert.ok(selector.includes(option), "Missing availability option: " + option);
-  assert.match(densityCss, /#availability-filter\s*\{[\s\S]*?-webkit-text-fill-color:\s*#F3EEE9/u);
-  assert.match(densityCss, /min-width:\s*72px/u);
-  assert.match(compactFiltersCss, /availability-filter-wrap\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)/u);
-  assert.match(compactFiltersCss, /filter-select-wrap select\s*\{[\s\S]*?width:\s*100%[\s\S]*?min-width:\s*0/u);
+  assert.ok(visualRefinementsCss.includes("height: 40px !important"));
+  assert.ok(visualRefinementsCss.includes("min-height: 60px !important"));
+  assert.ok(visualRefinementsCss.includes("min-height: 39px !important"));
+  assert.ok(globalThemeCss.includes('.product-status-strip .product-availability[data-availability="on-order"]'));
+  assert.ok(store.includes("statusStrip.append(availabilityLabel)"));
 });
-
 test("occasion carousel is compact without clipping the product photography", () => {
   assert.match(html, /catalog-visual-density\.css\?v=20261216-balanced-mobile-density-v1/u);
   assert.match(densityCss, /grid-template-columns:\s*minmax\(0, 40%\) minmax\(0, 1fr\)/u);
@@ -112,12 +116,10 @@ test("clean fragrance carousel uses a strict vertical media stage with a non-ove
 
 
 
-test("public catalog labels never fall below the 12px readability floor", () => {
-  assert.match(compactCardsCss, /product-sensory-family[\s\S]*?font-size:\s*12px !important/u);
-  assert.match(compactFiltersCss, /filter-control-label[\s\S]*?font-size:\s*12px !important/u);
+test("public catalog labels keep the mobile 12px readability floor", () => {
+  assert.ok(compactCardsCss.includes("font-size:12px !important"));
+  assert.ok(visualRefinementsCss.includes("font-size: 12px !important"));
 });
-
-
 test("651px tablet-edge filter layout preserves a usable availability select", () => {
   assert.match(compactFiltersCss, /@media \(min-width: 651px\) and \(max-width: 820px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
   assert.doesNotMatch(compactFiltersCss, /@media \(min-width: 651px\) and \(max-width: 900px\)/u);

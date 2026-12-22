@@ -25,7 +25,7 @@ test("Operating-expense currency options use DOM text nodes", () => {
 
 test("Admin PWA precaches the extracted responsive stylesheets", async () => {
   const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
-  assert.match(worker, /perfumeria-jb-admin-shell-v116/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa-navigation\.css"/u);
   assert.match(worker, /"\/assets\/admin-mobile-ux-category-hierarchy\.css"/u);
 });

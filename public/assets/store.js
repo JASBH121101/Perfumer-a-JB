@@ -575,17 +575,17 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
       info.append(specs);
     }
 
+    const statusStrip = document.createElement("div");
+    statusStrip.className = "product-status-strip";
+    statusStrip.setAttribute("role", "group");
+    statusStrip.setAttribute("aria-label", "Disponibilidad del producto");
+
     const availabilityLabel = document.createElement("span");
     availabilityLabel.className = "product-availability";
     availabilityLabel.dataset.availability = availability.key;
     availabilityLabel.textContent = availability.label;
     availabilityLabel.setAttribute("aria-label", "Disponibilidad: " + availability.label);
-    if (cover) {
-      availabilityLabel.classList.add("product-availability--overlay");
-      visual.append(availabilityLabel);
-    } else {
-      info.prepend(availabilityLabel);
-    }
+    statusStrip.append(availabilityLabel);
 
     if (Number.isSafeInteger(product.availableQuantity)) {
       const stock = document.createElement("span");
@@ -607,7 +607,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     info.append(bottom);
 
     openProduct.append(info);
-    article.append(visual, openProduct);
+    article.append(statusStrip, visual, openProduct);
     openProduct.addEventListener("click", () => {
       window.dispatchEvent(new CustomEvent("jb:analytics-track", {
         detail: { type: "product_click", productId: openProduct.dataset.productId || null },

@@ -1020,7 +1020,7 @@
 /* Block 4 — product list identity, filters and stock-state cues. */
 .admin-body .product-list-toolbar{
   display:grid;
-  grid-template-columns:minmax(180px,1.8fr) repeat(3,minmax(120px,1fr));
+  grid-template-columns:minmax(180px,1.7fr) repeat(4,minmax(110px,1fr));
   align-items:end;
   gap:8px;
   margin:12px 0 6px;
@@ -1112,7 +1112,7 @@
 .admin-body .product-stock-state.is-ok{color:#426747;}
 @media(max-width:900px){
   .admin-body .product-list-toolbar{
-    grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));
+    grid-template-columns:repeat(2,minmax(0,1fr));
   }
   .admin-body .product-search-field{
     grid-column:1/-1;

@@ -1,0 +1,472 @@
+/* MAISON JB — one compact responsive filter scale and product media layout.
+   This file is loaded last to replace the older stacked sizing overrides. */
+
+/* Desktop: search and every visible facet fit into one compact toolbar. */
+body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+  margin: 12px 0 14px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap {
+  flex: 1.4 1 220px !important;
+  grid-column: auto !important;
+  width: auto !important;
+  min-width: 190px !important;
+  max-width: none !important;
+  min-height: 60px !important;
+  height: 60px !important;
+  padding: 3px 9px !important;
+  border-radius: 8px !important;
+}
+body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap input#search {
+  width: 100% !important;
+  min-height: 42px !important;
+  height: 42px !important;
+  padding: 0 8px !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+}
+body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is(
+  #inspiration-filter-wrap,
+  #category-filter-wrap,
+  #family-navigation,
+  #availability-filter-wrap
+):not([hidden]) {
+  display: grid !important;
+  flex: 1 1 135px !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  grid-template-rows: 12px 40px !important;
+  align-content: center !important;
+  align-items: stretch !important;
+  gap: 2px !important;
+  width: auto !important;
+  min-width: 125px !important;
+  max-width: none !important;
+  min-height: 60px !important;
+  height: 60px !important;
+  padding: 3px 8px !important;
+  border: 1px solid #493740 !important;
+  border-radius: 8px !important;
+  background: #1E1E1E !important;
+}
+body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .filter-control-label {
+  display: block !important;
+  min-width: 0 !important;
+  overflow: hidden;
+  color: #D4AF37 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 12px !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select:is(
+  #inspiration-filter,
+  #category-filter,
+  #family-filter,
+  #availability-filter
+) {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  height: 40px !important;
+  max-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 22px 0 5px !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: #171518 !important;
+  color: #F3EEE9 !important;
+  -webkit-text-fill-color: #F3EEE9 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  color-scheme: dark !important;
+}
+body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select option {
+  background: #1E1E1E;
+  color: #F3EEE9;
+}
+
+/* Tablet: two columns keep labels readable without expanding the controls. */
+@media (min-width: 651px) and (max-width: 1050px) {
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools {
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 7px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap {
+    grid-column: 1 / -1 !important;
+    min-width: 0 !important;
+  }
+}
+
+/* Mobile: full-width search followed by two columns of compact, readable filter controls. */
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools {
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 6px !important;
+    margin: 9px 0 12px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap {
+    grid-column: 1 / -1 !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    padding: 2px 8px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap input#search {
+    min-height: 36px !important;
+    height: 36px !important;
+    font-size: 12px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is(
+    #inspiration-filter-wrap,
+    #category-filter-wrap,
+    #family-navigation,
+    #availability-filter-wrap
+  ):not([hidden]) {
+    min-width: 0 !important;
+    min-height: 60px !important;
+    height: 60px !important;
+    grid-template-rows: 12px 40px !important;
+    gap: 1px !important;
+    padding: 3px 6px !important;
+    border-radius: 7px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .filter-control-label {
+    font-size: 12px !important;
+    line-height: 12px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select:is(
+    #inspiration-filter,
+    #category-filter,
+    #family-filter,
+    #availability-filter
+  ) {
+    min-height: 40px !important;
+    height: 40px !important;
+    max-height: 40px !important;
+    padding-inline: 4px 18px !important;
+    font-size: 12px !important;
+  }
+}
+
+
+@media (max-width: 380px) {
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is(
+    #inspiration-filter-wrap,
+    #category-filter-wrap,
+    #family-navigation,
+    #availability-filter-wrap
+  ):not([hidden]) {
+    min-height: 58px !important;
+    height: 58px !important;
+    grid-template-rows: 12px 39px !important;
+    padding: 2px 6px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select:is(
+    #inspiration-filter,
+    #category-filter,
+    #family-filter,
+    #availability-filter
+  ) {
+    min-height: 39px !important;
+    height: 39px !important;
+    max-height: 39px !important;
+    font-size: 12px !important;
+  }
+}
+
+
+/* Product card media: retain full bottles while the existing smart frame fills margins safely. */
+:is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  grid-template-rows: 30px minmax(130px,auto) auto !important;
+  align-content: start;
+  position: relative !important;
+  height: auto !important;
+  min-width: 0;
+  overflow: hidden;
+}
+:is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-status-strip {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  display: flex;
+  position: relative !important;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 9px;
+  border-bottom: 1px solid #493740;
+  background: #30242A;
+}
+body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability {
+  position: static !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  min-height: 20px;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-size: 10px !important;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-align: center;
+}
+:is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  position: relative !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 0 !important;
+  height: clamp(190px, 21vw, 270px) !important;
+  max-height: none !important;
+  aspect-ratio: 4 / 4.5 !important;
+  overflow: hidden;
+  background: #111114;
+}
+:is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-open {
+  grid-column: 1 !important;
+  grid-row: 3 !important;
+  display: flex !important;
+  position: relative !important;
+  flex-direction: column !important;
+  width: 100%;
+  height: auto !important;
+  min-width: 0;
+  min-height: 0;
+}
+:is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory .product-visual .product-image-open,
+:is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory .product-visual .product-image-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+:is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory .product-visual .product-image-frame > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  padding: 0 !important;
+  object-fit: contain !important;
+  object-position: center;
+}
+@media (max-width: 650px) {
+  :is(
+    #catalogo #product-grid,
+    .commercial-line-section__grid
+  ) > .product-card--sensory {
+    grid-template-rows: 30px minmax(130px,auto) auto !important;
+  }
+  :is(
+    #catalogo #product-grid,
+    .commercial-line-section__grid
+  ) > .product-card--sensory > .product-status-strip {
+    min-height: 30px;
+    padding: 2px 7px;
+  }
+  :is(
+    #catalogo #product-grid,
+    .commercial-line-section__grid
+  ) > .product-card--sensory > .product-visual {
+    height: calc(50vw - 20px) !important;
+    min-height: 130px !important;
+    aspect-ratio: 1 / 1 !important;
+  }
+  :is(
+    #catalogo #product-grid,
+    .commercial-line-section__grid
+  ) > .product-card--sensory > .product-open > .product-info {
+    min-width: 0;
+    height: auto !important;
+  }
+}
+
+/* Status values keep their meaning in both themes without obscuring photography. */
+body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="available"] {
+  border: 1px solid rgba(155,197,165,.8);
+  background: rgba(31,75,48,.22);
+  color: #EAF4EC;
+}
+body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="on-order"] {
+  border: 1px solid rgba(212,175,55,.75);
+  background: rgba(90,13,28,.34);
+  color: #F7E8C5;
+}
+body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="out-of-stock"] {
+  border: 1px solid rgba(232,158,150,.7);
+  background: rgba(91,35,35,.35);
+  color: #FFE4E0;
+}
+body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="unknown"] {
+  border: 1px solid rgba(212,175,55,.6);
+  background: rgba(30,30,30,.36);
+  color: #F3EEE9;
+}
+
+
+/* Final row placement guard: older mobile card selectors position image/text at rows 1/2.
+   This higher-specificity guard keeps availability, photo and product copy in three distinct rows. */
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory {
+    grid-template-rows: 30px minmax(130px,auto) auto !important;
+    align-content: start !important;
+    height: auto !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-status-strip {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    position: relative !important;
+    inset: auto !important;
+    z-index: 2;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-visual {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    position: relative !important;
+    align-self: stretch !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-open {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    position: relative !important;
+    display: flex !important;
+    height: auto !important;
+    min-height: 0 !important;
+    align-self: stretch !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-open > .product-info {
+    display: flex !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 9px 10px 10px !important;
+    gap: 5px !important;
+    overflow: visible !important;
+  }
+}
+
+
+/* Compact product info: keep all core purchase information in a short, legible block. */
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory > .product-open > .product-info {
+    padding: 6px 8px 7px !important;
+    gap: 3px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-sensory-profile {
+    gap: 3px !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-sensory-family {
+    padding: 1px 5px !important;
+    font-size: 12px !important;
+    line-height: 1.1 !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-bottom {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 3px !important;
+    width: 100% !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-bottom .product-price {
+    display: inline-flex !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-bottom .text-link {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    padding: 0 0 0 3px !important;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Editorial availability text and rectangular aromatic labels — no nested badges. */
+body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  text-align: left;
+}
+:is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory .product-sensory-family {
+  padding: 3px 7px !important;
+  border: 1px solid rgba(212,175,55,.32) !important;
+  border-radius: 2px !important;
+  background: rgba(212,175,55,.07) !important;
+  color: #E2D7C4 !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  line-height: 1.2;
+}

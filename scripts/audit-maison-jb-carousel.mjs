@@ -471,14 +471,14 @@ try {
         catalogFilterControlsMeetResponsiveDimensions: (() => {
           const desktop = initial.viewportWidth > 900;
           const tablet = initial.viewportWidth > 650 && initial.viewportWidth <= 900;
-          const mobileNarrow = initial.viewportWidth <= 340;
+          const mobileNarrow = initial.viewportWidth <= 380;
           const minimums = desktop
-            ? { wrapperHeight: 78, labelFontSize: 14, selectHeight: 42, selectFontSize: 15, wrapperWidth: 170 }
+            ? { wrapperHeight: 60, labelFontSize: 12, selectHeight: 40, selectFontSize: 12, wrapperWidth: 125 }
             : tablet
-              ? { wrapperHeight: 78, labelFontSize: 14, selectHeight: 42, selectFontSize: 15, wrapperWidth: 170 }
+              ? { wrapperHeight: 60, labelFontSize: 12, selectHeight: 40, selectFontSize: 12, wrapperWidth: 125 }
               : mobileNarrow
-                ? { wrapperHeight: 58, labelFontSize: 10.5, selectHeight: 39, selectFontSize: 12, wrapperWidth: 120 }
-                : { wrapperHeight: 60, labelFontSize: 11, selectHeight: 40, selectFontSize: 12, wrapperWidth: 130 };
+                ? { wrapperHeight: 58, labelFontSize: 12, selectHeight: 39, selectFontSize: 12, wrapperWidth: 120 }
+                : { wrapperHeight: 60, labelFontSize: 12, selectHeight: 40, selectFontSize: 12, wrapperWidth: 130 };
           return initial.catalogFilterControls.length === 4 &&
             initial.catalogFilterControls.every(control =>
               control.wrapperHeight >= minimums.wrapperHeight &&
