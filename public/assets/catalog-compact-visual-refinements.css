@@ -479,4 +479,7 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
     justify-content: center !important;
     text-align: center !important;
   }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-status-strip .product-availability {
+    text-align: center !important;
+  }
 }
