@@ -18,15 +18,6 @@
   font-size: clamp(23px, 3vw, 32px);
   line-height: 1.08;
 }
-.maison-occasion-intro {
-  max-width: 58ch;
-  font-size: 12px;
-  line-height: 1.42;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
 .maison-occasion-slide {
   grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
   min-height: 320px;
@@ -129,12 +120,6 @@
   }
   .maison-occasion-heading > h2 {
     font-size: clamp(22px, 5.8vw, 27px);
-  }
-  .maison-occasion-intro {
-    max-width: 100%;
-    font-size: 11px;
-    line-height: 1.4;
-    -webkit-line-clamp: 2;
   }
   .maison-occasion-slide {
     grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
