@@ -1,6 +1,6 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 import { AROMATIC_PROFILE_OPTIONS, normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
-import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, rankJbaeEvidenceSources, RESEARCH_ENGINE_VERSION } from "./admin-fragrance-assistant.mjs?v=20261217-spanish-profile-b1";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, rankJbaeEvidenceSources, RESEARCH_ENGINE_VERSION } from "./admin-fragrance-assistant.mjs?v=20261222-audience-terminology-v1";
 import { createJbaeResearchCache, isJbaeResearchCacheReusable } from "./jbae-research-cache.mjs?v=20261217-indexeddb-b2-v2";
 import { initializeAdminProductDuplicateAdvisor } from "./admin-product-duplicate-advisor.mjs?v=20261221-jb-collection-adapt-v1";
 
@@ -206,7 +206,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261221-category-hierarchy-v1").catch(error => {
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261222-audience-terminology-v1").catch(error => {
     catalogPdfModulePromise = null;
     throw error;
   });
@@ -228,8 +228,8 @@ import {
   getActiveTemplateTypeOptions,
   parseProductTags,
   isCategoryActive,
-} from "./catalog-options.js?v=20261221-category-hierarchy-v1";
-import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261212-inventory-current-value-v1";
+} from "./catalog-options.js?v=20261222-audience-terminology-v1";
+import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261222-audience-terminology-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
 if (globalThis.__MAISON_JB_BOOT_DIAGNOSTICS__) {
@@ -254,7 +254,7 @@ const templateFields = {
     ["commercialFamily","Familia comercial","select",["Árabe","Diseñador","Nicho"]],
     ["brand","Marca comercial","text"],["inspiredBy","Perfume de referencia","text"],["inspiredBrand","Marca original","text"],
     ["concentration","Concentración","select",["Parfum","Extrait","EDP","EDT","EDC","Eau Fraîche","Aceite perfumado"]],
-    ["volumeMl","Contenido (ml)","number"],["audience","Público objetivo","select",["Mujer","Hombre","Unisex"]],
+    ["volumeMl","Contenido (ml)","number"],["audience","Público objetivo","select",["Dama","Caballero","Unisex"]],
     ["olfactoryFamily","Familia olfativa específica","text"],
     ["topNotes","Notas de salida","textarea"],["heartNotes","Notas de corazón","textarea"],["baseNotes","Notas de fondo","textarea"],
     ["characterTraits","Carácter del aroma","text"],
@@ -265,7 +265,7 @@ const templateFields = {
   ],
   "body-mist":[
     ["brand","Marca comercial","text"],["aroma","Aroma","text"],["volumeMl","Contenido (ml)","number"],
-    ["audience","Público objetivo","select",["Mujer","Hombre","Unisex"]],
+    ["audience","Público objetivo","select",["Dama","Caballero","Unisex"]],
     ["olfactoryFamily","Familia olfativa","select",["Floral","Frutal","Cítrica","Dulce","Fresca","Amaderada","Otra"]],
     ["characterTraits","Carácter del aroma","text"],
     ["intensityLevel","Intensidad","select",["Suave","Moderada","Intensa","Muy intensa"]],
@@ -273,7 +273,7 @@ const templateFields = {
     ["sillageLevel","Estela","select",["Baja","Moderada","Alta","Muy alta"]],
     ["timesOfDay","Ocasión / momento","text"],["climateTags","Clima recomendado","text"]
   ],
-  sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público objetivo","select",["Mujer","Hombre","Unisex"]]],
+  sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público objetivo","select",["Dama","Caballero","Unisex"]]],
   decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]],
   "general-products":[
     ["brand","Marca","text"],["model","Modelo","text"],
@@ -2163,7 +2163,7 @@ function renderInventoryAudienceChart() {
       " (" + percentFormat.format(segment.share * 100) + "%)";
   }).join("; ");
   const accessibleSummary = "Distribución de " + numberFormat.format(summary.totalUnits) +
-    " unidades por género. " + description + ".";
+    " unidades por público objetivo. " + description + ".";
   host.innerHTML =
     '<div class="inventory-audience-chart-layout">' +
       '<svg class="inventory-audience-donut" viewBox="0 0 180 180" role="img" aria-label="' + escapeHtml(accessibleSummary) + '">' +
@@ -2633,6 +2633,15 @@ function syncAromaticProfilePicker(picker){
   const help=picker.querySelector(".aromatic-profiles-help");
   if(help)help.textContent="Estas etiquetas se muestran en el catálogo. La familia olfativa específica se registra por separado."
 }
+function normalizeAdminAudienceOptionValue(value) {
+  const key = String(value ?? "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
+  if (["dama","mujer","femenino","femenina","women","woman"].includes(key)) return "Dama";
+  if (["caballero","hombre","masculino","masculina","men","man"].includes(key)) return "Caballero";
+  if (["unisex","neutro","neutral"].includes(key)) return "Unisex";
+  return String(value ?? "");
+}
+
 function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
@@ -2686,6 +2695,9 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
   if(type==="select"||type==="multiselect"){
     const selectedValues=Array.isArray(value)?value.map(String):[String(value??"")];
     const multiple=type==="multiselect";
+    const isSelected=option=>key==="audience"
+      ? selectedValues.some(selected=>normalizeAdminAudienceOptionValue(selected)===normalizeAdminAudienceOptionValue(option))
+      : selectedValues.includes(String(option));
     const selectionLimits=multiple&&definition?.maxSelections
       ? ' data-min-selections="'+escapeHtml(definition.minSelections||0)+'" data-max-selections="'+escapeHtml(definition.maxSelections)+'"'
       : "";
@@ -2693,7 +2705,7 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
       ? '<small id="aromatic-profiles-help" class="muted aromatic-profiles-help">Elegí entre 2 y 4 perfiles que describan cómo huele la fragancia.</small>'
       : "";
     const describedBy=key==="aromaticProfiles"?' aria-describedby="aromatic-profiles-help"':"";
-    return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}" ${multiple?'multiple size="4"':""}${selectionLimits}${describedBy}${required}>${multiple?"":'<option value="">Seleccionar</option>'}${(options||[]).map(option=>`<option value="${escapeHtml(option)}" ${selectedValues.includes(String(option))?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select>${help}</label>`;
+    return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}" ${multiple?'multiple size="4"':""}${selectionLimits}${describedBy}${required}>${multiple?"":'<option value="">Seleccionar</option>'}${(options||[]).map(option=>`<option value="${escapeHtml(option)}" ${isSelected(option)?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select>${help}</label>`;
   }
   if(type==="boolean"){
     return `<label class="field-checkbox"><span>${escapeHtml(label)}${requiredMark}</span><input name="attribute:${key}" type="checkbox" ${value===true||value==="true"?"checked":""}${required}></label>`;

@@ -579,6 +579,17 @@ try {
           return Boolean(active && active.currentSrc !== previousImage);
         }, initial.activeDailyImageSource, { timeout: 3000 });
         checks.dailyCarouselKeyboardArrowNavigation = true;
+        // Let the outgoing-slide fallback expire. The active CTA must remain
+        // present after a fast next/previous/next sequence, not be hidden by an
+        // obsolete timeout from the first transition.
+        await page.waitForTimeout(620);
+        await page.waitForFunction(() => {
+          const section = document.querySelector("#occasion-discovery-sections");
+          const activeSlides = Array.from(section?.querySelectorAll(".maison-occasion-slide") || [])
+            .filter(slide => !slide.hidden);
+          const cta = activeSlides[0]?.querySelector(".maison-occasion-slide__cta");
+          return activeSlides.length === 1 && cta?.textContent?.trim() === "VER FRAGANCIA";
+        }, null, { timeout: 3000 });
         const cta = page.locator("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__cta");
         checks.dailyCarouselCTAIsVisible = await cta.isVisible() && await cta.textContent() === "VER FRAGANCIA";
       }

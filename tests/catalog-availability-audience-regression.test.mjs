@@ -1,15 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildPublicCatalog } from "../src/engines/site-engine.mjs";
-import { initializeProductDetailPage, normalizeProductAudience } from "../public/assets/product-detail-page.mjs";
+import { initializeProductDetailPage, normalizeProductAudience, formatProductAudienceLabel } from "../public/assets/product-detail-page.mjs";
 
 const categories = [{ id: "cat-perfumes", name: "Perfumes", slug: "perfumes", isActive: true }];
 
 test("audience labels normalize only supported target groups", () => {
   assert.equal(normalizeProductAudience("Mujer"), "Mujer");
+  assert.equal(normalizeProductAudience("Dama"), "Mujer");
   assert.equal(normalizeProductAudience("femenino"), "Mujer");
   assert.equal(normalizeProductAudience("HOMBRE"), "Hombre");
+  assert.equal(normalizeProductAudience("Caballero"), "Hombre");
   assert.equal(normalizeProductAudience("masculino"), "Hombre");
+  assert.equal(formatProductAudienceLabel("Mujer"), "Dama");
+  assert.equal(formatProductAudienceLabel("Dama"), "Dama");
+  assert.equal(formatProductAudienceLabel("Hombre"), "Caballero");
+  assert.equal(formatProductAudienceLabel("Caballero"), "Caballero");
+  assert.equal(formatProductAudienceLabel("Unisex"), "Unisex");
   assert.equal(normalizeProductAudience("Unisex"), "Unisex");
   assert.equal(normalizeProductAudience(""), "");
   assert.equal(normalizeProductAudience("sin clasificar"), "");
@@ -25,13 +32,13 @@ test("related product cards show the saved audience and prioritize matching audi
   const related = {
     id: "related", slug: "related", name: "Fragancia sugerida",
     categoryId: "perfumes", catalogCategoryId: "cat-perfumes", categoryName: "Perfumes",
-    status: "published", productType: "perfume", attributes: { audience: "Masculino", olfactoryFamily: "Amaderada" },
+    status: "published", productType: "perfume", attributes: { audience: "Caballero", olfactoryFamily: "Amaderada" },
     images: [], tags: [],
   };
   const other = {
     id: "other", slug: "other", name: "Fragancia para mujer",
     categoryId: "perfumes", catalogCategoryId: "cat-perfumes", categoryName: "Perfumes",
-    status: "published", productType: "perfume", attributes: { audience: "Mujer", olfactoryFamily: "Amaderada" },
+    status: "published", productType: "perfume", attributes: { audience: "Dama", olfactoryFamily: "Amaderada" },
     images: [], tags: [],
   };
   const detail = {
@@ -48,7 +55,7 @@ test("related product cards show the saved audience and prioritize matching audi
     getCatalogCategoryLabel: value => value,
     getAvailabilityPresentation: () => ({ key: "on-order", label: "Bajo pedido" }),
     buildProductInquiryMessage: () => "Consulta",
-    attributeLabels: {},
+    attributeLabels: { audience: "Público" },
     safeWhatsAppContactUrl: () => null,
     getCatalogProducts: () => [product, other, related],
     onAddToOrder() {},
@@ -57,7 +64,8 @@ test("related product cards show the saved audience and prioritize matching audi
     onOpenProduct() {},
   });
   await page.render("source");
-  assert.match(detail.innerHTML, /class="related-product-audience" data-audience="hombre">Hombre<\/span>/u);
+  assert.match(detail.innerHTML, /class="related-product-audience" data-audience="hombre">Caballero<\/span>/u);
+  assert.match(detail.innerHTML, /<dt>Público<\/dt><dd>Caballero<\/dd>/u);
   assert.match(detail.innerHTML, /Fragancia sugerida/u);
   assert.ok(detail.innerHTML.indexOf('data-related-product="related"') < detail.innerHTML.indexOf('data-related-product="other"'), "matching audience must rank ahead of a different audience");
   assert.match(detail.innerHTML, /C\$750\.00/u);

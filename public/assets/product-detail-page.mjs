@@ -16,10 +16,17 @@ function dispatchAnalyticsEvent(detail) {
 export function normalizeProductAudience(value) {
   const normalized = String(value ?? "").normalize("NFD")
     .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
-  if (["mujer", "femenino", "femenina", "women", "woman"].includes(normalized)) return "Mujer";
-  if (["hombre", "masculino", "masculina", "men", "man"].includes(normalized)) return "Hombre";
+  if (["dama", "mujer", "femenino", "femenina", "women", "woman"].includes(normalized)) return "Mujer";
+  if (["caballero", "hombre", "masculino", "masculina", "men", "man"].includes(normalized)) return "Hombre";
   if (["unisex", "neutro", "neutral"].includes(normalized)) return "Unisex";
   return "";
+}
+
+export function formatProductAudienceLabel(value) {
+  const audience = normalizeProductAudience(value);
+  if (audience === "Mujer") return "Dama";
+  if (audience === "Hombre") return "Caballero";
+  return audience;
 }
 
 export function initializeProductDetailPage(dependencies) {
@@ -90,10 +97,11 @@ export function initializeProductDetailPage(dependencies) {
           ? '<img src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy">'
           : '<span class="related-product-placeholder" aria-hidden="true">Imagen no disponible</span>';
         const audience = normalizeProductAudience(item.attributes?.audience);
+        const audienceLabel = formatProductAudienceLabel(audience);
         const audienceMarkup = audience
-          ? '<span class="related-product-audience" data-audience="' + audience.toLocaleLowerCase("es") + '">' + escapeHtml(audience) + '</span>'
+          ? '<span class="related-product-audience" data-audience="' + audience.toLocaleLowerCase("es") + '">' + escapeHtml(audienceLabel) + '</span>'
           : "";
-        const category = String(item.categoryName ?? "").trim();
+        const category = getCatalogCategoryLabel(item.categoryName ?? "") || String(item.categoryName ?? "").trim();
         const categoryMarkup = category
           ? '<span class="related-product-category">' + escapeHtml(category) + '</span>'
           : "";
@@ -156,7 +164,8 @@ export function initializeProductDetailPage(dependencies) {
         value !== null && value !== "" && !(Array.isArray(value) && value.length === 0) &&
         !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key) &&
         !["topNotes","heartNotes","baseNotes","olfactoryNotes"].includes(key))
-        .map(([key, value]) => [key, Array.isArray(value) ? value.join(", ")
+        .map(([key, value]) => [key, key === "audience" ? formatProductAudienceLabel(value)
+          : Array.isArray(value) ? value.join(", ")
           : typeof value === "boolean" ? (value ? "Sí" : "No") : String(value)]);
       const primaryPublicContact = (Array.isArray(product.contacts) ? product.contacts : [])
         .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
@@ -195,7 +204,7 @@ export function initializeProductDetailPage(dependencies) {
       const gallery = images.length
         ? '<div class="detail-gallery' + (images.length === 1 ? ' detail-gallery-single' : '') + '">' +
           '<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="' + escapeHtml(images[0]) + '" data-aromatic-scene="' + aromaticScene + '" data-image-alt="' + escapeHtml(firstImageAlt) + '" aria-label="Ampliar fotografía de ' + escapeHtml(firstImageAlt) + '">' +
-            '<img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(firstImageAlt) + '" width="1200" height="1200" fetchpriority="high">' +
+            '<img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(firstImageAlt) + '" width="900" height="1200" fetchpriority="high">' +
           '</button>' +
           (images.length > 1
             ? '<div class="detail-gallery-thumbnails" role="group" aria-label="Fotografías de ' + escapeHtml(product.name) + '">' +
@@ -215,13 +224,15 @@ export function initializeProductDetailPage(dependencies) {
           '<section class="product-detail-summary" aria-label="Información del producto">' +
             '<p class="eyebrow">' + escapeHtml(getCatalogCategoryLabel(product.categoryName) || "Producto") + '</p>' +
             '<h1 id="product-page-title" class="detail-title">' + escapeHtml(product.name) + '</h1>' +
-            (commercialLine
-              ? '<p class="product-inspiration detail-product-inspiration product-detail-commercial-line" data-commercial-line="' +
-                escapeHtml(commercialLine.id) + '">' + escapeHtml(commercialLine.name || "") + '</p>'
-              : "") +
-            (product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(product.attributes.commercialFamily) + '</p>' : "") +
-            (inspiration ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(inspiration) + '</p>' : "") +
-            '<p class="product-availability product-detail-availability" data-availability="' + availability.key + '">' + availability.label + '</p>' +
+            '<div class="product-detail-badges" role="group" aria-label="Clasificación y disponibilidad">' +
+              (commercialLine
+                ? '<p class="product-inspiration detail-product-inspiration product-detail-commercial-line" data-commercial-line="' +
+                  escapeHtml(commercialLine.id) + '">' + escapeHtml(commercialLine.name || "") + '</p>'
+                : "") +
+              (product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(product.attributes.commercialFamily) + '</p>' : "") +
+              (inspiration ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(inspiration) + '</p>' : "") +
+              '<p class="product-availability product-detail-availability" data-availability="' + availability.key + '">' + availability.label + '</p>' +
+            '</div>' +
             (Number.isSafeInteger(product.availableQuantity)
               ? '<p class="product-stock-quantity" role="status">Disponibles: <strong>' + product.availableQuantity + '</strong> ' + (product.availableQuantity === 1 ? 'unidad' : 'unidades') + '</p>'
               : availability.key === "on-order"

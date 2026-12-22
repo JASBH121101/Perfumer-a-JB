@@ -18,6 +18,7 @@ const compactVisualCss = readFileSync(new URL("../public/assets/catalog-compact-
 const aromaticVisualCss = readFileSync(new URL("../public/assets/aromatic-visual-scenes.css", import.meta.url), "utf8");
 const hybridNavigationCss = readFileSync(new URL("../public/assets/maison-jb-luxury-hybrid-phase1.css", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
+const advisorFinalCss = readFileSync(new URL("../public/assets/maison-jb-copy-advisor-final.css", import.meta.url), "utf8");
 const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
 const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
 const modalScrollLock = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.mjs", import.meta.url), "utf8");
@@ -29,6 +30,7 @@ const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url)
 const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 const desktopStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const globalThemeCss = readFileSync(new URL("../public/assets/catalog-global-theme.css", import.meta.url), "utf8");
 const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
 const editorialControlsCss = readFileSync(new URL("../public/assets/catalog-editorial-controls.css", import.meta.url), "utf8");
@@ -46,6 +48,10 @@ test("public catalogue shortens redundant perfume and fragrance labels without c
   assert.equal(getCatalogCategoryLabel("Perfume / Fragrance"), "Fragancia");
   assert.equal(getCatalogCategoryLabel("Perfumes"), "Perfumes");
   assert.equal(getCatalogCategoryLabel("Fragancias / Perfumes"), "Fragancia");
+  assert.equal(getCatalogCategoryLabel("Mujer"), "Dama");
+  assert.equal(getCatalogCategoryLabel("Hombre"), "Caballero");
+  assert.equal(getCatalogCategoryLabel("Fragancias / Mujer"), "Fragancias / Dama");
+  assert.equal(getCatalogCategoryLabel("Fragancias · Hombre"), "Fragancias · Caballero");
 });
 
 test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
@@ -167,9 +173,20 @@ test("advisor cancels pending scroll motion and restores the saved catalog posit
   assert.match(advisor, /prefers-reduced-motion:\s*reduce[\s\S]*?\?\s*"instant"\s*:\s*"smooth"/u);
 });
 
-test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
-  assert.match(store, /document\.querySelectorAll\("\.product-open"\)/u);
+test("floating advisor yields to the complete product card on mobile, tablet and desktop", () => {
+  assert.match(store, /document\.querySelectorAll\("\.product-card, \.product-open"\)/u);
   assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
+  assert.match(store, /const campaignBannerLayoutRoot = \$\("#storefront-campaign-banner"\)/u);
+  assert.match(store, /const catalogueObstructionSelectors = \[[\s\S]*?"#availability-filter-wrap"[\s\S]*?\]\.join\(", "\)/u);
+  assert.match(store, /document\.querySelectorAll\(catalogueObstructionSelectors\)/u);
+  assert.match(store, /campaignBannerLayoutRoot,/u);
+  assert.match(store, /for \(const root of \[catalogueLayoutRoot, campaignBannerLayoutRoot, occasionLayoutRoot\]\.filter\(Boolean\)\)/u);
+  assert.match(store, /catalogueResizeObserver = new ResizeObserver\(scheduleAdvisorFabLayoutSettleChecks\)/u);
+  assert.match(store, /function scheduleAdvisorFabLayoutSettleChecks\(\)/u);
+  assert.match(store, /\[120, 360\]\.map\(delay =>/u);
+  assert.match(store, /window\.addEventListener\("orientationchange", scheduleAdvisorFabLayoutSettleChecks/u);
+  assert.match(store, /observeCatalogueObstructionTargets\(\)/u);
+  assert.match(store, /observeCatalogueObstructionTargets\(\);\s*observeOccasionObstructionTargets\(\)/u);
   const renderBlock = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
   assert.match(renderBlock, /scheduleAdvisorFabObstructionCheck\(\)/u);
   assert.match(css, /\.advisor-fab\[data-obstructed="true"\]\{[\s\S]*?visibility:hidden/u);
@@ -627,6 +644,123 @@ test("MAISON JB product-detail surfaces and olfactory notes use Dark Luxury inst
   assert.match(darkLuxuryCss, /\.product-detail-summary \.detail-attributes>div\{[^}]*background:#30242A/u);
 });
 
+test("product detail uses a sticky larger desktop gallery and readable light-mode sensory labels and notes", () => {
+  assert.match(shopifyCss, /@media \(min-width: 1100px\)[\s\S]*?\.product-detail-media\s*\{\s*position: sticky/u);
+  assert.match(shopifyCss, /\.product-detail-summary \.detail-title\s*\{[^}]*font-size: clamp\(44px, 4\.1vw, 62px\)/u);
+  assert.match(shopifyCss, /\.product-detail-description\s*\{[^}]*font-size: 16px/u);
+  assert.match(shopifyCss, /\.product-olfactory-note p\s*\{[^}]*font-size: 14px/u);
+  assert.match(globalThemeCss, /html\[data-theme="light"\][\s\S]*?\.product-detail-tags span,[\s\S]*?\.product-sensory-family[\s\S]*?color: #4D361A !important/u);
+  assert.match(globalThemeCss, /html\[data-theme="light"\][\s\S]*?\.product-olfactory-note p\s*\{[^}]*color: #4B4035 !important/u);
+});
+
+test("catalog and detail photography use a full portrait frame with no blurred duplicate or side bars", () => {
+  assert.doesNotMatch(store, /product-visual__backdrop/u);
+  assert.doesNotMatch(detailPage, /detail-gallery-backdrop/u);
+  assert.match(store, /image\.width = 900;[\s\S]*?image\.height = 1200/u);
+  assert.match(detailPage, /id="product-main-image"[^>]*width="900" height="1200"/u);
+  assert.match(globalThemeCss, /product-card--sensory > \.product-visual\.has-image[\s\S]*?aspect-ratio: 3 \/ 4 !important/u);
+  assert.match(globalThemeCss, /product-image-frame > img[\s\S]*?object-fit: cover !important/u);
+  assert.match(globalThemeCss, /\.detail-gallery-main[\s\S]*?aspect-ratio: 3 \/ 4/u);
+  assert.match(globalThemeCss, /\.detail-gallery-main > #product-main-image[\s\S]*?object-fit: cover !important/u);
+  assert.doesNotMatch(globalThemeCss, /product-visual__backdrop|detail-gallery-backdrop/u);
+  assert.doesNotMatch(globalThemeCss, /\.detail-gallery-main::after|\.product-visual\.has-image::after/u);
+});
+
+test("product detail badges and aromatic chips have explicit spacing and responsive wrapping", () => {
+  assert.match(detailPage, /class="product-detail-badges" role="group"/u);
+  assert.match(globalThemeCss, /\.product-detail-badges \{[\s\S]*?column-gap: 12px !important;[\s\S]*?row-gap: 10px !important/u);
+  assert.match(globalThemeCss, /\.product-detail-badges > \.detail-product-inspiration[\s\S]*?margin: 0 !important/u);
+  assert.match(globalThemeCss, /\.product-sensory-profile \{[\s\S]*?column-gap: 12px !important;[\s\S]*?row-gap: 9px !important/u);
+  assert.match(globalThemeCss, /\.product-detail-badges \{[\s\S]*?@media/u);
+});
+
+test("Dark Luxury product labels meet stronger contrast and Light Mode keeps dark readable text", () => {
+  assert.match(globalThemeCss, /#F3D989 !important/u);
+  assert.match(globalThemeCss, /#4D361A !important/u);
+  assert.match(globalThemeCss, /\.product-detail-badges > \.detail-product-inspiration[\s\S]*?background: #382630 !important/u);
+  assert.match(globalThemeCss, /\.product-sensory-family[\s\S]*?border-color: #D4AF37 !important/u);
+});
+
+test("desktop fragrance actions and carousel controls have larger, usable targets", () => {
+  assert.match(globalThemeCss, /@media \(min-width: 1101px\)[\s\S]*?\.maison-occasion-slide__cta[\s\S]*?min-height: 56px/u);
+  assert.match(globalThemeCss, /\.maison-occasion-carousel__arrow[\s\S]*?width: 48px;[\s\S]*?height: 48px/u);
+  assert.match(globalThemeCss, /\.maison-occasion-carousel__pause[\s\S]*?min-height: 48px/u);
+  assert.match(globalThemeCss, /@media \(min-width: 901px\)[\s\S]*?\.product-detail-actions \.button[\s\S]*?min-height: 56px/u);
+  assert.match(globalThemeCss, /\.product-detail-actions #add-product-to-order[\s\S]*?min-height: 58px/u);
+});
+
+test("desktop detail CSS targets live template elements rather than unused selectors", () => {
+  for (const selector of [
+    'class="product-detail-summary"',
+    'class="detail-title"',
+    'class="product-detail-description"',
+    'class="product-detail-price"',
+    'class="product-olfactory-notes"',
+    'class="product-olfactory-note-grid"',
+    'class="product-olfactory-note"',
+    'class="detail-attributes"',
+    'class="product-detail-actions"',
+  ]) {
+    assert.ok(detailPage.includes(selector), "Live product-detail template includes " + selector);
+  }
+  const desktopBlockCount = (globalThemeCss.match(/@media \(min-width: 1101px\)/gu) || []).length;
+  assert.ok(desktopBlockCount >= 1, "The PC-only style block remains present.");
+  assert.match(catalogNavigationAudit, /columnsSeparate/u);
+  assert.match(catalogNavigationAudit, /summaryHorizontalOverflow/u);
+  assert.match(catalogNavigationAudit, /notesHorizontalOverflow/u);
+});
+
+test("desktop product details increase type and compact spacing without changing tablet or mobile", () => {
+  const start = globalThemeCss.lastIndexOf("@media (min-width: 1101px)");
+  assert.ok(start >= 0, "A dedicated PC-only product-detail block must exist.");
+  const desktopRules = globalThemeCss.slice(start);
+  assert.match(desktopRules, /\.product-detail-summary \.detail-title\s*\{[^}]*font-size: clamp\(46px, 3\.7vw, 58px\)/u);
+  assert.match(desktopRules, /\.product-detail-description\s*\{[^}]*font-size: 16px;[^}]*line-height: 1\.6/u);
+  assert.match(desktopRules, /\.product-olfactory-note p\s*\{[^}]*font-size: 15px;[^}]*line-height: 1\.5/u);
+  assert.match(desktopRules, /\.detail-attributes\s*\{[^}]*gap: 10px;[^}]*margin-top: 18px/u);
+  assert.match(desktopRules, /\.detail-attributes dd\s*\{[^}]*font-size: 15px/u);
+  assert.match(desktopRules, /\.product-detail-actions \.button\s*\{[^}]*font-size: 15px !important/u);
+  assert.doesNotMatch(desktopRules, /@media \(max-width:\s*(650|900|1100)px\)/u);
+  assert.match(catalogNavigationAudit, /desktopProductDetailMatrix/u);
+  assert.match(catalogNavigationAudit, /summaryChildOverlaps/u);
+  assert.match(catalogNavigationAudit, /attributeTileOverlaps/u);
+  assert.match(catalogNavigationAudit, /actionControlOverlaps/u);
+  assert.match(catalogNavigationAudit, /desktop-1280[\s\S]*?desktop-1440[\s\S]*?desktop-1920/u);
+  assert.match(catalogNavigationAudit, /profileGeometry\.columnGap === "12px"/u);
+  assert.match(catalogNavigationAudit, /profileGeometry\.rowGap === "9px"/u);
+  assert.match(catalogNavigationAudit, /minimumSameRowChipGap/u);
+  assert.match(catalogNavigationAudit, /minimumSameRowChipGap === null \|\|[\s\S]*?>= 8/u);
+});
+
+test("olfactory notes are inset, structured and responsive instead of touching the left edge", () => {
+  assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-notes[\s\S]*?padding: 24px clamp\(18px, 2\.2vw, 28px\) 26px/u);
+  assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-note-grid[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/u);
+  assert.match(globalThemeCss, /@media \(max-width: 650px\)[\s\S]*?\.product-detail-summary \.product-olfactory-note-grid[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/u);
+  assert.match(globalThemeCss, /html\[data-theme="light"\] body\[data-theme="light"\][\s\S]*?\.product-detail-summary \.product-olfactory-notes[\s\S]*?background: #FFFDF9 !important/u);
+});
+
+test("Light Mode aromatic tags use an opaque warm fill and high-contrast dark text", () => {
+  assert.match(globalThemeCss, /html\[data-theme="light"\] body\[data-theme="light"\][\s\S]*?\.product-sensory-family[\s\S]*?background: #F2E4CC !important/u);
+  assert.match(globalThemeCss, /color: #35210F !important;[\s\S]*?-webkit-text-fill-color: #35210F !important/u);
+  assert.match(globalThemeCss, /\.product-sensory-profile \{[\s\S]*?opacity: 1 !important/u);
+});
+
+test("Asesor JB uses a short accessible label and adapts to narrow screens", () => {
+  assert.match(html, /aria-label="Abrir Asesor JB"[^>]*title="Asesor JB"/u);
+  assert.match(html, /<span class="advisor-fab-label">Asesor JB<\/span>/u);
+  assert.doesNotMatch(html, /Asesor MAISON JB/u);
+  assert.match(advisorFinalCss, /max-width: min\(112px, calc\(100vw - 20px\)\)/u);
+  assert.match(advisorFinalCss, /max-width: min\(104px, calc\(100vw - 16px\)\)/u);
+});
+
+test("portrait image frames preserve the complete fragrance photo without artificial background treatments", () => {
+  assert.match(globalThemeCss, /aspect-ratio: 3 \/ 4 !important/u);
+  assert.match(globalThemeCss, /object-fit: cover !important/u);
+  assert.match(globalThemeCss, /background: #24191F !important/u);
+  assert.doesNotMatch(store, /product-visual__backdrop/u);
+  assert.doesNotMatch(detailPage, /detail-gallery-backdrop/u);
+});
+
 test("MAISON JB about section and SEO copy describe the current fragrance business", () => {
   assert.match(html, /Perfumería MAISON JB: fragancias que dejan huella\. Esencias para cada ocasión\./u);
   assert.match(html, /data-brand-about-description>Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada\.</u);
@@ -847,10 +981,11 @@ test("MAISON JB mobile product cards keep availability outside product imagery",
   assert.ok(compactCardsCss.includes(".product-card-specs"));
   assert.ok(compactCardsCss.includes(".product-bottom"));
 });
-test("Chromium measures compact mobile card height, square image, readable profile and separate availability", () => {
+test("Chromium measures compact mobile card height, portrait 3:4 image, readable profile and separate availability", () => {
   assert.match(catalogNavigationAudit, /compactCardGeometry/u);
-  assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
-  assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 190/u);
+  assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 0.75\) <= 0\.03/u);
+  assert.ok(catalogNavigationAudit.includes('compactCardGeometry.computedAspectRatio === "3 / 4"'));
+  assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 215/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.kindDisplay === "none"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.profileLabelText === "Perfil aromático"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.profileChipCount >= 3/u);
@@ -954,6 +1089,13 @@ test("Admin exposes multiple occasion tags and applies the approved starter reco
 });
 
 
+test("public WhatsApp contact appears only in La Casa and not in the footer", () => {
+  assert.match(html, /id="maison-house-whatsapp"/u);
+  assert.doesNotMatch(html, /id="contact-links"|class="footer-contact"|Consultas y pedidos directamente por WhatsApp/u);
+  assert.match(store, /function renderContacts\(contacts = \[\]\)[\s\S]*?houseLink\.href = houseUrl/u);
+  assert.match(globalThemeCss, /#la-casa \.maison-house-whatsapp[\s\S]*?justify-self: center[\s\S]*?min-height: 58px/u);
+});
+
 test("MAISON JB occasion carousel gives the bottle more visual space and opens the shared product image viewer", () => {
   assert.match(store, /maison-occasion-slide__image-open/u);
   assert.match(store, /dataset\.imagePreview = cover/u);
@@ -976,6 +1118,9 @@ test("product availability sits in a dedicated strip above the photo", async () 
   assert.ok(!renderer.includes("product-availability--overlay"));
   assert.ok(!sharing.includes(".product-visual > .product-availability{"));
   assert.ok(compact.includes(".product-status-strip .product-availability"));
+  assert.match(compact, /@media \(max-width: 650px\)[\s\S]*?product-card--sensory > \.product-status-strip\s*\{[^}]*justify-content: center !important;/u);
+  assert.match(compact, /product-status-strip \.product-availability\s*\{\s*text-align: center !important;/u);
+  assert.match(html, /catalog-compact-visual-refinements\.css\?[^"]*mobile-status-center=20261222-v2/u);
   assert.ok(compact.includes("grid-template-rows: 30px minmax(130px,auto) auto !important"));
   assert.ok(compact.includes("flex-flow: row nowrap !important"));
   assert.ok(compact.includes("min-height: 36px !important"));

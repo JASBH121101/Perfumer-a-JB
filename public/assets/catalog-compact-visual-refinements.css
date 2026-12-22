@@ -396,7 +396,8 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
     gap: 3px !important;
   }
   body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-sensory-profile {
-    gap: 3px !important;
+    column-gap: 8px !important;
+    row-gap: 6px !important;
   }
   body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-sensory-family {
     padding: 1px 5px !important;
@@ -469,4 +470,16 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
   box-shadow: none !important;
   font-size: 12px;
   line-height: 1.2;
+}
+
+/* Center stock-status labels within the card header on narrow screens. */
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-status-strip {
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-status-strip .product-availability {
+    text-align: center !important;
+  }
 }

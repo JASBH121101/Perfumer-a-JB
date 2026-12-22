@@ -223,6 +223,17 @@ function productClassification(attributes) {
   return classification;
 }
 
+
+function formatAudienceLabel(value) {
+  const normalized = clean(value).normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es").trim();
+  if (["dama", "mujer", "femenino", "femenina", "women", "woman"].includes(normalized)) return "Dama";
+  if (["caballero", "hombre", "masculino", "masculina", "men", "man"].includes(normalized)) return "Caballero";
+  if (["unisex", "neutro", "neutral"].includes(normalized)) return "Unisex";
+  return clean(value);
+}
+
 function productDetails(product, allProducts) {
   const attributes = product?.attributes || {};
   const details = [];
@@ -237,13 +248,13 @@ function productDetails(product, allProducts) {
     const concentration = clean(attributes.concentration);
     add("Concentración", CONCENTRATION_LABELS[concentration] || concentration);
     if (volume !== null && volume !== undefined && clean(volume)) add("Contenido", clean(volume) + " ml");
-    add("Público", attributes.audience);
+    add("Público", formatAudienceLabel(attributes.audience));
   } else if (product?.productType === "body_mist") {
     if (volume !== null && volume !== undefined && clean(volume)) add("Contenido", clean(volume) + " ml");
-    add("Público", attributes.audience);
+    add("Público", formatAudienceLabel(attributes.audience));
     add("Aroma", attributes.aroma);
   } else if (product?.productType === "perfume_set") {
-    add("Público", attributes.audience);
+    add("Público", formatAudienceLabel(attributes.audience));
     add("Productos incluidos", attributes.contents);
     if (attributes.pieceCount !== null && attributes.pieceCount !== undefined && clean(attributes.pieceCount)) {
       add("Presentación", clean(attributes.pieceCount) + " piezas");
@@ -253,7 +264,7 @@ function productDetails(product, allProducts) {
     add("Perfume de origen", resolveDecantSource(product, allProducts));
   } else {
     if (volume !== null && volume !== undefined && clean(volume)) add("Contenido", clean(volume) + " ml");
-    add("Público", attributes.audience);
+    add("Público", formatAudienceLabel(attributes.audience));
   }
   return details;
 }

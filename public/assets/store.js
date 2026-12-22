@@ -2,14 +2,14 @@ import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { parseOlfactoryNotes } from "./olfactory-notes.js?v=20261218-separated-notes-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
-import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261221-category-hierarchy-v1";
+import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261222-audience-terminology-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261216-double-tap-reset-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261215-product-detail-order-layer-v1";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261214-two-photo-roles-v1";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261222-product-detail-audience-v4&portrait-frame=20261222-v1&no-blur=20261222-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-customer-username-auth-v1";
 import {
@@ -211,35 +211,31 @@ function safeWhatsAppContactUrl(contact, message = "") {
   return "https://wa.me/" + digits + (query ? "?text=" + encodeURIComponent(query) : "");
 }
 function renderContacts(contacts = []) {
-  const container = $("#contact-links");
-  if (!container) return;
-  const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
-  container.replaceChildren();
-  for (const item of valid) {
-    const url = safeWhatsAppContactUrl(item, storefrontBrand.contactMessage);
-    if (!url) continue;
-    const link = document.createElement("a");
-    link.className = "button button-light";
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "WhatsApp · " + String(item.label || "Consultar") + " ↗";
-    container.append(link);
-  }
-  container.hidden = valid.length === 0;
-
+  // Public WhatsApp contact has one deliberate home: the centered La Casa CTA.
+  // The footer stays informational and never duplicates carrier buttons.
   const houseLink = $("#maison-house-whatsapp");
-  const firstValidContact = valid.find(item => safeWhatsAppContactUrl(item, storefrontBrand.contactMessage));
-  const houseUrl = firstValidContact ? safeWhatsAppContactUrl(firstValidContact, storefrontBrand.contactMessage) : null;
-  if (houseLink) {
-    houseLink.href = houseUrl || "#contacto";
-    if (houseUrl) {
-      houseLink.target = "_blank";
-      houseLink.rel = "noopener noreferrer";
-    } else {
-      houseLink.removeAttribute("target");
-      houseLink.removeAttribute("rel");
-    }
+  if (!houseLink) return;
+  const valid = contacts.filter(item =>
+    item && typeof item.phone === "string" &&
+    item.phone.replace(/\D/gu, "").length >= 8
+  );
+  const firstValidContact = valid.find(item =>
+    safeWhatsAppContactUrl(item, storefrontBrand.contactMessage)
+  );
+  const houseUrl = firstValidContact
+    ? safeWhatsAppContactUrl(firstValidContact, storefrontBrand.contactMessage)
+    : null;
+  houseLink.hidden = !houseUrl;
+  if (houseUrl) {
+    houseLink.href = houseUrl;
+    houseLink.target = "_blank";
+    houseLink.rel = "noopener noreferrer";
+    houseLink.removeAttribute("aria-disabled");
+  } else {
+    houseLink.removeAttribute("href");
+    houseLink.removeAttribute("target");
+    houseLink.removeAttribute("rel");
+    houseLink.setAttribute("aria-disabled", "true");
   }
 }
 const ADVISOR_COLLISION_CLEARANCE_PX = 12;
@@ -266,7 +262,10 @@ function updateAdvisorFabObstruction() {
     "#collection-navigation",
   ].map($).filter(Boolean);
   const obstructionTargets = [
-    ...document.querySelectorAll(".product-open"),
+    // Yield to the complete product card, not only its photo button. Card
+    // copy and labels remain important visual content even when they are not
+    // separate interactive hit targets.
+    ...document.querySelectorAll(".product-card, .product-open"),
     ...catalogueControls,
     // Yield the footer while the fixed advisor overlaps its content or JB monogram.
     document.querySelector("[data-brand-tagline]"),
@@ -300,16 +299,70 @@ function scheduleAdvisorFabObstructionCheck() {
     });
   });
 }
+let advisorFabLayoutSettleTimers = [];
+function scheduleAdvisorFabLayoutSettleChecks() {
+  // Hide the FAB in the same layout turn as a campaign/filter reflow. Waiting
+  // for the next animation frame can briefly leave it over a fixed filter.
+  updateAdvisorFabObstruction();
+  scheduleAdvisorFabObstructionCheck();
+  for (const timer of advisorFabLayoutSettleTimers) window.clearTimeout(timer);
+  // Breakpoint changes can reposition a fixed filter without resizing its
+  // observed box. Recheck after the browser finishes responsive reflow too.
+  advisorFabLayoutSettleTimers = [120, 360].map(delay =>
+    window.setTimeout(scheduleAdvisorFabObstructionCheck, delay)
+  );
+}
 window.addEventListener("scroll", scheduleAdvisorFabObstructionCheck, { passive: true });
-window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
-window.addEventListener("pageshow", scheduleAdvisorFabObstructionCheck);
-window.addEventListener("load", scheduleAdvisorFabObstructionCheck, true);
-window.visualViewport?.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
-// Catalogue controls are populated and reflowed asynchronously after the initial
-// page load. Re-check the fixed advisor whenever that layout changes so it never
-// obscures a filter or a product action.
+window.addEventListener("resize", scheduleAdvisorFabLayoutSettleChecks, { passive: true });
+window.addEventListener("orientationchange", scheduleAdvisorFabLayoutSettleChecks, { passive: true });
+window.addEventListener("pageshow", scheduleAdvisorFabLayoutSettleChecks);
+window.addEventListener("load", scheduleAdvisorFabLayoutSettleChecks, true);
+window.visualViewport?.addEventListener("resize", scheduleAdvisorFabLayoutSettleChecks, { passive: true });
+// Catalogue controls and product cards are populated and reflowed asynchronously.
+// Observe the full cards as well as the catalogue root so the floating advisor
+// yields when image loading, font metrics or responsive layout changes their bounds.
 const catalogueLayoutRoot = $("#catalogo");
+const campaignBannerLayoutRoot = $("#storefront-campaign-banner");
 const occasionLayoutRoot = $("#occasion-discovery-sections");
+let catalogueResizeObserver = null;
+const catalogueObservedTargets = new WeakSet();
+const catalogueObstructionSelectors = [
+  ".product-card",
+  "#search",
+  "#availability-filter-wrap",
+  "#inspiration-filter-wrap",
+  "#category-filter-wrap",
+  "#family-navigation",
+  "#department-navigation",
+  "#product-type-navigation",
+  "#classification-navigation",
+  "#collection-navigation",
+].join(", ");
+const observeCatalogueObstructionTargets = () => {
+  if (!catalogueResizeObserver) return;
+  // The campaign banner sits immediately before the catalogue and can change
+  // the filter's document position without changing the filter's own size.
+  // Observe it and the controls directly, even when they are outside #catalogo.
+  const targets = [
+    catalogueLayoutRoot,
+    campaignBannerLayoutRoot,
+    ...document.querySelectorAll(catalogueObstructionSelectors),
+  ].filter(Boolean);
+  for (const target of targets) {
+    if (catalogueObservedTargets.has(target)) continue;
+    catalogueObservedTargets.add(target);
+    catalogueResizeObserver.observe(target);
+  }
+};
+if (typeof ResizeObserver !== "undefined") {
+  catalogueResizeObserver = new ResizeObserver(scheduleAdvisorFabLayoutSettleChecks);
+  observeCatalogueObstructionTargets();
+  for (const root of [catalogueLayoutRoot, campaignBannerLayoutRoot].filter(Boolean)) {
+    root.addEventListener("load", event => {
+      if (event.target instanceof HTMLImageElement) scheduleAdvisorFabLayoutSettleChecks();
+    }, true);
+  }
+}
 let occasionResizeObserver = null;
 const occasionObservedTargets = new WeakSet();
 const observeOccasionObstructionTargets = () => {
@@ -345,10 +398,11 @@ if (typeof MutationObserver !== "undefined") {
   // The occasion carousel is outside #catalogo. Observe both independent roots
   // and attach ResizeObserver to newly-created slide hit targets after each render.
   const obstructionLayoutObserver = new MutationObserver(() => {
+    observeCatalogueObstructionTargets();
     observeOccasionObstructionTargets();
-    scheduleAdvisorFabObstructionCheck();
+    scheduleAdvisorFabLayoutSettleChecks();
   });
-  for (const root of [catalogueLayoutRoot, occasionLayoutRoot].filter(Boolean)) {
+  for (const root of [catalogueLayoutRoot, campaignBannerLayoutRoot, occasionLayoutRoot].filter(Boolean)) {
     obstructionLayoutObserver.observe(root, {
       childList: true,
       subtree: true,
@@ -498,6 +552,11 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
 
       picture.append(image);
       imageOpen.append(picture);
+      // Source fragrance photos use a portrait 3:4 frame. Match the stage to
+      // that ratio so the original photograph fills the card without blur,
+      // side bars or cropping the bottle.
+      image.width = 900;
+      image.height = 1200;
       visual.append(imageOpen);
     } else {
       visual = document.createElement("div");
@@ -709,7 +768,6 @@ function renderOccasionDiscoverySections(products) {
   let activeSlideIndex = 0;
   let slides = [];
   let manuallyPaused = false;
-  let pointerInside = false;
   let focusInside = false;
   let inViewport = typeof IntersectionObserver !== "function";
 
@@ -731,24 +789,94 @@ function renderOccasionDiscoverySections(products) {
   const startAutoplay = () => {
     stopAutoplay();
     refreshPauseControl();
-    if (reducedMotion() || document.hidden || !inViewport || pointerInside ||
+    if (reducedMotion() || document.hidden || !inViewport ||
         focusInside || manuallyPaused || slides.length < 2) return;
     dailyOccasionAutoplayTimer = window.setInterval(
       () => activateSlide(activeSlideIndex + 1),
       4000
     );
   };
-  const activateSlide = nextIndex => {
+  const slideExitTransitions = new WeakMap();
+  const cancelSlideExit = slide => {
+    const transition = slideExitTransitions.get(slide);
+    if (!transition) return;
+    window.clearTimeout(transition.timer);
+    slide.removeEventListener("animationend", transition.handleExitEnd);
+    slideExitTransitions.delete(slide);
+    slide.classList.remove("is-leaving-to-left");
+  };
+  const activateSlide = (nextIndex, animate = true) => {
     if (!slides.length) return;
     const nextSlideIndex = (nextIndex + slides.length) % slides.length;
-    activeSlideIndex = nextSlideIndex;
-    slides.forEach((slide, index) => {
-      const inactive = index !== activeSlideIndex;
-      slide.hidden = inactive;
+    const previousSlide = slides[activeSlideIndex];
+    const nextSlide = slides[nextSlideIndex];
+    const shouldAnimate = animate && nextSlide !== previousSlide && !reducedMotion();
+
+    // Cancel an older exit fallback before reactivating a slide. Without this,
+    // a stale 560ms timeout could hide a slide after rapid keyboard navigation
+    // had already made that same slide active again.
+    cancelSlideExit(nextSlide);
+    slides.forEach(slide => {
+      const inactive = slide !== nextSlide;
       slide.inert = inactive;
       slide.setAttribute("aria-hidden", inactive ? "true" : "false");
-      slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
+      if (slide !== previousSlide && slide !== nextSlide) {
+        cancelSlideExit(slide);
+        slide.hidden = true;
+        slide.classList.remove("is-active", "is-entering-from-right", "is-leaving-to-left");
+      }
+      slide.setAttribute("aria-label", slides.indexOf(slide) + 1 + " de " + slides.length);
     });
+
+    if (previousSlide && previousSlide !== nextSlide) {
+      cancelSlideExit(previousSlide);
+      previousSlide.inert = true;
+      previousSlide.setAttribute("aria-hidden", "true");
+      previousSlide.classList.remove("is-active", "is-entering-from-right", "is-leaving-to-left");
+      if (shouldAnimate) {
+        previousSlide.hidden = false;
+        previousSlide.classList.add("is-leaving-to-left");
+        const handleExitEnd = event => {
+          if (event.target === previousSlide && event.animationName === "maison-occasion-slide-exit-left") {
+            finishExit();
+          }
+        };
+        const finishExit = () => {
+          const transition = slideExitTransitions.get(previousSlide);
+          if (!transition || transition.handleExitEnd !== handleExitEnd) return;
+          window.clearTimeout(transition.timer);
+          slideExitTransitions.delete(previousSlide);
+          previousSlide.removeEventListener("animationend", handleExitEnd);
+          // A slide may have been reactivated before this fallback completed.
+          if (slides[activeSlideIndex] !== previousSlide) {
+            previousSlide.hidden = true;
+            previousSlide.classList.remove("is-leaving-to-left");
+          }
+        };
+        const timer = window.setTimeout(finishExit, 560);
+        slideExitTransitions.set(previousSlide, { timer, handleExitEnd });
+        previousSlide.addEventListener("animationend", handleExitEnd);
+      } else {
+        previousSlide.hidden = true;
+      }
+    }
+
+    activeSlideIndex = nextSlideIndex;
+    nextSlide.hidden = false;
+    nextSlide.inert = false;
+    nextSlide.setAttribute("aria-hidden", "false");
+    nextSlide.classList.remove("is-leaving-to-left", "is-entering-from-right", "is-active");
+    nextSlide.classList.add("is-active");
+    if (shouldAnimate) nextSlide.classList.add("is-entering-from-right");
+
+    if (shouldAnimate) {
+      nextSlide.addEventListener("animationend", event => {
+        if (event.target === nextSlide && event.animationName === "maison-occasion-slide-enter-left") {
+          nextSlide.classList.remove("is-entering-from-right");
+        }
+      }, { once: true });
+    }
+
     position.textContent = String(activeSlideIndex + 1).padStart(2, "0") +
       " / " + String(slides.length).padStart(2, "0");
     position.setAttribute("aria-label", "Fragancia " + (activeSlideIndex + 1) + " de " + slides.length);
@@ -782,6 +910,8 @@ function renderOccasionDiscoverySections(products) {
       imageOpen.dataset.imagePreview = cover;
       imageOpen.dataset.imageAlt = "Fotografía de " + String(product.name || "la fragancia");
       imageOpen.setAttribute("aria-label", "Ampliar fotografía de " + String(product.name || "la fragancia"));
+      // Use one original product photo only. The media stage supplies a solid
+      // Maison JB color field around the portrait photo; no blurred duplicate.
       const image = document.createElement("img");
       image.className = "maison-occasion-slide__image";
       image.src = cover;
@@ -909,17 +1039,11 @@ function renderOccasionDiscoverySections(products) {
     refreshPauseControl();
     startAutoplay();
   });
-  carousel.addEventListener("mouseenter", () => {
-    pointerInside = true;
-    stopAutoplay();
-  });
-  carousel.addEventListener("mouseleave", () => {
-    pointerInside = false;
-    startAutoplay();
-  });
-  carousel.addEventListener("focusin", () => {
-    focusInside = true;
-    stopAutoplay();
+  carousel.addEventListener("focusin", event => {
+    // Pause for keyboard-visible focus, but do not freeze after a mouse click
+    // leaves focus on an arrow or CTA button.
+    focusInside = event.target?.matches?.(":focus-visible") === true;
+    if (focusInside) stopAutoplay();
   });
   carousel.addEventListener("focusout", event => {
     if (!carousel.contains(event.relatedTarget)) {
@@ -938,7 +1062,7 @@ function renderOccasionDiscoverySections(products) {
     }, { threshold: 0.15 });
     dailyOccasionIntersectionObserver.observe(carousel);
   }
-  activateSlide(0);
+  activateSlide(0, false);
   refreshPauseControl();
   startAutoplay();
   scheduleAdvisorFabObstructionCheck();

@@ -7,6 +7,8 @@ export const TEMPLATE_CATEGORY_META = Object.freeze([
 ]);
 
 const CATALOG_CATEGORY_LABELS = Object.freeze({
+  mujer: "Dama",
+  hombre: "Caballero",
   "body mist": "Body mist",
   "bruma corporal": "Body mist",
   set: "Set",
@@ -30,10 +32,14 @@ const CATALOG_CATEGORY_LABELS = Object.freeze({
 export function getCatalogCategoryLabel(value) {
   const label = String(value ?? "").trim();
   if (!label) return "";
-  const key = label.normalize("NFD").replace(/[\u0300-\u036f]/gu, "")
-    .toLocaleLowerCase("es").replace(/[_-]+/gu, " ").replace(/\s*\/\s*/gu, "/")
-    .replace(/\s+/gu, " ").trim();
-  return CATALOG_CATEGORY_LABELS[key] || label;
+  const normalizeKey = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es").replace(/[_-]+/gu, " ").replace(/\s+/gu, " ").trim();
+  const key = normalizeKey(label).replace(/\s*\/\s*/gu, "/");
+  if (CATALOG_CATEGORY_LABELS[key]) return CATALOG_CATEGORY_LABELS[key];
+  return label.split(/(\s*\/\s*|\s*·\s*)/u).map(part => {
+    if (/^(\s*\/\s*|\s*·\s*)$/u.test(part)) return part;
+    return CATALOG_CATEGORY_LABELS[normalizeKey(part)] || part;
+  }).join("");
 }
 
 export function getCurrencySymbol(currency) {

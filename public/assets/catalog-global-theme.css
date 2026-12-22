@@ -453,7 +453,6 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   outline-color: #88672F !important;
 }
 
-
 /* Legacy campaign controls used #catalogo ID-level !important rules.
    Match that specificity so the global light palette wins without changing Dark Luxury. */
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .search-wrap,
@@ -581,4 +580,771 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
 html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-status-strip {
   border-bottom:1px solid #E0D5C1 !important;
   background:#FFFDF9 !important;
+}
+
+/* Light-mode fragrance detail and sensory labels: preserve MAISON JB gold
+   while keeping every chip and olfactory note comfortably readable. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .product-detail-tags span,
+  .product-sensory-family,
+  .product-aromatic-profile,
+  .related-product-audience
+) {
+  border-color: #9B7838 !important;
+  background: #F5EAD7 !important;
+  color: #4D361A !important;
+  font-weight: 750 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-sensory-profile__label {
+  color: #5C4D3D !important;
+  font-weight: 750 !important;
+  opacity: 1 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-notes {
+  border-color: #D8C9B2 !important;
+  background: #FFFDF9 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-notes h2 {
+  color: #261E16 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-note span {
+  color: #765019 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-note p {
+  color: #4B4035 !important;
+  font-size: 14px;
+  line-height: 1.65;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+@media (max-width: 650px) {
+  html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-note p {
+    font-size: 12px !important;
+    line-height: 1.55;
+  }
+  html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-note span {
+    font-size: 10px !important;
+  }
+}
+
+/* One clear WhatsApp conversion point: center and enlarge the La Casa CTA. */
+body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  align-self: center;
+  width: min(100%, 360px);
+  min-width: 260px;
+  min-height: 58px;
+  padding: 16px 28px;
+  border: 1px solid #D4AF37;
+  border-radius: 5px;
+  background: #D4AF37;
+  color: #171416;
+  box-shadow: 0 9px 24px rgba(0,0,0,.22), 0 3px 10px rgba(168,137,58,.2);
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: .025em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp:hover {
+  transform: translateY(-2px);
+  background: #E6C96F;
+  box-shadow: 0 13px 28px rgba(0,0,0,.25);
+}
+body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp:focus-visible {
+  outline: 3px solid #D4AF37;
+  outline-offset: 4px;
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp {
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    padding: 15px 20px;
+    font-size: 15px;
+  }
+}
+
+/* Footer is now a quiet signature: brand, after-sales link and copyright only. */
+body[data-storefront-template][data-storefront-campaign] .site-footer {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: clamp(18px,3vw,42px);
+  padding: 24px clamp(24px,5vw,80px);
+}
+body[data-storefront-template][data-storefront-campaign] .site-footer .after-sales-footer-link {
+  justify-self: center;
+}
+body[data-storefront-template][data-storefront-campaign] .site-footer .footer-note {
+  justify-self: end;
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .site-footer {
+    grid-template-columns: minmax(0,1fr);
+    justify-items: center;
+    gap: 10px;
+    padding: 22px 18px calc(24px + env(safe-area-inset-bottom,0px));
+    text-align: center;
+  }
+  body[data-storefront-template][data-storefront-campaign] .site-footer .after-sales-footer-link,
+  body[data-storefront-template][data-storefront-campaign] .site-footer .footer-note {
+    justify-self: center;
+  }
+}
+
+/* Occasion carousel: a solid, continuous brand-color stage around the original
+   portrait image. Keep one crisp photo; never add a blurred duplicate layer. */
+#occasion-discovery-sections .maison-occasion-slide__media {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: stretch;
+  box-sizing: border-box;
+  padding: 0 !important;
+  overflow: hidden;
+  background: #472B35 !important;
+}
+
+#occasion-discovery-sections .maison-occasion-slide__media::before,
+#occasion-discovery-sections .maison-occasion-slide__media::after {
+  content: none !important;
+  display: none !important;
+}
+#occasion-discovery-sections .maison-occasion-slide__image-open {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+}
+#occasion-discovery-sections .maison-occasion-slide__image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100% !important;
+  max-width: none;
+  max-height: none !important;
+  padding: clamp(14px, 2.2vw, 26px);
+  object-fit: contain;
+  object-position: center;
+  transform: none !important;
+  filter: none !important;
+}
+@media (max-width: 650px) {
+  #occasion-discovery-sections .maison-occasion-slide__media {
+    flex-basis: clamp(245px,64vw,310px);
+    height: clamp(245px,64vw,310px);
+  }
+  #occasion-discovery-sections .maison-occasion-slide__image-open {
+    padding: 10px;
+  }
+  #occasion-discovery-sections .maison-occasion-slide__image {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-storefront-template][data-storefront-campaign] #la-casa .maison-house-whatsapp {
+    transition: none;
+  }
+}
+
+/* MAISON JB — full-bleed fragrance photography with a crisp, undistorted bottle. */
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image {
+  position: relative !important;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, #30242A 0%, #241B20 52%, #111114 100%) !important;
+}
+
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image > .product-image-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image .product-image-frame {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image .product-image-frame > img {
+  position: relative;
+  z-index: 2;
+  object-fit: contain !important;
+  object-position: center;
+  background: transparent !important;
+}
+
+/* Product detail uses the same full-bleed background treatment as catalog cards. */
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, #30242A 0%, #241B20 52%, #111114 100%) !important;
+}
+
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main > #product-main-image {
+  position: relative;
+  z-index: 2;
+  object-fit: contain !important;
+  object-position: center;
+  background: transparent !important;
+}
+
+/* Group detail classification and availability into separated, responsive chips. */
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  column-gap: 12px !important;
+  row-gap: 10px !important;
+  width: 100%;
+  min-width: 0;
+  margin: 12px 0 16px;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .detail-product-inspiration,
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .product-detail-availability {
+  display: inline-flex !important;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  margin: 0 !important;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .detail-product-inspiration {
+  padding: 7px 12px;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .product-detail-availability {
+  padding: 7px 12px;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px !important;
+  row-gap: 9px !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-profile {
+  column-gap: 12px !important;
+  row-gap: 9px !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-family {
+  padding: 4px 9px !important;
+}
+
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .product-detail-badges {
+    column-gap: 10px !important;
+    row-gap: 9px !important;
+    margin: 10px 0 14px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .detail-product-inspiration,
+  body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .product-detail-availability {
+    min-height: 30px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+
+/* MAISON JB — stronger label contrast and a richer, visibly filled image stage. */
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] :is(
+  .product-detail-summary > .eyebrow,
+  .product-detail-badges > .detail-product-inspiration,
+  .product-detail-tags span,
+  #product-grid > .product-card .product-category,
+  .commercial-line-section__grid > .product-card .product-category,
+  .product-info .product-category,
+  .product-info .product-inspiration,
+  .product-price,
+  .product-sensory-profile__label,
+  .product-sensory-family,
+  .product-olfactory-note span
+) {
+  color: #F3D989 !important;
+  opacity: 1 !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+}
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] :is(
+  .product-detail-badges > .detail-product-inspiration,
+  .product-detail-tags span,
+  .product-sensory-family
+) {
+  border-color: #D4AF37 !important;
+  background: #382630 !important;
+}
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="available"] {
+  color: #A9D7AF !important;
+}
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="on-order"] {
+  color: #F3D989 !important;
+}
+
+/* Lift the blurred photo copy so it supplies a visible color field instead of
+   another near-black frame. The bottle itself remains on the crisp foreground layer. */
+body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid .product-card--sensory > .product-visual.has-image,
+  .commercial-line-section__grid .product-card--sensory > .product-visual.has-image,
+  .detail-gallery-main
+) {
+  background: radial-gradient(ellipse at 50% 38%, #63313B 0%, #452631 48%, #21191F 100%) !important;
+}
+
+/* Keep the same product-derived backdrop in Light Mode without muddy black edges. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid .product-card--sensory > .product-visual.has-image,
+  .commercial-line-section__grid .product-card--sensory > .product-visual.has-image,
+  .detail-gallery-main
+) {
+  background: radial-gradient(ellipse at 50% 38%, #E8CFCA 0%, #D8C2BA 52%, #F1EADD 100%) !important;
+}
+
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .product-detail-summary > .eyebrow,
+  .product-detail-badges > .detail-product-inspiration,
+  .product-detail-tags span,
+  #product-grid > .product-card .product-category,
+  .commercial-line-section__grid > .product-card .product-category,
+  .product-info .product-category,
+  .product-info .product-inspiration,
+  .product-price,
+  .product-sensory-profile__label,
+  .product-sensory-family,
+  .product-olfactory-note span
+) {
+  color: #4D361A !important;
+  opacity: 1 !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+}
+
+/* MAISON JB — use the original portrait photograph as the whole visual surface.
+   No blurred duplicate, no black side gutters and no letterboxed contain image. */
+body[data-storefront-template][data-storefront-campaign] :is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual.has-image {
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 4 !important;
+  overflow: hidden;
+  background: #24191F !important;
+}
+
+body[data-storefront-template][data-storefront-campaign] :is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual.has-image > .product-image-open,
+body[data-storefront-template][data-storefront-campaign] :is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual.has-image .product-image-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+body[data-storefront-template][data-storefront-campaign] :is(
+  #catalogo #product-grid,
+  .commercial-line-section__grid
+) > .product-card--sensory > .product-visual.has-image .product-image-frame > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none !important;
+  padding: 0 !important;
+  aspect-ratio: auto !important;
+  object-fit: cover !important;
+  object-position: center;
+  background: transparent !important;
+}
+
+/* Detail view follows the same portrait ratio as the source photograph. */
+body[data-storefront-template][data-storefront-campaign] .product-detail-media {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-media .detail-gallery {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main {
+  display: block;
+  width: min(100%, 495px);
+  height: auto;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid #493740;
+  background: #24191F !important;
+}
+
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main > #product-main-image {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none !important;
+  padding: 0 !important;
+  aspect-ratio: auto !important;
+  object-fit: cover !important;
+  object-position: center;
+  background: transparent !important;
+}
+@media (max-width: 900px) {
+  body[data-storefront-template][data-storefront-campaign] .product-detail-media {
+    display: block;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-media .detail-gallery {
+    display: grid;
+    justify-items: stretch;
+  }
+  body[data-storefront-template][data-storefront-campaign] .detail-gallery-main {
+    width: 100%;
+    height: auto;
+    max-width: none;
+    min-height: 0;
+    aspect-ratio: 3 / 4;
+  }
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] :is(
+    #catalogo #product-grid,
+    .commercial-line-section__grid
+  ) > .product-card--sensory > .product-visual.has-image {
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 3 / 4 !important;
+  }
+  body[data-storefront-template][data-storefront-campaign] .detail-gallery-main {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+  }
+}
+
+/* MAISON JB — responsive presentation polish requested from preview review. */
+
+/* The carousel side field is a single solid brand surface, not a black gutter. */
+#occasion-discovery-sections .maison-occasion-slide__media {
+  background: #472B35 !important;
+}
+html[data-theme="light"] #occasion-discovery-sections .maison-occasion-slide__media {
+  background: #E8D9CB !important;
+}
+
+/* Larger desktop carousel CTA and controls; preserve compact mobile sizing. */
+@media (min-width: 1101px) {
+  #occasion-discovery-sections .maison-occasion-slide__cta {
+    min-width: 218px;
+    min-height: 56px;
+    padding: 16px 30px;
+    font-size: 15px !important;
+    letter-spacing: .09em;
+  }
+  #occasion-discovery-sections .maison-occasion-carousel__controls {
+    right: 24px;
+    bottom: 18px;
+    gap: 11px;
+  }
+  #occasion-discovery-sections .maison-occasion-carousel__arrow {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+  }
+  #occasion-discovery-sections .maison-occasion-carousel__pause {
+    min-width: 82px;
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 14px !important;
+  }
+  #occasion-discovery-sections .maison-occasion-carousel__position {
+    min-width: 62px;
+    font-size: 14px !important;
+  }
+}
+@media (min-width: 651px) and (max-width: 1100px) {
+  #occasion-discovery-sections .maison-occasion-slide__cta {
+    min-width: 190px;
+    min-height: 52px;
+    padding: 14px 24px;
+    font-size: 14px !important;
+  }
+  #occasion-discovery-sections .maison-occasion-carousel__arrow {
+    width: 42px;
+    height: 42px;
+  }
+  #occasion-discovery-sections .maison-occasion-carousel__pause {
+    min-height: 42px;
+    padding-inline: 13px;
+    font-size: 13px !important;
+  }
+}
+
+/* Desktop product actions need to read as primary controls, not compact links. */
+@media (min-width: 901px) {
+  body[data-storefront-template][data-storefront-campaign] .product-detail-actions {
+    gap: 12px;
+    margin-top: 30px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-actions .button {
+    min-height: 56px;
+    padding: 15px 24px;
+    font-size: 15px !important;
+    font-weight: 750;
+    letter-spacing: .015em;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-actions #add-product-to-order {
+    min-height: 58px;
+    padding-inline: 28px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-actions .product-whatsapp-button {
+    min-height: 54px;
+    padding: 14px 20px;
+    font-size: 14px !important;
+  }
+}
+
+/* Olfactory notes: inset the section and give each note a stable, readable column. */
+body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 30px 0 0;
+  padding: 24px clamp(18px, 2.2vw, 28px) 26px;
+  border: 1px solid #493740;
+  border-radius: 6px;
+  background: #24191F;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes h2 {
+  margin: 0 0 18px;
+  padding: 0;
+  font-size: clamp(22px, 1.8vw, 26px);
+  line-height: 1.2;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(14px, 1.8vw, 24px);
+  width: 100%;
+  min-width: 0;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note {
+  min-width: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note span {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  line-height: 1.35;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: auto;
+}
+@media (min-width: 651px) and (max-width: 900px) {
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes {
+    margin-top: 24px;
+    padding: 20px 18px 22px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+/* Light-mode chips: force a warm dark foreground on an opaque, high-contrast fill.
+   Explicitly target the theme marker on both html and body to beat compact-card rules. */
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] :is(
+  .product-detail-tags span,
+  .product-sensory-family,
+  .product-aromatic-profile,
+  .related-product-audience
+) {
+  border: 1px solid #896329 !important;
+  background: #F2E4CC !important;
+  color: #35210F !important;
+  -webkit-text-fill-color: #35210F !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+  filter: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-sensory-profile {
+  opacity: 1 !important;
+  filter: none !important;
+}
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-sensory-profile__label {
+  color: #402812 !important;
+  -webkit-text-fill-color: #402812 !important;
+  font-weight: 850 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-tags span {
+  font-size: 12px !important;
+  line-height: 1.35;
+}
+
+/* The padded olfactory-notes panel follows the active storefront theme. */
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes {
+  border-color: #D8C9B2 !important;
+  background: #FFFDF9 !important;
+  box-shadow: 0 6px 18px rgba(49,34,13,.045);
+}
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes h2 {
+  color: #261E16 !important;
+}
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note span {
+  color: #765019 !important;
+}
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note p {
+  color: #4B4035 !important;
+}
+
+/* Desktop product detail: larger type with denser vertical rhythm.
+   This breakpoint intentionally starts above tablet; mobile/tablet rules stay intact. */
+@media (min-width: 1101px) {
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary {
+    min-width: 0;
+    padding-top: 0;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-title {
+    font-size: clamp(46px, 3.7vw, 58px);
+    line-height: 1.06;
+    margin-bottom: 9px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-detail-description {
+    max-width: 66ch;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-detail-price {
+    margin-bottom: 12px;
+    font-size: clamp(30px, 2.25vw, 36px);
+    line-height: 1.15;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes {
+    margin-top: 20px;
+    padding: 18px 18px 20px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes h2 {
+    margin-bottom: 13px;
+    font-size: 25px;
+    line-height: 1.2;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note {
+    min-width: 0;
+    padding: 0;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note span {
+    margin-bottom: 6px;
+    font-size: 12px;
+    letter-spacing: .09em;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+    font-size: 15px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes > div {
+    min-width: 0;
+    padding: 10px 12px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes dt {
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes dd {
+    margin-top: 4px;
+    font-size: 15px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    hyphens: auto;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-actions {
+    gap: 10px;
+    margin-top: 20px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-actions .button {
+    min-height: 54px;
+    padding: 13px 22px;
+    font-size: 15px !important;
+    line-height: 1.3;
+  }
 }

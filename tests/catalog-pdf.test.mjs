@@ -123,7 +123,7 @@ test("PDF renders the inspiration reference and only the commercial perfume esse
   assert.match(html, /Marca de referencia:<\/strong> Dior/u);
   assert.match(html, /EDP/u);
   assert.match(html, /100 ml/u);
-  assert.match(html, /Hombre/u);
+  assert.match(html, /Caballero/u);
   assert.match(html, /Salida/u);
   assert.match(html, /Bergamota/u);
   assert.match(html, /Corazón/u);
@@ -150,6 +150,7 @@ test("PDF renders format-specific fields for Body mist and Sets", () => {
   assert.match(html, /Productos incluidos/u);
   assert.match(html, /Perfume \+ crema/u);
   assert.match(html, /2 piezas/u);
+  assert.match(html, /Dama/u);
 });
 
 test("PDF resolves a decant origin name and never exposes an opaque product identifier", () => {

@@ -30,7 +30,7 @@ test("Dynamic storefront product and detail images reserve intrinsic dimensions"
   assert.match(storeScript, /image\.decoding = "async"/u);
   assert.match(storeScript, /if \(index === 0\) image\.fetchPriority = "high"/u);
   assert.match(storeScript, /image\.width = 1000;[\s\S]*?image\.height = 1000;/u);
-  assert.match(productDetailPageScript, /escapeHtml\(images\[0\]\)[\s\S]*?width="1200" height="1200" fetchpriority="high"/u);
+  assert.match(productDetailPageScript, /escapeHtml\(images\[0\]\)[\s\S]*?width="900" height="1200" fetchpriority="high"/u);
 });
 
 test("Admin visual QA runs on an isolated simulated preview, not the Access-protected live route", () => {

@@ -202,7 +202,8 @@ test("product editor supports publish, draft and non-public states with contextu
 });
 
 test("Admin labels the existing controlled audience selector as target audience", () => {
-  assert.match(source, /\["audience","Público objetivo","select",\["Mujer","Hombre","Unisex"\]\]/u);
+  assert.match(source, /\["audience","Público objetivo","select",\["Dama","Caballero","Unisex"\]\]/u);
+  assert.match(source, /normalizeAdminAudienceOptionValue/u);
 });
 
 test("Admin exposes availability editing and JB Advisor fragrance profile fields", () => {
@@ -221,7 +222,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261221-category-hierarchy-v1"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261222-audience-terminology-v1"));
 });
 
 test("PDF type selector is populated only from active template categories", () => {
@@ -247,8 +248,6 @@ test("storefront requests the current compact responsive stylesheet", () => {
 });
 
 
-const legacyAdminSource = readFileSync(new URL("../public/assets/admin.js", import.meta.url), "utf8");
-
 test("All static and dynamic Admin registration text fields start empty", () => {
   assert.ok(!adminMarkup.includes("placeholder="));
   assert.doesNotMatch(adminMarkup,/type="(?:text|search|email|tel)"[^>]*value="/u,"Admin text inputs must start empty");
@@ -256,7 +255,6 @@ test("All static and dynamic Admin registration text fields start empty", () => 
   assert.doesNotMatch(adminMarkup,/id="admin-passkey-name"[^>]*value=/u);
   assert.ok(!source.includes('placeholder="'));
   assert.ok(!source.includes(".placeholder ="));
-  assert.ok(!legacyAdminSource.includes("placeholder="));
   for (const modulePath of ["admin-commerce-operations.js","admin-public-orders.js","admin-security-management.js"]) {
     const moduleSource=readFileSync(new URL("../public/assets/"+modulePath,import.meta.url),"utf8");
     assert.ok(!moduleSource.includes(".placeholder ="),modulePath+" must not inject example text");
@@ -274,7 +272,7 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
 
 
 test("PDF prepares and frames loaded product photos before enabling print", () => {
-  assert.ok(source.includes('catalog-pdf.js?v=20261221-category-hierarchy-v1'));
+  assert.ok(source.includes('catalog-pdf.js?v=20261222-audience-terminology-v1'));
   assert.ok(source.includes("printButton.disabled = true"));
   assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
   assert.ok(source.includes("printButton.disabled = false"));

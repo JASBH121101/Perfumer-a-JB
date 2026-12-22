@@ -93,6 +93,22 @@ try {
           window.dispatchEvent(new Event("resize"));
         }, { templateId: template, campaignData: campaign });
         await page.waitForTimeout(45);
+        // Wait for the storefront's two-frame + responsive-settle collision
+        // check before measuring the FAB. Without this synchronization, the
+        // matrix can sample the 45ms window before its 120/360ms rechecks run.
+        await page.waitForFunction(() => {
+          const fab = document.querySelector("#advisor-fab");
+          const availability = document.querySelector("#availability-filter-wrap");
+          if (!fab || !availability || availability.hidden) return true;
+          const fabRect = fab.getBoundingClientRect();
+          const filterRect = availability.getBoundingClientRect();
+          const clearance = 12;
+          const collisionExpected = fabRect.left < filterRect.right + clearance &&
+            fabRect.right > filterRect.left - clearance &&
+            fabRect.top < filterRect.bottom + clearance &&
+            fabRect.bottom > filterRect.top - clearance;
+          return !collisionExpected || fab.dataset.obstructed === "true";
+        }, null, { timeout: 800 }).catch(() => {});
 
         const metrics = await page.evaluate((expectedTheme) => {
           const rect = (selector) => {

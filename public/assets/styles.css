@@ -1953,6 +1953,7 @@ body[data-storefront-template="luxury"] #open-order-dialog{
   body[data-storefront-template][data-storefront-campaign] #advisor-fab {
     right: 24px;
     left: auto;
-    bottom: 24px;
+    /* Keep the fixed advisor below the desktop availability-filter row. */
+    bottom: 8px;
   }
 }

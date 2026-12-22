@@ -214,8 +214,8 @@ function cleanNotes(value) {
 function normalizeAudience(value) {
   const key = normalizeKey(value);
   if (/\b(unisex|all genders|para todos)\b/u.test(key)) return "Unisex";
-  if (/\b(female|feminine|women|woman|mujer|femenino)\b/u.test(key)) return "Mujer";
-  if (/\b(male|masculine|men|man|hombre|masculino)\b/u.test(key)) return "Hombre";
+  if (/\b(female|feminine|women|woman|mujer|femenino|dama)\b/u.test(key)) return "Dama";
+  if (/\b(male|masculine|men|man|hombre|masculino|caballero)\b/u.test(key)) return "Caballero";
   return "";
 }
 

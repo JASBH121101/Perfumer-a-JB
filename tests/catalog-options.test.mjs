@@ -44,7 +44,7 @@ test("subcategory selector labels preserve the parent and child names", () => {
   ];
   const options = getTemplateCategories(hierarchy);
   assert.equal(options.find(item => item.catalogCategoryId === "root").name, "Fragancias");
-  assert.equal(options.find(item => item.catalogCategoryId === "child").name, "Fragancias / Mujer");
+  assert.equal(options.find(item => item.catalogCategoryId === "child").name, "Fragancias / Dama");
   assert.equal(options.find(item => item.catalogCategoryId === "child").parentCategoryId, "root");
 });
 

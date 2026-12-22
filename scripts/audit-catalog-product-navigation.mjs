@@ -49,8 +49,17 @@ const products = [
     categoryName: "Perfumes", catalogCategoryId: category.id, availability: "out_of_stock",
     prices: [{ amount: 700, currency: "NIO" }], images: [],
     attributes: {
-      classification: "Inspiración", concentration: "EDT", volumeMl: 100, audience: "Unisex",
-      olfactoryFamily: "Amaderada", topNotes: "Cítricos", heartNotes: "Maderas", baseNotes: "Ámbar",
+      classification: "Inspiración", brand: "Aromáticos", concentration: "EDP",
+      volumeMl: 100, audience: "Unisex",
+      aromaticProfiles: ["Dulce", "Especiado", "Avainillado"],
+      olfactoryFamily: "Boozy vanilla",
+      character: "A warm vanilla-led fragrance with soft tobacco, rich amber and a smooth gourmand character.",
+      intensity: "Intensa", projection: "Alta", sillage: "Moderada", longevity: "8–10 horas",
+      occasion: "Salida nocturna, cita romántica, eventos formales y ocasiones especiales",
+      recommendedClimate: "Frío, clima fresco y templado",
+      topNotes: "Lavanda, mirabelle, pimienta rosa y especias aromáticas",
+      heartNotes: "Cacao, nuez moscada, davana y acordes cálidos",
+      baseNotes: "Vainilla, ámbar, vetiver, maderas suaves y almizcle",
     },
     tags: ["QA"],
   },
@@ -272,6 +281,8 @@ try {
     const chipStyle = firstChip ? getComputedStyle(firstChip) : null;
     const availabilityRect = availability?.getBoundingClientRect();
     const statusStripRect = statusStrip?.getBoundingClientRect();
+    const statusStripStyle = statusStrip ? getComputedStyle(statusStrip) : null;
+    const availabilityStyle = availability ? getComputedStyle(availability) : null;
     return {
       cardCount: document.querySelectorAll("#product-grid > .product-card").length,
       cardText: card?.innerText || "",
@@ -322,18 +333,30 @@ try {
       profileGeometry: (() => {
         const rect = profile?.getBoundingClientRect();
         const labelRect = profileLabel?.getBoundingClientRect();
+        const chipRects = profileChips.map(chip => chip.getBoundingClientRect());
+        const horizontalGaps = [];
+        for (let i = 0; i < chipRects.length; i += 1) {
+          for (let j = i + 1; j < chipRects.length; j += 1) {
+            if (Math.abs(chipRects[i].top - chipRects[j].top) > 2) continue;
+            const left = chipRects[i].left <= chipRects[j].left ? chipRects[i] : chipRects[j];
+            const right = left === chipRects[i] ? chipRects[j] : chipRects[i];
+            horizontalGaps.push(right.left - left.right);
+          }
+        }
         return {
           height: rect?.height ?? 0,
           labelHeight: labelRect?.height ?? 0,
-          chips: profileChips.map(chip => {
-            const chipRect = chip.getBoundingClientRect();
-            return {
-              text: chip.textContent.trim(),
-              width: chipRect.width,
-              height: chipRect.height,
-              top: chipRect.top - (rect?.top ?? 0),
-            };
-          }),
+          labelToChipGap: labelRect && chipRects[0] ? chipRects[0].top - labelRect.bottom : -1,
+          labelFullRow: Boolean(rect && labelRect && labelRect.width >= rect.width - 1),
+          minimumSameRowChipGap: horizontalGaps.length ? Math.min(...horizontalGaps) : null,
+          columnGap: profile ? getComputedStyle(profile).columnGap : "missing",
+          rowGap: profile ? getComputedStyle(profile).rowGap : "missing",
+          chips: profileChips.map((chip, index) => ({
+            text: chip.textContent.trim(),
+            width: chipRects[index]?.width ?? 0,
+            height: chipRects[index]?.height ?? 0,
+            top: chipRects[index] ? chipRects[index].top - (rect?.top ?? 0) : 0,
+          })),
         };
       })(),
       imageWidth: mediaRect?.width ?? 0,
@@ -365,6 +388,9 @@ try {
         Math.min(imageOpenRect.right, infoRect.right) > Math.max(imageOpenRect.left, infoRect.left) + 1 &&
         Math.min(imageOpenRect.bottom, infoRect.bottom) > Math.max(imageOpenRect.top, infoRect.top) + 1),
       availabilityPosition: availability ? getComputedStyle(availability).position : "missing",
+      availabilityTextAlign: availabilityStyle?.textAlign ?? "missing",
+      statusStripJustifyContent: statusStripStyle?.justifyContent ?? "missing",
+      statusStripAlignItems: statusStripStyle?.alignItems ?? "missing",
       availabilityInsideInfo: Boolean(info && availability && info.contains(availability)),
       availabilityInsideVisual: Boolean(media && availability && media.contains(availability)),
       availabilityWithinImage: Boolean(availabilityRect && mediaRect &&
@@ -385,8 +411,9 @@ try {
   });
   check(
     compactCardGeometry.cardCount > 0 &&
-    Math.abs(compactCardGeometry.imageRatio - 1) <= 0.03 &&
-    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 190 &&
+    Math.abs(compactCardGeometry.imageRatio - 0.75) <= 0.03 &&
+    compactCardGeometry.computedAspectRatio === "3 / 4" &&
+    compactCardGeometry.cardHeight <= compactCardGeometry.imageHeight + 215 &&
     compactCardGeometry.kindDisplay === "none" &&
     compactCardGeometry.profileDisplay === "flex" &&
     compactCardGeometry.profileLabelText === "Perfil aromático" &&
@@ -396,8 +423,17 @@ try {
     compactCardGeometry.profileChipDisplay === "flex" &&
     compactCardGeometry.profileChipBorderWidth === "1px" &&
     compactCardGeometry.profileChipWhiteSpace === "normal" &&
+    compactCardGeometry.profileGeometry.labelFullRow &&
+    compactCardGeometry.profileGeometry.labelToChipGap >= 5 &&
+    compactCardGeometry.profileGeometry.columnGap === "12px" &&
+    compactCardGeometry.profileGeometry.rowGap === "9px" &&
+    (compactCardGeometry.profileGeometry.minimumSameRowChipGap === null ||
+      compactCardGeometry.profileGeometry.minimumSameRowChipGap >= 8) &&
     !compactCardGeometry.cardText.includes("Aromática, amaderada, especiada y cálida") &&
     compactCardGeometry.availabilityPosition === "static" &&
+    compactCardGeometry.availabilityTextAlign === "center" &&
+    compactCardGeometry.statusStripJustifyContent === "center" &&
+    compactCardGeometry.statusStripAlignItems === "center" &&
     !compactCardGeometry.availabilityInsideInfo &&
     !compactCardGeometry.availabilityInsideVisual &&
     !compactCardGeometry.availabilityWithinImage &&
@@ -410,6 +446,56 @@ try {
     compactCardGeometry,
   );
   report.measurements.compactMobileProductCard = compactCardGeometry;
+
+  // Recheck profile spacing on a wide desktop card, then restore the mobile viewport.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(100);
+  const desktopProfileGeometry = await page.evaluate(() => {
+    const card = document.querySelector("#product-grid > .product-card");
+    const profile = card?.querySelector(".product-sensory-profile");
+    const label = profile?.querySelector(":scope > .product-sensory-profile__label");
+    const chips = Array.from(profile?.querySelectorAll(":scope > .product-sensory-family") || []);
+    const profileRect = profile?.getBoundingClientRect();
+    const labelRect = label?.getBoundingClientRect();
+    const chipRects = chips.map(chip => chip.getBoundingClientRect());
+    const gaps = [];
+    for (let i = 0; i < chipRects.length; i += 1) {
+      for (let j = i + 1; j < chipRects.length; j += 1) {
+        if (Math.abs(chipRects[i].top - chipRects[j].top) > 2) continue;
+        const left = chipRects[i].left <= chipRects[j].left ? chipRects[i] : chipRects[j];
+        const right = left === chipRects[i] ? chipRects[j] : chipRects[i];
+        gaps.push(right.left - left.right);
+      }
+    }
+    return {
+      cardWidth: card?.getBoundingClientRect().width ?? 0,
+      display: profile ? getComputedStyle(profile).display : "missing",
+      columnGap: profile ? getComputedStyle(profile).columnGap : "missing",
+      rowGap: profile ? getComputedStyle(profile).rowGap : "missing",
+      profileWidth: profileRect?.width ?? 0,
+      labelWidth: labelRect?.width ?? 0,
+      labelFullRow: Boolean(profileRect && labelRect && labelRect.width >= profileRect.width - 1),
+      labelToChipGap: labelRect && chipRects[0] ? chipRects[0].top - labelRect.bottom : -1,
+      minimumSameRowChipGap: gaps.length ? Math.min(...gaps) : null,
+      chipCount: chips.length,
+    };
+  });
+  check(
+    desktopProfileGeometry.display === "flex" &&
+    desktopProfileGeometry.chipCount >= 3 &&
+    desktopProfileGeometry.labelFullRow &&
+    desktopProfileGeometry.labelToChipGap >= 5 &&
+    desktopProfileGeometry.columnGap === "12px" &&
+    desktopProfileGeometry.rowGap === "9px" &&
+    (desktopProfileGeometry.minimumSameRowChipGap === null ||
+      desktopProfileGeometry.minimumSameRowChipGap >= 8),
+    "Desktop product cards render separated aromatic-profile chips below their own label",
+    desktopProfileGeometry,
+  );
+  report.measurements.desktopAromaticProfileSpacing = desktopProfileGeometry;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(50);
+
   check(
     compactCardGeometry.imageOpenPosition === "absolute" &&
     compactCardGeometry.imageOpenInsideVisual &&
@@ -443,6 +529,52 @@ try {
     null,
     { timeout: 10000 },
   );
+
+  // Validate the full desktop detail composition and light-mode text contrast.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(100);
+  const desktopProductDetail = await page.evaluate(() => {
+    const media = document.querySelector("#product-detail .product-detail-media");
+    const title = document.querySelector("#product-detail .detail-title");
+    const description = document.querySelector("#product-detail .product-detail-description");
+    const note = document.querySelector("#product-detail .product-olfactory-note p");
+    const tag = document.querySelector("#product-detail .product-detail-tags span");
+    const before = document.documentElement.getAttribute("data-theme");
+    document.documentElement.setAttribute("data-theme", "light");
+    const lightNoteColor = note ? getComputedStyle(note).color : "missing";
+    const lightTagColor = tag ? getComputedStyle(tag).color : "missing";
+    const lightNoteBackground = note ? getComputedStyle(note.parentElement).backgroundColor : "missing";
+    if (before === null) document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", before);
+    return {
+      mediaPosition: media ? getComputedStyle(media).position : "missing",
+      mediaTop: media ? getComputedStyle(media).top : "missing",
+      titleFontSize: title ? Number.parseFloat(getComputedStyle(title).fontSize) : 0,
+      descriptionFontSize: description ? Number.parseFloat(getComputedStyle(description).fontSize) : 0,
+      noteFontSize: note ? Number.parseFloat(getComputedStyle(note).fontSize) : 0,
+      notePresent: Boolean(note),
+      detailTagPresent: Boolean(tag),
+      lightNoteColor,
+      lightTagColor,
+      lightNoteBackground,
+    };
+  });
+  check(
+    desktopProductDetail.mediaPosition === "sticky" &&
+    desktopProductDetail.titleFontSize >= 44 &&
+    desktopProductDetail.descriptionFontSize >= 16 &&
+    desktopProductDetail.notePresent &&
+    desktopProductDetail.noteFontSize >= 14 &&
+    desktopProductDetail.lightNoteColor === "rgb(75, 64, 53)" &&
+    desktopProductDetail.detailTagPresent &&
+    desktopProductDetail.lightTagColor === "rgb(77, 54, 26)",
+    "Desktop product detail keeps its gallery visible, scales up copy and preserves light-mode contrast",
+    desktopProductDetail,
+  );
+  report.measurements.desktopProductDetail = desktopProductDetail;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(60);
+
   await page.locator("#add-product-to-order").click();
   await page.waitForFunction(() =>
     document.querySelector("#order-dialog")?.hidden === false &&
@@ -676,6 +808,132 @@ try {
     "Product URL preserves search, collection and pagination context",
     { url: productUrl.href },
   );
+
+  // Audit the real product-detail DOM at three desktop widths. The fixture contains
+  // long fragrance attributes and olfactory notes to expose clipping and collisions.
+  const desktopDetailMatrix = [];
+  for (const viewport of [
+    { name: "desktop-1280", width: 1280, height: 900 },
+    { name: "desktop-1440", width: 1440, height: 960 },
+    { name: "desktop-1920", width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.waitForTimeout(100);
+    const geometry = await page.locator("#product-detail").evaluate(detail => {
+      const rect = element => {
+        const value = element?.getBoundingClientRect();
+        return value ? {
+          left: value.left, right: value.right, top: value.top, bottom: value.bottom,
+          width: value.width, height: value.height,
+        } : null;
+      };
+      const intersects = (left, right) => Boolean(left && right &&
+        Math.min(left.right, right.right) - Math.max(left.left, right.left) > 1 &&
+        Math.min(left.bottom, right.bottom) - Math.max(left.top, right.top) > 1);
+      const overlapPairs = elements => {
+        const boxes = elements.map(element => ({ name: element.className || element.tagName, box: rect(element) }))
+          .filter(entry => entry.box && entry.box.width > 0 && entry.box.height > 0);
+        const overlaps = [];
+        for (let i = 0; i < boxes.length; i += 1) {
+          for (let j = i + 1; j < boxes.length; j += 1) {
+            if (intersects(boxes[i].box, boxes[j].box)) {
+              overlaps.push([boxes[i].name, boxes[j].name]);
+            }
+          }
+        }
+        return overlaps;
+      };
+      const summary = detail.querySelector(".product-detail-summary");
+      const media = detail.querySelector(".product-detail-media");
+      const layout = detail.querySelector(".product-detail-layout");
+      const notes = detail.querySelector(".product-olfactory-notes");
+      const noteGrid = detail.querySelector(".product-olfactory-note-grid");
+      const attributes = detail.querySelector(".detail-attributes");
+      const actions = detail.querySelector(".product-detail-actions");
+      const visibleSummaryChildren = Array.from(summary?.children || []).filter(element => {
+        const style = getComputedStyle(element);
+        const box = rect(element);
+        return style.display !== "none" && style.visibility !== "hidden" && box?.width > 0 && box?.height > 0;
+      });
+      const noteItems = Array.from(noteGrid?.querySelectorAll(":scope > .product-olfactory-note") || []);
+      const attributeItems = Array.from(attributes?.querySelectorAll(":scope > div") || []);
+      const actionItems = Array.from(actions?.children || []).filter(element => {
+        const style = getComputedStyle(element);
+        return style.display !== "none" && style.visibility !== "hidden";
+      });
+      const title = summary?.querySelector(".detail-title");
+      const description = summary?.querySelector(".product-detail-description");
+      const noteTitle = notes?.querySelector("h2");
+      const noteText = notes?.querySelector(".product-olfactory-note p");
+      const noteLabel = notes?.querySelector(".product-olfactory-note span");
+      const attributeValue = attributes?.querySelector("dd");
+      const attributeLabel = attributes?.querySelector("dt");
+      const actionButton = actions?.querySelector(".button");
+      const font = element => element ? Number.parseFloat(getComputedStyle(element).fontSize) : 0;
+      const detailBox = rect(detail);
+      const layoutBox = rect(layout);
+      const mediaBox = rect(media);
+      const summaryBox = rect(summary);
+      const notesBox = rect(notes);
+      const attributesBox = rect(attributes);
+      const actionsBox = rect(actions);
+      return {
+        viewportWidth: document.documentElement.clientWidth,
+        documentScrollWidth: document.documentElement.scrollWidth,
+        detailClientWidth: detail.clientWidth,
+        detailScrollWidth: detail.scrollWidth,
+        detailBox, layoutBox, mediaBox, summaryBox, notesBox, attributesBox, actionsBox,
+        columnsSeparate: Boolean(mediaBox && summaryBox && mediaBox.right <= summaryBox.left + 1),
+        summaryHorizontalOverflow: Boolean(summary && summary.scrollWidth > summary.clientWidth + 1),
+        notesHorizontalOverflow: Boolean(notes && notes.scrollWidth > notes.clientWidth + 1),
+        attributesHorizontalOverflow: Boolean(attributes && attributes.scrollWidth > attributes.clientWidth + 1),
+        actionsHorizontalOverflow: Boolean(actions && actions.scrollWidth > actions.clientWidth + 1),
+        summaryChildOverlaps: overlapPairs(visibleSummaryChildren),
+        olfactoryColumnOverlaps: overlapPairs(noteItems),
+        attributeTileOverlaps: overlapPairs(attributeItems),
+        actionControlOverlaps: overlapPairs(actionItems),
+        fonts: {
+          title: font(title), description: font(description), notesTitle: font(noteTitle),
+          notesText: font(noteText), notesLabel: font(noteLabel),
+          attributeValue: font(attributeValue), attributeLabel: font(attributeLabel),
+          actionButton: font(actionButton),
+        },
+        noteColumnCount: noteItems.length,
+        attributeTileCount: attributeItems.length,
+        summaryChildCount: visibleSummaryChildren.length,
+      };
+    });
+    const noOverlap = geometry.columnsSeparate &&
+      geometry.summaryChildOverlaps.length === 0 &&
+      geometry.olfactoryColumnOverlaps.length === 0 &&
+      geometry.attributeTileOverlaps.length === 0 &&
+      geometry.actionControlOverlaps.length === 0;
+    const noOverflow = geometry.documentScrollWidth <= viewport.width + 1 &&
+      geometry.detailScrollWidth <= geometry.detailClientWidth + 1 &&
+      !geometry.summaryHorizontalOverflow &&
+      !geometry.notesHorizontalOverflow &&
+      !geometry.attributesHorizontalOverflow &&
+      !geometry.actionsHorizontalOverflow;
+    const readable = geometry.fonts.title >= 46 &&
+      geometry.fonts.description >= 16 &&
+      geometry.fonts.notesTitle >= 25 &&
+      geometry.fonts.notesText >= 15 &&
+      geometry.fonts.notesLabel >= 12 &&
+      geometry.fonts.attributeValue >= 15 &&
+      geometry.fonts.attributeLabel >= 12 &&
+      geometry.fonts.actionButton >= 15;
+    check(noOverlap, "Desktop product detail has no overlapping columns, notes, attributes or actions at " + viewport.name, geometry);
+    check(noOverflow, "Desktop product detail has no horizontal overflow at " + viewport.name, geometry);
+    check(readable, "Desktop product detail typography meets the readable size floor at " + viewport.name, geometry);
+    desktopDetailMatrix.push({ ...viewport, ...geometry });
+    await page.screenshot({
+      path: resolve(dirname(outputPath), "product-detail-" + viewport.name + ".png"),
+      fullPage: true,
+    });
+  }
+  report.measurements.desktopProductDetailMatrix = desktopDetailMatrix;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(80);
 
   const scrollStyle = await page.locator("#product-page").evaluate(element => {
     const style = getComputedStyle(element);

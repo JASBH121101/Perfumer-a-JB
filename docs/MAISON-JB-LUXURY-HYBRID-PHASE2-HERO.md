@@ -37,7 +37,7 @@ El hero debe comunicar marca, propuesta de valor y orientación al catálogo sin
 - `public/index.html` contiene una sola sección `.hero.hero-image.hero-brand#inicio`.
 - La sección actual renderiza como arte principal `public/assets/maison-jb-logo-principal-borgona.svg`; no existe todavía un carrusel de tres diapositivas.
 - El diseño y el tamaño del hero actual están controlados principalmente por reglas de `public/assets/styles.css`; el bloque `.hero.hero-image.hero-brand` limita el logo a 820 px en escritorio y conserva una presentación fluida en móvil.
-- `public/assets/hero-buttons.css` define puntos de interacción de un hero anterior, pero la portada actual no carga ese stylesheet y las pruebas existentes verifican que no se recuperen esos hotspots.
+- `public/assets/hero-buttons.css` era un stylesheet heredado de puntos de interacción de un hero anterior; se eliminó porque no tenía consumidores. La portada actual utiliza el hero de marca sin hotspots.
 - El banner dinámico `#storefront-campaign-banner` está separado del hero y es gestionado por el sistema de campañas. **No debe reutilizarse como carrusel:** campaña y portada son componentes distintos.
 - Los destinos existentes y compatibles son `#inicio`, `#catalogo` y `#nosotros`. La asesoría vive en su botón flotante y diálogo propios; no se debe duplicar su lógica.
 - Hay pruebas de geometría del hero actual en `tests/maison-jb-hero-centering.test.mjs` y `scripts/audit-maison-jb-hero-centering.mjs`. Deben evolucionar para validar el nuevo carrusel, manteniendo cobertura geométrica responsive.
