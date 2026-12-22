@@ -46,7 +46,7 @@ test("occasion carousel uses one crisp product photo over a solid full-stage bra
   assert.doesNotMatch(store, /maison-occasion-slide__backdrop|media\.append\(backdrop/u);
   assert.match(store, /imageOpen\.append\(image\);\s*media\.append\(imageOpen\)/u);
   assert.match(globalThemeCss, /\.maison-occasion-slide__media\s*\{[\s\S]*?background: #472B35 !important/u);
-  assert.match(globalThemeCss, /\.maison-occasion-slide__backdrop\s*\{\s*display: none !important/u);
+  assert.doesNotMatch(globalThemeCss, /maison-occasion-slide__backdrop|product-visual__backdrop|detail-gallery-backdrop/u);
   assert.match(globalThemeCss, /\.maison-occasion-slide__image\s*\{[\s\S]*?object-fit: contain[\s\S]*?filter: none !important/u);
   assert.doesNotMatch(cleanCarouselCss, /\.maison-occasion-slide__image\s*\{[^}]*filter: drop-shadow/u);
   assert.doesNotMatch(globalThemeCss, /\.maison-occasion-slide__backdrop\s*\{[^}]*filter:\s*blur/u);
