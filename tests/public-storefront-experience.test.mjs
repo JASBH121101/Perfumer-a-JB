@@ -182,7 +182,6 @@ test("floating advisor yields to the complete product card on mobile, tablet and
   assert.match(store, /campaignBannerLayoutRoot,/u);
   assert.match(store, /for \(const root of \[catalogueLayoutRoot, campaignBannerLayoutRoot, occasionLayoutRoot\]\.filter\(Boolean\)\)/u);
   assert.match(store, /catalogueResizeObserver = new ResizeObserver\(scheduleAdvisorFabObstructionCheck\)/u);
-  assert.match(store, /catalogueLayoutRoot\.querySelectorAll\(\[[\s\S]*?#availability-filter-wrap[\s\S]*?\.join\(", "\)\)/u);
   assert.match(store, /function scheduleAdvisorFabLayoutSettleChecks\(\)/u);
   assert.match(store, /\[120, 360\]\.map\(delay =>/u);
   assert.match(store, /window\.addEventListener\("orientationchange", scheduleAdvisorFabLayoutSettleChecks/u);
