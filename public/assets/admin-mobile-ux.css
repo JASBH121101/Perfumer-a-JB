@@ -590,7 +590,7 @@
 }
 .admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .form-actions .button,
 .admin-body form.after-sales-policy-form > button[type=submit] {
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 13px;
 }
 .admin-body form.inline-form { align-items: end; gap: 8px; min-width: 0; }
@@ -647,7 +647,7 @@
   font-weight: 650;
 }
 .admin-body form.payment-reconciliation-filters > button {
-  min-height: 40px;
+  min-height: 44px;
   white-space: nowrap;
 }
 @media (max-width: 650px) {
@@ -679,9 +679,9 @@
   .admin-body form.payment-reconciliation-filters > button {
     grid-column: 1 / -1;
     width: 100%;
-    min-height: 42px;
+    min-height: 44px;
   }
   .admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .form-actions { justify-content: stretch; }
   .admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .form-actions .button,
-  .admin-body form.after-sales-policy-form > button[type=submit] { min-height: 42px; }
+  .admin-body form.after-sales-policy-form > button[type=submit] { min-height: 44px; }
 }

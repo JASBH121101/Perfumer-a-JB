@@ -35,6 +35,12 @@ test("Specialized forms keep their section hierarchy and authentication layout i
 });
 
 test("Updated compact form stylesheet is reloaded and refreshed in the Admin PWA cache", () => {
-  assert.match(html, /admin-mobile-ux\.css[^"]*form-density=20261221-v2/u);
+  assert.match(html, /admin-mobile-ux\.css[^"]*form-density=20261222-v3/u);
   assert.match(worker, /cache\.delete\("\/assets\/admin-mobile-ux\.css"\)/u);
+});
+
+test("Form actions retain a minimum 44px touch target while fields stay compact", () => {
+  assert.match(css, /form\.form-grid, form\.stack-form[^}]*?\.form-actions \.button,[\s\S]*?min-height:\s*44px/u);
+  assert.match(css, /form\.payment-reconciliation-filters > button\s*\{[\s\S]*?min-height:\s*44px/u);
+  assert.match(css, /form\.after-sales-policy-form > button\[type=submit\]\s*\{\s*min-height:\s*44px/u);
 });
