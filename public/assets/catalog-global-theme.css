@@ -1148,8 +1148,8 @@ body[data-storefront-template][data-storefront-campaign] .product-detail-media .
 }
 body[data-storefront-template][data-storefront-campaign] .detail-gallery-main {
   display: block;
-  width: auto;
-  height: min(calc(100dvh - 168px), 660px);
+  width: min(100%, 495px);
+  height: auto;
   max-width: 100%;
   min-width: 0;
   min-height: 0;
