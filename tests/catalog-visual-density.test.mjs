@@ -42,6 +42,23 @@ test("occasion carousel is compact without clipping the product photography", ()
   assert.match(carouselCss, /\.maison-occasion-slide__image-open\s*\{/u);
 });
 
+test("occasion carousel fills the whole image stage with a blurred backdrop and keeps the bottle photo crisp", () => {
+  assert.match(store, /maison-occasion-slide__backdrop/u);
+  assert.match(store, /media\.append\(backdrop, imageOpen\)/u);
+  assert.match(globalThemeCss, /\.maison-occasion-slide__backdrop\s*\{[\s\S]*?object-fit:\s*cover[\s\S]*?filter:\s*blur\(26px\)/u);
+  assert.match(globalThemeCss, /\.maison-occasion-slide__image\s*\{[\s\S]*?object-fit:\s*contain[\s\S]*?drop-shadow/u);
+  assert.match(globalThemeCss, /\.maison-occasion-slide__media\s*\{[\s\S]*?padding:\s*0 !important/u);
+});
+
+test("La Casa owns the only public footer-free WhatsApp CTA", () => {
+  assert.match(html, /id="maison-house-whatsapp"/u);
+  assert.doesNotMatch(html, /id="contact-links"|class="footer-contact"/u);
+  assert.doesNotMatch(store, /\$\("#contact-links"\)/u);
+  assert.match(store, /houseLink\.href = houseUrl/u);
+  assert.match(globalThemeCss, /#la-casa \.maison-house-whatsapp\s*\{[\s\S]*?justify-self:\s*center[\s\S]*?min-height:\s*58px/u);
+  assert.match(globalThemeCss, /\.site-footer\s*\{[\s\S]*?grid-template-columns:\s*auto minmax\(0,1fr\) auto/u);
+});
+
 test("mobile occasion carousel restores readable label and description sizes over compact base styles", () => {
   assert.ok(html.includes("catalog-mobile-carousel-readability.css?v=20261217-mobile-carousel-readability-v1"));
   assert.ok(densityCss.includes("font-size: 10.5px"), "The original compact base remains in place outside the mobile override.");
