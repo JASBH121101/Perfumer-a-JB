@@ -719,6 +719,10 @@ test("desktop product details increase type and compact spacing without changing
   assert.match(catalogNavigationAudit, /attributeTileOverlaps/u);
   assert.match(catalogNavigationAudit, /actionControlOverlaps/u);
   assert.match(catalogNavigationAudit, /desktop-1280[\s\S]*?desktop-1440[\s\S]*?desktop-1920/u);
+  assert.match(catalogNavigationAudit, /profileGeometry\.columnGap === "12px"/u);
+  assert.match(catalogNavigationAudit, /profileGeometry\.rowGap === "9px"/u);
+  assert.match(catalogNavigationAudit, /minimumSameRowChipGap/u);
+  assert.match(catalogNavigationAudit, /minimumSameRowChipGap === null \|\|[\s\S]*?>= 8/u);
 });
 
 test("olfactory notes are inset, structured and responsive instead of touching the left edge", () => {
