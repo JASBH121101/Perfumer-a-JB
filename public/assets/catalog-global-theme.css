@@ -1392,3 +1392,87 @@ html[data-theme="light"] body[data-theme="light"][data-storefront-template][data
 html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note p {
   color: #4B4035 !important;
 }
+
+
+/* Desktop product detail: larger type with denser vertical rhythm.
+   This breakpoint intentionally starts above tablet; mobile/tablet rules stay intact. */
+@media (min-width: 1101px) {
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary {
+    min-width: 0;
+    padding-top: 0;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-title {
+    font-size: clamp(46px, 3.7vw, 58px);
+    line-height: 1.06;
+    margin-bottom: 9px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-detail-description {
+    max-width: 66ch;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-detail-price {
+    margin-bottom: 12px;
+    font-size: clamp(30px, 2.25vw, 36px);
+    line-height: 1.15;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes {
+    margin-top: 20px;
+    padding: 18px 18px 20px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes h2 {
+    margin-bottom: 13px;
+    font-size: 25px;
+    line-height: 1.2;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note {
+    min-width: 0;
+    padding: 0;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note span {
+    margin-bottom: 6px;
+    font-size: 12px;
+    letter-spacing: .09em;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+    font-size: 15px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes > div {
+    min-width: 0;
+    padding: 10px 12px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes dt {
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes dd {
+    margin-top: 4px;
+    font-size: 15px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    hyphens: auto;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-actions {
+    gap: 10px;
+    margin-top: 20px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-actions .button {
+    min-height: 54px;
+    padding: 13px 22px;
+    font-size: 15px !important;
+    line-height: 1.3;
+  }
+}
