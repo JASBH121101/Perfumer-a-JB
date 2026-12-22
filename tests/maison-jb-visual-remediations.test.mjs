@@ -19,7 +19,7 @@ test("Advisor FAB yields every occasion-carousel hit target after content and im
   assert.ok(store.includes('const ADVISOR_COLLISION_CLEARANCE_PX = 12;'));
   assert.ok(store.includes('const occasionLayoutRoot = $("#occasion-discovery-sections");'));
   assert.ok(store.includes("function scheduleAdvisorFabLayoutSettleChecks()"));
-  assert.ok(store.includes("updateAdvisorFabObstruction();\\n  scheduleAdvisorFabObstructionCheck();"));
+  assert.ok(store.includes("updateAdvisorFabObstruction();\n  scheduleAdvisorFabObstructionCheck();"));
   assert.ok(store.includes("new ResizeObserver(scheduleAdvisorFabLayoutSettleChecks)"));
   assert.ok(storefrontVariantAudit.includes("await page.waitForFunction"));
   assert.ok(storefrontVariantAudit.includes("fab.dataset.obstructed === \"true\""));
