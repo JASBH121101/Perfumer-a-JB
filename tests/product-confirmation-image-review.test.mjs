@@ -89,3 +89,14 @@ test("unapplied studio proposals keep the original as the main editor photo", ()
   assert.match(admin, /item\\.studioApplied&&item\\.studioAppliedPreviewUrl/u);
   assert.match(admin, /imageItemSource\\(item\\)/u);
 });
+
+test("editor keeps the original as the main image until a studio result is explicitly applied", () => {
+  const start = admin.indexOf("function renderImagePreview()");
+  const end = admin.indexOf("function updateImageItemProgress()", start);
+  assert.ok(start >= 0 && end > start, "the image editor renderer must exist");
+  const renderer = admin.slice(start, end);
+  assert.ok(renderer.includes("item.studioOpen&&item.studioPreviewUrl"));
+  assert.ok(renderer.includes("item.previewStudio?item.studioPreviewUrl:(item.studioSourcePreviewUrl||imageItemSource(item))"));
+  assert.ok(renderer.includes(":item.studioApplied&&item.studioAppliedPreviewUrl"));
+  assert.ok(renderer.includes("?item.studioAppliedPreviewUrl:imageItemSource(item)"));
+});
