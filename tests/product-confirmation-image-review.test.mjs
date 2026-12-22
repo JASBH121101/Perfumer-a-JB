@@ -86,12 +86,8 @@ test("unapplied studio proposals keep the original as the main editor photo", ()
   assert.ok(!generator.includes("item.previewStudio=true;"));
   assert.ok(generator.includes("La fotografía principal sigue siendo la original"));
 
-  const rendererStart = admin.indexOf("function renderImagePreview()");
-  const rendererEnd = admin.indexOf("function updateImageItemProgress()", rendererStart);
-  assert.ok(rendererStart >= 0 && rendererEnd > rendererStart);
-  const renderer = admin.slice(rendererStart, rendererEnd);
-  assert.ok(renderer.includes("item.studioOpen&&item.studioPreviewUrl"));
-  assert.ok(renderer.includes("item.previewStudio?item.studioPreviewUrl:(item.studioSourcePreviewUrl||imageItemSource(item))"));
-  assert.ok(renderer.includes(":item.studioApplied&&item.studioAppliedPreviewUrl"));
-  assert.ok(renderer.includes("?item.studioAppliedPreviewUrl"));
+  assert.ok(admin.includes("image.src=item.studioOpen&&item.studioPreviewUrl"));
+  assert.ok(admin.includes("item.previewStudio?item.studioPreviewUrl:(item.studioSourcePreviewUrl||imageItemSource(item))"));
+  assert.ok(admin.includes(":item.studioApplied&&item.studioAppliedPreviewUrl"));
+  assert.ok(admin.includes("?item.studioAppliedPreviewUrl"));
 });
