@@ -646,13 +646,17 @@ test("product detail uses a sticky larger desktop gallery and readable light-mod
   assert.match(globalThemeCss, /html\[data-theme="light"\][\s\S]*?\.product-olfactory-note p\s*\{[^}]*color: #4B4035 !important/u);
 });
 
-test("catalog and detail photography fill the image frame with a blurred edge-to-edge backdrop", () => {
-  assert.match(store, /className = "product-visual__backdrop"/u);
-  assert.match(store, /visual\.append\(backdrop, imageOpen\)/u);
-  assert.match(detailPage, /id="product-main-image-backdrop"/u);
-  assert.match(detailPage, /if \(backdrop\) backdrop\.src = images\[index\]/u);
-  assert.match(globalThemeCss, /product-visual__backdrop[\s\S]*?object-fit: cover !important[\s\S]*?filter: blur\(26px\)/u);
-  assert.match(globalThemeCss, /detail-gallery-backdrop[\s\S]*?object-fit: cover !important[\s\S]*?filter: blur\(34px\)/u);
+test("catalog and detail photography use a full portrait frame with no blurred duplicate or side bars", () => {
+  assert.doesNotMatch(store, /product-visual__backdrop/u);
+  assert.doesNotMatch(detailPage, /detail-gallery-backdrop/u);
+  assert.match(store, /image\.width = 900;[\s\S]*?image\.height = 1200/u);
+  assert.match(detailPage, /id="product-main-image"[^>]*width="900" height="1200"/u);
+  assert.match(globalThemeCss, /product-card--sensory > \.product-visual\.has-image[\s\S]*?aspect-ratio: 3 \/ 4 !important/u);
+  assert.match(globalThemeCss, /product-image-frame > img[\s\S]*?object-fit: cover !important/u);
+  assert.match(globalThemeCss, /\.detail-gallery-main[\s\S]*?aspect-ratio: 3 \/ 4/u);
+  assert.match(globalThemeCss, /\.detail-gallery-main > #product-main-image[\s\S]*?object-fit: cover !important/u);
+  assert.match(globalThemeCss, /\.product-visual__backdrop,[\s\S]*?\.detail-gallery-backdrop\s*\{\s*display: none !important/u);
+  assert.match(globalThemeCss, /\.detail-gallery-main::after\s*\{\s*content: none !important/u);
 });
 
 test("product detail badges and aromatic chips have explicit spacing and responsive wrapping", () => {
@@ -678,10 +682,12 @@ test("Asesor JB uses a short accessible label and adapts to narrow screens", () 
   assert.match(advisorFinalCss, /max-width: min\(104px, calc\(100vw - 16px\)\)/u);
 });
 
-test("photo backdrops lift the product image colors while preserving the crisp foreground photo", () => {
-  assert.match(globalThemeCss, /brightness\(1\.12\) saturate\(1\.22\)/u);
-  assert.match(globalThemeCss, /mix-blend-mode: screen/u);
-  assert.match(globalThemeCss, /#63313B 0%, #452631 48%, #21191F 100%/u);
+test("portrait image frames preserve the complete fragrance photo without artificial background treatments", () => {
+  assert.match(globalThemeCss, /aspect-ratio: 3 \/ 4 !important/u);
+  assert.match(globalThemeCss, /object-fit: cover !important/u);
+  assert.match(globalThemeCss, /background: #24191F !important/u);
+  assert.doesNotMatch(store, /product-visual__backdrop/u);
+  assert.doesNotMatch(detailPage, /detail-gallery-backdrop/u);
 });
 
 test("MAISON JB about section and SEO copy describe the current fragrance business", () => {
