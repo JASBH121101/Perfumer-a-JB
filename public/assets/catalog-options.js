@@ -7,6 +7,8 @@ export const TEMPLATE_CATEGORY_META = Object.freeze([
 ]);
 
 const CATALOG_CATEGORY_LABELS = Object.freeze({
+  mujer: "Dama",
+  hombre: "Caballero",
   "body mist": "Body mist",
   "bruma corporal": "Body mist",
   set: "Set",
