@@ -111,3 +111,60 @@
     padding-bottom: 56px;
   }
 }
+
+
+/* Compact, responsive public advisor action — retain the short brand label. */
+#advisor-fab {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(150px, calc(100vw - 24px));
+  min-width: 0;
+  white-space: nowrap;
+}
+#advisor-fab .advisor-fab-label {
+  display: inline-block;
+  min-width: 0;
+  white-space: nowrap;
+  color: #FFF1C7;
+  font-weight: 800;
+}
+@media (max-width: 650px) {
+  #advisor-fab {
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: auto !important;
+    max-width: min(112px, calc(100vw - 20px)) !important;
+    min-height: 38px;
+    height: 38px;
+    gap: 5px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 10px;
+  }
+  #advisor-fab .advisor-fab-icon {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+  }
+  #advisor-fab .advisor-fab-label {
+    font-size: 11px !important;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 360px) {
+  #advisor-fab {
+    max-width: min(104px, calc(100vw - 16px)) !important;
+    gap: 4px;
+    padding: 0 7px;
+  }
+  #advisor-fab .advisor-fab-icon {
+    flex-basis: 17px;
+    width: 17px;
+    height: 17px;
+  }
+  #advisor-fab .advisor-fab-label {
+    font-size: 10px !important;
+  }
+}
