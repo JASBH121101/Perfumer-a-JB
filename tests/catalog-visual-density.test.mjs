@@ -60,8 +60,8 @@ test("occasion carousel continues autoplay on hover and slides the full fragranc
   assert.match(store, /previousSlide\.hidden = false;[\s\S]*?event\.animationName === "maison-occasion-slide-exit-left"[\s\S]*?previousSlide\.hidden = true/u);
   assert.match(store, /nextSlide\.classList\.add\("is-entering-from-right"\)/u);
   assert.match(store, /activateSlide\(0, false\)/u);
-  assert.match(cleanCarouselCss, /\\.maison-occasion-slide\.is-entering-from-right:not\(\[hidden\]\)[\s\S]*?animation: maison-occasion-slide-enter-left/u);
-  assert.match(cleanCarouselCss, /\\.maison-occasion-slide\.is-leaving-to-left:not\(\[hidden\]\)[\s\S]*?animation: maison-occasion-slide-exit-left/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide\.is-entering-from-right:not\(\[hidden\]\)[\s\S]*?animation: maison-occasion-slide-enter-left/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide\.is-leaving-to-left:not\(\[hidden\]\)[\s\S]*?animation: maison-occasion-slide-exit-left/u);
   assert.match(cleanCarouselCss, /@keyframes maison-occasion-slide-enter-left[\s\S]*?translate3d\(100%, 0, 0\)[\s\S]*?translate3d\(0, 0, 0\)/u);
   assert.match(cleanCarouselCss, /@keyframes maison-occasion-slide-exit-left[\s\S]*?translate3d\(0, 0, 0\)[\s\S]*?translate3d\(-100%, 0, 0\)/u);
   assert.match(cleanCarouselCss, /prefers-reduced-motion: reduce[\s\S]*?animation: none !important/u);
