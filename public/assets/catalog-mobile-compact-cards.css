@@ -200,3 +200,24 @@ body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .com
   font-size:12px !important;
   line-height:1.25;
 }
+
+
+/* Shared profile rhythm for desktop and mobile catalog cards.
+   The descriptor stays on its own line; each olfactory profile is a distinct chip. */
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  column-gap: 8px;
+  row-gap: 6px;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-profile__label {
+  flex: 0 0 100%;
+  width: 100%;
+  margin: 0;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-family {
+  margin: 0;
+}
