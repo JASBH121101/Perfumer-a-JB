@@ -262,7 +262,10 @@ function updateAdvisorFabObstruction() {
     "#collection-navigation",
   ].map($).filter(Boolean);
   const obstructionTargets = [
-    ...document.querySelectorAll(".product-open"),
+    // Yield to the complete product card, not only its photo button. Card
+    // copy and labels remain important visual content even when they are not
+    // separate interactive hit targets.
+    ...document.querySelectorAll(".product-card, .product-open"),
     ...catalogueControls,
     // Yield the footer while the fixed advisor overlaps its content or JB monogram.
     document.querySelector("[data-brand-tagline]"),
@@ -301,11 +304,32 @@ window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive:
 window.addEventListener("pageshow", scheduleAdvisorFabObstructionCheck);
 window.addEventListener("load", scheduleAdvisorFabObstructionCheck, true);
 window.visualViewport?.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
-// Catalogue controls are populated and reflowed asynchronously after the initial
-// page load. Re-check the fixed advisor whenever that layout changes so it never
-// obscures a filter or a product action.
+// Catalogue controls and product cards are populated and reflowed asynchronously.
+// Observe the full cards as well as the catalogue root so the floating advisor
+// yields when image loading, font metrics or responsive layout changes their bounds.
 const catalogueLayoutRoot = $("#catalogo");
 const occasionLayoutRoot = $("#occasion-discovery-sections");
+let catalogueResizeObserver = null;
+const catalogueObservedTargets = new WeakSet();
+const observeCatalogueObstructionTargets = () => {
+  if (!catalogueLayoutRoot || !catalogueResizeObserver) return;
+  const targets = [
+    catalogueLayoutRoot,
+    ...catalogueLayoutRoot.querySelectorAll(".product-card"),
+  ];
+  for (const target of targets) {
+    if (catalogueObservedTargets.has(target)) continue;
+    catalogueObservedTargets.add(target);
+    catalogueResizeObserver.observe(target);
+  }
+};
+if (catalogueLayoutRoot && typeof ResizeObserver !== "undefined") {
+  catalogueResizeObserver = new ResizeObserver(scheduleAdvisorFabObstructionCheck);
+  observeCatalogueObstructionTargets();
+  catalogueLayoutRoot.addEventListener("load", event => {
+    if (event.target instanceof HTMLImageElement) scheduleAdvisorFabObstructionCheck();
+  }, true);
+}
 let occasionResizeObserver = null;
 const occasionObservedTargets = new WeakSet();
 const observeOccasionObstructionTargets = () => {
@@ -341,6 +365,7 @@ if (typeof MutationObserver !== "undefined") {
   // The occasion carousel is outside #catalogo. Observe both independent roots
   // and attach ResizeObserver to newly-created slide hit targets after each render.
   const obstructionLayoutObserver = new MutationObserver(() => {
+    observeCatalogueObstructionTargets();
     observeOccasionObstructionTargets();
     scheduleAdvisorFabObstructionCheck();
   });
