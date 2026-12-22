@@ -76,3 +76,18 @@ test("removing or discarding images awaits cleanup of temporary R2 objects", () 
   assert.match(admin, /Promise\.allSettled\(items\.map\(deleteNewSessionImage\)\)/u);
   assert.match(admin, /no se pudo limpiar del almacenamiento/u);
 });
+
+test("unapplied studio proposals keep the original as the main editor photo", () => {
+  const generatorStart = admin.indexOf("async function generateProductImageStudio(");
+  const generatorEnd = admin.indexOf("function applyProductImageStudio(", generatorStart);
+  assert.ok(generatorStart >= 0 && generatorEnd > generatorStart);
+  const generator = admin.slice(generatorStart, generatorEnd);
+  assert.ok(generator.includes("item.previewStudio=false;"));
+  assert.ok(!generator.includes("item.previewStudio=true;"));
+  assert.ok(generator.includes("La fotografía principal sigue siendo la original"));
+
+  assert.ok(admin.includes("image.src=item.studioOpen&&item.studioPreviewUrl"));
+  assert.ok(admin.includes("item.previewStudio?item.studioPreviewUrl:(item.studioSourcePreviewUrl||imageItemSource(item))"));
+  assert.ok(admin.includes(":item.studioApplied&&item.studioAppliedPreviewUrl"));
+  assert.ok(admin.includes("?item.studioAppliedPreviewUrl"));
+});

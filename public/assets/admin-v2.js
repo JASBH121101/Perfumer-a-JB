@@ -7,7 +7,7 @@ import { initializeAdminProductDuplicateAdvisor } from "./admin-product-duplicat
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
 let productImageFramingUiPromise = null;
-async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {}) {
+async function frameAdminProductImage(image, frameElement, { timeoutMs = 0, maxZoom } = {}) {
   if (!productImageFramingUiPromise) {
     productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261213-centered-subject-normalization-v1").catch(error => {
       productImageFramingUiPromise = null;
@@ -29,6 +29,7 @@ async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {
       frameElement,
       source: image.currentSrc || image.src,
       fetcher,
+      ...(Number.isFinite(Number(maxZoom)) ? { maxZoom: Number(maxZoom) } : {}),
     });
   } finally {
     if (timeout !== null) clearTimeout(timeout);
@@ -48,7 +49,7 @@ async function loadProductImageStudioModule(){
 }
 async function removeProductBackground(file) {
   if (!productImageBackgroundRemovalPromise) {
-    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261213-cutout-fidelity-v5").catch(error => {
+    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261221-cutout-integrity-v6").catch(error => {
       productImageBackgroundRemovalPromise = null;
       throw error;
     });
@@ -86,14 +87,17 @@ async function prepareProductImageStudio(item){
       item.studioSourcePreviewUrl=isNew&&item.previewUrl?item.previewUrl:URL.createObjectURL(originalFile);
     }
     let cutoutFile=null;
-    if(isNew&&item.transparentFile){
+    if(isNew&&item.transparentFile&&item.useTransparentBackground===true){
       cutoutFile=item.transparentFile;
     }else if(!isNew&&item.image?.transparentPath){
       cutoutFile=await fetchStudioPhotoFile(item.image.transparentPath,(item.image.alt||item.name||"producto")+"-sin-fondo.webp");
     }else{
       const candidate=await removeProductBackground(originalFile);
       if(!candidate?.eligible||!candidate.file){
-        throw new Error("No se pudo separar el frasco con seguridad. Esta fotografía necesita un recorte manual antes de aplicarle un fondo de estudio; se conserva intacta.");
+        const integrityFailure=["foreground-fragmented","foreground-not-isolated"].includes(candidate?.reason);
+        throw new Error(integrityFailure
+          ?"El recorte se descartó porque no pudo conservar una silueta continua del frasco. Se conserva intacta la fotografía original."
+          :"No se pudo separar el frasco con seguridad. Esta fotografía necesita un recorte manual antes de aplicarle un fondo de estudio; se conserva intacta.");
       }
       cutoutFile=candidate.file;
     }
@@ -139,10 +143,10 @@ async function generateProductImageStudio(item,{variationStep=0}={}){
     if(item.studioPreviewUrl&&item.studioPreviewUrl!==item.previewUrl)URL.revokeObjectURL(item.studioPreviewUrl);
     item.studioFile=result.file;
     item.studioPreviewUrl=URL.createObjectURL(result.file);
-    item.previewStudio=true;
+    item.previewStudio=false;
     item.studioPreviewReady=true;
     item.studioPresetLabel=result.presetLabel;
-    item.studioNote="Vista previa lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". El frasco se conserva y ahora descansa sobre un fondo limpio de estudio con una sombra suave de apoyo.";
+    item.studioNote="Propuesta lista · "+result.presetLabel+" · "+formatFileSize(result.size)+". La fotografía principal sigue siendo la original; usá «Ver resultado» para comparar y «Aplicar fondo» solo cuando estés conforme.";
   }catch(error){
     item.studioError=error instanceof Error?error.message:"No se pudo generar la vista previa.";
     item.studioPreviewReady=false;
@@ -609,7 +613,12 @@ async function prepareExistingProductImage(item){
     const originalName=String(item.image?.alt||item.name||"fotografia-producto").replace(/[^a-z0-9._-]+/giu,"-");
     const file=new File([blob],originalName.includes(".")?originalName:originalName+".webp",{type:mime});
     const candidate=await removeProductBackground(file);
-    if(!candidate?.eligible||!candidate.file)throw new Error("El fondo no es suficientemente uniforme para proponer un recorte seguro. Se conserva la fotografía original.");
+    if(!candidate?.eligible||!candidate.file){
+      const integrityFailure=["foreground-fragmented","foreground-not-isolated"].includes(candidate?.reason);
+      throw new Error(integrityFailure
+        ?"El recorte se descartó porque podía separar o eliminar partes del frasco. Se conserva la fotografía original."
+        :"El fondo no es suficientemente uniforme para proponer un recorte seguro. Se conserva la fotografía original.");
+    }
     item.transparentFile=candidate.file;
     item.transparentPreviewUrl=URL.createObjectURL(candidate.file);
     item.useTransparentBackground=false;
@@ -1022,7 +1031,7 @@ function renderImagePreview(){
       card.append(panel);
     }
     gallery.append(card);
-    void frameAdminProductImage(image,visual).catch(()=>null);
+    void frameAdminProductImage(image,visual,{maxZoom:1}).catch(()=>null);
     if(item.uploadState)updateImageItemProgress(item);
   });
   updateImageUploadSummary();

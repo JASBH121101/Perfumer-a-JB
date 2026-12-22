@@ -4,6 +4,7 @@ import {
   analyzeLightBackground,
   buildConnectedBackgroundMask,
   PRODUCT_BACKGROUND_REMOVAL,
+  analyzeForegroundComponents,
   removeProductImageBackground,
   refineConnectedBackgroundEdge,
 } from "../public/assets/product-image-background-removal.js";
@@ -53,6 +54,28 @@ test("removes only the bright background connected to the image border", () => {
   assert.equal(mask[0], 1);
   assert.equal(mask[7 * 15 + 7], 0);
   assert.equal(mask[4 * 15 + 5], 0);
+});
+
+
+test("accepts a single connected perfume silhouette after removing the outer matte", () => {
+  const image = rgbaImage(40, 40);
+  paintRect(image, 11, 5, 18, 30, [38, 34, 32, 255]);
+  paintRect(image, 16, 9, 8, 5, [248, 246, 240, 255]);
+  const { mask } = buildConnectedBackgroundMask(image, 40, 40, [255, 255, 255]);
+  const result = analyzeForegroundComponents(image, 40, 40, mask);
+  assert.equal(result.safe, true);
+  assert.equal(result.componentCount, 1);
+});
+
+test("rejects a cutout that leaves a detached cap fragment instead of a continuous bottle", () => {
+  const image = rgbaImage(40, 40);
+  paintRect(image, 11, 17, 18, 19, [38, 34, 32, 255]);
+  paintRect(image, 16, 6, 8, 7, [70, 65, 60, 255]);
+  const { mask } = buildConnectedBackgroundMask(image, 40, 40, [255, 255, 255]);
+  const result = analyzeForegroundComponents(image, 40, 40, mask);
+  assert.equal(result.safe, false);
+  assert.equal(result.reason, "foreground-fragmented");
+  assert.equal(result.componentCount, 2);
 });
 
 test("rejects malformed pixel buffers", () => {

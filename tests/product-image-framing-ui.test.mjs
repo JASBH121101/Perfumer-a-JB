@@ -155,7 +155,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
   assert.ok(admin.includes("product-image-framing-ui.js?v=20261213-centered-subject-normalization-v1"));
-  assert.ok(admin.includes("frameAdminProductImage(image,visual)"));
+  assert.ok(admin.includes("frameAdminProductImage(image,visual,{maxZoom:1})"), "the Admin review keeps the entire source image visible while editing");
   assert.ok(admin.includes("card.append(visual);"));
   assert.ok(admin.includes("if(comparison)card.append(comparison);"));
   assert.ok(admin.includes("card.append(badge,caption,roleLabel,progress,controls);"));

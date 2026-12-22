@@ -140,6 +140,75 @@ export function buildConnectedBackgroundMask(imageData, width, height, backgroun
   return { mask, coverage: tail / Math.max(1, length) };
 }
 
+
+/**
+ * Checks that the foreground left after background removal is one coherent
+ * interior subject. A light cap or reflective detail can be connected to a
+ * white matte and partially erased; the resulting detached fragments are not
+ * safe to composite into a studio image.
+ *
+ * This is intentionally conservative: multiple substantial foreground
+ * components are rejected and the original photo remains usable.
+ */
+export function analyzeForegroundComponents(imageData, width, height, backgroundMask, {
+  minimumComponentPixels,
+} = {}) {
+  const data = imageData?.data;
+  if (!data || !Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 3 || height < 3 || data.length !== width * height * 4 ||
+      !(backgroundMask instanceof Uint8Array) || backgroundMask.length !== width * height) {
+    return { safe: false, reason: "invalid-image-data", componentCount: 0, componentSizes: [] };
+  }
+
+  const pixelCount = width * height;
+  const minimumPixels = Number.isInteger(minimumComponentPixels) && minimumComponentPixels > 0
+    ? minimumComponentPixels
+    : Math.max(4, Math.ceil(pixelCount * 0.0005));
+  const visited = new Uint8Array(pixelCount);
+  const queue = new Int32Array(pixelCount);
+  const componentSizes = [];
+
+  const enqueue = (index, tail) => {
+    if (visited[index] || backgroundMask[index] || data[index * 4 + 3] <= 12) return tail;
+    visited[index] = 1;
+    queue[tail] = index;
+    return tail + 1;
+  };
+
+  for (let start = 0; start < pixelCount; start += 1) {
+    if (visited[start] || backgroundMask[start] || data[start * 4 + 3] <= 12) continue;
+    let head = 0;
+    let tail = 0;
+    tail = enqueue(start, tail);
+    let touchesBorder = false;
+    while (head < tail) {
+      const index = queue[head++];
+      const x = index % width;
+      const y = Math.floor(index / width);
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) touchesBorder = true;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+          tail = enqueue(ny * width + nx, tail);
+        }
+      }
+    }
+    if (!touchesBorder && tail >= minimumPixels) componentSizes.push(tail);
+  }
+
+  const safe = componentSizes.length === 1;
+  return {
+    safe,
+    reason: safe ? "single-connected-subject" : componentSizes.length > 1
+      ? "foreground-fragmented" : "foreground-not-isolated",
+    componentCount: componentSizes.length,
+    componentSizes,
+  };
+}
+
 export function analyzeExistingProductTransparency(imageData, width, height) {
   const data = imageData?.data;
   if (!data || !Number.isInteger(width) || !Number.isInteger(height) ||
@@ -384,6 +453,17 @@ export async function removeProductImageBackground(file, {
     if (coverage < PRODUCT_BACKGROUND_REMOVAL.minimumBackgroundCoverage ||
         coverage > PRODUCT_BACKGROUND_REMOVAL.maximumBackgroundCoverage) {
       return { eligible: false, reason: "background-coverage-out-of-range", coverage, ...analysis };
+    }
+
+    const foregroundIntegrity = analyzeForegroundComponents(imageData, width, height, mask);
+    if (!foregroundIntegrity.safe) {
+      return {
+        eligible: false,
+        reason: foregroundIntegrity.reason,
+        coverage,
+        foregroundComponentCount: foregroundIntegrity.componentCount,
+        ...analysis,
+      };
     }
 
     const pixels = imageData.data;
