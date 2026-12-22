@@ -582,3 +582,45 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   border-bottom:1px solid #E0D5C1 !important;
   background:#FFFDF9 !important;
 }
+
+
+/* Light-mode fragrance detail and sensory labels: preserve MAISON JB gold
+   while keeping every chip and olfactory note comfortably readable. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .product-detail-tags span,
+  .product-sensory-family,
+  .product-aromatic-profile,
+  .related-product-audience
+) {
+  border-color: #9B7838 !important;
+  background: #F5EAD7 !important;
+  color: #4D361A !important;
+  font-weight: 750 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-sensory-profile__label {
+  color: #5C4D3D !important;
+  font-weight: 750 !important;
+  opacity: 1 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-notes {
+  border-color: #D8C9B2 !important;
+  background: #FFFDF9 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-notes h2 {
+  color: #261E16 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-note span {
+  color: #765019 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-note p {
+  color: #4B4035 !important;
+  font-size: 14px;
+  line-height: 1.65;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
