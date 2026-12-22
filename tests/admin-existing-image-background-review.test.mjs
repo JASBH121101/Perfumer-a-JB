@@ -57,7 +57,7 @@ test("transparent photo comparison previews keep the whole bottle visible on mob
 });
 
 test("background-removal processing reports output quality and is cache-busted independently from the saved original photo", () => {
-  assert.ok(admin.includes('import("./product-image-background-removal.js?v=20261221-cutout-integrity-v6")'));
+  assert.ok(admin.includes('import("./product-image-background-removal.js?v=20261222-white-cream-edge-v7")'));
   assert.ok(admin.includes('"WebP calidad "+Math.round((candidate.outputQuality??1)*100)+" %"'));
   assert.ok(admin.includes("reducida desde"));
 });
@@ -66,4 +66,12 @@ test("unsafe or fragmented cutouts are rejected without replacing the saved orig
   assert.match(admin, /["']foreground-fragmented["'][\s\S]*?candidate\?\.reason/u);
   assert.match(admin, /no pudo conservar una silueta continua del frasco/u);
   assert.match(admin, /item\.useTransparentBackground=false/u);
+});
+
+test("new product photo upload explains the actual cutout failure instead of calling every background unsuitable", () => {
+  assert.match(admin, /function describeProductBackgroundRemovalFailure\(candidate\)/u);
+  assert.match(admin, /Algunas zonas claras del frasco se confunden con el fondo/u);
+  assert.match(admin, /candidate\.coverage\)>0\.92/u);
+  assert.doesNotMatch(admin, /Fondo no apto para recorte automático · se conserva la imagen/u);
+  assert.match(admin, /item\.uploadState = "ready"/u);
 });

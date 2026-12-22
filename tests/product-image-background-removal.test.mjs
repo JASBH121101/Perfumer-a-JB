@@ -25,6 +25,25 @@ function paintRect(image, left, top, width, height, color) {
   }
 }
 
+function whiteCreamPerfumeImage() {
+  const image = rgbaImage(80, 100, [255, 255, 255, 255]);
+  paintRect(image, 0, 0, 80, 18, [242, 235, 221, 255]);
+  paintRect(image, 0, 82, 80, 18, [242, 235, 221, 255]);
+
+  // A pale cap, gold neck and light bottle on a two-tone white/cream matte.
+  // Dark contour details model the fine edge/shadow visible around real glass.
+  paintRect(image, 31, 15, 18, 24, [140, 108, 35, 255]);
+  paintRect(image, 33, 17, 14, 20, [246, 234, 216, 255]);
+  paintRect(image, 33, 22, 14, 1, [218, 204, 178, 255]);
+  paintRect(image, 33, 29, 14, 1, [218, 204, 178, 255]);
+  paintRect(image, 37, 37, 6, 8, [185, 157, 85, 255]);
+  paintRect(image, 24, 44, 32, 42, [173, 143, 62, 255]);
+  paintRect(image, 26, 46, 28, 38, [239, 213, 133, 255]);
+  paintRect(image, 26, 82, 28, 7, [196, 176, 116, 255]);
+  paintRect(image, 35, 56, 10, 14, [90, 8, 28, 255]);
+  return image;
+}
+
 test("accepts a uniform bright perimeter as a safe candidate background", () => {
   const image = rgbaImage(24, 24);
   paintRect(image, 7, 4, 10, 16, [35, 30, 30, 255]);
@@ -75,6 +94,93 @@ test("rejects a cutout that leaves a detached cap fragment instead of a continuo
   const result = analyzeForegroundComponents(image, 40, 40, mask);
   assert.equal(result.safe, false);
   assert.equal(result.reason, "foreground-fragmented");
+  assert.equal(result.componentCount, 2);
+});
+
+
+test("accepts a bright perimeter that combines warm cream bands and a white center", () => {
+  const image = whiteCreamPerfumeImage();
+  const result = analyzeLightBackground(image, image.width, image.height);
+  assert.equal(result.eligible, true);
+  assert.equal(result.reason, "uniform-light-background");
+  assert.ok(result.standardDeviation < 24);
+});
+
+test("removes a two-tone white/cream background without erasing the pale cap, bottle or label", async () => {
+  const image = whiteCreamPerfumeImage();
+  let processedImage = null;
+  const canvas = {
+    getContext() {
+      return {
+        drawImage() {},
+        getImageData() { return image; },
+        putImageData(value) { processedImage = value; },
+      };
+    },
+    toBlob(callback, type) {
+      callback(new Blob([
+        type === "image/png"
+          ? new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+          : new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50])
+      ], { type }));
+    },
+  };
+  class PreviewFile {
+    constructor(parts, name, options) {
+      this.name = name;
+      this.type = options.type;
+      this.size = parts.reduce((total, part) => total + part.size, 0);
+    }
+  }
+
+  const result = await removeProductImageBackground(
+    { type: "image/jpeg", size: 128, name: "frasco-blanco-crema.jpg" },
+    {
+      createBitmap: async () => ({ width: image.width, height: image.height, close() {} }),
+      canvasFactory: () => canvas,
+      FileConstructor: PreviewFile,
+    },
+  );
+
+  assert.equal(result.eligible, true);
+  assert.ok(result.coverage > PRODUCT_BACKGROUND_REMOVAL.minimumBackgroundCoverage);
+  assert.ok(result.coverage < PRODUCT_BACKGROUND_REMOVAL.maximumBackgroundCoverage);
+  assert.ok(processedImage);
+  const alphaAt = (x, y) => processedImage.data[(y * image.width + x) * 4 + 3];
+  assert.equal(alphaAt(5, 5), 0, "warm-cream border becomes transparent");
+  assert.equal(alphaAt(5, 50), 0, "white center becomes transparent");
+  assert.equal(alphaAt(5, 95), 0, "lower cream border becomes transparent");
+  assert.equal(alphaAt(40, 25), 255, "the pale cap remains opaque");
+  assert.equal(alphaAt(30, 62), 255, "the pale bottle remains opaque");
+  assert.equal(alphaAt(40, 62), 255, "the label area remains in the bottle silhouette");
+});
+
+test("accepts a centered cap separated from the bottle by a hairline gap", () => {
+  const image = rgbaImage(40, 40, [0, 0, 0, 0]);
+  paintRect(image, 11, 16, 18, 20, [38, 34, 32, 255]);
+  paintRect(image, 16, 6, 8, 7, [70, 65, 60, 255]);
+  const result = analyzeForegroundComponents(image, 40, 40, new Uint8Array(40 * 40));
+  assert.equal(result.safe, true);
+  assert.equal(result.reason, "coherent-bottle-with-attached-detail");
+  assert.equal(result.componentCount, 2);
+  assert.equal(result.attachedDetails, 1);
+});
+
+
+test("accepts an aligned cap whose bounds touch the bottle body at one row", () => {
+  const image = rgbaImage(40, 40, [0, 0, 0, 0]);
+  paintRect(image, 11, 17, 18, 19, [38, 34, 32, 255]);
+  // Keep the cap and body as separate components, but make their bounding
+  // boxes touch on one row as happens with the pale cap in the catalog photo.
+  for (let y = 17; y <= 18; y += 1) {
+    for (let x = 15; x <= 24; x += 1) {
+      image.data[(y * 40 + x) * 4 + 3] = 0;
+    }
+  }
+  paintRect(image, 17, 8, 6, 10, [70, 65, 60, 255]);
+  const result = analyzeForegroundComponents(image, 40, 40, new Uint8Array(40 * 40));
+  assert.equal(result.safe, true);
+  assert.equal(result.reason, "coherent-bottle-with-attached-detail");
   assert.equal(result.componentCount, 2);
 });
 

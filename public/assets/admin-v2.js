@@ -49,7 +49,7 @@ async function loadProductImageStudioModule(){
 }
 async function removeProductBackground(file) {
   if (!productImageBackgroundRemovalPromise) {
-    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261221-cutout-integrity-v6").catch(error => {
+    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js?v=20261222-white-cream-edge-v7").catch(error => {
       productImageBackgroundRemovalPromise = null;
       throw error;
     });
@@ -1161,6 +1161,23 @@ async function discardNewProductImages(){
     message("#admin-message",cleanupFailures+" fotografía(s) temporal(es) no se pudieron limpiar del almacenamiento.",true);
   }
 }
+function describeProductBackgroundRemovalFailure(candidate){
+  const reason=String(candidate?.reason||"");
+  if(reason==="background-coverage-out-of-range"&&Number(candidate.coverage)>0.92){
+    return "La fotografía tiene demasiado espacio de fondo para separar el frasco con seguridad. Se conserva intacta la imagen original.";
+  }
+  if(reason==="foreground-fragmented"||reason==="foreground-not-isolated"){
+    return "Algunas zonas claras del frasco se confunden con el fondo. No se aplicó el recorte para evitar borrar partes del producto; se conserva la fotografía original.";
+  }
+  if(reason==="background-not-uniform-light"){
+    return "El fondo presenta variaciones de tono o iluminación que no permiten separarlo con seguridad. Se conserva intacta la fotografía original.";
+  }
+  if(reason==="background-coverage-out-of-range"){
+    return "No se pudo confirmar suficiente fondo alrededor del producto para recortarlo con seguridad. Se conserva la fotografía original.";
+  }
+  return "No se pudo confirmar un recorte seguro ("+(reason||"motivo desconocido")+"). Se conserva intacta la fotografía original.";
+}
+
 async function prepareNewProductImage(item) {
   try {
     const optimized=await optimizeProductImageFile(item.file);
@@ -1185,7 +1202,7 @@ async function prepareNewProductImage(item) {
       item.backgroundRemovalNote = "Fondo claro detectado · revisá el recorte antes de aplicarlo";
       item.useTransparentBackground = false;
     } else {
-      item.backgroundRemovalNote = "Fondo no apto para recorte automático · se conserva la imagen";
+      item.backgroundRemovalNote = describeProductBackgroundRemovalFailure(candidate);
     }
   } catch {
     item.backgroundRemovalNote = "No se pudo analizar el fondo · se conserva la imagen";
