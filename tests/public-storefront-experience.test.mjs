@@ -971,8 +971,8 @@ test("Admin exposes multiple occasion tags and applies the approved starter reco
 test("public WhatsApp contact appears only in La Casa and not in the footer", () => {
   assert.match(html, /id="maison-house-whatsapp"/u);
   assert.doesNotMatch(html, /id="contact-links"|class="footer-contact"|Consultas y pedidos directamente por WhatsApp/u);
-  assert.match(store, /function renderContacts\(contacts = \[\]\)[\\s\\S]*?houseLink\.href = houseUrl/u);
-  assert.match(globalThemeCss, /#la-casa \.maison-house-whatsapp[\\s\\S]*?justify-self: center[\\s\\S]*?min-height: 58px/u);
+  assert.match(store, /function renderContacts\(contacts = \[\]\)[\s\S]*?houseLink\.href = houseUrl/u);
+  assert.match(globalThemeCss, /#la-casa \.maison-house-whatsapp[\s\S]*?justify-self: center[\s\S]*?min-height: 58px/u);
 });
 
 test("MAISON JB occasion carousel gives the bottle more visual space and opens the shared product image viewer", () => {
