@@ -796,6 +796,15 @@ function renderOccasionDiscoverySections(products) {
       4000
     );
   };
+  const slideExitTransitions = new WeakMap();
+  const cancelSlideExit = slide => {
+    const transition = slideExitTransitions.get(slide);
+    if (!transition) return;
+    window.clearTimeout(transition.timer);
+    slide.removeEventListener("animationend", transition.handleExitEnd);
+    slideExitTransitions.delete(slide);
+    slide.classList.remove("is-leaving-to-left");
+  };
   const activateSlide = (nextIndex, animate = true) => {
     if (!slides.length) return;
     const nextSlideIndex = (nextIndex + slides.length) % slides.length;
@@ -803,13 +812,16 @@ function renderOccasionDiscoverySections(products) {
     const nextSlide = slides[nextSlideIndex];
     const shouldAnimate = animate && nextSlide !== previousSlide && !reducedMotion();
 
-    // Clear any older transition before beginning a new one. This also makes
-    // rapid arrow presses deterministic instead of leaving stale slides layered.
+    // Cancel an older exit fallback before reactivating a slide. Without this,
+    // a stale 560ms timeout could hide a slide after rapid keyboard navigation
+    // had already made that same slide active again.
+    cancelSlideExit(nextSlide);
     slides.forEach(slide => {
       const inactive = slide !== nextSlide;
       slide.inert = inactive;
       slide.setAttribute("aria-hidden", inactive ? "true" : "false");
       if (slide !== previousSlide && slide !== nextSlide) {
+        cancelSlideExit(slide);
         slide.hidden = true;
         slide.classList.remove("is-active", "is-entering-from-right", "is-leaving-to-left");
       }
@@ -817,29 +829,33 @@ function renderOccasionDiscoverySections(products) {
     });
 
     if (previousSlide && previousSlide !== nextSlide) {
+      cancelSlideExit(previousSlide);
       previousSlide.inert = true;
       previousSlide.setAttribute("aria-hidden", "true");
       previousSlide.classList.remove("is-active", "is-entering-from-right", "is-leaving-to-left");
       if (shouldAnimate) {
         previousSlide.hidden = false;
         previousSlide.classList.add("is-leaving-to-left");
-        let exitFinished = false;
-        const finishExit = () => {
-          if (exitFinished) return;
-          exitFinished = true;
-          previousSlide.hidden = true;
-          previousSlide.classList.remove("is-leaving-to-left");
-          previousSlide.removeEventListener("animationend", handleExitEnd);
-        };
         const handleExitEnd = event => {
           if (event.target === previousSlide && event.animationName === "maison-occasion-slide-exit-left") {
             finishExit();
           }
         };
+        const finishExit = () => {
+          const transition = slideExitTransitions.get(previousSlide);
+          if (!transition || transition.handleExitEnd !== handleExitEnd) return;
+          window.clearTimeout(transition.timer);
+          slideExitTransitions.delete(previousSlide);
+          previousSlide.removeEventListener("animationend", handleExitEnd);
+          // A slide may have been reactivated before this fallback completed.
+          if (slides[activeSlideIndex] !== previousSlide) {
+            previousSlide.hidden = true;
+            previousSlide.classList.remove("is-leaving-to-left");
+          }
+        };
+        const timer = window.setTimeout(finishExit, 560);
+        slideExitTransitions.set(previousSlide, { timer, handleExitEnd });
         previousSlide.addEventListener("animationend", handleExitEnd);
-        // Fallback for browsers that suppress animationend (background tab,
-        // stylesheet override or an interrupted animation).
-        window.setTimeout(finishExit, 560);
       } else {
         previousSlide.hidden = true;
       }
