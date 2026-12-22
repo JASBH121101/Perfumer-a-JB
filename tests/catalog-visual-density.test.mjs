@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const densityCss = await readFile(new URL("../public/assets/catalog-visual-density.css", import.meta.url), "utf8");
+const catalogExperienceCss = await readFile(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const carouselCss = await readFile(new URL("../public/assets/catalog-occasion-carousel.css", import.meta.url), "utf8");
 const polishCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-polish.css", import.meta.url), "utf8");
 const finalUxCss = await readFile(new URL("../public/assets/maison-jb-copy-advisor-final.css", import.meta.url), "utf8");
@@ -104,7 +105,11 @@ test("occasion carousel uses a minimal image, aromatic profile labels and the fr
   assert.match(store, /maison-occasion-slide__profile/u);
   assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
   assert.match(html, /maison-jb-clean-fragrance-carousel\.css\?v=20261218-carousel-visibility-typography-v2/u);
-  assert.match(finalUxCss, /\.maison-occasion-intro\s*\{[\s\S]*?display:\s*none !important/u);
+  assert.doesNotMatch(store, /maison-occasion-intro/u);
+  assert.doesNotMatch(html, /maison-occasion-intro/u);
+  for (const [name, source] of [["visual density CSS", densityCss], ["catalog experience CSS", catalogExperienceCss], ["advisor final CSS", finalUxCss]]) {
+    assert.doesNotMatch(source, /maison-occasion-intro/u, name + " must not retain a selector for the removed intro markup");
+  }
 });
 
 test("desktop carousel places product storytelling beside the perfume while mobile stays compact", () => {
