@@ -69,9 +69,6 @@ test("catalog mobile navigation audit validates separate aromatic-profile chips"
   assert.match(audit, /profileChipCount >= 3/u);
   assert.match(audit, /profileChipTexts\.includes\("Gourmand"\)/u);
   assert.match(audit, /profileChipBorderWidth === "1px"/u);
-  assert.match(audit, /compactCardGeometry\\.statusStripJustifyContent === "center"/u);
-  assert.match(audit, /compactCardGeometry\\.statusStripAlignItems === "center"/u);
-  assert.match(audit, /compactCardGeometry\\.availabilityTextAlign === "center"/u);
   assert.match(audit, /compactCardGeometry\.statusStripJustifyContent === "center"/u);
   assert.match(audit, /compactCardGeometry\.statusStripAlignItems === "center"/u);
   assert.match(audit, /compactCardGeometry\.availabilityTextAlign === "center"/u);
