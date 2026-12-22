@@ -272,6 +272,8 @@ try {
     const chipStyle = firstChip ? getComputedStyle(firstChip) : null;
     const availabilityRect = availability?.getBoundingClientRect();
     const statusStripRect = statusStrip?.getBoundingClientRect();
+    const statusStripStyle = statusStrip ? getComputedStyle(statusStrip) : null;
+    const availabilityStyle = availability ? getComputedStyle(availability) : null;
     return {
       cardCount: document.querySelectorAll("#product-grid > .product-card").length,
       cardText: card?.innerText || "",
@@ -365,6 +367,9 @@ try {
         Math.min(imageOpenRect.right, infoRect.right) > Math.max(imageOpenRect.left, infoRect.left) + 1 &&
         Math.min(imageOpenRect.bottom, infoRect.bottom) > Math.max(imageOpenRect.top, infoRect.top) + 1),
       availabilityPosition: availability ? getComputedStyle(availability).position : "missing",
+      availabilityTextAlign: availabilityStyle?.textAlign ?? "missing",
+      statusStripJustifyContent: statusStripStyle?.justifyContent ?? "missing",
+      statusStripAlignItems: statusStripStyle?.alignItems ?? "missing",
       availabilityInsideInfo: Boolean(info && availability && info.contains(availability)),
       availabilityInsideVisual: Boolean(media && availability && media.contains(availability)),
       availabilityWithinImage: Boolean(availabilityRect && mediaRect &&
@@ -398,6 +403,9 @@ try {
     compactCardGeometry.profileChipWhiteSpace === "normal" &&
     !compactCardGeometry.cardText.includes("Aromática, amaderada, especiada y cálida") &&
     compactCardGeometry.availabilityPosition === "static" &&
+    compactCardGeometry.availabilityTextAlign === "center" &&
+    compactCardGeometry.statusStripJustifyContent === "center" &&
+    compactCardGeometry.statusStripAlignItems === "center" &&
     !compactCardGeometry.availabilityInsideInfo &&
     !compactCardGeometry.availabilityInsideVisual &&
     !compactCardGeometry.availabilityWithinImage &&
