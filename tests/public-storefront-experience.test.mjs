@@ -172,9 +172,13 @@ test("advisor cancels pending scroll motion and restores the saved catalog posit
   assert.match(advisor, /prefers-reduced-motion:\s*reduce[\s\S]*?\?\s*"instant"\s*:\s*"smooth"/u);
 });
 
-test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
-  assert.match(store, /document\.querySelectorAll\("\.product-open"\)/u);
+test("floating advisor yields to the complete product card on mobile, tablet and desktop", () => {
+  assert.match(store, /document\.querySelectorAll\("\.product-card, \.product-open"\)/u);
   assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
+  assert.match(store, /catalogueLayoutRoot\.querySelectorAll\("\.product-card"\)/u);
+  assert.match(store, /catalogueResizeObserver = new ResizeObserver\(scheduleAdvisorFabObstructionCheck\)/u);
+  assert.match(store, /observeCatalogueObstructionTargets\(\)/u);
+  assert.match(store, /observeCatalogueObstructionTargets\(\);\s*observeOccasionObstructionTargets\(\)/u);
   const renderBlock = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
   assert.match(renderBlock, /scheduleAdvisorFabObstructionCheck\(\)/u);
   assert.match(css, /\.advisor-fab\[data-obstructed="true"\]\{[\s\S]*?visibility:hidden/u);
