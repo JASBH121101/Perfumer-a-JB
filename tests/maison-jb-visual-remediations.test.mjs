@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit, mobileAdminAudit] = await Promise.all([
+const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit, mobileAdminAudit, storefrontVariantAudit] = await Promise.all([
   read("../public/assets/store.js"),
   read("../public/assets/maison-jb-clean-fragrance-carousel.css"),
   read("../public/assets/admin-mobile-ux.css"),
@@ -11,12 +11,19 @@ const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit,
   read("../public/admin/index.html"),
   read("../scripts/audit-maison-jb-carousel.mjs"),
   read("../scripts/audit-admin-mobile-functional.mjs"),
+  read("../scripts/audit-storefront-variants.mjs"),
 ]);
 
 test("Advisor FAB yields every occasion-carousel hit target after content and image reflow", () => {
   assert.ok(store.includes('...document.querySelectorAll(".maison-occasion-slide__cta, .maison-occasion-carousel__controls, .maison-occasion-slide__image-open")'));
   assert.ok(store.includes('const ADVISOR_COLLISION_CLEARANCE_PX = 12;'));
   assert.ok(store.includes('const occasionLayoutRoot = $("#occasion-discovery-sections");'));
+  assert.ok(store.includes("function scheduleAdvisorFabLayoutSettleChecks()"));
+  assert.ok(store.includes("updateAdvisorFabObstruction();\\n  scheduleAdvisorFabObstructionCheck();"));
+  assert.ok(store.includes("new ResizeObserver(scheduleAdvisorFabLayoutSettleChecks)"));
+  assert.ok(storefrontVariantAudit.includes("await page.waitForFunction"));
+  assert.ok(storefrontVariantAudit.includes("fab.dataset.obstructed === \"true\""));
+
   assert.ok(store.includes('const campaignBannerLayoutRoot = $("#storefront-campaign-banner");'));
   assert.ok(store.includes("campaignBannerLayoutRoot,"));
   assert.ok(store.includes("...document.querySelectorAll(catalogueObstructionSelectors)"));
