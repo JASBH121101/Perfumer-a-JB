@@ -1375,3 +1375,20 @@ html[data-theme="light"] body[data-theme="light"][data-storefront-template][data
   line-height: 1.35;
 }
 
+
+
+/* The padded olfactory-notes panel follows the active storefront theme. */
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes {
+  border-color: #D8C9B2 !important;
+  background: #FFFDF9 !important;
+  box-shadow: 0 6px 18px rgba(49,34,13,.045);
+}
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-notes h2 {
+  color: #261E16 !important;
+}
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note span {
+  color: #765019 !important;
+}
+html[data-theme="light"] body[data-theme="light"][data-storefront-template][data-storefront-campaign] .product-detail-summary .product-olfactory-note p {
+  color: #4B4035 !important;
+}
