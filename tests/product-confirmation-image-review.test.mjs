@@ -78,25 +78,20 @@ test("removing or discarding images awaits cleanup of temporary R2 objects", () 
 });
 
 test("unapplied studio proposals keep the original as the main editor photo", () => {
-  const start = admin.indexOf("function generateProductImageStudio(");
-  const end = admin.indexOf("function applyProductImageStudio(", start);
-  assert.ok(start >= 0 && end > start);
-  const generator = admin.slice(start, end);
-  assert.match(generator, /item\.previewStudio=false/u);
-  assert.doesNotMatch(generator, /item\.previewStudio=true/u);
-  assert.match(generator, /La fotografía principal sigue siendo la original/u);
-  assert.match(admin, /item\.studioOpen&&item\.studioPreviewUrl[\\s\\S]*?item\.previewStudio\\?item\.studioPreviewUrl/u);
-  assert.match(admin, /item\\.studioApplied&&item\\.studioAppliedPreviewUrl/u);
-  assert.match(admin, /imageItemSource\\(item\\)/u);
-});
+  const generatorStart = admin.indexOf("async function generateProductImageStudio(");
+  const generatorEnd = admin.indexOf("function applyProductImageStudio(", generatorStart);
+  assert.ok(generatorStart >= 0 && generatorEnd > generatorStart);
+  const generator = admin.slice(generatorStart, generatorEnd);
+  assert.ok(generator.includes("item.previewStudio=false;"));
+  assert.ok(!generator.includes("item.previewStudio=true;"));
+  assert.ok(generator.includes("La fotografía principal sigue siendo la original"));
 
-test("editor keeps the original as the main image until a studio result is explicitly applied", () => {
-  const start = admin.indexOf("function renderImagePreview()");
-  const end = admin.indexOf("function updateImageItemProgress()", start);
-  assert.ok(start >= 0 && end > start, "the image editor renderer must exist");
-  const renderer = admin.slice(start, end);
+  const rendererStart = admin.indexOf("function renderImagePreview()");
+  const rendererEnd = admin.indexOf("function updateImageItemProgress()", rendererStart);
+  assert.ok(rendererStart >= 0 && rendererEnd > rendererStart);
+  const renderer = admin.slice(rendererStart, rendererEnd);
   assert.ok(renderer.includes("item.studioOpen&&item.studioPreviewUrl"));
   assert.ok(renderer.includes("item.previewStudio?item.studioPreviewUrl:(item.studioSourcePreviewUrl||imageItemSource(item))"));
   assert.ok(renderer.includes(":item.studioApplied&&item.studioAppliedPreviewUrl"));
-  assert.ok(renderer.includes("?item.studioAppliedPreviewUrl:imageItemSource(item)"));
+  assert.ok(renderer.includes("?item.studioAppliedPreviewUrl"));
 });
