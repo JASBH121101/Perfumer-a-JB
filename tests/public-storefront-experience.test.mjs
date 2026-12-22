@@ -662,6 +662,27 @@ test("product detail badges and aromatic chips have explicit spacing and respons
   assert.match(globalThemeCss, /\.product-detail-badges \{[\s\S]*?@media/u);
 });
 
+test("Dark Luxury product labels meet stronger contrast and Light Mode keeps dark readable text", () => {
+  assert.match(globalThemeCss, /#F3D989 !important/u);
+  assert.match(globalThemeCss, /#4D361A !important/u);
+  assert.match(globalThemeCss, /\.product-detail-badges > \.detail-product-inspiration[\s\S]*?background: #382630 !important/u);
+  assert.match(globalThemeCss, /\.product-sensory-family[\s\S]*?border-color: #D4AF37 !important/u);
+});
+
+test("Asesor JB uses a short accessible label and adapts to narrow screens", () => {
+  assert.match(html, /aria-label="Abrir Asesor JB"[^>]*title="Asesor JB"/u);
+  assert.match(html, /<span class="advisor-fab-label">Asesor JB<\/span>/u);
+  assert.doesNotMatch(html, /Asesor MAISON JB/u);
+  assert.match(globalThemeCss, /max-width: min\(112px, calc\(100vw - 20px\)\)/u);
+  assert.match(globalThemeCss, /max-width: min\(104px, calc\(100vw - 16px\)\)/u);
+});
+
+test("photo backdrops lift the product image colors while preserving the crisp foreground photo", () => {
+  assert.match(globalThemeCss, /brightness\(1\.12\) saturate\(1\.22\)/u);
+  assert.match(globalThemeCss, /mix-blend-mode: screen/u);
+  assert.match(globalThemeCss, /#63313B 0%, #452631 48%, #21191F 100%/u);
+});
+
 test("MAISON JB about section and SEO copy describe the current fragrance business", () => {
   assert.match(html, /Perfumería MAISON JB: fragancias que dejan huella\. Esencias para cada ocasión\./u);
   assert.match(html, /data-brand-about-description>Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada\.</u);
