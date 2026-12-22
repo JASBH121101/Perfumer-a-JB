@@ -151,7 +151,7 @@ test("removes a two-tone white/cream background without erasing the pale cap, bo
   assert.equal(alphaAt(5, 50), 0, "white center becomes transparent");
   assert.equal(alphaAt(5, 95), 0, "lower cream border becomes transparent");
   assert.equal(alphaAt(40, 25), 255, "the pale cap remains opaque");
-  assert.equal(alphaAt(40, 62), 255, "the pale bottle remains opaque");
+  assert.equal(alphaAt(30, 62), 255, "the pale bottle remains opaque");
   assert.equal(alphaAt(40, 62), 255, "the label area remains in the bottle silhouette");
 });
 
