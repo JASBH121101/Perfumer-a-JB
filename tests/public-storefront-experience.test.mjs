@@ -682,6 +682,27 @@ test("desktop fragrance actions and carousel controls have larger, usable target
   assert.match(globalThemeCss, /\.product-detail-actions #add-product-to-order[\s\S]*?min-height: 58px/u);
 });
 
+test("desktop detail CSS targets live template elements rather than unused selectors", () => {
+  for (const selector of [
+    'class="product-detail-summary"',
+    'class="detail-title"',
+    'class="product-detail-description"',
+    'class="product-detail-price"',
+    'class="product-olfactory-notes"',
+    'class="product-olfactory-note-grid"',
+    'class="product-olfactory-note"',
+    'class="detail-attributes"',
+    'class="product-detail-actions"',
+  ]) {
+    assert.ok(detailPage.includes(selector), "Live product-detail template includes " + selector);
+  }
+  const desktopBlockCount = (globalThemeCss.match(/@media \(min-width: 1101px\)/gu) || []).length;
+  assert.ok(desktopBlockCount >= 1, "The PC-only style block remains present.");
+  assert.match(catalogNavigationAudit, /columnsSeparate/u);
+  assert.match(catalogNavigationAudit, /summaryHorizontalOverflow/u);
+  assert.match(catalogNavigationAudit, /notesHorizontalOverflow/u);
+});
+
 test("desktop product details increase type and compact spacing without changing tablet or mobile", () => {
   const start = globalThemeCss.lastIndexOf("@media (min-width: 1101px)");
   assert.ok(start >= 0, "A dedicated PC-only product-detail block must exist.");
