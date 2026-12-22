@@ -100,16 +100,16 @@ test("desktop carousel places product storytelling beside the perfume while mobi
 
 test("mobile advisor textarea uses readable dark-mode contrast and compact floating action", () => {
   assert.match(html, /class="advisor-fab-label"/u);
-  assert.match(html, /aria-label="Abrir asesor MAISON JB"/u);
+  assert.match(html, /aria-label="Abrir Asesor JB"/u);
   assert.match(polishCss, /#advisor-dialog \.advisor-form textarea\s*\{[\s\S]*?background:\s*#171417 !important/u);
   assert.match(polishCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
   assert.match(polishCss, /textarea::placeholder\s*\{[\s\S]*?color:\s*#AFA3A8/u);
   assert.match(polishCss, /#advisor-fab \{[\s\S]*?min-height:\s*40px/u);
-  assert.match(finalUxCss, /#advisor-fab \.advisor-fab-label\s*\{[\s\S]*?font-size:\s*12px !important/u);
+  assert.match(finalUxCss, /#advisor-fab \.advisor-fab-label\s*\{[\s\S]*?font-size:\s*11px !important/u);
   assert.match(finalUxCss, /#advisor-fab \.advisor-fab-label::after\s*\{\s*content:\s*none;/u);
   assert.match(finalUxCss, /#advisor-dialog #advisor-message[\s\S]*?background-color:\s*#171417 !important/u);
   assert.match(finalUxCss, /-webkit-text-fill-color:\s*#F3EEE9 !important/u);
-  assert.match(finalUxCss, /#advisor-fab[\s\S]*?max-width:\s*124px !important/u);
+  assert.match(finalUxCss, /max-width:\s*min\(112px, calc\(100vw - 20px\)\) !important/u);
 });
 test("clean fragrance carousel uses a strict vertical media stage with a non-overlapping copy boundary", () => {
   assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-carousel-visibility-typography-v2"));
