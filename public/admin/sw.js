@@ -65,6 +65,7 @@ self.addEventListener("install",event=>{
     // Refresh Admin navigation, JBAE evidence diagnostics, local research cache, duplicate advisor, product photo studio, saved-photo review, procurement and inventory assets before precaching the shell.
     await cache.delete("/assets/admin-mobile-pwa.css");
     await cache.delete("/assets/admin-mobile-ux.css");
+    await cache.delete("/assets/admin-fragrance-assistant.mjs");
     await cache.delete("/assets/admin-product-wizard.js");
     await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");

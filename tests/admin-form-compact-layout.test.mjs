@@ -35,7 +35,7 @@ test("Specialized forms keep their section hierarchy and authentication layout i
 });
 
 test("Updated compact form stylesheet is reloaded and refreshed in the Admin PWA cache", () => {
-  assert.match(html, /admin-mobile-ux\.css[^"]*form-density=20261222-v3/u);
+  assert.match(html, /admin-mobile-ux\.css[^"]*form-density=20261222-v4/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
   assert.match(worker, /cache\.delete\("\/assets\/admin-mobile-ux\.css"\)/u);
 });
@@ -44,4 +44,10 @@ test("Form actions retain a minimum 44px touch target while fields stay compact"
   assert.match(css, /form\.form-grid, form\.stack-form[^}]*?\.form-actions \.button,[\s\S]*?min-height:\s*44px/u);
   assert.match(css, /form\.payment-reconciliation-filters > button\s*\{[\s\S]*?min-height:\s*44px/u);
   assert.match(css, /form\.after-sales-policy-form > button\[type=submit\]\s*\{\s*min-height:\s*44px/u);
+});
+test("Product catalogue filters adapt to the available Admin card width", () => {
+  assert.match(css, /\.admin-body \.product-list-toolbar\s*\{[\s\S]*?width:\s*100%;[\s\S]*?min-width:\s*0;[\s\S]*?max-width:\s*100%/u);
+  assert.match(css, /@media \(min-width: 901px\) and \(max-width: 1200px\)\s*\{[\s\S]*?\.product-list-toolbar\s*\{\s*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/u);
+  assert.match(css, /@media \(max-width: 900px\)\s*\{[\s\S]*?\.product-list-toolbar\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/u);
+  assert.match(css, /\.product-list-toolbar :is\(input, select\)\s*\{[\s\S]*?min-width:\s*0;[\s\S]*?max-width:\s*100%/u);
 });
