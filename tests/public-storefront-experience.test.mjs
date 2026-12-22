@@ -176,7 +176,7 @@ test("advisor cancels pending scroll motion and restores the saved catalog posit
 test("floating advisor yields to the complete product card on mobile, tablet and desktop", () => {
   assert.match(store, /document\.querySelectorAll\("\.product-card, \.product-open"\)/u);
   assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
-  assert.match(store, /catalogueLayoutRoot\.querySelectorAll\("\.product-card"\)/u);
+  assert.match(store, /catalogueLayoutRoot\.querySelectorAll\(\[[\s\S]*?#availability-filter-wrap[\s\S]*?\.join\(", "\)\)/u);
   assert.match(store, /catalogueResizeObserver = new ResizeObserver\(scheduleAdvisorFabObstructionCheck\)/u);
   assert.match(store, /catalogueLayoutRoot\.querySelectorAll\(\[[\s\S]*?#availability-filter-wrap[\s\S]*?\.join\(", "\)\)/u);
   assert.match(store, /function scheduleAdvisorFabLayoutSettleChecks\(\)/u);
