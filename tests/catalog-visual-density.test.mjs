@@ -52,13 +52,13 @@ test("occasion carousel uses one crisp product photo over a solid full-stage bra
 });
 
 test("occasion carousel continues autoplay on hover and animates each active slide", () => {
-  assert.match(store, /dailyOccasionAutoplayTimer = window\\.setInterval\\([\\s\\S]*?activateSlide\\(activeSlideIndex \\+ 1\\),\\s*4000/u);
-  assert.doesNotMatch(store, /pointerInside|carousel\\.addEventListener\\("mouseenter"/u);
-  assert.match(store, /pause\\.addEventListener\\("click",[\\s\\S]*?manuallyPaused = !manuallyPaused/u);
-  assert.match(store, /focusInside = event\\.target\\?\\.matches\\?\\.\\(":focus-visible"\\) === true/u);
-  assert.match(store, /slide\\.classList\\.toggle\\("is-active", !inactive\\)/u);
-  assert.match(cleanCarouselCss, /\\.maison-occasion-slide\\.is-active:not\\(\\[hidden\\]\\)[\\s\\S]*?animation: maison-occasion-slide-enter/u);
-  assert.match(cleanCarouselCss, /@keyframes maison-occasion-slide-enter[\\s\\S]*?opacity: 0[\\s\\S]*?opacity: 1/u);
+  assert.match(store, /dailyOccasionAutoplayTimer = window\.setInterval\([\s\S]*?activateSlide\(activeSlideIndex \+ 1\),\s*4000/u);
+  assert.doesNotMatch(store, /pointerInside|carousel\.addEventListener\("mouseenter"/u);
+  assert.match(store, /pause\.addEventListener\("click",[\s\S]*?manuallyPaused = !manuallyPaused/u);
+  assert.match(store, /focusInside = event\.target\?\.matches\?\.\(":focus-visible"\) === true/u);
+  assert.match(store, /slide\.classList\.toggle\("is-active", !inactive\)/u);
+  assert.match(cleanCarouselCss, /\.maison-occasion-slide\.is-active:not\(\[hidden\]\)[\s\S]*?animation: maison-occasion-slide-enter/u);
+  assert.match(cleanCarouselCss, /@keyframes maison-occasion-slide-enter[\s\S]*?opacity: 0[\s\S]*?opacity: 1/u);
 });
 
 test("La Casa owns the only public footer-free WhatsApp CTA", () => {
