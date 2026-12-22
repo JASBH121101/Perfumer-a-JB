@@ -515,6 +515,52 @@ try {
     null,
     { timeout: 10000 },
   );
+
+  // Validate the full desktop detail composition and light-mode text contrast.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(100);
+  const desktopProductDetail = await page.evaluate(() => {
+    const media = document.querySelector("#product-detail .product-detail-media");
+    const title = document.querySelector("#product-detail .detail-title");
+    const description = document.querySelector("#product-detail .product-detail-description");
+    const note = document.querySelector("#product-detail .product-olfactory-note p");
+    const tag = document.querySelector("#product-detail .product-detail-tags span");
+    const before = document.documentElement.getAttribute("data-theme");
+    document.documentElement.setAttribute("data-theme", "light");
+    const lightNoteColor = note ? getComputedStyle(note).color : "missing";
+    const lightTagColor = tag ? getComputedStyle(tag).color : "missing";
+    const lightNoteBackground = note ? getComputedStyle(note.parentElement).backgroundColor : "missing";
+    if (before === null) document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", before);
+    return {
+      mediaPosition: media ? getComputedStyle(media).position : "missing",
+      mediaTop: media ? getComputedStyle(media).top : "missing",
+      titleFontSize: title ? Number.parseFloat(getComputedStyle(title).fontSize) : 0,
+      descriptionFontSize: description ? Number.parseFloat(getComputedStyle(description).fontSize) : 0,
+      noteFontSize: note ? Number.parseFloat(getComputedStyle(note).fontSize) : 0,
+      notePresent: Boolean(note),
+      detailTagPresent: Boolean(tag),
+      lightNoteColor,
+      lightTagColor,
+      lightNoteBackground,
+    };
+  });
+  check(
+    desktopProductDetail.mediaPosition === "sticky" &&
+    desktopProductDetail.titleFontSize >= 44 &&
+    desktopProductDetail.descriptionFontSize >= 16 &&
+    desktopProductDetail.notePresent &&
+    desktopProductDetail.noteFontSize >= 14 &&
+    desktopProductDetail.lightNoteColor === "rgb(75, 64, 53)" &&
+    desktopProductDetail.detailTagPresent &&
+    desktopProductDetail.lightTagColor === "rgb(77, 54, 26)",
+    "Desktop product detail keeps its gallery visible, scales up copy and preserves light-mode contrast",
+    desktopProductDetail,
+  );
+  report.measurements.desktopProductDetail = desktopProductDetail;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(60);
+
   await page.locator("#add-product-to-order").click();
   await page.waitForFunction(() =>
     document.querySelector("#order-dialog")?.hidden === false &&
