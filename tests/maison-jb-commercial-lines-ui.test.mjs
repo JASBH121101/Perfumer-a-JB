@@ -118,6 +118,9 @@ test("aromatic profiles retain their premium color identities in Admin and publi
   const adminCss = read("public/assets/admin-mobile-pwa.css");
   const store = read("public/assets/store.js");
   const publicCss = read("public/assets/catalog-experience.css");
+  const cardCss = read("public/assets/catalog-mobile-compact-cards.css");
+  const cardRefinements = read("public/assets/catalog-compact-visual-refinements.css");
+  const publicHtml = read("public/index.html");
   assert.match(store, /tag\.dataset\.profile = catalogTagKey\(aromaticProfile\)/u);
   for (const key of ["citrico","dulce","gourmand","amaderado","aromatico","fresco","acuatico","especiado","floral","frutal","avainillado","ambarado","atalcado","cuero","almizclado","verde","herbal","terroso","ahumado","resinoso","cremoso","mineral","ozonico","musgoso"]) {
     assert.ok(adminCss.includes('[data-profile="' + key + '"]'));
@@ -127,4 +130,9 @@ test("aromatic profiles retain their premium color identities in Admin and publi
   assert.match(admin, /AROMATIC_PROFILE_OPTIONS/u);
   assert.match(taxonomy, /"Gourmand"/u);
   assert.match(store, /profileLabel\.textContent = "Perfil aromático"/u);
+  assert.match(cardCss, /\.product-sensory-profile\s*\{[^}]*column-gap:\s*8px;[^}]*row-gap:\s*6px/u);
+  assert.match(cardCss, /\.product-sensory-profile__label\s*\{[^}]*flex:\s*0 0 100%/u);
+  assert.match(cardCss, /\.product-sensory-family\s*\{\s*margin:\s*0/u);
+  assert.match(cardRefinements, /\.product-card--sensory \.product-sensory-profile\s*\{[^}]*column-gap:\s*8px !important;[^}]*row-gap:\s*6px !important/u);
+  assert.match(publicHtml, /catalog-mobile-compact-cards\.css\?[^"]*profile-chip-spacing=20261222-v1/u);
 });
