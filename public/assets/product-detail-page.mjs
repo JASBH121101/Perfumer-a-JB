@@ -101,7 +101,7 @@ export function initializeProductDetailPage(dependencies) {
         const audienceMarkup = audience
           ? '<span class="related-product-audience" data-audience="' + audience.toLocaleLowerCase("es") + '">' + escapeHtml(audienceLabel) + '</span>'
           : "";
-        const category = String(item.categoryName ?? "").trim();
+        const category = getCatalogCategoryLabel(item.categoryName ?? "") || String(item.categoryName ?? "").trim();
         const categoryMarkup = category
           ? '<span class="related-product-category">' + escapeHtml(category) + '</span>'
           : "";
