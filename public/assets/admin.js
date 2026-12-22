@@ -10,12 +10,12 @@ const templateFields = {
     ["classification","Tipo de producto","select",["Original","Inspiración","Genérico"]],
     ["brand","Marca comercial","text"],["inspiredBy","Fragancia de referencia","text"],
     ["concentration","Concentración","select",["EDT","EDP","Parfum","Extrait"]],
-    ["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]],
+    ["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Dama","Caballero","Unisex"]],
     ["olfactoryFamily","Familia olfativa","select",["Floral","Amaderada","Cítrica","Oriental","Aromática","Dulce","Fresca","Chipre","Cuero","Otra"]],
     ["olfactoryNotes","Notas olfativas","textarea"]
   ],
-  "body-mist":[["brand","Marca comercial","text"],["aroma","Aroma","text"],["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]],["olfactoryFamily","Familia olfativa","select",["Floral","Frutal","Cítrica","Dulce","Fresca","Amaderada","Otra"]]],
-  sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]]],
+  "body-mist":[["brand","Marca comercial","text"],["aroma","Aroma","text"],["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Dama","Caballero","Unisex"]],["olfactoryFamily","Familia olfativa","select",["Floral","Frutal","Cítrica","Dulce","Fresca","Amaderada","Otra"]]],
+  sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público","select",["Dama","Caballero","Unisex"]]],
   decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]]
 };
 const productTypes = {
