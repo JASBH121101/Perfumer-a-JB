@@ -29,7 +29,7 @@ test("Advisor FAB yields every occasion-carousel hit target after content and im
   assert.ok(store.includes('occasionLayoutRoot.addEventListener("load"'));
   assert.ok(store.includes('window.addEventListener("pageshow", scheduleAdvisorFabLayoutSettleChecks)'));
   assert.ok(store.includes('window.addEventListener("resize", scheduleAdvisorFabLayoutSettleChecks'));
-  assert.ok(store.includes('"#availability-filter-wrap",\n      "#inspiration-filter-wrap"' ));
+  assert.match(store, /"#availability-filter-wrap",\s*"#inspiration-filter-wrap"/u);
   assert.ok(store.includes("[120, 360].map(delay =>"));
   assert.ok(carouselAudit.includes("advisorFabKeepsTwelvePixelClearanceFromOccasionActions"));
   assert.ok(carouselAudit.includes("advisorFabCarouselClearanceOverlapCount"));
