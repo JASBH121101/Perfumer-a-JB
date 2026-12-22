@@ -937,9 +937,11 @@ function renderOccasionDiscoverySections(products) {
     refreshPauseControl();
     startAutoplay();
   });
-  carousel.addEventListener("focusin", () => {
-    focusInside = true;
-    stopAutoplay();
+  carousel.addEventListener("focusin", event => {
+    // Pause for keyboard-visible focus, but do not freeze after a mouse click
+    // leaves focus on an arrow or CTA button.
+    focusInside = event.target?.matches?.(":focus-visible") === true;
+    if (focusInside) stopAutoplay();
   });
   carousel.addEventListener("focusout", event => {
     if (!carousel.contains(event.relatedTarget)) {
