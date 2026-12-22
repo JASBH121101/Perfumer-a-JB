@@ -674,6 +674,26 @@ test("Dark Luxury product labels meet stronger contrast and Light Mode keeps dar
   assert.match(globalThemeCss, /\.product-sensory-family[\s\S]*?border-color: #D4AF37 !important/u);
 });
 
+test("desktop fragrance actions and carousel controls have larger, usable targets", () => {
+  assert.match(globalThemeCss, /@media \(min-width: 1101px\)[\s\S]*?\.maison-occasion-slide__cta[\s\S]*?min-height: 56px/u);
+  assert.match(globalThemeCss, /\.maison-occasion-carousel__arrow[\s\S]*?width: 48px;[\s\S]*?height: 48px/u);
+  assert.match(globalThemeCss, /\.maison-occasion-carousel__pause[\s\S]*?min-height: 48px/u);
+  assert.match(globalThemeCss, /@media \(min-width: 901px\)[\s\S]*?\.product-detail-actions \.button[\s\S]*?min-height: 56px/u);
+  assert.match(globalThemeCss, /\.product-detail-actions #add-product-to-order[\s\S]*?min-height: 58px/u);
+});
+
+test("olfactory notes are inset, structured and responsive instead of touching the left edge", () => {
+  assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-notes[\s\S]*?padding: 24px clamp\(18px, 2\.2vw, 28px\) 26px/u);
+  assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-note-grid[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/u);
+  assert.match(globalThemeCss, /@media \(max-width: 650px\)[\s\S]*?\.product-detail-summary \.product-olfactory-note-grid[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/u);
+});
+
+test("Light Mode aromatic tags use an opaque warm fill and high-contrast dark text", () => {
+  assert.match(globalThemeCss, /html\[data-theme="light"\] body\[data-theme="light"\][\s\S]*?\.product-sensory-family[\s\S]*?background: #F2E4CC !important/u);
+  assert.match(globalThemeCss, /color: #35210F !important;[\s\S]*?-webkit-text-fill-color: #35210F !important/u);
+  assert.match(globalThemeCss, /\.product-sensory-profile \{[\s\S]*?opacity: 1 !important/u);
+});
+
 test("Asesor JB uses a short accessible label and adapts to narrow screens", () => {
   assert.match(html, /aria-label="Abrir Asesor JB"[^>]*title="Asesor JB"/u);
   assert.match(html, /<span class="advisor-fab-label">Asesor JB<\/span>/u);
