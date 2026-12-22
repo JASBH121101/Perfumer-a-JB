@@ -209,7 +209,7 @@ test("Inventory audience chart uses catalog audience and the stock-weighted brea
   assert.match(adminHtml, /Inventario por género/u);
   assert.match(adminJs, /buildInventoryAudienceBreakdown\(data\.products\)/u);
   assert.match(adminJs, /renderInventoryAudienceChart\(\)/u);
-  assert.match(adminJs, /\["audience","Público objetivo","select",\["Mujer","Hombre","Unisex"\]\]/u);
+  assert.match(adminJs, /\["audience","Público objetivo","select",\["Dama","Caballero","Unisex"\]\]/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v118/u);
 });
 
