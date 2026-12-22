@@ -778,7 +778,8 @@ body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .com
 }
 
 body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image > .product-image-open {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 2;
   display: block;
   width: 100%;
