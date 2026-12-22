@@ -226,7 +226,7 @@ function productClassification(attributes) {
 
 function formatAudienceLabel(value) {
   const normalized = clean(value).normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/gu, "")
+    .replace(/[\u0300-\u036f]/gu, "")
     .toLocaleLowerCase("es").trim();
   if (["dama", "mujer", "femenino", "femenina", "women", "woman"].includes(normalized)) return "Dama";
   if (["caballero", "hombre", "masculino", "masculina", "men", "man"].includes(normalized)) return "Caballero";
