@@ -69,9 +69,11 @@ test("catalog mobile navigation audit validates separate aromatic-profile chips"
   assert.match(audit, /profileChipCount >= 3/u);
   assert.match(audit, /profileChipTexts\.includes\("Gourmand"\)/u);
   assert.match(audit, /profileGeometry\.labelFullRow/u);
-  assert.match(audit, /profileGeometry\.minimumChipGap >= 7/u);
+  assert.match(audit, /profileGeometry\.columnGap === "8px"/u);
+  assert.match(audit, /profileGeometry\.rowGap === "6px"/u);
   assert.match(audit, /profileGeometry\.labelToChipGap >= 5/u);
-  assert.match(audit, /desktopProfileGeometry\.minimumChipGap >= 7/u);
+  assert.match(audit, /desktopProfileGeometry\.columnGap === "8px"/u);
+  assert.match(audit, /desktopProfileGeometry\.rowGap === "6px"/u);
   assert.match(audit, /Desktop product cards render separated aromatic-profile chips/u);
   assert.match(audit, /profileChipBorderWidth === "1px"/u);
   assert.match(storefront, /profileLabel\.textContent = "Perfil aromático"/u);
