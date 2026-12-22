@@ -80,7 +80,7 @@ test("La Casa owns the only public footer-free WhatsApp CTA", () => {
 test("mobile occasion carousel restores readable label and description sizes over compact base styles", () => {
   assert.ok(html.includes("catalog-mobile-carousel-readability.css?v=20261217-mobile-carousel-readability-v1"));
   assert.ok(densityCss.includes("font-size: 10.5px"), "The original compact base remains in place outside the mobile override.");
-  assert.ok(mobileCarouselCss.includes("font-size: 13px"), "The occasion label and expand action use readable mobile type.");
+  assert.ok(mobileCarouselCss.includes("font-size: 13px"), "The occasion label and profile chips use readable mobile type.");
   assert.ok(mobileCarouselCss.includes("font-size: 15.5px"), "The commercial description uses readable mobile type.");
   assert.ok(mobileCarouselCss.includes("font-size: 16px"), "The price has a clear mobile hierarchy.");
 });
@@ -117,7 +117,7 @@ test("desktop carousel places product storytelling beside the perfume while mobi
 });
 
 test("occasion carousel has no orphaned description-expansion styles or controls", () => {
-  const obsoleteDescriptionUi = /description-toggle|is-description-expanded|\\.maison-occasion-slide__description\\.is-expanded/u;
+  const obsoleteDescriptionUi = /description-toggle|is-description-expanded|maison-occasion-slide__description\.is-expanded/u;
   for (const [name, source] of [
     ["store runtime", store],
     ["public shell", html],
