@@ -470,3 +470,12 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
   font-size: 12px;
   line-height: 1.2;
 }
+
+/* Center stock-status labels within the card header on narrow screens. */
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-status-strip {
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+}
