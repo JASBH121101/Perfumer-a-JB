@@ -45,7 +45,7 @@
   object-fit: contain;
   object-position: center;
   transform: none;
-  filter: drop-shadow(0 22px 26px rgba(0,0,0,.34));
+  filter: none;
   transition: transform .2s ease;
 }
 #occasion-discovery-sections .maison-occasion-slide__image-open:hover .maison-occasion-slide__image {
