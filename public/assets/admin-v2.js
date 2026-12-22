@@ -2163,7 +2163,7 @@ function renderInventoryAudienceChart() {
       " (" + percentFormat.format(segment.share * 100) + "%)";
   }).join("; ");
   const accessibleSummary = "Distribución de " + numberFormat.format(summary.totalUnits) +
-    " unidades por género. " + description + ".";
+    " unidades por público objetivo. " + description + ".";
   host.innerHTML =
     '<div class="inventory-audience-chart-layout">' +
       '<svg class="inventory-audience-donut" viewBox="0 0 180 180" role="img" aria-label="' + escapeHtml(accessibleSummary) + '">' +
