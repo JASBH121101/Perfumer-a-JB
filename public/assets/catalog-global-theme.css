@@ -791,3 +791,179 @@ body[data-storefront-template][data-storefront-campaign] .site-footer .footer-no
     transition: none;
   }
 }
+
+
+/* MAISON JB — full-bleed fragrance photography with a crisp, undistorted bottle. */
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image {
+  position: relative !important;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, #30242A 0%, #241B20 52%, #111114 100%) !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image > .product-visual__backdrop {
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  filter: blur(26px) brightness(.62) saturate(1.08) !important;
+  opacity: .96;
+  transform: scale(1.14);
+  pointer-events: none;
+  user-select: none;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(115deg, rgba(17,17,20,.12), rgba(17,17,20,.24) 58%, rgba(17,17,20,.38));
+  pointer-events: none;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image > .product-image-open {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image .product-image-frame {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image .product-image-frame > img {
+  position: relative;
+  z-index: 2;
+  object-fit: contain !important;
+  object-position: center;
+  background: transparent !important;
+}
+
+/* Product detail uses the same full-bleed background treatment as catalog cards. */
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, #30242A 0%, #241B20 52%, #111114 100%) !important;
+}
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main > .detail-gallery-backdrop {
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  padding: 0 !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  filter: blur(34px) brightness(.60) saturate(1.08) !important;
+  opacity: .96;
+  transform: scale(1.14);
+  pointer-events: none;
+  user-select: none;
+}
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(115deg, rgba(17,17,20,.12), rgba(17,17,20,.25) 58%, rgba(17,17,20,.4));
+  pointer-events: none;
+}
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main > #product-main-image {
+  position: relative;
+  z-index: 2;
+  object-fit: contain !important;
+  object-position: center;
+  background: transparent !important;
+}
+
+/* Group detail classification and availability into separated, responsive chips. */
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  column-gap: 12px !important;
+  row-gap: 10px !important;
+  width: 100%;
+  min-width: 0;
+  margin: 12px 0 16px;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .detail-product-inspiration,
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .product-detail-availability {
+  display: inline-flex !important;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  margin: 0 !important;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .detail-product-inspiration {
+  padding: 7px 12px;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .product-detail-availability {
+  padding: 7px 12px;
+}
+body[data-storefront-template][data-storefront-campaign] .product-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px !important;
+  row-gap: 9px !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-profile {
+  column-gap: 12px !important;
+  row-gap: 9px !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card .product-sensory-family {
+  padding: 4px 9px !important;
+}
+
+@media (max-width: 650px) {
+  body[data-storefront-template][data-storefront-campaign] .product-detail-badges {
+    column-gap: 10px !important;
+    row-gap: 9px !important;
+    margin: 10px 0 14px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .detail-product-inspiration,
+  body[data-storefront-template][data-storefront-campaign] .product-detail-badges > .product-detail-availability {
+    min-height: 30px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+
+/* In Light Mode keep the same filled photograph, but soften the blurred field. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image > .product-visual__backdrop {
+  filter: blur(26px) brightness(.92) saturate(.82) !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .detail-gallery-main > .detail-gallery-backdrop {
+  filter: blur(34px) brightness(.92) saturate(.82) !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(#product-grid, .commercial-line-section__grid) > .product-card--sensory > .product-visual.has-image::after,
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .detail-gallery-main::after {
+  background: linear-gradient(115deg, rgba(247,243,235,.12), rgba(247,243,235,.24) 58%, rgba(247,243,235,.34));
+}
+
