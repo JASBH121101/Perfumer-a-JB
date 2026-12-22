@@ -992,7 +992,7 @@ test("product availability sits in a dedicated strip above the photo", async () 
   assert.ok(compact.includes(".product-status-strip .product-availability"));
   assert.match(compact, /@media \(max-width: 650px\)[\s\S]*?product-card--sensory > \.product-status-strip\s*\{[^}]*justify-content: center !important;/u);
   assert.match(compact, /product-status-strip \.product-availability\s*\{\s*text-align: center !important;/u);
-  assert.match(html, /catalog-compact-visual-refinements\.css\?[^"]*mobile-status-center=20261222-v1/u);
+  assert.match(html, /catalog-compact-visual-refinements\.css\?[^"]*mobile-status-center=20261222-v2/u);
   assert.ok(compact.includes("grid-template-rows: 30px minmax(130px,auto) auto !important"));
   assert.ok(compact.includes("flex-flow: row nowrap !important"));
   assert.ok(compact.includes("min-height: 36px !important"));
