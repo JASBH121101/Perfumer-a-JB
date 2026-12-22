@@ -682,6 +682,24 @@ test("desktop fragrance actions and carousel controls have larger, usable target
   assert.match(globalThemeCss, /\.product-detail-actions #add-product-to-order[\s\S]*?min-height: 58px/u);
 });
 
+test("desktop product details increase type and compact spacing without changing tablet or mobile", () => {
+  const start = globalThemeCss.lastIndexOf("@media (min-width: 1101px)");
+  assert.ok(start >= 0, "A dedicated PC-only product-detail block must exist.");
+  const desktopRules = globalThemeCss.slice(start);
+  assert.match(desktopRules, /\.product-detail-summary \.detail-title\s*\{[^}]*font-size: clamp\(46px, 3\.7vw, 58px\)/u);
+  assert.match(desktopRules, /\.product-detail-description\s*\{[^}]*font-size: 16px;[^}]*line-height: 1\.6/u);
+  assert.match(desktopRules, /\.product-olfactory-note p\s*\{[^}]*font-size: 15px;[^}]*line-height: 1\.5/u);
+  assert.match(desktopRules, /\.detail-attributes\s*\{[^}]*gap: 10px;[^}]*margin-top: 18px/u);
+  assert.match(desktopRules, /\.detail-attributes dd\s*\{[^}]*font-size: 15px/u);
+  assert.match(desktopRules, /\.product-detail-actions \.button\s*\{[^}]*font-size: 15px !important/u);
+  assert.doesNotMatch(desktopRules, /@media \(max-width:\s*(650|900|1100)px\)/u);
+  assert.match(catalogNavigationAudit, /desktopProductDetailMatrix/u);
+  assert.match(catalogNavigationAudit, /summaryChildOverlaps/u);
+  assert.match(catalogNavigationAudit, /attributeTileOverlaps/u);
+  assert.match(catalogNavigationAudit, /actionControlOverlaps/u);
+  assert.match(catalogNavigationAudit, /desktop-1280[\s\S]*?desktop-1440[\s\S]*?desktop-1920/u);
+});
+
 test("olfactory notes are inset, structured and responsive instead of touching the left edge", () => {
   assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-notes[\s\S]*?padding: 24px clamp\(18px, 2\.2vw, 28px\) 26px/u);
   assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-note-grid[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/u);
