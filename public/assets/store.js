@@ -808,17 +808,8 @@ function renderOccasionDiscoverySections(products) {
       imageOpen.dataset.imagePreview = cover;
       imageOpen.dataset.imageAlt = "Fotografía de " + String(product.name || "la fragancia");
       imageOpen.setAttribute("aria-label", "Ampliar fotografía de " + String(product.name || "la fragancia"));
-      // A decorative blurred copy fills the media stage edge-to-edge;
-      // the original foreground photo remains crisp and keeps its natural ratio.
-      const backdrop = document.createElement("img");
-      backdrop.className = "maison-occasion-slide__backdrop";
-      backdrop.src = cover;
-      backdrop.alt = "";
-      backdrop.width = 1000;
-      backdrop.height = 1000;
-      backdrop.loading = slideIndex === 0 ? "eager" : "lazy";
-      backdrop.decoding = "async";
-      backdrop.setAttribute("aria-hidden", "true");
+      // Use one original product photo only. The media stage supplies a solid
+      // Maison JB color field around the portrait photo; no blurred duplicate.
       const image = document.createElement("img");
       image.className = "maison-occasion-slide__image";
       image.src = cover;
@@ -829,7 +820,7 @@ function renderOccasionDiscoverySections(products) {
       image.decoding = "async";
       if (slideIndex === 0) image.fetchPriority = "high";
       imageOpen.append(image);
-      media.append(backdrop, imageOpen);
+      media.append(imageOpen);
     } else {
       const imageFallback = document.createElement("span");
       imageFallback.className = "maison-occasion-slide__fallback";
