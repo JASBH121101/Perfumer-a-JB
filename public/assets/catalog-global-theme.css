@@ -624,3 +624,14 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   opacity: 1 !important;
   text-shadow: none !important;
 }
+
+
+@media (max-width: 650px) {
+  html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-note p {
+    font-size: 12px !important;
+    line-height: 1.55;
+  }
+  html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] .product-olfactory-note span {
+    font-size: 10px !important;
+  }
+}
