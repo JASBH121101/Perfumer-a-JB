@@ -164,7 +164,8 @@ export function initializeProductDetailPage(dependencies) {
         value !== null && value !== "" && !(Array.isArray(value) && value.length === 0) &&
         !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key) &&
         !["topNotes","heartNotes","baseNotes","olfactoryNotes"].includes(key))
-        .map(([key, value]) => [key, Array.isArray(value) ? value.join(", ")
+        .map(([key, value]) => [key, key === "audience" ? formatProductAudienceLabel(value)
+          : Array.isArray(value) ? value.join(", ")
           : typeof value === "boolean" ? (value ? "Sí" : "No") : String(value)]);
       const primaryPublicContact = (Array.isArray(product.contacts) ? product.contacts : [])
         .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
