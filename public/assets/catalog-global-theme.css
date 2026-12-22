@@ -755,7 +755,7 @@ body[data-storefront-template][data-storefront-campaign] .site-footer .footer-no
   object-fit: contain;
   object-position: center;
   transform: none !important;
-  filter: drop-shadow(0 16px 22px rgba(0,0,0,.24)) !important;
+  filter: none !important;
 }
 @media (max-width: 650px) {
   #occasion-discovery-sections .maison-occasion-slide__media {
