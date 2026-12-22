@@ -73,7 +73,7 @@ test("Admin PWA ships the studio module and invalidates the previous shell cache
   assert.ok(studio.includes("studio-scenes/burgundy-marble-black.svg"));
   assert.ok(studio.includes("studio-scenes/blue-night-marble.svg"));
   assert.match(studio,/PRODUCT_IMAGE_STUDIO_LAYOUT/u);
-  assert.match(admin,/fondo limpio de estudio con una sombra suave de apoyo/u);
+  assert.match(admin,/La fotografía principal sigue siendo la original/u);
   assert.match(admin,/sin mesas ni objetos/u);
   assert.match(admin,/Borgoña · mármol claro/u);
   assert.match(admin,/Borgoña · mármol negro/u);
