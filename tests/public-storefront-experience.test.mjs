@@ -18,6 +18,7 @@ const compactVisualCss = readFileSync(new URL("../public/assets/catalog-compact-
 const aromaticVisualCss = readFileSync(new URL("../public/assets/aromatic-visual-scenes.css", import.meta.url), "utf8");
 const hybridNavigationCss = readFileSync(new URL("../public/assets/maison-jb-luxury-hybrid-phase1.css", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
+const advisorFinalCss = readFileSync(new URL("../public/assets/maison-jb-copy-advisor-final.css", import.meta.url), "utf8");
 const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
 const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
 const modalScrollLock = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.mjs", import.meta.url), "utf8");
@@ -673,8 +674,8 @@ test("Asesor JB uses a short accessible label and adapts to narrow screens", () 
   assert.match(html, /aria-label="Abrir Asesor JB"[^>]*title="Asesor JB"/u);
   assert.match(html, /<span class="advisor-fab-label">Asesor JB<\/span>/u);
   assert.doesNotMatch(html, /Asesor MAISON JB/u);
-  assert.match(globalThemeCss, /max-width: min\(112px, calc\(100vw - 20px\)\)/u);
-  assert.match(globalThemeCss, /max-width: min\(104px, calc\(100vw - 16px\)\)/u);
+  assert.match(advisorFinalCss, /max-width: min\(112px, calc\(100vw - 20px\)\)/u);
+  assert.match(advisorFinalCss, /max-width: min\(104px, calc\(100vw - 16px\)\)/u);
 });
 
 test("photo backdrops lift the product image colors while preserving the crisp foreground photo", () => {
