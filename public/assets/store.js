@@ -519,7 +519,20 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
 
       picture.append(image);
       imageOpen.append(picture);
-      visual.append(imageOpen);
+
+      // A blurred copy of the same product photo fills the entire card stage.
+      // The foreground image remains crisp and keeps its original proportions.
+      const backdrop = document.createElement("img");
+      backdrop.className = "product-visual__backdrop";
+      backdrop.src = cover;
+      backdrop.alt = "";
+      backdrop.width = 1000;
+      backdrop.height = 1000;
+      backdrop.loading = index < 2 ? "eager" : "lazy";
+      backdrop.decoding = "async";
+      backdrop.setAttribute("aria-hidden", "true");
+
+      visual.append(backdrop, imageOpen);
     } else {
       visual = document.createElement("div");
       visual.className = "product-visual";
