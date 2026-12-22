@@ -55,7 +55,7 @@ test("related product cards show the saved audience and prioritize matching audi
     getCatalogCategoryLabel: value => value,
     getAvailabilityPresentation: () => ({ key: "on-order", label: "Bajo pedido" }),
     buildProductInquiryMessage: () => "Consulta",
-    attributeLabels: {},
+    attributeLabels: { audience: "Público" },
     safeWhatsAppContactUrl: () => null,
     getCatalogProducts: () => [product, other, related],
     onAddToOrder() {},
@@ -65,6 +65,7 @@ test("related product cards show the saved audience and prioritize matching audi
   });
   await page.render("source");
   assert.match(detail.innerHTML, /class="related-product-audience" data-audience="hombre">Caballero<\/span>/u);
+  assert.match(detail.innerHTML, /<dt>Público<\/dt><dd>Caballero<\/dd>/u);
   assert.match(detail.innerHTML, /Fragancia sugerida/u);
   assert.ok(detail.innerHTML.indexOf('data-related-product="related"') < detail.innerHTML.indexOf('data-related-product="other"'), "matching audience must rank ahead of a different audience");
   assert.match(detail.innerHTML, /C\$750\.00/u);
