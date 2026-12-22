@@ -519,20 +519,12 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
 
       picture.append(image);
       imageOpen.append(picture);
-
-      // A blurred copy of the same product photo fills the entire card stage.
-      // The foreground image remains crisp and keeps its original proportions.
-      const backdrop = document.createElement("img");
-      backdrop.className = "product-visual__backdrop";
-      backdrop.src = cover;
-      backdrop.alt = "";
-      backdrop.width = 1000;
-      backdrop.height = 1000;
-      backdrop.loading = index < 2 ? "eager" : "lazy";
-      backdrop.decoding = "async";
-      backdrop.setAttribute("aria-hidden", "true");
-
-      visual.append(backdrop, imageOpen);
+      // Source fragrance photos use a portrait 3:4 frame. Match the stage to
+      // that ratio so the original photograph fills the card without blur,
+      // side bars or cropping the bottle.
+      image.width = 900;
+      image.height = 1200;
+      visual.append(imageOpen);
     } else {
       visual = document.createElement("div");
       visual.className = "product-visual";
