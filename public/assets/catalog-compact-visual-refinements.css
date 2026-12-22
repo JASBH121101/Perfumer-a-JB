@@ -396,7 +396,8 @@ body[data-storefront-template][data-storefront-campaign] .product-status-strip .
     gap: 3px !important;
   }
   body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-sensory-profile {
-    gap: 3px !important;
+    column-gap: 8px !important;
+    row-gap: 6px !important;
   }
   body[data-storefront-template][data-storefront-campaign] #product-grid > .product-card--sensory .product-sensory-family {
     padding: 1px 5px !important;
