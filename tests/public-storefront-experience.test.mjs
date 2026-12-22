@@ -178,6 +178,10 @@ test("floating advisor yields to the complete product card on mobile, tablet and
   assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
   assert.match(store, /catalogueLayoutRoot\.querySelectorAll\("\.product-card"\)/u);
   assert.match(store, /catalogueResizeObserver = new ResizeObserver\(scheduleAdvisorFabObstructionCheck\)/u);
+  assert.match(store, /catalogueLayoutRoot\.querySelectorAll\(\[[\s\S]*?#availability-filter-wrap[\s\S]*?\.join\(", "\)\)/u);
+  assert.match(store, /function scheduleAdvisorFabLayoutSettleChecks\(\)/u);
+  assert.match(store, /\[120, 360\]\.map\(delay =>/u);
+  assert.match(store, /window\.addEventListener\("orientationchange", scheduleAdvisorFabLayoutSettleChecks/u);
   assert.match(store, /observeCatalogueObstructionTargets\(\)/u);
   assert.match(store, /observeCatalogueObstructionTargets\(\);\s*observeOccasionObstructionTargets\(\)/u);
   const renderBlock = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
