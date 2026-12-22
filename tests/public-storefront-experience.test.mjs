@@ -981,9 +981,10 @@ test("MAISON JB mobile product cards keep availability outside product imagery",
   assert.ok(compactCardsCss.includes(".product-card-specs"));
   assert.ok(compactCardsCss.includes(".product-bottom"));
 });
-test("Chromium measures compact mobile card height, square image, readable profile and separate availability", () => {
+test("Chromium measures compact mobile card height, portrait 3:4 image, readable profile and separate availability", () => {
   assert.match(catalogNavigationAudit, /compactCardGeometry/u);
-  assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 1\) <= 0\.03/u);
+  assert.match(catalogNavigationAudit, /Math\.abs\(compactCardGeometry\.imageRatio - 0.75\) <= 0\.03/u);
+  assert.match(catalogNavigationAudit, /compactCardGeometry\\.computedAspectRatio === "3 \/ 4"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.cardHeight <= compactCardGeometry\.imageHeight \+ 215/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.kindDisplay === "none"/u);
   assert.match(catalogNavigationAudit, /compactCardGeometry\.profileLabelText === "Perfil aromático"/u);
