@@ -17,6 +17,10 @@ test("Advisor FAB yields every occasion-carousel hit target after content and im
   assert.ok(store.includes('...document.querySelectorAll(".maison-occasion-slide__cta, .maison-occasion-carousel__controls, .maison-occasion-slide__image-open")'));
   assert.ok(store.includes('const ADVISOR_COLLISION_CLEARANCE_PX = 12;'));
   assert.ok(store.includes('const occasionLayoutRoot = $("#occasion-discovery-sections");'));
+  assert.ok(store.includes('const campaignBannerLayoutRoot = $("#storefront-campaign-banner");'));
+  assert.ok(store.includes("campaignBannerLayoutRoot,"));
+  assert.ok(store.includes("...document.querySelectorAll(catalogueObstructionSelectors)"));
+  assert.ok(store.includes("[catalogueLayoutRoot, campaignBannerLayoutRoot, occasionLayoutRoot].filter(Boolean)"));
   assert.ok(store.includes("obstructionLayoutObserver.observe(root"));
   assert.ok(store.includes("new ResizeObserver(scheduleAdvisorFabObstructionCheck)"));
   assert.ok(store.includes("observeOccasionObstructionTargets();"));
