@@ -337,7 +337,9 @@ try {
           labelHeight: labelRect?.height ?? 0,
           labelToChipGap: labelRect && chipRects[0] ? chipRects[0].top - labelRect.bottom : -1,
           labelFullRow: Boolean(rect && labelRect && labelRect.width >= rect.width - 1),
-          minimumChipGap: horizontalGaps.length ? Math.min(...horizontalGaps) : Number.POSITIVE_INFINITY,
+          minimumChipGap: horizontalGaps.length ? Math.min(...horizontalGaps) : -1,
+          columnGap: profile ? getComputedStyle(profile).columnGap : "missing",
+          rowGap: profile ? getComputedStyle(profile).rowGap : "missing",
           chips: profileChips.map((chip, index) => ({
             text: chip.textContent.trim(),
             width: chipRects[index]?.width ?? 0,
@@ -408,7 +410,8 @@ try {
     compactCardGeometry.profileChipWhiteSpace === "normal" &&
     compactCardGeometry.profileGeometry.labelFullRow &&
     compactCardGeometry.profileGeometry.labelToChipGap >= 5 &&
-    compactCardGeometry.profileGeometry.minimumChipGap >= 7 &&
+    compactCardGeometry.profileGeometry.columnGap === "8px" &&
+    compactCardGeometry.profileGeometry.rowGap === "6px" &&
     !compactCardGeometry.cardText.includes("Aromática, amaderada, especiada y cálida") &&
     compactCardGeometry.availabilityPosition === "static" &&
     !compactCardGeometry.availabilityInsideInfo &&
@@ -448,11 +451,12 @@ try {
       cardWidth: card?.getBoundingClientRect().width ?? 0,
       display: profile ? getComputedStyle(profile).display : "missing",
       columnGap: profile ? getComputedStyle(profile).columnGap : "missing",
+      rowGap: profile ? getComputedStyle(profile).rowGap : "missing",
       profileWidth: profileRect?.width ?? 0,
       labelWidth: labelRect?.width ?? 0,
       labelFullRow: Boolean(profileRect && labelRect && labelRect.width >= profileRect.width - 1),
       labelToChipGap: labelRect && chipRects[0] ? chipRects[0].top - labelRect.bottom : -1,
-      minimumChipGap: gaps.length ? Math.min(...gaps) : Number.POSITIVE_INFINITY,
+      minimumChipGap: gaps.length ? Math.min(...gaps) : -1,
       chipCount: chips.length,
     };
   });
@@ -461,7 +465,8 @@ try {
     desktopProfileGeometry.chipCount >= 3 &&
     desktopProfileGeometry.labelFullRow &&
     desktopProfileGeometry.labelToChipGap >= 5 &&
-    desktopProfileGeometry.minimumChipGap >= 7,
+    desktopProfileGeometry.columnGap === "8px" &&
+    desktopProfileGeometry.rowGap === "6px",
     "Desktop product cards render separated aromatic-profile chips below their own label",
     desktopProfileGeometry,
   );
