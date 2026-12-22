@@ -116,6 +116,21 @@ test("desktop carousel places product storytelling beside the perfume while mobi
   assert.ok(cleanCarouselCss.includes("display: none !important;"));
 });
 
+test("occasion carousel has no orphaned description-expansion styles or controls", () => {
+  const obsoleteDescriptionUi = /description-toggle|is-description-expanded|\\.maison-occasion-slide__description\\.is-expanded/u;
+  for (const [name, source] of [
+    ["store runtime", store],
+    ["public shell", html],
+    ["advisor polish stylesheet", polishCss],
+    ["advisor final stylesheet", finalUxCss],
+    ["mobile carousel stylesheet", mobileCarouselCss],
+  ]) {
+    assert.doesNotMatch(source, obsoleteDescriptionUi, name + " must not reference controls the carousel no longer renders");
+  }
+  assert.match(finalUxCss, /\\.maison-occasion-slide__description\\s*\\{[\\s\\S]*?-webkit-line-clamp:\\s*3/u);
+  assert.match(mobileCarouselCss, /#occasion-discovery-sections \\.maison-occasion-slide__description\\s*\\{[\\s\\S]*?font-size:\\s*15\\.5px/u);
+});
+
 test("mobile advisor textarea uses readable dark-mode contrast and compact floating action", () => {
   assert.match(html, /class="advisor-fab-label"/u);
   assert.match(html, /aria-label="Abrir Asesor JB"/u);
