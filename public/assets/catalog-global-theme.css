@@ -736,7 +736,7 @@ body[data-storefront-template][data-storefront-campaign] .site-footer .footer-no
   user-select: none;
 }
 #occasion-discovery-sections .maison-occasion-slide__media::after {
-  content: "";
+  content: "" !important;
   position: absolute;
   z-index: 1;
   inset: 0;
