@@ -42,12 +42,13 @@ test("occasion carousel is compact without clipping the product photography", ()
   assert.match(carouselCss, /\.maison-occasion-slide__image-open\s*\{/u);
 });
 
-test("occasion carousel fills the whole image stage with a blurred backdrop and keeps the bottle photo crisp", () => {
-  assert.match(store, /maison-occasion-slide__backdrop/u);
-  assert.match(store, /media\.append\(backdrop, imageOpen\)/u);
-  assert.match(globalThemeCss, /\.maison-occasion-slide__backdrop\s*\{[\s\S]*?object-fit:\s*cover[\s\S]*?filter:\s*blur\(26px\)/u);
-  assert.match(globalThemeCss, /\.maison-occasion-slide__image\s*\{[\s\S]*?object-fit:\s*contain[\s\S]*?drop-shadow/u);
-  assert.match(globalThemeCss, /\.maison-occasion-slide__media\s*\{[\s\S]*?padding:\s*0 !important/u);
+test("occasion carousel uses one crisp product photo over a solid full-stage brand background", () => {
+  assert.doesNotMatch(store, /maison-occasion-slide__backdrop|media\.append\(backdrop/u);
+  assert.match(store, /imageOpen\.append\(image\);\s*media\.append\(imageOpen\)/u);
+  assert.match(globalThemeCss, /\.maison-occasion-slide__media\s*\{[\s\S]*?background: #472B35 !important/u);
+  assert.match(globalThemeCss, /\.maison-occasion-slide__backdrop\s*\{\s*display: none !important/u);
+  assert.match(globalThemeCss, /\.maison-occasion-slide__image\s*\{[\s\S]*?object-fit: contain[\s\S]*?drop-shadow/u);
+  assert.doesNotMatch(globalThemeCss, /\.maison-occasion-slide__backdrop\s*\{[^}]*filter:\s*blur/u);
 });
 
 test("La Casa owns the only public footer-free WhatsApp CTA", () => {
