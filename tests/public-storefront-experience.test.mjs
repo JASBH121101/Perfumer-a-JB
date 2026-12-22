@@ -29,6 +29,7 @@ const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url)
 const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 const desktopStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const globalThemeCss = readFileSync(new URL("../public/assets/catalog-global-theme.css", import.meta.url), "utf8");
 const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
 const editorialControlsCss = readFileSync(new URL("../public/assets/catalog-editorial-controls.css", import.meta.url), "utf8");
@@ -631,6 +632,15 @@ test("MAISON JB product-detail surfaces and olfactory notes use Dark Luxury inst
   assert.match(darkLuxuryCss, /\.product-detail-summary \.detail-attributes>div\{[^}]*background:#30242A/u);
 });
 
+test("product detail uses a sticky larger desktop gallery and readable light-mode sensory labels and notes", () => {
+  assert.match(shopifyCss, /@media \(min-width: 1100px\)[\s\S]*?\.product-detail-media\s*\{\s*position: sticky/u);
+  assert.match(shopifyCss, /\.product-detail-summary \.detail-title\s*\{[^}]*font-size: clamp\(44px, 4\.1vw, 62px\)/u);
+  assert.match(shopifyCss, /\.product-detail-description\s*\{[^}]*font-size: 16px/u);
+  assert.match(shopifyCss, /\.product-olfactory-note p\s*\{[^}]*font-size: 14px/u);
+  assert.match(globalThemeCss, /html\[data-theme="light"\][\s\S]*?\.product-detail-tags span,[\s\S]*?\.product-sensory-family[\s\S]*?color: #4D361A !important/u);
+  assert.match(globalThemeCss, /html\[data-theme="light"\][\s\S]*?\.product-olfactory-note p\s*\{[^}]*color: #4B4035 !important/u);
+});
+
 test("MAISON JB about section and SEO copy describe the current fragrance business", () => {
   assert.match(html, /Perfumería MAISON JB: fragancias que dejan huella\. Esencias para cada ocasión\./u);
   assert.match(html, /data-brand-about-description>Una selección de fragancias para acompañarte en cada momento, con atención cercana y asesoría personalizada\.</u);
@@ -981,6 +991,7 @@ test("product availability sits in a dedicated strip above the photo", async () 
   assert.ok(!sharing.includes(".product-visual > .product-availability{"));
   assert.ok(compact.includes(".product-status-strip .product-availability"));
   assert.match(compact, /@media \(max-width: 650px\)[\s\S]*?product-card--sensory > \.product-status-strip\s*\{[^}]*justify-content: center !important;/u);
+  assert.match(compact, /product-status-strip \.product-availability\s*\{\s*text-align: center !important;/u);
   assert.match(html, /catalog-compact-visual-refinements\.css\?[^"]*mobile-status-center=20261222-v1/u);
   assert.ok(compact.includes("grid-template-rows: 30px minmax(130px,auto) auto !important"));
   assert.ok(compact.includes("flex-flow: row nowrap !important"));
