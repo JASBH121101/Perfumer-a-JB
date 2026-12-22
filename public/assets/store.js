@@ -301,6 +301,9 @@ function scheduleAdvisorFabObstructionCheck() {
 }
 let advisorFabLayoutSettleTimers = [];
 function scheduleAdvisorFabLayoutSettleChecks() {
+  // Hide the FAB in the same layout turn as a campaign/filter reflow. Waiting
+  // for the next animation frame can briefly leave it over a fixed filter.
+  updateAdvisorFabObstruction();
   scheduleAdvisorFabObstructionCheck();
   for (const timer of advisorFabLayoutSettleTimers) window.clearTimeout(timer);
   // Breakpoint changes can reposition a fixed filter without resizing its
@@ -352,11 +355,11 @@ const observeCatalogueObstructionTargets = () => {
   }
 };
 if (typeof ResizeObserver !== "undefined") {
-  catalogueResizeObserver = new ResizeObserver(scheduleAdvisorFabObstructionCheck);
+  catalogueResizeObserver = new ResizeObserver(scheduleAdvisorFabLayoutSettleChecks);
   observeCatalogueObstructionTargets();
   for (const root of [catalogueLayoutRoot, campaignBannerLayoutRoot].filter(Boolean)) {
     root.addEventListener("load", event => {
-      if (event.target instanceof HTMLImageElement) scheduleAdvisorFabObstructionCheck();
+      if (event.target instanceof HTMLImageElement) scheduleAdvisorFabLayoutSettleChecks();
     }, true);
   }
 }
@@ -397,7 +400,7 @@ if (typeof MutationObserver !== "undefined") {
   const obstructionLayoutObserver = new MutationObserver(() => {
     observeCatalogueObstructionTargets();
     observeOccasionObstructionTargets();
-    scheduleAdvisorFabObstructionCheck();
+    scheduleAdvisorFabLayoutSettleChecks();
   });
   for (const root of [catalogueLayoutRoot, campaignBannerLayoutRoot, occasionLayoutRoot].filter(Boolean)) {
     obstructionLayoutObserver.observe(root, {
