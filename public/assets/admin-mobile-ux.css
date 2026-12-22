@@ -494,3 +494,194 @@
     font-size: 14px;
   }
 }
+
+
+/* MAISON JB — unified compact layout for operational Admin forms.
+   The product wizard and authentication screens keep their dedicated layouts. */
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form)) {
+  min-width: 0;
+  align-items: start;
+}
+.admin-body form.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 12px;
+}
+.admin-body form.stack-form:not(#login-form):not(#setup-form) {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+}
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form)) > label {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  color: #E7DDE0;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.admin-body form.form-grid > .field-wide { grid-column: 1 / -1; }
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form, form.payment-reconciliation-filters) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid rgba(212,175,55,.27);
+  border-radius: 7px;
+  background: #171518;
+  color: #F3EEE9;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) textarea {
+  min-height: 70px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form, form.payment-reconciliation-filters) :is(input, select, textarea):focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 1px;
+  border-color: #D4AF37;
+}
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) small,
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .muted {
+  color: #BDB2B7;
+  font-size: 10px;
+  font-weight: 450;
+  line-height: 1.4;
+}
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 1px solid rgba(212,175,55,.18);
+  border-radius: 7px;
+  background: rgba(17,17,20,.55);
+  color: #E7DDE0;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .checkbox-row input[type=checkbox],
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .checkbox-row input[type=radio] {
+  flex: 0 0 17px;
+  width: 17px;
+  min-width: 17px;
+  height: 17px;
+  min-height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: #D4AF37;
+}
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .form-actions .button,
+.admin-body form.after-sales-policy-form > button[type=submit] {
+  min-height: 40px;
+  padding: 8px 13px;
+}
+.admin-body form.inline-form { align-items: end; gap: 8px; min-width: 0; }
+.admin-body form.inline-form > * { min-width: 0; }
+.admin-body form.inline-form input:not([type=checkbox]):not([type=radio]) {
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.admin-body form.after-sales-policy-form {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.admin-body form.after-sales-policy-form .after-sales-policy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+.admin-body form.after-sales-policy-form .after-sales-policy-grid > section {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-body form.after-sales-policy-form .after-sales-policy-grid h3 {
+  margin: 0 0 2px;
+  color: #D4AF37;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.admin-body form.after-sales-policy-form .after-sales-policy-grid label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: #E7DDE0;
+  font-size: 11px;
+  font-weight: 650;
+}
+.admin-body form.payment-reconciliation-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-body form.payment-reconciliation-filters label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: #E7DDE0;
+  font-size: 11px;
+  font-weight: 650;
+}
+.admin-body form.payment-reconciliation-filters > button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .admin-body form.form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .admin-body form.form-grid > .field-wide { grid-column: 1; }
+  .admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form, form.payment-reconciliation-filters) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea) {
+    min-height: 42px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) textarea { min-height: 76px; }
+  .admin-body form.inline-form { align-items: stretch; }
+  .admin-body form.after-sales-policy-form .after-sales-policy-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .admin-body form.after-sales-policy-form .after-sales-policy-grid > section {
+    padding-bottom: 9px;
+    border-bottom: 1px solid rgba(212,175,55,.15);
+  }
+  .admin-body form.after-sales-policy-form .after-sales-policy-grid > section:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .admin-body form.payment-reconciliation-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .admin-body form.payment-reconciliation-filters > button {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 42px;
+  }
+  .admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .form-actions { justify-content: stretch; }
+  .admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .form-actions .button,
+  .admin-body form.after-sales-policy-form > button[type=submit] { min-height: 42px; }
+}
