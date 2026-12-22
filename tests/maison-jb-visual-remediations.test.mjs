@@ -38,6 +38,12 @@ test("Advisor FAB yields every occasion-carousel hit target after content and im
   assert.ok(store.includes('window.addEventListener("resize", scheduleAdvisorFabLayoutSettleChecks'));
   assert.match(store, /"#availability-filter-wrap",\s*"#inspiration-filter-wrap"/u);
   assert.ok(store.includes("[120, 360].map(delay =>"));
+  assert.ok(store.includes("const slideExitTransitions = new WeakMap();"));
+  assert.ok(store.includes("const cancelSlideExit = slide =>"));
+  assert.ok(store.includes("cancelSlideExit(nextSlide);"));
+  assert.ok(store.includes("slides[activeSlideIndex] !== previousSlide"));
+  assert.ok(store.includes("window.clearTimeout(transition.timer);"));
+  assert.ok(carouselAudit.includes("await page.waitForTimeout(620)"));
   assert.ok(carouselAudit.includes("advisorFabKeepsTwelvePixelClearanceFromOccasionActions"));
   assert.ok(carouselAudit.includes("advisorFabCarouselClearanceOverlapCount"));
   assert.match(carouselAudit, /advisorFabDoesNotCoverOccasionActions:\s*initial\.advisorFabCarouselCollisionResolved/u);
