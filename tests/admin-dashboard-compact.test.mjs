@@ -31,7 +31,7 @@ test("Inventory charts share a responsive dashboard grid", () => {
   assert.match(grid, /inventory-type-chart/);
   assert.match(grid, /inventory-capital-chart/);
   assert.match(html, /Inventario por público objetivo/);
-  assert.match(html, /Hombre, Mujer o Unisex/);
+  assert.match(html, /Dama, Caballero o Unisex/);
 });
 
 test("Dashboard receives compact desktop and mobile layout rules", () => {
