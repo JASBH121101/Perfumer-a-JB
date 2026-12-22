@@ -967,3 +967,115 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   background: linear-gradient(115deg, rgba(247,243,235,.12), rgba(247,243,235,.24) 58%, rgba(247,243,235,.34));
 }
 
+
+
+/* MAISON JB — stronger label contrast and a richer, visibly filled image stage. */
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] :is(
+  .product-detail-summary > .eyebrow,
+  .product-detail-badges > .detail-product-inspiration,
+  .product-detail-tags span,
+  #product-grid > .product-card .product-category,
+  .commercial-line-section__grid > .product-card .product-category,
+  .product-info .product-category,
+  .product-info .product-inspiration,
+  .product-price,
+  .product-sensory-profile__label,
+  .product-sensory-family,
+  .product-olfactory-note span
+) {
+  color: #F3D989 !important;
+  opacity: 1 !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+}
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] :is(
+  .product-detail-badges > .detail-product-inspiration,
+  .product-detail-tags span,
+  .product-sensory-family
+) {
+  border-color: #D4AF37 !important;
+  background: #382630 !important;
+}
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="available"] {
+  color: #A9D7AF !important;
+}
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] .product-status-strip .product-availability[data-availability="on-order"] {
+  color: #F3D989 !important;
+}
+
+/* Lift the blurred photo copy so it supplies a visible color field instead of
+   another near-black frame. The bottle itself remains on the crisp foreground layer. */
+body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid .product-card--sensory > .product-visual.has-image,
+  .commercial-line-section__grid .product-card--sensory > .product-visual.has-image,
+  .detail-gallery-main
+) {
+  background: radial-gradient(ellipse at 50% 38%, #63313B 0%, #452631 48%, #21191F 100%) !important;
+}
+body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid .product-card--sensory > .product-visual.has-image > .product-visual__backdrop,
+  .commercial-line-section__grid .product-card--sensory > .product-visual.has-image > .product-visual__backdrop
+) {
+  filter: blur(30px) brightness(1.12) saturate(1.22) contrast(.96) !important;
+  mix-blend-mode: screen;
+  opacity: .78;
+  transform: scale(1.22);
+}
+body[data-storefront-template][data-storefront-campaign] .detail-gallery-main > .detail-gallery-backdrop {
+  filter: blur(38px) brightness(1.14) saturate(1.22) contrast(.96) !important;
+  mix-blend-mode: screen;
+  opacity: .78;
+  transform: scale(1.22);
+}
+body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid .product-card--sensory > .product-visual.has-image::after,
+  .commercial-line-section__grid .product-card--sensory > .product-visual.has-image::after,
+  .detail-gallery-main::after
+) {
+  background: radial-gradient(ellipse at 50% 42%, rgba(82,34,48,.06), rgba(17,17,20,.12)) !important;
+}
+
+/* Keep the same product-derived backdrop in Light Mode without muddy black edges. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid .product-card--sensory > .product-visual.has-image,
+  .commercial-line-section__grid .product-card--sensory > .product-visual.has-image,
+  .detail-gallery-main
+) {
+  background: radial-gradient(ellipse at 50% 38%, #E8CFCA 0%, #D8C2BA 52%, #F1EADD 100%) !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid .product-card--sensory > .product-visual.has-image > .product-visual__backdrop,
+  .commercial-line-section__grid .product-card--sensory > .product-visual.has-image > .product-visual__backdrop,
+  .detail-gallery-main > .detail-gallery-backdrop
+) {
+  filter: blur(34px) brightness(1.12) saturate(.92) contrast(.96) !important;
+  mix-blend-mode: normal;
+  opacity: .72;
+  transform: scale(1.22);
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  #product-grid .product-card--sensory > .product-visual.has-image::after,
+  .commercial-line-section__grid .product-card--sensory > .product-visual.has-image::after,
+  .detail-gallery-main::after
+) {
+  background: radial-gradient(ellipse at 50% 42%, rgba(255,253,249,.03), rgba(247,243,235,.12)) !important;
+}
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] :is(
+  .product-detail-summary > .eyebrow,
+  .product-detail-badges > .detail-product-inspiration,
+  .product-detail-tags span,
+  #product-grid > .product-card .product-category,
+  .commercial-line-section__grid > .product-card .product-category,
+  .product-info .product-category,
+  .product-info .product-inspiration,
+  .product-price,
+  .product-sensory-profile__label,
+  .product-sensory-family,
+  .product-olfactory-note span
+) {
+  color: #4D361A !important;
+  opacity: 1 !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+}
+
