@@ -911,17 +911,46 @@ body[data-storefront-template][data-storefront-campaign] .product-sensory-profil
 }
 
 
-/* Real slide transition: the active product gently fades into view on each
-   autoplay/manual change. The rotation timer itself remains JS-driven. */
-#occasion-discovery-sections .maison-occasion-slide.is-active:not([hidden]) {
-  animation: maison-occasion-slide-enter .42s cubic-bezier(.2,.7,.25,1) both !important;
+/* Editorial horizontal slide: the full fragrance panel (photo + copy) moves
+   from right to left. The outgoing slide stays visible until its exit finishes. */
+#occasion-discovery-sections .maison-occasion-carousel__slides {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
-@keyframes maison-occasion-slide-enter {
-  from { opacity: 0; transform: translateY(7px); }
-  to { opacity: 1; transform: translateY(0); }
+#occasion-discovery-sections .maison-occasion-slide.is-active:not([hidden]) {
+  animation: none !important;
+}
+#occasion-discovery-sections .maison-occasion-slide.is-entering-from-right:not([hidden]) {
+  position: relative;
+  z-index: 1;
+  animation: maison-occasion-slide-enter-left .52s cubic-bezier(.22,.72,.22,1) both !important;
+  will-change: transform;
+}
+#occasion-discovery-sections .maison-occasion-slide.is-leaving-to-left:not([hidden]) {
+  position: absolute !important;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  pointer-events: none;
+  animation: maison-occasion-slide-exit-left .52s cubic-bezier(.22,.72,.22,1) both !important;
+  will-change: transform;
+}
+@keyframes maison-occasion-slide-enter-left {
+  from { transform: translate3d(100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes maison-occasion-slide-exit-left {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-100%, 0, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #occasion-discovery-sections .maison-occasion-slide.is-active:not([hidden]) {
+  #occasion-discovery-sections .maison-occasion-slide.is-entering-from-right:not([hidden]),
+  #occasion-discovery-sections .maison-occasion-slide.is-leaving-to-left:not([hidden]) {
     animation: none !important;
+    transform: none !important;
   }
 }
