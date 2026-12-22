@@ -127,8 +127,8 @@ test("occasion carousel has no orphaned description-expansion styles or controls
   ]) {
     assert.doesNotMatch(source, obsoleteDescriptionUi, name + " must not reference controls the carousel no longer renders");
   }
-  assert.match(finalUxCss, /\\.maison-occasion-slide__description\\s*\\{[\\s\\S]*?-webkit-line-clamp:\\s*3/u);
-  assert.match(mobileCarouselCss, /#occasion-discovery-sections \\.maison-occasion-slide__description\\s*\\{[\\s\\S]*?font-size:\\s*15\\.5px/u);
+  assert.match(finalUxCss, /\.maison-occasion-slide__description\s*\{[\s\S]*?-webkit-line-clamp:\s*3/u);
+  assert.match(mobileCarouselCss, /#occasion-discovery-sections \.maison-occasion-slide__description\s*\{[\s\S]*?font-size:\s*15\.5px/u);
 });
 
 test("mobile advisor textarea uses readable dark-mode contrast and compact floating action", () => {
