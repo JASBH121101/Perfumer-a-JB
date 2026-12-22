@@ -685,3 +685,47 @@
   .admin-body :is(form.form-grid, form.stack-form:not(#login-form):not(#setup-form), form.after-sales-policy-form) .form-actions .button,
   .admin-body form.after-sales-policy-form > button[type=submit] { min-height: 44px; }
 }
+
+
+/* MAISON JB — constrain the product filter grid to the actual card width.
+   Use three columns on compact desktop, two on tablet/mobile, and allow every
+   control to shrink without forcing a horizontal scroll area. */
+.admin-body .product-list-toolbar {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-body .product-list-toolbar > label {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-body .product-list-toolbar :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-body .product-list-toolbar label > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  .admin-body .product-list-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .admin-body .product-list-toolbar .product-search-field {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 900px) {
+  .admin-body .product-list-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-body .product-list-toolbar .product-search-field {
+    grid-column: 1 / -1;
+  }
+}

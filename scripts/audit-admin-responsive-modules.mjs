@@ -225,11 +225,28 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             const rect=node.getBoundingClientRect();
             return {visible:rect.width>0&&rect.height>0,height:rect.height,left:rect.left,right:rect.right};
           }));
-          const geometry=await toolbar.evaluate(node=>({width:node.clientWidth,scrollWidth:node.scrollWidth,viewportWidth:document.documentElement.clientWidth}));
+          const geometry=await toolbar.evaluate(node=>{
+            const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+            return {
+              width:node.clientWidth,scrollWidth:node.scrollWidth,viewportWidth:document.documentElement.clientWidth,
+              left:Number(rect.left.toFixed(1)),right:Number(rect.right.toFixed(1)),
+              gridTemplateColumns:style.gridTemplateColumns,minWidth:style.minWidth,
+              children:[...node.children].map(child=>{
+                const box=child.getBoundingClientRect(),computed=getComputedStyle(child);
+                return {className:String(child.className||""),left:Number(box.left.toFixed(1)),right:Number(box.right.toFixed(1)),
+                  width:Number(box.width.toFixed(1)),scrollWidth:child.scrollWidth,minWidth:computed.minWidth};
+              })
+            };
+          });
           assert.equal(controls.length,5,"Product search, three filters and sorting must remain present");
           assert.ok(controls.every(item=>item.visible&&item.height>=44),"All product filters must remain visible and touch-friendly");
           assert.ok(controls.every(item=>item.left>=0&&item.right<=geometry.viewportWidth+1),"Product filters must stay inside the viewport");
-          assert.ok(geometry.scrollWidth<=geometry.width+1,"Product filter toolbar must not overflow horizontally");
+          if(geometry.scrollWidth>geometry.width+1){
+            await page.screenshot({path:resolve(screenshotRoot,"product-filter-toolbar-overflow-"+viewport.name+"-"+theme+".png"),fullPage:true});
+            console.error("Product filter toolbar overflow evidence:",JSON.stringify({viewport:viewport.name,theme,geometry,controls}));
+          }
+          assert.ok(geometry.scrollWidth<=geometry.width+1,
+            "Product filter toolbar must not overflow horizontally: "+JSON.stringify({viewport:viewport.name,theme,geometry,controls}));
           await page.locator("#catalog-products-view [data-catalog-back]").click();
           await page.locator("#catalog-menu").waitFor({state:"visible"});
           assert.equal(await productsMenuCard.evaluate(node=>document.activeElement===node),true,"Returning from Products restores focus to its menu card");
