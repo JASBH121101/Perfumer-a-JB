@@ -763,18 +763,69 @@ function renderOccasionDiscoverySections(products) {
       4000
     );
   };
-  const activateSlide = nextIndex => {
+  const activateSlide = (nextIndex, animate = true) => {
     if (!slides.length) return;
     const nextSlideIndex = (nextIndex + slides.length) % slides.length;
-    activeSlideIndex = nextSlideIndex;
-    slides.forEach((slide, index) => {
-      const inactive = index !== activeSlideIndex;
-      slide.hidden = inactive;
-      slide.inert = inactive;
-      slide.classList.toggle("is-active", !inactive);
-      slide.setAttribute("aria-hidden", inactive ? "true" : "false");
-      slide.setAttribute("aria-label", (index + 1) + " de " + slides.length);
+    const previousSlide = slides[activeSlideIndex];
+    const nextSlide = slides[nextSlideIndex];
+    const shouldAnimate = animate && nextSlide !== previousSlide && !reducedMotion();
+
+    // Clear any older transition before beginning a new one. This also makes
+    // rapid arrow presses deterministic instead of leaving stale slides layered.
+    slides.forEach(slide => {
+      if (slide !== previousSlide && slide !== nextSlide) {
+        slide.hidden = true;
+        slide.inert = true;
+        slide.classList.remove("is-active", "is-entering-from-right", "is-leaving-to-left");
+      }
+      slide.setAttribute("aria-label", slides.indexOf(slide) + 1 + " de " + slides.length);
     });
+
+    if (previousSlide && previousSlide !== nextSlide) {
+      previousSlide.inert = true;
+      previousSlide.setAttribute("aria-hidden", "true");
+      previousSlide.classList.remove("is-active", "is-entering-from-right", "is-leaving-to-left");
+      if (shouldAnimate) {
+        previousSlide.hidden = false;
+        previousSlide.classList.add("is-leaving-to-left");
+        let exitFinished = false;
+        const finishExit = () => {
+          if (exitFinished) return;
+          exitFinished = true;
+          previousSlide.hidden = true;
+          previousSlide.classList.remove("is-leaving-to-left");
+          previousSlide.removeEventListener("animationend", handleExitEnd);
+        };
+        const handleExitEnd = event => {
+          if (event.target === previousSlide && event.animationName === "maison-occasion-slide-exit-left") {
+            finishExit();
+          }
+        };
+        previousSlide.addEventListener("animationend", handleExitEnd);
+        // Fallback for browsers that suppress animationend (background tab,
+        // stylesheet override or an interrupted animation).
+        window.setTimeout(finishExit, 560);
+      } else {
+        previousSlide.hidden = true;
+      }
+    }
+
+    activeSlideIndex = nextSlideIndex;
+    nextSlide.hidden = false;
+    nextSlide.inert = false;
+    nextSlide.setAttribute("aria-hidden", "false");
+    nextSlide.classList.remove("is-leaving-to-left", "is-entering-from-right", "is-active");
+    nextSlide.classList.add("is-active");
+    if (shouldAnimate) nextSlide.classList.add("is-entering-from-right");
+
+    if (shouldAnimate) {
+      nextSlide.addEventListener("animationend", event => {
+        if (event.target === nextSlide && event.animationName === "maison-occasion-slide-enter-left") {
+          nextSlide.classList.remove("is-entering-from-right");
+        }
+      }, { once: true });
+    }
+
     position.textContent = String(activeSlideIndex + 1).padStart(2, "0") +
       " / " + String(slides.length).padStart(2, "0");
     position.setAttribute("aria-label", "Fragancia " + (activeSlideIndex + 1) + " de " + slides.length);
@@ -960,7 +1011,7 @@ function renderOccasionDiscoverySections(products) {
     }, { threshold: 0.15 });
     dailyOccasionIntersectionObserver.observe(carousel);
   }
-  activateSlide(0);
+  activateSlide(0, false);
   refreshPauseControl();
   startAutoplay();
   scheduleAdvisorFabObstructionCheck();
