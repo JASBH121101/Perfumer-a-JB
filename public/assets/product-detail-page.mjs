@@ -204,6 +204,7 @@ export function initializeProductDetailPage(dependencies) {
       const gallery = images.length
         ? '<div class="detail-gallery' + (images.length === 1 ? ' detail-gallery-single' : '') + '">' +
           '<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="' + escapeHtml(images[0]) + '" data-aromatic-scene="' + aromaticScene + '" data-image-alt="' + escapeHtml(firstImageAlt) + '" aria-label="Ampliar fotografía de ' + escapeHtml(firstImageAlt) + '">' +
+            '<img id="product-main-image-backdrop" class="detail-gallery-backdrop" src="' + escapeHtml(images[0]) + '" alt="" aria-hidden="true" width="1200" height="1200" decoding="async">' +
             '<img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(firstImageAlt) + '" width="1200" height="1200" fetchpriority="high">' +
           '</button>' +
           (images.length > 1
@@ -224,13 +225,15 @@ export function initializeProductDetailPage(dependencies) {
           '<section class="product-detail-summary" aria-label="Información del producto">' +
             '<p class="eyebrow">' + escapeHtml(getCatalogCategoryLabel(product.categoryName) || "Producto") + '</p>' +
             '<h1 id="product-page-title" class="detail-title">' + escapeHtml(product.name) + '</h1>' +
-            (commercialLine
-              ? '<p class="product-inspiration detail-product-inspiration product-detail-commercial-line" data-commercial-line="' +
-                escapeHtml(commercialLine.id) + '">' + escapeHtml(commercialLine.name || "") + '</p>'
-              : "") +
-            (product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(product.attributes.commercialFamily) + '</p>' : "") +
-            (inspiration ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(inspiration) + '</p>' : "") +
-            '<p class="product-availability product-detail-availability" data-availability="' + availability.key + '">' + availability.label + '</p>' +
+            '<div class="product-detail-badges" role="group" aria-label="Clasificación y disponibilidad">' +
+              (commercialLine
+                ? '<p class="product-inspiration detail-product-inspiration product-detail-commercial-line" data-commercial-line="' +
+                  escapeHtml(commercialLine.id) + '">' + escapeHtml(commercialLine.name || "") + '</p>'
+                : "") +
+              (product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(product.attributes.commercialFamily) + '</p>' : "") +
+              (inspiration ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(inspiration) + '</p>' : "") +
+              '<p class="product-availability product-detail-availability" data-availability="' + availability.key + '">' + availability.label + '</p>' +
+            '</div>' +
             (Number.isSafeInteger(product.availableQuantity)
               ? '<p class="product-stock-quantity" role="status">Disponibles: <strong>' + product.availableQuantity + '</strong> ' + (product.availableQuantity === 1 ? 'unidad' : 'unidades') + '</p>'
               : availability.key === "on-order"
@@ -264,6 +267,8 @@ export function initializeProductDetailPage(dependencies) {
           const image = $("#product-main-image");
           if (!Number.isInteger(index) || !images[index] || !image) return;
           image.src = images[index];
+          const backdrop = $("#product-main-image-backdrop");
+          if (backdrop) backdrop.src = images[index];
           image.alt=product.name+" · foto "+(index+1);
           const previewButton = $("#product-main-image-open");
           if (previewButton) {
