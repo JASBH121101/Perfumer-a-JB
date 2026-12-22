@@ -123,7 +123,7 @@ test("PDF renders the inspiration reference and only the commercial perfume esse
   assert.match(html, /Marca de referencia:<\/strong> Dior/u);
   assert.match(html, /EDP/u);
   assert.match(html, /100 ml/u);
-  assert.match(html, /Hombre/u);
+  assert.match(html, /Caballero/u);
   assert.match(html, /Salida/u);
   assert.match(html, /Bergamota/u);
   assert.match(html, /Corazón/u);
