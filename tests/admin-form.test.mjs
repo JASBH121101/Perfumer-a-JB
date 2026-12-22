@@ -203,6 +203,9 @@ test("product editor supports publish, draft and non-public states with contextu
 
 test("Admin labels the existing controlled audience selector as target audience", () => {
   assert.match(source, /\["audience","Público objetivo","select",\["Dama","Caballero","Unisex"\]\]/u);
+  assert.match(source, /normalizeAdminAudienceOptionValue/u);
+  assert.match(legacyAdminSource, /normalizeLegacyAdminAudience/u);
+  assert.match(legacyAdminSource, /normalizeLegacyAdminAudience\(value\)===normalizeLegacyAdminAudience\(option\)/u);
 });
 
 test("Admin exposes availability editing and JB Advisor fragrance profile fields", () => {
