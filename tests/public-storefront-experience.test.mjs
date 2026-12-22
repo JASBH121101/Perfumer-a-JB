@@ -656,7 +656,7 @@ test("catalog and detail photography use a full portrait frame with no blurred d
   assert.match(globalThemeCss, /\.detail-gallery-main[\s\S]*?aspect-ratio: 3 \/ 4/u);
   assert.match(globalThemeCss, /\.detail-gallery-main > #product-main-image[\s\S]*?object-fit: cover !important/u);
   assert.doesNotMatch(globalThemeCss, /product-visual__backdrop|detail-gallery-backdrop/u);
-  assert.match(globalThemeCss, /\.detail-gallery-main::after\s*\{\s*content: none !important/u);
+  assert.doesNotMatch(globalThemeCss, /\.detail-gallery-main::after|\.product-visual\.has-image::after/u);
 });
 
 test("product detail badges and aromatic chips have explicit spacing and responsive wrapping", () => {
