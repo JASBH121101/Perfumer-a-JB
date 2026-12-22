@@ -729,3 +729,9 @@
     grid-column: 1 / -1;
   }
 }
+
+
+/* Wide desktop: preserve the five-filter row without hard minimum track widths. */
+.admin-body .product-list-toolbar {
+  grid-template-columns: minmax(160px, 1.7fr) repeat(4, minmax(0, 1fr));
+}

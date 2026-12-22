@@ -64,7 +64,7 @@ self.addEventListener("install",event=>{
     const cache=await caches.open(CACHE_NAME);
     // Refresh Admin navigation, JBAE evidence diagnostics, local research cache, duplicate advisor, product photo studio, saved-photo review, procurement and inventory assets before precaching the shell.
     await cache.delete("/assets/admin-mobile-pwa.css");
-    await cache.delete("/assets/admin-mobile-ux.css");
+    // Refresh compact form density and flexible five-filter catalog grid rules.\n    await cache.delete("/assets/admin-mobile-ux.css");
     await cache.delete("/assets/admin-fragrance-assistant.mjs");
     await cache.delete("/assets/admin-product-wizard.js");
     await cache.delete("/assets/admin-catalog-navigation.js");
