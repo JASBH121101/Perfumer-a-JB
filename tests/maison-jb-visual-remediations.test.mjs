@@ -23,7 +23,10 @@ test("Advisor FAB yields every occasion-carousel hit target after content and im
   assert.ok(store.includes('".maison-occasion-slide__cta",'));
   assert.ok(store.includes("box.right + clearance"));
   assert.ok(store.includes('occasionLayoutRoot.addEventListener("load"'));
-  assert.ok(store.includes('window.addEventListener("pageshow", scheduleAdvisorFabObstructionCheck)'));
+  assert.ok(store.includes('window.addEventListener("pageshow", scheduleAdvisorFabLayoutSettleChecks)'));
+  assert.ok(store.includes('window.addEventListener("resize", scheduleAdvisorFabLayoutSettleChecks'));
+  assert.ok(store.includes('"#availability-filter-wrap",\n      "#inspiration-filter-wrap"' ));
+  assert.ok(store.includes("[120, 360].map(delay =>"));
   assert.ok(carouselAudit.includes("advisorFabKeepsTwelvePixelClearanceFromOccasionActions"));
   assert.ok(carouselAudit.includes("advisorFabCarouselClearanceOverlapCount"));
   assert.match(carouselAudit, /advisorFabDoesNotCoverOccasionActions:\s*initial\.advisorFabCarouselCollisionResolved/u);
