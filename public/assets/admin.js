@@ -129,7 +129,7 @@ function renderCategories() {
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
 function normalizeLegacyAdminAudience(value) {
-  const key=String(value??"").normalize("NFD").replace(/[\\u0300-\\u036f]/gu,"").toLocaleLowerCase("es").trim();
+  const key=String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es").trim();
   if(["dama","mujer","femenino","femenina","women","woman"].includes(key))return "Dama";
   if(["caballero","hombre","masculino","masculina","men","man"].includes(key))return "Caballero";
   if(["unisex","neutro","neutral"].includes(key))return "Unisex";
