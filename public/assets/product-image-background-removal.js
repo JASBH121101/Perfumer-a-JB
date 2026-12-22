@@ -10,7 +10,10 @@ export const PRODUCT_BACKGROUND_REMOVAL = Object.freeze({
   maxPixels: 5_000_000,
   maxInputBytes: 5 * 1024 * 1024,
   maxOutputBytes: 5 * 1024 * 1024,
-  backgroundTolerance: 52,
+  // White and warm-cream studio backdrops can coexist in one product photo.
+  // A tighter matte distance prevents pale yellow glass and cream caps from
+  // being absorbed into the background flood fill.
+  backgroundTolerance: 32,
   // Four-neighbour flood fill avoids diagonal leaks through fine reflective
   // structures such as crown filigree and bright glass edges.
   // Refine up to two pixels from the matte. The second ring uses stricter
@@ -25,7 +28,9 @@ export const PRODUCT_BACKGROUND_REMOVAL = Object.freeze({
   minimumPerimeterMatch: 0.9,
   maximumPerimeterSpread: 42,
   minimumBackgroundCoverage: 0.08,
-  maximumBackgroundCoverage: 0.88,
+  // Tall catalog photos often contain generous white/cream negative space.
+  // Keep at least 8% of the frame as foreground, then validate its geometry.
+  maximumBackgroundCoverage: 0.92,
 });
 
 function rgbDistance(data, offset, color) {
@@ -166,7 +171,7 @@ export function analyzeForegroundComponents(imageData, width, height, background
     : Math.max(4, Math.ceil(pixelCount * 0.0005));
   const visited = new Uint8Array(pixelCount);
   const queue = new Int32Array(pixelCount);
-  const componentSizes = [];
+  const components = [];
 
   const enqueue = (index, tail) => {
     if (visited[index] || backgroundMask[index] || data[index * 4 + 3] <= 12) return tail;
@@ -179,12 +184,20 @@ export function analyzeForegroundComponents(imageData, width, height, background
     if (visited[start] || backgroundMask[start] || data[start * 4 + 3] <= 12) continue;
     let head = 0;
     let tail = 0;
+    let minX = width;
+    let minY = height;
+    let maxX = -1;
+    let maxY = -1;
     tail = enqueue(start, tail);
     let touchesBorder = false;
     while (head < tail) {
       const index = queue[head++];
       const x = index % width;
       const y = Math.floor(index / width);
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
       if (x === 0 || y === 0 || x === width - 1 || y === height - 1) touchesBorder = true;
       for (let dy = -1; dy <= 1; dy += 1) {
         for (let dx = -1; dx <= 1; dx += 1) {
@@ -196,16 +209,60 @@ export function analyzeForegroundComponents(imageData, width, height, background
         }
       }
     }
-    if (!touchesBorder && tail >= minimumPixels) componentSizes.push(tail);
+    if (!touchesBorder && tail >= minimumPixels) {
+      components.push({
+        size: tail,
+        left: minX,
+        top: minY,
+        right: maxX,
+        bottom: maxY,
+        width: maxX - minX + 1,
+        height: maxY - minY + 1,
+      });
+    }
   }
 
-  const safe = componentSizes.length === 1;
+  const ordered = [...components].sort((a, b) => b.size - a.size);
+  const main = ordered[0];
+  const companions = ordered.slice(1);
+  const maximumAttachedGap = Math.max(3, Math.ceil(height * 0.006));
+  const coherentBottleFragments = Boolean(main) &&
+    companions.length > 0 &&
+    companions.length <= 3 &&
+    companions.every(fragment => {
+      const overlapWidth = Math.max(0,
+        Math.min(main.right, fragment.right) - Math.max(main.left, fragment.left) + 1);
+      const horizontalOverlap = overlapWidth / Math.max(1, Math.min(main.width, fragment.width));
+      const mainCenter = (main.left + main.right) / 2;
+      const fragmentCenter = (fragment.left + fragment.right) / 2;
+      const verticalGap = fragment.bottom < main.top
+        ? main.top - fragment.bottom - 1
+        : fragment.top > main.bottom
+          ? fragment.top - main.bottom - 1
+          : Number.POSITIVE_INFINITY;
+      return verticalGap >= 0 &&
+        verticalGap <= maximumAttachedGap &&
+        horizontalOverlap >= 0.72 &&
+        Math.abs(fragmentCenter - mainCenter) <= main.width * 0.22 &&
+        fragment.width <= main.width * 1.12 &&
+        fragment.height <= main.height * 0.55 &&
+        fragment.size <= main.size * 0.3;
+    }) &&
+    companions.reduce((total, fragment) => total + fragment.size, 0) <= main.size * 0.35;
+
+  const componentSizes = components.map(component => component.size);
+  const safe = componentSizes.length === 1 || coherentBottleFragments;
   return {
     safe,
-    reason: safe ? "single-connected-subject" : componentSizes.length > 1
-      ? "foreground-fragmented" : "foreground-not-isolated",
+    reason: componentSizes.length === 1
+      ? "single-connected-subject"
+      : coherentBottleFragments
+        ? "coherent-bottle-with-attached-detail"
+        : componentSizes.length > 1
+          ? "foreground-fragmented" : "foreground-not-isolated",
     componentCount: componentSizes.length,
     componentSizes,
+    attachedDetails: coherentBottleFragments ? companions.length : 0,
   };
 }
 
