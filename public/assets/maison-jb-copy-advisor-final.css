@@ -1,9 +1,4 @@
 /* MAISON JB — final copy readability and mobile advisor contrast. */
-/* The editorial intro repeats the exact commercial explanation inside the active slide. */
-.maison-occasion-intro {
-  display: none !important;
-}
-
 /* Keep the preview compact, but make its expansion action reliably available. */
 .maison-occasion-slide__description {
   display: -webkit-box;
