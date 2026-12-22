@@ -773,9 +773,11 @@ function renderOccasionDiscoverySections(products) {
     // Clear any older transition before beginning a new one. This also makes
     // rapid arrow presses deterministic instead of leaving stale slides layered.
     slides.forEach(slide => {
+      const inactive = slide !== nextSlide;
+      slide.inert = inactive;
+      slide.setAttribute("aria-hidden", inactive ? "true" : "false");
       if (slide !== previousSlide && slide !== nextSlide) {
         slide.hidden = true;
-        slide.inert = true;
         slide.classList.remove("is-active", "is-entering-from-right", "is-leaving-to-left");
       }
       slide.setAttribute("aria-label", slides.indexOf(slide) + 1 + " de " + slides.length);
