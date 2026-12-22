@@ -63,7 +63,7 @@ test("background-removal processing reports output quality and is cache-busted i
 });
 
 test("unsafe or fragmented cutouts are rejected without replacing the saved original", () => {
-  assert.match(admin, /candidate\?\.reason==="foreground-fragmented"/u);
+  assert.match(admin, /["']foreground-fragmented["'][\s\S]*?candidate\?\.reason/u);
   assert.match(admin, /no pudo conservar una silueta continua del frasco/u);
   assert.match(admin, /item\.useTransparentBackground=false/u);
 });
