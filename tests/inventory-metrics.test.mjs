@@ -287,16 +287,18 @@ test("inventory audience breakdown counts on-hand units by men, women and unisex
     { stockQuantity: 1, attributes: { audience: "Varón" } },
     { stockQuantity: 2, audience: "masculino" },
     { stockQuantity: 1, attributes: { audience: "femenino" } },
+    { stockQuantity: 1, attributes: { audience: "Caballero" } },
+    { stockQuantity: 2, attributes: { audience: "Dama" } },
   ]);
 
-  assert.equal(result.totalUnits, 10);
-  assert.equal(result.totalProducts, 6);
+  assert.equal(result.totalUnits, 13);
+  assert.equal(result.totalProducts, 8);
   assert.deepEqual(result.segments.map(({ key, label, units, products }) => ({ key, label, units, products })), [
-    { key: "men", label: "Hombre", units: 5, products: 3 },
-    { key: "women", label: "Mujer", units: 4, products: 2 },
+    { key: "men", label: "Caballero", units: 6, products: 4 },
+    { key: "women", label: "Dama", units: 6, products: 3 },
     { key: "unisex", label: "Unisex", units: 1, products: 1 },
   ]);
-  assert.deepEqual(result.segments.map(segment => segment.share), [0.5, 0.4, 0.1]);
+  assert.deepEqual(result.segments.map(segment => segment.share), [6 / 13, 6 / 13, 1 / 13]);
 });
 
 test("inventory audience breakdown keeps unclassified stock visible and ignores empty stock", () => {
@@ -312,7 +314,7 @@ test("inventory audience breakdown keeps unclassified stock visible and ignores 
   assert.equal(result.totalUnits, 6);
   assert.equal(result.totalProducts, 3);
   assert.deepEqual(result.segments.map(({ key, label, units, products }) => ({ key, label, units, products })), [
-    { key: "men", label: "Hombre", units: 2, products: 1 },
+    { key: "men", label: "Caballero", units: 2, products: 1 },
     { key: "unclassified", label: "Sin clasificar", units: 4, products: 2 },
   ]);
   assert.equal(result.segments.reduce((sum, segment) => sum + segment.share, 0), 1);
