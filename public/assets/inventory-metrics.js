@@ -282,8 +282,8 @@ export function buildInventoryStockAlerts(products = [], lowStockThreshold = 3) 
 
 
 const INVENTORY_AUDIENCE_DEFINITIONS = Object.freeze([
-  Object.freeze({ key: "men", label: "Hombre" }),
-  Object.freeze({ key: "women", label: "Mujer" }),
+  Object.freeze({ key: "men", label: "Caballero" }),
+  Object.freeze({ key: "women", label: "Dama" }),
   Object.freeze({ key: "unisex", label: "Unisex" }),
   Object.freeze({ key: "unclassified", label: "Sin clasificar" }),
 ]);
@@ -318,8 +318,8 @@ export function buildInventoryAudienceBreakdown(products = []) {
     const audience = normalize(attributes.audience ?? product?.audience);
     let key = "unclassified";
 
-    if (["hombre", "masculino", "varon", "man", "men"].includes(audience)) key = "men";
-    else if (["mujer", "femenino", "woman", "women"].includes(audience)) key = "women";
+    if (["caballero", "hombre", "masculino", "varon", "man", "men"].includes(audience)) key = "men";
+    else if (["dama", "mujer", "femenino", "femenina", "woman", "women"].includes(audience)) key = "women";
     else if (audience === "unisex") key = "unisex";
 
     const row = totals.get(key);
