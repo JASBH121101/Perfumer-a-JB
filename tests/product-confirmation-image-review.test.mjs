@@ -85,5 +85,7 @@ test("unapplied studio proposals keep the original as the main editor photo", ()
   assert.match(generator, /item\.previewStudio=false/u);
   assert.doesNotMatch(generator, /item\.previewStudio=true/u);
   assert.match(generator, /La fotografía principal sigue siendo la original/u);
-  assert.match(admin, /item\.studioAppliedPreviewUrl\s*\|\|/u);
+  assert.match(admin, /item\.studioOpen&&item\.studioPreviewUrl[\\s\\S]*?item\.previewStudio\\?item\.studioPreviewUrl/u);
+  assert.match(admin, /item\\.studioApplied&&item\\.studioAppliedPreviewUrl/u);
+  assert.match(admin, /imageItemSource\\(item\\)/u);
 });
