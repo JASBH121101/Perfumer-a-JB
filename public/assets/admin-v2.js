@@ -2633,6 +2633,15 @@ function syncAromaticProfilePicker(picker){
   const help=picker.querySelector(".aromatic-profiles-help");
   if(help)help.textContent="Estas etiquetas se muestran en el catálogo. La familia olfativa específica se registra por separado."
 }
+function normalizeAdminAudienceOptionValue(value) {
+  const key = String(value ?? "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
+  if (["dama","mujer","femenino","femenina","women","woman"].includes(key)) return "Dama";
+  if (["caballero","hombre","masculino","masculina","men","man"].includes(key)) return "Caballero";
+  if (["unisex","neutro","neutral"].includes(key)) return "Unisex";
+  return String(value ?? "");
+}
+
 function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
@@ -2686,6 +2695,9 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
   if(type==="select"||type==="multiselect"){
     const selectedValues=Array.isArray(value)?value.map(String):[String(value??"")];
     const multiple=type==="multiselect";
+    const isSelected=option=>key==="audience"
+      ? selectedValues.some(selected=>normalizeAdminAudienceOptionValue(selected)===normalizeAdminAudienceOptionValue(option))
+      : selectedValues.includes(String(option));
     const selectionLimits=multiple&&definition?.maxSelections
       ? ' data-min-selections="'+escapeHtml(definition.minSelections||0)+'" data-max-selections="'+escapeHtml(definition.maxSelections)+'"'
       : "";
@@ -2693,7 +2705,7 @@ function renderTemplateField([key,label,type,options,fieldRequired,definition],v
       ? '<small id="aromatic-profiles-help" class="muted aromatic-profiles-help">Elegí entre 2 y 4 perfiles que describan cómo huele la fragancia.</small>'
       : "";
     const describedBy=key==="aromaticProfiles"?' aria-describedby="aromatic-profiles-help"':"";
-    return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}" ${multiple?'multiple size="4"':""}${selectionLimits}${describedBy}${required}>${multiple?"":'<option value="">Seleccionar</option>'}${(options||[]).map(option=>`<option value="${escapeHtml(option)}" ${selectedValues.includes(String(option))?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select>${help}</label>`;
+    return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}" ${multiple?'multiple size="4"':""}${selectionLimits}${describedBy}${required}>${multiple?"":'<option value="">Seleccionar</option>'}${(options||[]).map(option=>`<option value="${escapeHtml(option)}" ${isSelected(option)?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select>${help}</label>`;
   }
   if(type==="boolean"){
     return `<label class="field-checkbox"><span>${escapeHtml(label)}${requiredMark}</span><input name="attribute:${key}" type="checkbox" ${value===true||value==="true"?"checked":""}${required}></label>`;
