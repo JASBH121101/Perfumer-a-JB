@@ -81,7 +81,7 @@ test("Saved Creative Studio designs are validated and restored with complete bou
   assert.match(restore,/new Set\(savedOrder\)/u);
   assert.match(restore,/Object\.keys\(BASE_LAYERS\)\.filter\(id => !savedOrder\.includes\(id\)\)/u);
   assert.match(restore,/Number\.isFinite\(number\)[\s\S]*?Math\.max\(minimum, Math\.min\(maximum, number\)\)/u);
-  assert.match(restore,/typeof savedFields === "object" && !Array\.isArray\(saved\.fields\)/u);
+  assert.match(restore,/const savedFields = saved\.fields && typeof saved\.fields === "object" && !Array\.isArray\(saved\.fields\)/u);
 });
 
 test("The service worker precaches the editor module and its scoped stylesheet", () => {
