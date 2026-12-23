@@ -4671,8 +4671,10 @@ $("#credit-condonation-form")?.addEventListener("submit",async event=>{
     const updated=creditOrders.find(item=>String(item.id)===activeCreditOrderId);
     if(updated){
       $("#credit-payment-order-summary").textContent="Venta "+updated.soldAt+" · Total "+formatMoney(updated.total,updated.currency)+" · Cobrado "+formatMoney(updated.paid,updated.currency)+" · Condonado "+formatMoney(updated.waived||0,updated.currency)+" · Saldo "+formatMoney(updated.balance,updated.currency);
-      if(condonationAmount){condonationAmount.max=String(Math.max(0,Number(updated.balance||0)));condonationAmount.value=Number(updated.balance||0)>0?Number(updated.balance).toFixed(2):"";}
-      if(condonationDetails)condonationDetails.hidden=Number(updated.balance||0)<=0;
+      const amountField=$("#credit-condonation-amount");
+      const detailsNode=$("#credit-condonation-details");
+      if(amountField){amountField.max=String(Math.max(0,Number(updated.balance||0)));amountField.value=Number(updated.balance||0)>0?Number(updated.balance).toFixed(2):"";}
+      if(detailsNode)detailsNode.hidden=Number(updated.balance||0)<=0;
     }
     await loadCreditPaymentHistory(activeCreditOrderId);
     message("#credit-condonation-message","Condonación registrada. No se contabilizó como cobro recibido.");
