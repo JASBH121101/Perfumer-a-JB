@@ -4512,7 +4512,7 @@ async function openCreditPaymentDialog(orderId) {
   if(condonationDetails)condonationDetails.hidden=Number(order.balance||0)<=0;
   if(condonationAmount){condonationAmount.max=String(Math.max(0,Number(order.balance||0)));condonationAmount.value=Number(order.balance||0)>0?Number(order.balance).toFixed(2):"";}
   if(condonationReason)condonationReason.value="";
-  if(condonationDate)condonationDate.value=currentLocalDate();
+  if(condonationDate){setDayFirstDateMinimum(condonationDate,order.soldAt||"");setDayFirstDateInputValue(condonationDate,currentLocalDate());}
   updateCreditPaymentTotal();
   message("#credit-payment-message",Number(order.balance)>0?"Podés dividir este abono entre varias formas de pago. La suma no puede superar el saldo pendiente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
   const dialog=$("#credit-payment-dialog");
@@ -4622,7 +4622,7 @@ $("#credit-condonation-form")?.addEventListener("submit",async event=>{
   const payload={
     amount:Number($("#credit-condonation-amount")?.value),
     reason:String($("#credit-condonation-reason")?.value||"").trim(),
-    adjustedAt:String($("#credit-condonation-date")?.value||"")
+    adjustedAt:readDayFirstDateInputValue($("#credit-condonation-date"))
   };
   if(!Number.isFinite(payload.amount)||payload.amount<=0||payload.amount>Number(order.balance)){
     message("#credit-condonation-message","El importe debe ser mayor que cero y no puede superar el saldo pendiente.",true);
