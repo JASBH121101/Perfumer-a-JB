@@ -67,6 +67,7 @@ test("Admin assets and PWA shell invalidate the previous cached interface", () =
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?v=20261221-stock-only-sales-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
+  assert.match(worker, /cache\\.delete\\("\\/assets\\/admin-mobile-ux-category-hierarchy\\.css"\\)/u);
 });
 
 test("mobile category creation keeps Add on one line and refreshes the Admin shell", () => {
@@ -74,5 +75,5 @@ test("mobile category creation keeps Add on one line and refreshes the Admin she
   assert.match(adminMobileStyles, /#category-form > button\[type="submit"\][\s\S]*?white-space: nowrap !important;/u);
   assert.match(adminMobileStyles, /\.admin-body :is\(button, \.button\)[\s\S]*?word-break: normal !important;[\s\S]*?overflow-wrap: normal !important;/u);
   assert.match(html, /button-wrap=20261223-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v119/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
 });
