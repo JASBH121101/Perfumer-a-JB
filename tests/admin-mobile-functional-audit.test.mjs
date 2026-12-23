@@ -406,3 +406,12 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
 });
+
+
+test("Button audit identity remains stable when navigation initialization and state labels change", () => {
+  assert.match(audit, /volatileDataAttributes=new Set\(\["data-admin-nav-initialized","data-active","data-next-active"\]\)/u);
+  assert.match(audit, /const semanticIdentity=stableData\|\|candidateLabel/u);
+  assert.match(audit, /candidate\.form\?\.id\|\|candidate\.closest\("form"\)\?\.id/u);
+  assert.equal((audit.match(/const identityBase=candidate=>/gu)||[]).length,2,
+    "Initial observation and final DOM inventory must use the same stable identity function.");
+});
