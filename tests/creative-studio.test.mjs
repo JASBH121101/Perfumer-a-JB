@@ -55,7 +55,7 @@ test("The editor provides movable layers, product collections and high-resolutio
 test("Creative Studio selected-layer heading updates text content rather than an unused value property", () => {
   assert.match(studio, /if \("value" in input\)[\s\S]*?input\.value = normalized[\s\S]*?input\.textContent !== normalized[\s\S]*?input\.textContent = normalized/u);
   assert.match(studio, /setInput\("creative-layer-name", LAYER_LABELS\[state\.selectedLayer\]\)/u);
-  assert.match(view, /strong id="creative-layer-name"/u);
+  assert.ok(view.includes(String.raw`strong id=\"creative-layer-name`));
 });
 
 test("Every Creative Studio layer exposes stable identifiers and action roles for individual functional audits", () => {
