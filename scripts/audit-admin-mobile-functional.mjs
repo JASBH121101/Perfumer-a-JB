@@ -2066,7 +2066,21 @@ try{
     await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"),null,{timeout:10000});
   };
 
-  await createConsolidationCreditSale({productId:"qa-product-1",price:750,initialPayment:700});
+  // The earlier CRUD section intentionally deletes qa-product-1. Recreate the
+  // same perfume through the Admin form with a fresh ID before exercising the
+  // consolidated portfolio, so this regression test does not depend on a
+  // fixture that a previous test has deliberately removed.
+  await fillPerfume("QA Perfume CRUD Edited");
+  await page.locator('#product-form [name="status"]').selectOption("published");
+  await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Perfume CRUD Edited");
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume CRUD Edited"),null,{timeout:10000});
+  const consolidationProductRow=page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"});
+  const consolidationProductId=await consolidationProductRow.locator("[data-edit]").getAttribute("data-edit");
+  assert.ok(consolidationProductId&&consolidationProductId!=="qa-product-1","The consolidation scenario must use a freshly created product ID after the CRUD delete scenario.");
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+  await createConsolidationCreditSale({productId:consolidationProductId,price:750,initialPayment:700});
   await createConsolidationCreditSale({productId:creditDuoProductId,price:800,initialPayment:0});
   await navigateModule("credits");
   await openOperationView("credits","portfolio");
