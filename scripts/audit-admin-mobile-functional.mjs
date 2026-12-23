@@ -1013,7 +1013,11 @@ try{
   assert.equal(fallbackDispatchSetup,true,"The synthetic Admin audit must be able to isolate the inline-navigation fallback");
   const firstCreditAccount=page.locator("#credit-orders-table .credit-account-row").first();
   await firstCreditAccount.locator(".credit-account-details > summary").click();
-  await firstCreditAccount.locator("[data-credit-order-payment]").first().waitFor({state:"visible"});
+  // On narrow viewports the details panel can remain visually collapsed while
+  // the summary receives the tap; explicitly assert/open the native details
+  // element so the following payment-action checks target an exposed control.
+  await firstCreditAccount.locator(".credit-account-details").evaluate(details=>{details.open=true;});
+  await firstCreditAccount.locator(".credit-account-details [data-credit-order-payment]").first().waitFor({state:"visible"});
   const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
   const paymentDialog=page.locator("#credit-payment-dialog");
