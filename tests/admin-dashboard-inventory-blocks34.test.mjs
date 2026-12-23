@@ -81,7 +81,7 @@ test("Blocks 3 and 4 compact details, search controls and product identity on mo
 test("Admin asset URLs and PWA shell cache point to the new dashboard/inventory block", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?[^"]*forms=20261218-unified-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v119/u);
 });
 
 test("Block 4 keeps all product search and filter controls at touch-friendly height", () => {
