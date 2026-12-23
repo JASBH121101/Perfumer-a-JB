@@ -176,6 +176,9 @@ try{
     }
     assert.ok(isOperationMenu(activeView), 'Expected an operation menu for "'+module+'", received "'+activeView+'".');
     await panel.locator('[data-operation-view="'+activeView+'"]').waitFor({state:"visible"});
+    // "menu" is a destination state, not an action card. Never search for
+    // [data-operation-open="menu"] inside a menu that is already active.
+    if(isOperationMenu(view))return;
     const opener=panel.locator('[data-operation-view="'+activeView+'"] [data-operation-open="'+view+'"]');
     assert.equal(await opener.count(),1,'Operation view "'+view+'" must be opened from "'+activeView+'" in "'+module+'".');
     await opener.click();
