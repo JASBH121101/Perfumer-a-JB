@@ -2169,7 +2169,7 @@ try{
   check("Credit portfolio consolidates one customer, preserves three sale details, separates C$50 waived from cash collected, and leaves exactly C$800 outstanding");
   await page.screenshot({path:resolve(screenshots,"credit-customer-consolidated-mobile.png"),fullPage:true});
 
-  await auditCreativeStudio({page,navigateModule,check,result,screenshots});
+  await auditCreativeStudio({page,navigateModule,check,result,screenshots,productId:consolidationProductId,productName:"QA Perfume CRUD Edited"});
 
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   const allowedSyntheticWrite = item =>
