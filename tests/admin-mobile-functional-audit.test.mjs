@@ -78,7 +78,7 @@ test("Payment reconciliation remains a child operation of the Finance panel", ()
   assert.ok(panelStart>=0&&reconciliation>panelStart&&nextPanel>reconciliation,
     "Finance reconciliation must be declared between the Finance panel opening and the next Admin panel.");
   const beforeReconciliation=adminHtml.slice(panelStart,reconciliation);
-  const sectionDepth=[...beforeReconciliation.matchAll(/<section\\b[^>]*>|<\\/section>/gu)]
+  const sectionDepth=[...beforeReconciliation.matchAll(/<section\b[^>]*>|<\/section>/gu)]
     .reduce((depth,match)=>match[0].startsWith("</")?depth-1:depth+1,0);
   assert.equal(sectionDepth,1,
     "Exactly the Finance panel must remain open before its reconciliation subview is declared.");
