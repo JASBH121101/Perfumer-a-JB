@@ -68,3 +68,12 @@ test("Credit portfolio consolidates multiple open orders by customer and currenc
   assert.match(css, /\.credit-customer-orders__item/u);
   assert.match(css, /@media\(max-width:650px\)[\s\S]*?\.credits-order-history \.credit-customer-orders__item\{grid-template-columns:minmax\(0,1fr\)\}/u);
 });
+
+
+test("Mobile product filters and category creation keep usable widths and readable labels", () => {
+  assert.match(css, /\.product-list-toolbar\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/u);
+  assert.match(css, /\.product-list-toolbar>\.product-search-field\{grid-column:1\/-1\}/u);
+  assert.match(css, /#category-form\.inline-form>button\[type="submit"\]\{[\s\S]*?grid-column:1\/-1/u);
+  assert.match(css, /#category-form\.inline-form>button\[type="submit"\][\s\S]*?white-space:nowrap/u);
+  assert.match(css, /@media\(max-width:380px\)/u);
+});

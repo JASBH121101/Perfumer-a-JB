@@ -436,3 +436,26 @@
  .credits-order-history .credit-customer-orders__item .button{width:100%}
  .credits-order-history .credit-customer-orders>summary{width:100%;box-sizing:border-box}
 }
+
+
+/* MAISON JB — mobile Admin filter and category controls: prevent narrow-column word stacking. */
+@media(max-width:767px){
+  .product-list-toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:end;gap:10px!important;width:100%;min-width:0}
+  .product-list-toolbar>.product-search-field{grid-column:1/-1}
+  .product-list-toolbar>label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;width:100%;font-size:11px;line-height:1.3}
+  .product-list-toolbar>label>span{display:block;min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal}
+  .product-list-toolbar input,.product-list-toolbar select{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:44px;padding-inline:10px;font-size:13px}
+  #category-form.inline-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch;gap:9px!important;min-width:0}
+  #category-form.inline-form>input,#category-form.inline-form>select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:44px}
+  #category-form.inline-form>button[type="submit"]{grid-column:1/-1;display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:46px;padding:10px 16px;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+  .admin-module-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:9px;width:100%;min-width:0}
+  .admin-module-actions>.button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:44px;padding:9px 10px;white-space:normal;text-align:center;line-height:1.2;overflow-wrap:normal;word-break:normal}
+  .admin-card :is(button.button,a.button){min-height:42px;max-width:100%}
+}
+@media(max-width:380px){
+  .product-list-toolbar{grid-template-columns:minmax(0,1fr)!important}
+  .product-list-toolbar>.product-search-field{grid-column:1}
+  #category-form.inline-form{grid-template-columns:minmax(0,1fr)!important}
+  #category-form.inline-form>button[type="submit"]{grid-column:1}
+  .admin-module-actions{grid-template-columns:minmax(0,1fr)}
+}
