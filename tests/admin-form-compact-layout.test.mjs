@@ -36,7 +36,7 @@ test("Specialized forms keep their section hierarchy and authentication layout i
 
 test("Updated compact form stylesheet is reloaded and refreshed in the Admin PWA cache", () => {
   assert.match(html, /admin-mobile-ux\.css[^"]*form-density=20261222-v5/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v119/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v120/u);
   assert.match(worker, /cache\.delete\("\/assets\/admin-mobile-ux\.css"\)/u);
 });
 
