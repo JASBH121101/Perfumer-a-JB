@@ -401,7 +401,11 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
   function designs() {
     try {
       const value = JSON.parse(localStorage.getItem(DESIGNS_KEY) || "[]");
-      return Array.isArray(value) ? value.slice(0, 30) : [];
+      if (!Array.isArray(value)) return [];
+      return value.filter(entry =>
+        entry && typeof entry === "object" && !Array.isArray(entry) &&
+        typeof entry.id === "string" && entry.id.trim().length > 0
+      ).slice(0, 30);
     } catch { return []; }
   }
   function saveDesignList(items) {
@@ -489,18 +493,50 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
     activeDesignId = id; renderSavedDesigns(); announce("Diseño guardado en este dispositivo.");
   }
   async function loadDesign(entry) {
-    state.selectedIds = entry.selectedIds.filter(id => state.products.some(p => String(p.id) === String(id))).slice(0, MAX_PRODUCTS);
-    state.preset = PRESETS[entry.preset] ? entry.preset : "dark-amber";
-    state.format = FORMATS[entry.format] ? entry.format : "square";
-    state.accent = entry.accent || ""; state.font = entry.font || "classic";
-    state.fields = { ...state.fields, ...(entry.fields || {}) };
-    state.layers = { ...structuredClone(BASE_LAYERS), ...(entry.layers || {}) };
-    state.order = Array.isArray(entry.order) && entry.order.length ? entry.order.filter(id => LAYER_LABELS[id]) : Object.keys(BASE_LAYERS);
-    activeDesignId = entry.id;
+    const saved = entry && typeof entry === "object" && !Array.isArray(entry) ? entry : {};
+    const savedFields = saved.fields && typeof saved.fields === "object" && !Array.isArray(saved.fields) ? saved.fields : {};
+    const fieldDefaults = {
+      name: "", inspiredBy: "", inspiredBrand: "", concentration: "",
+      volume: "", profile: "", price: "", cta: "ENCONTRÁ TU ESENCIA"
+    };
+    state.selectedIds = (Array.isArray(saved.selectedIds) ? saved.selectedIds : [])
+      .filter(id => state.products.some(product => String(product.id) === String(id)))
+      .slice(0, MAX_PRODUCTS);
+    state.preset = PRESETS[saved.preset] ? saved.preset : "dark-amber";
+    state.format = FORMATS[saved.format] ? saved.format : "square";
+    state.accent = /^#[0-9a-f]{6}$/iu.test(String(saved.accent || "")) ? String(saved.accent) : "";
+    state.font = ["classic", "modern", "editorial"].includes(saved.font) ? saved.font : "classic";
+    state.fields = Object.fromEntries(Object.entries(fieldDefaults).map(([key, fallback]) => {
+      const value = savedFields[key];
+      return [key, typeof value === "string" || typeof value === "number" ? String(value) : fallback];
+    }));
+    const savedLayers = saved.layers && typeof saved.layers === "object" && !Array.isArray(saved.layers) ? saved.layers : {};
+    state.layers = structuredClone(BASE_LAYERS);
+    const bounded = (value, fallback, minimum, maximum) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.max(minimum, Math.min(maximum, number)) : fallback;
+    };
+    for (const [id, fallback] of Object.entries(BASE_LAYERS)) {
+      const candidate = savedLayers[id];
+      if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) continue;
+      state.layers[id] = {
+        x: bounded(candidate.x, fallback.x, .035, .965),
+        y: bounded(candidate.y, fallback.y, .025, .98),
+        scale: bounded(candidate.scale, fallback.scale, .35, 2.2),
+        rotation: bounded(candidate.rotation, fallback.rotation, -180, 180),
+        visible: typeof candidate.visible === "boolean" ? candidate.visible : fallback.visible,
+        locked: typeof candidate.locked === "boolean" ? candidate.locked : fallback.locked
+      };
+    }
+    const savedOrder = Array.isArray(saved.order) ? saved.order.filter(id => Object.hasOwn(LAYER_LABELS, id)) : [];
+    state.order = [...new Set(savedOrder), ...Object.keys(BASE_LAYERS).filter(id => !savedOrder.includes(id))];
+    activeDesignId = saved.id;
     if (state.customPhotoUrl) URL.revokeObjectURL(state.customPhotoUrl);
     if (state.customBackgroundUrl) URL.revokeObjectURL(state.customBackgroundUrl);
-    state.customPhoto = await readAsset(entry.photoKey).catch(() => null);
-    state.customBackground = await readAsset(entry.backgroundKey).catch(() => null);
+    const photoKey = typeof saved.photoKey === "string" ? saved.photoKey : "";
+    const backgroundKey = typeof saved.backgroundKey === "string" ? saved.backgroundKey : "";
+    state.customPhoto = await readAsset(photoKey).catch(() => null);
+    state.customBackground = await readAsset(backgroundKey).catch(() => null);
     state.customPhotoUrl = state.customPhoto ? URL.createObjectURL(state.customPhoto) : "";
     state.customBackgroundUrl = state.customBackground ? URL.createObjectURL(state.customBackground) : "";
     setInput("creative-product-select", state.selectedIds[0] || "");
