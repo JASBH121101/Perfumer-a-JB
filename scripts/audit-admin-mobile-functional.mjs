@@ -2036,6 +2036,99 @@ try{
   check("Cash close preserves a per-currency shortage/square result without auto-adjusting accounting");
   await page.screenshot({path:resolve(screenshots,"cash-register-close-mobile.png"),fullPage:true});
 
+  // Consolidated credit account regression: C$750 sale (C$700 collected + C$50 waived)
+  // followed by a separate C$800 sale. Both remain individually traceable under one customer.
+  const createConsolidationCreditSale = async ({ productId, price, initialPayment }) => {
+    await navigateModule("credits");
+    await page.locator("#credit-new-order").click();
+    await page.locator("#sale-product").waitFor({state:"visible"});
+    await page.locator("#sale-product").selectOption(productId);
+    await page.locator("#sale-unit-sale-price").fill(String(price));
+    await page.locator('#sale-form [name="quantity"]').fill("1");
+    await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
+    await page.locator("#sale-payment-type").selectOption("credit");
+    await page.locator("#sale-initial-payment-rows [data-sale-payment-amount]").nth(0).fill(String(initialPayment));
+    await page.locator("#sale-initial-payment-rows [data-sale-payment-method]").nth(0).selectOption("cash");
+    await page.locator("#sale-initial-payment-rows [data-sale-payment-currency]").nth(0).selectOption("NIO");
+    const due=await page.evaluate(()=>{
+      const date=new Date();date.setDate(date.getDate()+14);
+      return [String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),String(date.getFullYear())].join("/");
+    });
+    await fillDateSegments(page,"#sale-due-date",due);
+    await page.locator("#sale-form button[type=submit]").click();
+    await confirmAdminRecordReview("QA Credit Customer");
+    await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"),null,{timeout:10000});
+  };
+
+  await createConsolidationCreditSale({productId:"qa-product-1",price:750,initialPayment:700});
+  await createConsolidationCreditSale({productId:creditDuoProductId,price:800,initialPayment:0});
+  await navigateModule("credits");
+  await openOperationView("credits","portfolio");
+  const consolidatedCustomerRow=page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"});
+  await consolidatedCustomerRow.waitFor({state:"visible",timeout:10000});
+  assert.equal(await page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"}).count(),1,
+    "The same customer must appear only once, even with multiple credit sales.");
+  await consolidatedCustomerRow.locator(".credit-account-details > summary").click();
+  const accountSales=consolidatedCustomerRow.locator(".credit-account-sale");
+  assert.equal(await accountSales.count(),3,"The consolidated account must preserve all three individual credit sales.");
+  assert.ok(await accountSales.filter({hasText:"QA Perfume CRUD Edited"}).count()>=2,
+    "The earlier credit combo and the new C$750 sale must retain the same product line independently.");
+  assert.equal(await accountSales.filter({hasText:"QA Credit Duo Fragrance"}).count()>=2,true,
+    "The previous combo and new C$800 sale must retain their own perfume details.");
+  const waivedSaleCard=accountSales.filter({hasText:"QA Perfume CRUD Edited"}).filter({hasText:"750"});
+  assert.equal(await waivedSaleCard.count(),1,"The C$750 sale must be individually identifiable in the account.");
+  await waivedSaleCard.locator("[data-credit-order-payment]").click();
+  const waiverDialog=page.locator("#credit-payment-dialog");
+  await waiverDialog.waitFor({state:"visible",timeout:8000});
+  const condonation=page.locator("#credit-condonation-details");
+  await condonation.waitFor({state:"visible"});
+  await condonation.locator("summary").click();
+  await page.locator("#credit-condonation-amount").fill("50");
+  const adjustedAt=await page.evaluate(()=>{
+    const date=new Date();
+    return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  });
+  await page.locator("#credit-condonation-date").fill(adjustedAt);
+  await page.locator("#credit-condonation-reason").fill("Saldo restante condonado por acuerdo comercial");
+  await page.locator("#credit-condonation-submit").click();
+  await confirmAdminRecordReview("Verificar condonación de saldo");
+  await page.waitForFunction(()=>document.querySelector("#credit-condonation-message")?.textContent.includes("Condonación registrada"),null,{timeout:10000});
+  const waiverHistory=await page.locator("#credit-payment-history").innerText();
+  assert.match(waiverHistory,/Condonación de saldo/u);
+  assert.match(waiverHistory,/Saldo restante condonado por acuerdo comercial/u);
+  const waiverSaleId=await waivedSaleCard.locator("[data-credit-order-payment]").getAttribute("data-credit-order-payment");
+  const accountSnapshot=await page.evaluate(async()=>{
+    const headers={Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")};
+    const [ordersResponse,summaryResponse]=await Promise.all([
+      fetch("/api/admin/sales/orders?paymentType=credit&limit=500",{headers}),
+      fetch("/api/admin/sales/credit-summary",{headers})
+    ]);
+    const [orders,summary]=await Promise.all([ordersResponse.json(),summaryResponse.json()]);
+    return {orders:orders.orders||[],summary:summary.summary||[]};
+  });
+  const waivedSale=accountSnapshot.orders.find(order=>String(order.id)===String(waiverSaleId));
+  const nioPortfolio=accountSnapshot.summary.find(row=>row.currency==="NIO");
+  assert.equal(waivedSale?.total,750);
+  assert.equal(waivedSale?.paid,700,"Waiving a balance must not increase collected payments.");
+  assert.equal(waivedSale?.waived,50);
+  assert.equal(waivedSale?.balance,0);
+  assert.equal(nioPortfolio?.creditSold,2750);
+  assert.equal(nioPortfolio?.collected,1900);
+  assert.equal(nioPortfolio?.waived,50);
+  assert.equal(nioPortfolio?.outstanding,800);
+  await page.locator("#credit-payment-close").click();
+  await waiverDialog.waitFor({state:"hidden",timeout:5000});
+  await navigateModule("credits");
+  await openOperationView("credits","portfolio");
+  const finalCustomerRow=page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"});
+  await finalCustomerRow.waitFor({state:"visible",timeout:8000});
+  assert.equal(await page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"}).count(),1);
+  assert.match(await finalCustomerRow.innerText(),/800/u,"The customer's consolidated outstanding balance must be C$800.");
+  assert.match(await finalCustomerRow.innerText(),/Condonado:.*50/u,"The account must separately disclose the C$50 waived amount.");
+  assert.equal(await page.locator("#credit-pending-count").innerText(),"1","One customer account must be pending, not one row per sale.");
+  check("Credit portfolio consolidates one customer, preserves three sale details, separates C$50 waived from cash collected, and leaves exactly C$800 outstanding");
+  await page.screenshot({path:resolve(screenshots,"credit-customer-consolidated-mobile.png"),fullPage:true});
+
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   const allowedSyntheticWrite = item =>
     item.path==="/api/auth/login" ||
@@ -2044,6 +2137,7 @@ try{
     (item.path==="/api/admin/customers"&&item.method==="POST") ||
     (item.path==="/api/admin/sales/orders"&&item.method==="POST") ||
     (/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST") ||
+    (/^\/api\/admin\/sales\/orders\/[^/]+\/adjustments$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/operating-expenses"&&item.method==="POST") ||
     (/^\/api\/admin\/operating-expenses\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (/^\/api\/admin\/operating-expenses\/[^/]+$/u.test(item.path)&&item.method==="DELETE") ||
@@ -2083,13 +2177,14 @@ try{
   const customerWrites=result.apiMutations.filter(item=>item.path==="/api/admin/customers");
   const expenseWrites=result.apiMutations.filter(item=>item.path==="/api/admin/operating-expenses"||item.path.startsWith("/api/admin/operating-expenses/"));
   const expensePaymentWrites=expenseWrites.filter(item=>/^\/api\/admin\/operating-expenses\/[^/]+\/payments$/u.test(item.path));
-  assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3,"Cash, credit and server-side stock-rejection orders must use the synthetic owner session");
+  assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=5,"Cash, original credit and two consolidated-account sales must use the synthetic owner session");
   assert.ok(customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Synthetic customer creation must use the owner session");
   assert.ok(expenseWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Operating expense create must use the synthetic owner session");
   assert.ok(expenseWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Operating expense delete must use the synthetic owner session");
   assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Operating expense installment must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales/orders"&&item.status===400),"Synthetic server-side over-stock order must return HTTP 400");
   assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&Boolean(item.authorization)),"Installment writes must use the synthetic owner session");
+  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/adjustments$/u.test(item.path)&&Boolean(item.authorization)),"Credit waiver writes must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.status===400),"Synthetic overpayment must be rejected with HTTP 400");
   assert.ok(productWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product creation must use the synthetic owner session");
   assert.ok(productWrites.some(item=>item.method==="PUT"&&Boolean(item.authorization)),"Successful product update must use the synthetic owner session");
