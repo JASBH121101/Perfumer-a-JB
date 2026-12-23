@@ -33,6 +33,46 @@ const context=await browser.newContext({viewport:{width:390,height:844},deviceSc
 await context.addInitScript(()=>{
   window.__jbPrintCalls=0;
   window.print=()=>{window.__jbPrintCalls++;};
+  const traceKey="__jb_qa_admin_button_click_trace_v1";
+  const describeButton=button=>{
+    const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
+    const panel=button.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+    const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+    const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+    const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+    const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+    const base=[panel,operation,catalog,supplier,button.type||"",label,dataAttributes].join("|");
+    const peers=[...document.querySelectorAll("button")].filter(candidate=>{
+      if(candidate.id||button.id)return candidate===button;
+      const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
+      const candidateBase=[
+        candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global",
+        candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
+        candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"",
+        candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"",
+        candidate.type||"",candidateLabel,
+        [...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";")
+      ].join("|");
+      return candidateBase===base;
+    });
+    return {
+      key:button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button)),
+      id:button.id||null,label,panel,operationView:operation||null,
+      catalogView:catalog||null,supplierView:supplier||null,
+      route:document.querySelector("#dashboard")?.dataset.activeRoute||null,
+      type:button.type||"button",disabled:button.disabled||button.getAttribute("aria-disabled")==="true",
+      dataAttributes
+    };
+  };
+  document.addEventListener("click",event=>{
+    const target=event.target instanceof Element?event.target.closest("button"):null;
+    if(!target)return;
+    try{
+      const rows=JSON.parse(sessionStorage.getItem(traceKey)||"[]");
+      rows.push({...describeButton(target),at:new Date().toISOString()});
+      sessionStorage.setItem(traceKey,JSON.stringify(rows.slice(-5000)));
+    }catch{}
+  },true);
 });
 try{
   const page=await context.newPage();
@@ -2251,6 +2291,75 @@ try{
     }
   }
   assert.equal(result.runtimeErrors.length,0,"Runtime errors (including unexpected HTTP responses): "+result.runtimeErrors.join(" | "));
+  const staticAdminMarkup=await readFile(resolve("public/admin/index.html"),"utf8");
+  result.buttonAudit=await page.evaluate(({staticButtonCount,traceKey})=>{
+    const describe=button=>{
+      const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
+      const panel=button.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+      const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+      const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+      const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+      const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+      const base=[panel,operation,catalog,supplier,button.type||"",label,dataAttributes].join("|");
+      const peers=[...document.querySelectorAll("button")].filter(candidate=>{
+        if(candidate.id||button.id)return candidate===button;
+        const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
+        const candidateBase=[
+          candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global",
+          candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
+          candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"",
+          candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"",
+          candidate.type||"",candidateLabel,
+          [...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";")
+        ].join("|");
+        return candidateBase===base;
+      });
+      const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+      const visible=!button.hidden&&style.display!=="none"&&style.visibility!=="hidden"&&Number(style.opacity)!==0&&rect.width>0&&rect.height>0;
+      return {
+        key:button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button)),
+        id:button.id||null,label,panel,operationView:operation||null,
+        catalogView:catalog||null,supplierView:supplier||null,
+        route:document.querySelector("#dashboard")?.dataset.activeRoute||null,
+        type:button.type||"button",disabled:button.disabled||button.getAttribute("aria-disabled")==="true",
+        visible,dataAttributes
+      };
+    };
+    const inventory=[...document.querySelectorAll("button")].map(describe);
+    let clicks=[];
+    try{clicks=JSON.parse(sessionStorage.getItem(traceKey)||"[]");}catch{}
+    const counts=new Map();
+    for(const click of clicks)counts.set(click.key,(counts.get(click.key)||0)+1);
+    const entries=inventory.map(button=>({...button,clickCount:counts.get(button.key)||0,status:counts.has(button.key)?"CLICKED":button.disabled?"DISABLED_NOT_CLICKED":button.visible?"NOT_CLICKED":"HIDDEN_NOT_CLICKED"}));
+    const unmatchedClicks=clicks.filter(click=>!inventory.some(button=>button.key===click.key)).map(click=>({key:click.key,id:click.id,label:click.label,panel:click.panel,route:click.route}));
+    const active=entries.filter(entry=>entry.visible&&!entry.disabled);
+    const clickedActive=active.filter(entry=>entry.clickCount>0);
+    return {
+      schemaVersion:1,mode:"interaction-trace-from-existing-functional-flows",
+      staticButtonCount,domButtonCount:inventory.length,clickEventCount:clicks.length,
+      uniqueClickedTargetCount:new Set(clicks.map(click=>click.key)).size,
+      activeButtonCount:active.length,activeClickedButtonCount:clickedActive.length,
+      activeUnclickedCount:active.length-clickedActive.length,
+      coveragePercent:active.length?Math.round(clickedActive.length/active.length*10000)/100:100,
+      status:active.length===clickedActive.length?"TRACE_COMPLETE":"PENDING_INDIVIDUAL_ACTION_ASSERTIONS",
+      entries,clicks,unmatchedClicks
+    };
+  },{staticButtonCount:(staticAdminMarkup.match(/<button\\b/giu)||[]).length,traceKey:"__jb_qa_admin_button_click_trace_v1"});
+  result.certification.buttons=result.buttonAudit.status;
+  const unclicked=result.buttonAudit.entries.filter(entry=>entry.visible&&!entry.disabled&&entry.clickCount===0);
+  if(unclicked.length)result.certification.limitations.push("La traza identifica botones visibles que no recibieron clic en los flujos funcionales existentes; deben añadirse y verificarse individualmente antes de certificar el 100%.");
+  const buttonAuditPath=resolve(outputPath.replace(/\\.json$/u,"-button-matrix.json"));
+  await writeFile(buttonAuditPath,JSON.stringify(result.buttonAudit,null,2)+"\\n");
+  check("Button-by-button interaction trace records static inventory, individual click targets and remaining uncovered controls",{
+    staticButtonCount:result.buttonAudit.staticButtonCount,
+    domButtonCount:result.buttonAudit.domButtonCount,
+    activeButtonCount:result.buttonAudit.activeButtonCount,
+    activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,
+    activeUnclickedCount:result.buttonAudit.activeUnclickedCount,
+    coveragePercent:result.buttonAudit.coveragePercent,
+    status:result.buttonAudit.status,
+    report:buttonAuditPath
+  });
   result.passed=true;
   result.certification.uiWithSyntheticFixtures="PASS";
 }catch(error){
@@ -2260,5 +2369,5 @@ try{
   await context.close();
   await browser.close();
   await writeFile(outputPath,JSON.stringify(result,null,2)+"\n");
-  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
+  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,buttonAudit:result.buttonAudit?{staticButtonCount:result.buttonAudit.staticButtonCount,domButtonCount:result.buttonAudit.domButtonCount,activeButtonCount:result.buttonAudit.activeButtonCount,activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,activeUnclickedCount:result.buttonAudit.activeUnclickedCount,coveragePercent:result.buttonAudit.coveragePercent,status:result.buttonAudit.status}:null,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
 }
