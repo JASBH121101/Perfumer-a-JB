@@ -2344,7 +2344,7 @@ try{
   }
   assert.equal(result.runtimeErrors.length,0,"Runtime errors (including unexpected HTTP responses): "+result.runtimeErrors.join(" | "));
   const staticAdminMarkup=await readFile(resolve("public/admin/index.html"),"utf8");
-  result.buttonAudit=await page.evaluate(({staticButtonCount,traceKey})=>{
+  result.buttonAudit=await page.evaluate(({staticButtonCount,traceKey,inventoryKey})=>{
     const describe=button=>{
       const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
       const panel=button.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
@@ -2359,14 +2359,14 @@ try{
       const peers=[...document.querySelectorAll("button")].filter(candidate=>{
         if(candidate.id||button.id)return candidate===button;
         const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+        const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+        const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
+        const candidateIdentityLabel=candidateLayerId&&candidateLayerAction?"creative-layer":candidateLabel;
         const candidateBase=[
           candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global",
           candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
           candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"",
           candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"",
-          candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"",
-          candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"",
-          candidateIdentityLabel=candidateLayerId&&candidateLayerAction?"creative-layer":candidateLabel,
           candidateLayerId,candidateLayerAction,candidate.type||"",candidateIdentityLabel,
           [...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";")
         ].join("|");
@@ -2423,13 +2423,13 @@ try{
     };
   },{staticButtonCount:(staticAdminMarkup.match(/<button\b/giu)||[]).length,traceKey:"__jb_qa_admin_button_click_trace_v1",inventoryKey:"__jb_qa_admin_button_inventory_v1"});
   result.certification.buttons=result.buttonAudit.status;
-  const unclicked=result.buttonAudit.entries.filter(entry=>entry.visible&&!entry.disabled&&entry.clickCount===0);
+  const unclicked=result.buttonAudit.entries.filter(entry=>entry.everVisibleEnabled&&entry.clickCount===0);
   if(unclicked.length)result.certification.limitations.push("La traza identifica botones visibles que no recibieron clic en los flujos funcionales existentes; deben añadirse y verificarse individualmente antes de certificar el 100%.");
   const buttonAuditPath=resolve(outputPath.replace(/\.json$/u,"-button-matrix.json"));
   await writeFile(buttonAuditPath,JSON.stringify(result.buttonAudit,null,2)+"\n");
   check("Button-by-button interaction trace records static inventory, individual click targets and remaining uncovered controls",{
     staticButtonCount:result.buttonAudit.staticButtonCount,
-    domButtonCount:result.buttonAudit.domButtonCount,
+    finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,
     activeButtonCount:result.buttonAudit.activeButtonCount,
     activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,
     activeUnclickedCount:result.buttonAudit.activeUnclickedCount,
@@ -2446,5 +2446,5 @@ try{
   await context.close();
   await browser.close();
   await writeFile(outputPath,JSON.stringify(result,null,2)+"\n");
-  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,buttonAudit:result.buttonAudit?{staticButtonCount:result.buttonAudit.staticButtonCount,domButtonCount:result.buttonAudit.domButtonCount,activeButtonCount:result.buttonAudit.activeButtonCount,activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,activeUnclickedCount:result.buttonAudit.activeUnclickedCount,coveragePercent:result.buttonAudit.coveragePercent,status:result.buttonAudit.status}:null,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
+  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,buttonAudit:result.buttonAudit?{staticButtonCount:result.buttonAudit.staticButtonCount,finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,activeButtonCount:result.buttonAudit.activeButtonCount,activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,activeUnclickedCount:result.buttonAudit.activeUnclickedCount,coveragePercent:result.buttonAudit.coveragePercent,status:result.buttonAudit.status}:null,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
 }

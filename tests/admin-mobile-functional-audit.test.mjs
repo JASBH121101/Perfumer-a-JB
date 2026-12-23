@@ -353,6 +353,8 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /__jb_qa_admin_button_inventory_v1/u);
   assert.match(audit, /new MutationObserver/u);
   assert.match(audit, /observedButtonCount/u);
+  assert.match(audit, /finalDomButtonCount/u);
+  assert.match(audit, /everVisibleEnabled&&entry.clickCount===0/u);
   assert.match(audit, /NEVER_VISIBLE_IN_AUDIT/u);
   assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
