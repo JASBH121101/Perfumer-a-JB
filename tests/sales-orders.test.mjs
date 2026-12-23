@@ -13,7 +13,8 @@ function createMemoryRepository() {
     ],
     customers: [{ id: "c1", fullName: "María López", isActive: true }, { id: "c2", fullName: "Cliente inactivo", isActive: false }],
     orders: [],
-    payments: [],\n    adjustments: [],
+    payments: [],
+    adjustments: [],
   };
   return {
     state,
