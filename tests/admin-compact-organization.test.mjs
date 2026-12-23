@@ -19,7 +19,7 @@ test("Admin main navigation follows the operational priority order", () => {
   const navEnd = html.indexOf("</nav>", navStart);
   const nav = html.slice(navStart, navEnd);
   const keys = [...nav.matchAll(/data-admin-nav="([^"]+)"/gu)].map(match => match[1]);
-  assert.deepEqual(keys, ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security"]);
+  assert.deepEqual(keys, ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"]);
 });
 
 test("Admin operation cards keep their main labels without redundant subtitles", () => {
