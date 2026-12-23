@@ -112,6 +112,11 @@ on:
         required: false
         default: false
         type: boolean
+      run_live_storefront:
+        description: "Autorizar explícitamente lecturas reales de la tienda pública (Neon/R2); solo con QA completo"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -382,7 +387,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/performance-evidence
 
       - name: Medir tienda pública con API real (solo GET)
-        if: steps.qa_scope.outputs.run_live == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        if: steps.qa_scope.outputs.run_live == 'true' && github.event_name == 'workflow_dispatch' && inputs.run_full_qa && inputs.run_live_storefront
         # A stage outage must remain visible but must not skip isolated Chromium/Playwright certification.
         # The independent API smoke-test job keeps its own failing status.
         continue-on-error: true

@@ -11,6 +11,7 @@ const adminHtml = await readFile(new URL("../public/admin/index.html", import.me
 const creativeAudit = await readFile(new URL("../scripts/lib/audit-admin-creative-studio.mjs", import.meta.url), "utf8");
 const publicOrdersModule = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
 const deliverySettingsModule = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
+const qaWorkflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 
 test("Mobile CRUD and catalog settings audits enter the new Products subview before accessing product controls", async () => {
   const mobileAudit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
@@ -444,4 +445,17 @@ test("Routine JB Expert QA report artifacts exclude screenshot galleries to redu
   for (const evidencePath of ["admin-*-evidence", "performance-evidence", "visual-evidence", "storefront-variant-evidence", "studio-compositions"]) {
     assert.equal(reportUpload.includes(evidencePath), false, "Routine QA artifact upload must omit " + evidencePath);
   }
+});
+
+
+test("Credit sale and credit payment flows use an account ID present in the synthetic bank fixture", () => {
+  assert.ok(audit.includes('{id:"qa-bank-nio-a",bankName:"LAFISE"'));
+  assert.ok(audit.includes('option[value="qa-bank-nio-a"]'));
+  assert.ok(audit.includes('selectOption("qa-bank-nio-a")'));
+  assert.equal(audit.includes("qa-bank-account-nio"), false);
+});
+
+test("Live storefront measurement requires a dedicated manual opt-in in addition to full QA", () => {
+  assert.ok(qaWorkflow.includes('run_live_storefront:\n        description: "Autorizar explícitamente lecturas reales de la tienda pública (Neon/R2); solo con QA completo"\n        required: false\n        default: false\n        type: boolean'));
+  assert.ok(qaWorkflow.includes("if: steps.qa_scope.outputs.run_live == 'true' && github.event_name == 'workflow_dispatch' && inputs.run_full_qa && inputs.run_live_storefront"));
 });
