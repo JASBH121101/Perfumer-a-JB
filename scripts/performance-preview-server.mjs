@@ -1797,6 +1797,20 @@ const server = createServer(async (request, response) => {
         return;
       }
 
+      // Creative Studio reads the same isolated synthetic product catalogue as Admin.
+      // Keep this GET fixture authenticated and in-memory; never access production data.
+      if (request.method === "GET" && pathname === "/api/admin/products") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { success: false, message: "Sesión sintética requerida." });
+          return;
+        }
+        sendJson(response, 200, {
+          success: true,
+          products: structuredClone(adminBootstrap.products || []),
+        });
+        return;
+      }
+
       if (request.method === "POST" && pathname === "/api/admin/products") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });

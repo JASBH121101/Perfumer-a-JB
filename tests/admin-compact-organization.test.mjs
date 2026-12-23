@@ -19,7 +19,7 @@ test("Admin main navigation follows the operational priority order", () => {
   const navEnd = html.indexOf("</nav>", navStart);
   const nav = html.slice(navStart, navEnd);
   const keys = [...nav.matchAll(/data-admin-nav="([^"]+)"/gu)].map(match => match[1]);
-  assert.deepEqual(keys, ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security"]);
+  assert.deepEqual(keys, ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"]);
 });
 
 test("Admin operation cards keep their main labels without redundant subtitles", () => {
@@ -67,13 +67,14 @@ test("Admin assets and PWA shell invalidate the previous cached interface", () =
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?v=20261221-stock-only-sales-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
-  assert.ok(worker.includes('await cache.delete("/assets/admin-mobile-ux-category-hierarchy.css")'));
 });
 
+
 test("mobile category creation keeps Add on one line and refreshes the Admin shell", () => {
-  assert.match(adminMobileStyles, /#category-form[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
-  assert.match(adminMobileStyles, /#category-form > button\[type="submit"\][\s\S]*?white-space: nowrap !important;/u);
-  assert.match(adminMobileStyles, /\.admin-body :is\(button, \.button\)[\s\S]*?word-break: normal !important;[\s\S]*?overflow-wrap: normal !important;/u);
+  assert.match(adminMobileStyles, /#category-form[\\s\\S]*?grid-template-columns:\\s*repeat\\(2,\\s*minmax\\(0,\\s*1fr\\)\\)/u);
+  assert.match(adminMobileStyles, /#category-form > button\\[type="submit"\\][\\s\\S]*?white-space: nowrap !important;/u);
+  assert.match(adminMobileStyles, /\\.admin-body :is\\(button, \\.button\\)[\\s\\S]*?word-break: normal !important;[\\s\\S]*?overflow-wrap: normal !important;/u);
   assert.match(html, /button-wrap=20261223-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
+  assert.ok(worker.includes('await cache.delete("/assets/admin-mobile-ux-category-hierarchy.css")'));
 });

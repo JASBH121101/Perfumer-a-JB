@@ -126,7 +126,7 @@ test("location database migration preserves physical stock and keeps transfer re
   assert.match(migration, /AFTER INSERT OR UPDATE OF stock_quantity ON products/u);
 });
 
-test("location management belongs to Inventory and opens through the 13-route navigation", async () => {
+test("location management belongs to Inventory and opens through the 14-route navigation", async () => {
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
@@ -141,7 +141,7 @@ test("location management belongs to Inventory and opens through the 13-route na
   assert.match(html, /admin-locations\.js\?v=/u);
   assert.match(navigation, /inventory: \{ panel: "home", owner: "home", operationView: "inventory" \}/u);
   assert.match(operations, /#admin-panel-home \[data-operation-view="inventory"\]/u);
-  assert.equal((nav.match(/<button/g) || []).length, 13);
+  assert.equal((nav.match(/<button/g) || []).length, 14);
 });
 
 
