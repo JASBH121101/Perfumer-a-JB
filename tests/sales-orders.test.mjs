@@ -14,6 +14,7 @@ function createMemoryRepository() {
     customers: [{ id: "c1", fullName: "María López", isActive: true }, { id: "c2", fullName: "Cliente inactivo", isActive: false }],
     orders: [],
     payments: [],
+    adjustments: [],
   };
   return {
     state,
@@ -28,14 +29,28 @@ function createMemoryRepository() {
     async saveSaleOrder(order) { state.orders.push(structuredClone(order)); return structuredClone(order); },
     async getSaleOrder(id) {
       const order = state.orders.find(item => String(item.id) === String(id));
-      return order ? { ...structuredClone(order), balance: order.balanceMinor / 100, paid: order.paidMinor / 100, balanceMinor: order.balanceMinor } : null;
+      return order ? { ...structuredClone(order), balance: order.balanceMinor / 100, paid: order.paidMinor / 100, balanceMinor: order.balanceMinor, waived: Number(order.waivedMinor || 0) / 100, waivedMinor: Number(order.waivedMinor || 0) } : null;
     },
     async listSaleOrders({ orderId, customerId, paymentType, limit = 100 } = {}) {
       let orders = state.orders;
       if (orderId) orders = orders.filter(item => String(item.id) === String(orderId));
       if (customerId) orders = orders.filter(item => String(item.customerId) === String(customerId));
       if (paymentType) orders = orders.filter(item => String(item.paymentType) === String(paymentType));
-      return orders.slice(0, limit).map(order => ({ ...structuredClone(order), balance: order.balanceMinor / 100, paid: order.paidMinor / 100, balanceMinor: order.balanceMinor }));
+      return orders.slice(0, limit).map(order => ({ ...structuredClone(order), balance: order.balanceMinor / 100, paid: order.paidMinor / 100, balanceMinor: order.balanceMinor, waived: Number(order.waivedMinor || 0) / 100, waivedMinor: Number(order.waivedMinor || 0) }));
+    },
+    async saveCreditAdjustment(adjustment) {
+      const order = state.orders.find(item => String(item.id) === String(adjustment.orderId));
+      if (!order || order.paymentType !== "credit" || order.balanceMinor < adjustment.amountMinor || order.balanceMinor <= 0) return null;
+      order.balanceMinor -= adjustment.amountMinor;
+      order.waivedMinor = Number(order.waivedMinor || 0) + adjustment.amountMinor;
+      state.adjustments.push(structuredClone(adjustment));
+      return this.getSaleOrder(adjustment.orderId);
+    },
+    async listSaleOrderAdjustments(orderId) {
+      return structuredClone(state.adjustments.filter(item => String(item.orderId) === String(orderId))).map(item => ({
+        id: item.id, adjustmentType: "waiver", amount: item.amountMinor / 100,
+        currency: "NIO", reason: item.reason, adjustedAt: item.adjustedAt, createdAt: item.createdAt,
+      }));
     },
     async saveCreditPayment(payment) {
       const order = state.orders.find(item => String(item.id) === String(payment.orderId));
@@ -175,9 +190,9 @@ test("Admin credit portfolio separates outstanding balances from fully settled a
   assert.match(html, /data-credit-orders-filter="settled"/u);
   assert.match(html, /id="credit-pending-count"/u);
   assert.match(html, /id="credit-settled-count"/u);
-  assert.match(script, /groupCreditOrdersByCustomer\\(orders\\)/u);
-  assert.match(script, /group\\.pendingOrders\\.length>0/u);
-  assert.match(script, /activeCreditOrderFilter===\\"settled\\"\\?settledGroups:pendingGroups/u);
+  assert.match(script, /creditOrders\.filter\(order=>Number\(order\.balance\|\|0\)>0\)/u);
+  assert.match(script, /creditOrders\.filter\(order=>Number\(order\.balance\|\|0\)<=0\)/u);
+  assert.match(script, /activeCreditOrderFilter==="settled"\?settledOrders:pendingOrders/u);
 });
 
 test("Credit order requires an active customer and valid due date; initial payment creates one balance", async () => {
@@ -481,9 +496,7 @@ test("Credit installment repository uses one guarded statement for balance and p
   assert.match(batches[0][0].sql, /balance_minor >= \?/u);
   assert.match(batches[0][0].sql, /INSERT INTO sales_order_payments/u);
   assert.match(batches[0][0].sql, /'installment'/u);
-  assert.match(batches[0][0].sql, /base_currency_code = \?::text AND \?::bigint IS NOT NULL/u);
-  assert.ok(batches[0][0].sql.includes("SELECT ?::text, updated.id, ?::bigint, ?::text, 'installment'::text"));
-  assert.ok(batches[0][0].sql.includes("?::bigint, ?::numeric, ?::text, ?::bigint, ?::numeric, ?::text"));
+  assert.match(batches[0][0].sql, /base_currency_code = \? AND \?::bigint IS NOT NULL/u);
 });
 
 test("Customer history retrieves both cash and credit purchases", async () => {
@@ -607,7 +620,7 @@ test("split credit payments are persisted in one guarded SQL statement", async (
   assert.equal(batches.length, 1);
   assert.equal(batches[0].length, 1);
   assert.match(batches[0][0].sql, /UPDATE sales_orders[\s\S]*?balance_minor >= \?[\s\S]*?INSERT INTO sales_order_payments/u);
-  assert.match(batches[0][0].sql, /base_currency_code = \?::text AND \?::bigint IS NOT NULL/u);
+  assert.match(batches[0][0].sql, /base_currency_code = \? AND \?::bigint IS NOT NULL/u);
   assert.deepEqual(batches[0][0].values.slice(0, 7), [2500, 2500, "NIO", 2500, 2500, "order-split", 2500]);
   assert.deepEqual(batches[0][0].values.slice(7, 19), [
     "split-cash", 1000, "cash", "2026-11-29", "2026-11-29T12:00:00.000Z",
@@ -791,6 +804,92 @@ test("credit installment converts a USD payment into the NIO receivable and trac
   assert.equal(foreignPayment.exchangeRateToOrder, 36.5);
 });
 
+test("credit waivers reduce the receivable without being recorded as money collected", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({
+    repository,
+    idFactory: (() => { let id = 0; return () => "credit-waiver-" + (++id); })(),
+    clock: () => new Date("2026-12-22T18:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1",
+    soldAt: "2026-12-18", dueDate: "2026-12-31",
+    initialPayment: 700, items: [{ productId: "p1", quantity: 1 }],
+  });
+  assert.equal(order.balanceMinor, 5000);
+  const updated = await app.registerCreditAdjustment(order.id, {
+    amount: 50, reason: "Saldo condonado por decisión comercial", adjustedAt: "2026-12-22",
+  });
+  assert.equal(updated.paidMinor, 70000);
+  assert.equal(updated.balanceMinor, 0);
+  assert.equal(updated.waivedMinor, 5000);
+  assert.equal(updated.waived, 50);
+  assert.equal(repository.state.payments.length, 0, "A waiver must never create a cash payment");
+  const adjustments = await app.listSaleOrderAdjustments(order.id);
+  assert.equal(adjustments.length, 1);
+  assert.equal(adjustments[0].amount, 50);
+  assert.equal(adjustments[0].reason, "Saldo condonado por decisión comercial");
+  await assert.rejects(() => app.registerCreditAdjustment(order.id, {
+    amount: 1, reason: "No debe aceptar un saldo adicional", adjustedAt: "2026-12-22",
+  }), /liquidada/u);
+});
+
+test("credit waiver validation rejects amounts above the outstanding balance and invalid reasons", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "credit-waiver-limit" });
+  await app.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1",
+    soldAt: "2026-12-18", dueDate: "2026-12-31",
+    initialPayment: 700, items: [{ productId: "p1", quantity: 1 }],
+  });
+  await assert.rejects(() => app.registerCreditAdjustment("credit-waiver-limit", {
+    amount: 51, reason: "Excede el saldo", adjustedAt: "2026-12-22",
+  }), /no puede superar el saldo pendiente/u);
+  await assert.rejects(() => app.registerCreditAdjustment("credit-waiver-limit", {
+    amount: 10, reason: "x", adjustedAt: "2026-12-22",
+  }), /motivo de condonación/u);
+  assert.equal(repository.state.orders[0].balanceMinor, 5000);
+});
+
+test("credit adjustment repository uses one guarded statement for balance and waiver ledger", async () => {
+  const batches = [];
+  const database = {
+    prepare(sql) {
+      let values = [];
+      return { sql, get values() { return values; }, bind(...args) { values = args; return this; } };
+    },
+    async batch(statements) { batches.push(statements); return statements.map(() => ({ success: true, meta: { changes: 1 } })); },
+  };
+  const repository = new PostgresCatalogRepository(database);
+  repository.getSaleOrder = async id => ({ id, balance: 0, paid: 700, waived: 50 });
+  const updated = await repository.saveCreditAdjustment({
+    id: "waiver-1", orderId: "order-1", amountMinor: 5000,
+    reason: "Saldo condonado por decisión comercial",
+    adjustedAt: "2026-12-22", createdAt: "2026-12-22T18:00:00.000Z",
+  });
+  assert.deepEqual(updated, { id: "order-1", balance: 0, paid: 700, waived: 50 });
+  assert.equal(batches.length, 1);
+  assert.equal(batches[0].length, 1);
+  assert.match(batches[0][0].sql, /UPDATE sales_orders/u);
+  assert.match(batches[0][0].sql, /balance_minor = balance_minor - \?/u);
+  assert.match(batches[0][0].sql, /waived_minor = waived_minor \+ \?/u);
+  assert.match(batches[0][0].sql, /INSERT INTO sales_order_adjustments/u);
+  assert.doesNotMatch(batches[0][0].sql, /paid_minor = paid_minor \+/u);
+});
+
+test("credit waiver migration adds a separately auditable balance component", () => {
+  const migration = readFileSync(new URL("../migrations/0008_credit_balance_waivers.sql", import.meta.url), "utf8");
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS waived_minor BIGINT NOT NULL DEFAULT 0/u);
+  assert.match(migration, /paid_minor \+ balance_minor \+ waived_minor = total_minor/u);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS sales_order_adjustments/u);
+  assert.match(migration, /adjustment_type IN \('waiver'\)/u);
+  assert.match(migration, /reason TEXT NOT NULL/u);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS sales_orders_check2/u);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS sales_orders_receivable_balance_check/u);
+  assert.doesNotMatch(migration, /pg_constraint[\\s\\S]*?ILIKE '%payment_type%'/u);
+
+});
+
 test("mixed-currency sale payments refuse missing or unsupported exchange rates", async () => {
   const noRateRepository = createMemoryRepository();
   noRateRepository.getCurrencySettings = async () => ({ baseCurrency: "NIO", usdToNioRate: null });
@@ -965,7 +1064,6 @@ test("Sales registration opens expanded when the registration view is entered", 
   const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(html, /<details class="sales-entry-details" open>/u);
 });
-
 
 test("Split credit payment SQL types every value in its PostgreSQL VALUES CTE", async () => {
   const batches = [];

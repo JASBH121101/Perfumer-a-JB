@@ -256,7 +256,6 @@ export async function saveCreditPayments(payments) {
   if (baseTotalMinor !== null && !Number.isSafeInteger(baseTotalMinor)) {
     throw new TypeError("The base-currency payment total is outside the supported range");
   }
-  // Give PostgreSQL explicit parameter types before the VALUES CTE feeds BIGINT columns.
   const paymentRows = normalized.map(() =>
     "(?::text, ?::bigint, ?::text, 'installment'::text, ?::text, ?::text, ?::text, ?::bigint, ?::numeric, ?::text, ?::bigint, ?::numeric, ?::text)"
   ).join(", ");
@@ -294,6 +293,54 @@ export async function saveCreditPayments(payments) {
     orderId, totalMinor, ...values)]);
   if (Number(results?.[0]?.meta?.changes ?? 0) !== normalized.length) return null;
   return this.getSaleOrder(orderId);
+}
+
+export async function saveCreditAdjustment(adjustment) {
+  if (!adjustment || !adjustment.id || !adjustment.orderId ||
+      !Number.isSafeInteger(adjustment.amountMinor) || adjustment.amountMinor <= 0 ||
+      !String(adjustment.reason ?? "").trim() || !adjustment.adjustedAt || !adjustment.createdAt) {
+    throw new TypeError("A validated credit adjustment is required");
+  }
+  // Keep balance reduction and the immutable adjustment ledger in one guarded statement.
+  const results = await this.db.batch([this.db.prepare(`
+    WITH updated AS (
+      UPDATE sales_orders
+      SET balance_minor = balance_minor - ?, waived_minor = waived_minor + ?
+      WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
+      RETURNING id
+    )
+    INSERT INTO sales_order_adjustments
+      (id, order_id, adjustment_type, amount_minor, reason, adjusted_at, created_at)
+    SELECT ?, updated.id, 'waiver', ?, ?, ?, ?
+    FROM updated
+    RETURNING id
+  `).bind(
+    adjustment.amountMinor, adjustment.amountMinor, adjustment.orderId, adjustment.amountMinor,
+    adjustment.id, adjustment.amountMinor, adjustment.reason, adjustment.adjustedAt, adjustment.createdAt,
+  )]);
+  if (Number(results?.[0]?.meta?.changes ?? 0) !== 1) return null;
+  return this.getSaleOrder(adjustment.orderId);
+}
+
+export async function listSaleOrderAdjustments(orderId) {
+  const rows = await this.queryAll(`
+    SELECT a.id, a.adjustment_type, a.amount_minor, a.reason, a.adjusted_at, a.created_at,
+      o.currency_code, currency.minor_unit
+    FROM sales_order_adjustments a
+    JOIN sales_orders o ON o.id = a.order_id
+    JOIN currencies currency ON currency.code = o.currency_code
+    WHERE a.order_id = ?
+    ORDER BY a.adjusted_at DESC, a.created_at DESC
+  `, [String(orderId)]);
+  return rows.map(row => ({
+    id: String(row.id),
+    adjustmentType: String(row.adjustment_type),
+    amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+    currency: String(row.currency_code),
+    reason: String(row.reason ?? ""),
+    adjustedAt: String(row.adjusted_at),
+    createdAt: String(row.created_at),
+  }));
 }
 
 export async function listSaleOrderPayments(orderId) {
@@ -356,7 +403,7 @@ export async function listSaleOrders({ paymentType = null, orderId = null, custo
   const rows = await this.queryAll(`
     SELECT o.id, o.customer_id, c.full_name AS customer_name, o.currency_code,
       o.payment_type, o.subtotal_minor, o.discount_minor, o.total_minor, o.paid_minor,
-      o.balance_minor, o.extra_expense_minor, o.due_date, o.sold_at, o.notes, o.is_historical, o.created_at,
+      o.balance_minor, o.waived_minor, o.extra_expense_minor, o.due_date, o.sold_at, o.notes, o.is_historical, o.created_at,
       o.base_currency_code, o.base_exchange_rate, o.base_subtotal_minor, o.base_discount_minor,
       o.base_total_minor, o.base_extra_expense_minor, o.base_received_minor,
       COUNT(DISTINCT i.id) AS item_count, COUNT(i.base_unit_cost_minor) AS base_cost_item_count,
@@ -385,7 +432,7 @@ export async function listSaleOrders({ paymentType = null, orderId = null, custo
       customerName: row.customer_name == null ? "" : String(row.customer_name),
       currency: row.currency_code, paymentType: row.payment_type, isHistorical: row.is_historical === true || Number(row.is_historical) === 1,
       subtotal: Number(row.subtotal_minor) / scale, discount: Number(row.discount_minor) / scale,
-      total, paid: Number(row.paid_minor) / scale, balance: Number(row.balance_minor) / scale,
+      total, paid: Number(row.paid_minor) / scale, balance: Number(row.balance_minor) / scale, waived: Number(row.waived_minor ?? 0) / scale, waivedMinor: Number(row.waived_minor ?? 0),
       baseCurrency: row.base_currency_code == null ? null : String(row.base_currency_code),
       baseExchangeRate: row.base_exchange_rate == null ? null : Number(row.base_exchange_rate),
       baseSubtotal: row.base_subtotal_minor == null ? null : Number(row.base_subtotal_minor) / baseScale,
@@ -412,6 +459,7 @@ export async function getCreditSummary() {
     SELECT currency_code, COUNT(*) AS order_count,
       COALESCE(SUM(total_minor),0) AS credit_sold_minor,
       COALESCE(SUM(paid_minor),0) AS collected_minor,
+      COALESCE(SUM(waived_minor),0) AS waived_minor,
       COALESCE(SUM(balance_minor),0) AS outstanding_minor,
       COUNT(*) FILTER (WHERE balance_minor > 0) AS open_orders,
       COUNT(*) FILTER (WHERE balance_minor > 0 AND due_date < CURRENT_DATE::text) AS overdue_orders
@@ -427,6 +475,7 @@ export async function getCreditSummary() {
       currency: row.currency_code, orderCount: Number(row.order_count),
       creditSold: Number(row.credit_sold_minor) / scale,
       collected: Number(row.collected_minor) / scale,
+      waived: Number(row.waived_minor ?? 0) / scale,
       outstanding: Number(row.outstanding_minor) / scale,
       openOrders: Number(row.open_orders), overdueOrders: Number(row.overdue_orders),
     };

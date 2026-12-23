@@ -36,6 +36,7 @@ const routes=[
   {key:"reports",panel:"home",owner:"home"},
   {key:"settings",panel:"settings",owner:"settings"},
   {key:"security",panel:"security",owner:"security"},
+  {key:"creative",panel:"creative",owner:"creative"},
 ];
 for (const route of routes) {
   const allowedPanels = ADMIN_ROUTE_PANEL_MAP[route.key];
@@ -601,7 +602,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           await page.screenshot({path:resolve(screenshotRoot,`${module}-mobile.png`),fullPage:true});
         }
       }
-      check("All thirteen logical Admin routes render without horizontal overflow",{viewport:viewport.name,theme,routes:routes.map(route=>route.key)});
+      check("All fourteen logical Admin routes render without horizontal overflow",{viewport:viewport.name,theme,routes:routes.map(route=>route.key)});
       if(viewport.width<=900)check("Mobile Admin drawer stays within viewport",{viewport:viewport.name,theme});
       await context.close();
     }

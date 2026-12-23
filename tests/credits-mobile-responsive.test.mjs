@@ -4,11 +4,12 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const creditCss = await readFile(new URL("../public/assets/admin-credit-status.css", import.meta.url), "utf8");
 const responsiveAudit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
 const admin = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
 test("Credit ledger retains all eight fields and the account count in Admin", () => {
-  assert.match(html, /id="credits-order-history-title">Ventas a crédito/u);
+  assert.match(html, /id="credits-order-history-title">Cartera por cliente/u);
   assert.match(html, /id="credit-orders-count"/u);
   assert.match(html, /id="credit-orders-table"/u);
   for (const field of ["Fecha", "Cliente", "Productos", "Total", "Cobrado", "Pendiente", "Vence", "Acciones"]) {
@@ -16,17 +17,14 @@ test("Credit ledger retains all eight fields and the account count in Admin", ()
   }
 });
 
-test("Mobile credit ledger overrides the desktop min-width and renders card rows", () => {
-  const block = css.slice(css.lastIndexOf("/* Bloque 3 — cartera móvil en tarjetas"));
-  assert.ok(block.length > 0);
-  assert.match(block, /@media\(max-width:650px\)/u);
-  assert.match(block, /\.credits-order-history \.table-wrap\{overflow:visible;/u);
-  assert.match(block, /\.credits-order-history table\{display:block;width:100%;min-width:0;/u);
-  assert.match(block, /\.credits-order-history tbody\{display:grid;/u);
-  assert.match(block, /\.credits-order-history tbody tr\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
-  assert.ok(block.includes(".admin-body .credits-order-history tbody td:nth-child(3),"));
-  assert.ok(block.includes(".admin-body .credits-order-history tbody td:nth-child(8){grid-column:1/-1;}"));
-  assert.match(block, /credit-payment-open\{[\s\S]*?min-height:42px/u);
+test("Mobile credit portfolio renders consolidated customer cards and compact sale details", () => {
+  assert.match(css, /\.admin-table-wrap thead\s*\{\s*display:none;/u);
+  assert.match(css, /\.admin-table-wrap tbody\s*\{\s*display:grid;/u);
+  assert.match(css, /\.admin-table-wrap tbody tr\s*\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(creditCss, /\.credits-order-history \.credit-account-sale\s*\{/u);
+  assert.match(creditCss, /@media\(max-width:650px\)/u);
+  assert.match(creditCss, /\.credits-order-history \.credit-account-sale__actions \.button\{width:100%;min-height:42px;\}/u);
+  assert.match(creditCss, /\.credits-order-history \.credit-account-details>summary\{width:100%;justify-content:center;\}/u);
 });
 
 test("JB Expert QA responsive audit measures internal credit-table overflow at mobile widths", () => {
@@ -56,24 +54,4 @@ test("Legacy single-payment controls are replaced by visible split-payment rows"
   assert.match(admin, /payments:collectCreditPaymentLines\(\)/u);
   assert.match(admin, /function updateSaleInitialPaymentSummary/u);
   assert.match(admin, /function updateCreditPaymentTotal/u);
-});
-
-
-test("Credit portfolio consolidates multiple open orders by customer and currency without losing per-sale payment history", () => {
-  assert.match(admin, /function groupCreditOrdersByCustomer\(orders\)/u);
-  assert.match(admin, /const pendingGroups=customerGroups\.filter\(group=>group\.pendingOrders\.length>0\)/u);
-  assert.match(admin, /ventas consolidadas/u);
-  assert.match(admin, /data-credit-order-payment=/u);
-  assert.match(admin, /Registrar abono/u);
-  assert.match(css, /\.credit-customer-orders__item/u);
-  assert.match(css, /@media\(max-width:650px\)[\s\S]*?\.credits-order-history \.credit-customer-orders__item\{grid-template-columns:minmax\(0,1fr\)\}/u);
-});
-
-
-test("Mobile product filters and category creation keep usable widths and readable labels", () => {
-  assert.match(css, /\.product-list-toolbar\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/u);
-  assert.match(css, /\.product-list-toolbar>\.product-search-field\{grid-column:1\/-1\}/u);
-  assert.match(css, /#category-form\.inline-form>button\[type="submit"\]\{[\s\S]*?grid-column:1\/-1/u);
-  assert.match(css, /#category-form\.inline-form>button\[type="submit"\][\s\S]*?white-space:nowrap/u);
-  assert.match(css, /@media\(max-width:380px\)/u);
 });

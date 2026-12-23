@@ -45,8 +45,8 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
 });
 
-test("Functional audit covers thirteen logical routes, modal, forms, PDF and exports", () => {
-  for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) assert.ok(audit.includes('"'+name+'"'));
+test("Functional audit covers fourteen logical routes, modal, forms, PDF and exports", () => {
+  for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
@@ -236,12 +236,12 @@ test("Browser audit exercises the dashboard disclosure and local product invento
 });
 
 
-test("Mobile functional navigation explicitly covers thirteen logical Admin routes", () => {
-  assert.ok(audit.includes('assert.equal(touchTargets.length,13,"All thirteen logical Admin routes must be present")'));
+test("Mobile functional navigation explicitly covers fourteen logical Admin routes", () => {
+  assert.ok(audit.includes('assert.equal(touchTargets.length,14,"All fourteen logical Admin routes must be present")'));
   for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
     assert.ok(audit.includes(route), "Mobile functional audit covers " + route);
   }
-  assert.ok(audit.includes("All thirteen logical routes navigate and expose the active ARIA state"));
+  assert.ok(audit.includes("All fourteen logical routes navigate and expose the active ARIA state"));
 });
 
 
@@ -321,8 +321,11 @@ test("Credit settlement audit verifies Pendientes and Pagados as separate portfo
   assert.ok(audit.includes('assert.equal(await page.locator(\'#credit-orders-table tr\').filter({hasText:"QA Credit Customer"}).count(),0'));
   assert.ok(audit.includes('await page.locator(\'[data-credit-orders-filter="settled"]\').click();'));
   assert.ok(audit.includes('The final installment must appear with zero balance in Pagados'));
-  assert.ok(adminScript.includes("pendingOrders=creditOrders.filter(order=>Number(order.balance||0)>0)"));
-  assert.ok(adminScript.includes("settledOrders=creditOrders.filter(order=>Number(order.balance||0)<=0)"));
+  assert.ok(adminScript.includes("groupCreditOrdersByCustomer(creditOrders)"));
+  assert.ok(adminScript.includes('filterCreditAccounts(accounts,"pending")'));
+  assert.ok(adminScript.includes('filterCreditAccounts(accounts,"settled")'));
+  assert.ok(adminScript.includes("credit-account-sale__heading"));
+  assert.ok(adminScript.includes("data-credit-customer-profile"));
 });
 
 

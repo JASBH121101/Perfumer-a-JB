@@ -318,10 +318,11 @@ function buildSyntheticCreditSummary() {
   const groups = new Map();
   for (const order of syntheticSaleOrders.filter(item => item.paymentType === "credit")) {
     let group = groups.get(order.currency);
-    if (!group) { group = { currency: order.currency, orderCount: 0, creditSold: 0, collected: 0, outstanding: 0, openOrders: 0, overdueOrders: 0 }; groups.set(order.currency, group); }
+    if (!group) { group = { currency: order.currency, orderCount: 0, creditSold: 0, collected: 0, waived: 0, outstanding: 0, openOrders: 0, overdueOrders: 0 }; groups.set(order.currency, group); }
     group.orderCount++;
     group.creditSold += order.total;
     group.collected += order.paid;
+    group.waived += Number(order.waived || 0);
     group.outstanding += order.balance;
     if (order.balance > 0) group.openOrders++;
   }
@@ -618,6 +619,11 @@ function apiResponse(pathname, url) {
   }
   if (pathname === "/api/admin/customers") return { success: true, customers: [...syntheticCustomers] };
   if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales, ...syntheticSaleOrders] };
+  const adjustmentHistoryMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/adjustments$/u);
+  if (adjustmentHistoryMatch) {
+    const order = syntheticSaleOrders.find(item => String(item.id) === adjustmentHistoryMatch[1]);
+    return order ? { success: true, adjustments: [...(order.adjustments || [])] } : { success: true, adjustments: [] };
+  }
   const paymentHistoryMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
   if (paymentHistoryMatch) {
     const order = syntheticSaleOrders.find(item => String(item.id) === paymentHistoryMatch[1]);
@@ -1797,6 +1803,20 @@ const server = createServer(async (request, response) => {
         return;
       }
 
+      // Creative Studio reads the same isolated synthetic product catalogue as Admin.
+      // Keep this GET fixture authenticated and in-memory; never access production data.
+      if (request.method === "GET" && pathname === "/api/admin/products") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { success: false, message: "Sesión sintética requerida." });
+          return;
+        }
+        sendJson(response, 200, {
+          success: true,
+          products: structuredClone(adminBootstrap.products || []),
+        });
+        return;
+      }
+
       if (request.method === "POST" && pathname === "/api/admin/products") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
@@ -2185,6 +2205,43 @@ const server = createServer(async (request, response) => {
         return;
       }
 
+      const creditAdjustmentMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/adjustments$/u);
+      if (request.method === "POST" && creditAdjustmentMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const payload = await readJsonBody(request);
+          const order = syntheticSaleOrders.find(item => String(item.id) === creditAdjustmentMatch[1]);
+          if (!order) throw new TypeError("La venta no existe.");
+          if (order.paymentType !== "credit") throw new TypeError("Solo se puede condonar el saldo de una venta al crédito.");
+          const amount = Number(payload.amount);
+          if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) throw new TypeError("El importe a condonar no es válido.");
+          if (amount > Number(order.balance || 0)) throw new TypeError("La condonación no puede superar el saldo pendiente.");
+          const reason = String(payload.reason || "").trim().replace(/\s+/gu, " ");
+          if (reason.length < 3 || reason.length > 300) throw new TypeError("Indicá un motivo de condonación de entre 3 y 300 caracteres.");
+          const adjustedAt = String(payload.adjustedAt || "");
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(adjustedAt) ||
+              new Date(adjustedAt + "T12:00:00Z").toISOString().slice(0, 10) !== adjustedAt ||
+              adjustedAt < String(order.soldAt || "")) throw new TypeError("La fecha de condonación no es válida.");
+          const adjustment = {
+            id: "qa-adjustment-" + (++syntheticPaymentSequence),
+            adjustmentType: "waiver",
+            amount,
+            currency: order.currency,
+            reason,
+            adjustedAt,
+            createdAt: new Date().toISOString()
+          };
+          order.waived = Math.round((Number(order.waived || 0) + amount) * 100) / 100;
+          order.balance = Math.max(0, Math.round((Number(order.balance || 0) - amount) * 100) / 100);
+          order.adjustments ||= [];
+          order.adjustments.unshift(adjustment);
+          sendJson(response, 201, { success: true, order });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Condonación sintética inválida." });
+        }
+        return;
+      }
+
       if (request.method === "POST" && pathname === "/api/admin/sales/orders") {
         if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
         try {
@@ -2241,7 +2298,7 @@ const server = createServer(async (request, response) => {
           const order = {
             id: orderId, orderId,
             customerId: customer?.id || null, customerName: customer?.fullName || "",
-            currency, paymentType, subtotal, discount, total, paid, balance,
+            currency, paymentType, subtotal, discount, total, paid, balance, waived: 0, adjustments: [],
             totalRevenue: total, totalCost: items.reduce((sum,item)=>sum+item.unitCost*item.quantity,0),
             extraExpense: Number(payload.extraExpense || 0),
             netProfit: total-items.reduce((sum,item)=>sum+item.unitCost*item.quantity,0)-Number(payload.extraExpense||0),
