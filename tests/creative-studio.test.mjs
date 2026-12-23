@@ -52,6 +52,13 @@ test("The editor provides movable layers, product collections and high-resolutio
   assert.match(styles, /@media\(max-width:650px\)/u);
 });
 
+test("Every Creative Studio layer exposes stable identifiers and action roles for individual functional audits", () => {
+  assert.match(studio, /row\.dataset\.creativeLayerId\s*=\s*id/u);
+  for (const action of ["select","visibility","lock","raise","lower"]) {
+    assert.ok(studio.includes('dataset.creativeLayerAction = "' + action + '"'));
+  }
+});
+
 test("The service worker precaches the editor module and its scoped stylesheet", () => {
   assert.match(worker, /"\/assets\/admin-creative-studio\.js"/u);
   assert.match(worker, /"\/assets\/admin-creative-studio\.css"/u);

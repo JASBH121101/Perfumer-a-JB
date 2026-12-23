@@ -40,8 +40,11 @@ await context.addInitScript(()=>{
     const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
     const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
     const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+    const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+    const layerAction=button.getAttribute("data-creative-layer-action")||"";
+    const identityLabel=layerId&&layerAction?"creative-layer":label;
     const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
-    const base=[panel,operation,catalog,supplier,button.type||"",label,dataAttributes].join("|");
+    const base=[panel,operation,catalog,supplier,layerId,layerAction,button.type||"",identityLabel,dataAttributes].join("|");
     const peers=[...document.querySelectorAll("button")].filter(candidate=>{
       if(candidate.id||button.id)return candidate===button;
       const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
@@ -50,7 +53,10 @@ await context.addInitScript(()=>{
         candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
         candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"",
         candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"",
-        candidate.type||"",candidateLabel,
+          candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"",
+          candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"",
+          candidateIdentityLabel=candidateLayerId&&candidateLayerAction?"creative-layer":candidateLabel,
+        candidateLayerId,candidateLayerAction,candidate.type||"",candidateIdentityLabel,
         [...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";")
       ].join("|");
       return candidateBase===base;
@@ -58,7 +64,7 @@ await context.addInitScript(()=>{
     return {
       key:button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button)),
       id:button.id||null,label,panel,operationView:operation||null,
-      catalogView:catalog||null,supplierView:supplier||null,
+      catalogView:catalog||null,supplierView:supplier||null,layerId:layerId||null,layerAction:layerAction||null,
       route:document.querySelector("#dashboard")?.dataset.activeRoute||null,
       type:button.type||"button",disabled:button.disabled||button.getAttribute("aria-disabled")==="true",
       dataAttributes
@@ -2299,8 +2305,11 @@ try{
       const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
       const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
       const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+    const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+    const layerAction=button.getAttribute("data-creative-layer-action")||"";
+    const identityLabel=layerId&&layerAction?"creative-layer":label;
       const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
-      const base=[panel,operation,catalog,supplier,button.type||"",label,dataAttributes].join("|");
+      const base=[panel,operation,catalog,supplier,layerId,layerAction,button.type||"",identityLabel,dataAttributes].join("|");
       const peers=[...document.querySelectorAll("button")].filter(candidate=>{
         if(candidate.id||button.id)return candidate===button;
         const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
@@ -2309,7 +2318,10 @@ try{
           candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
           candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"",
           candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"",
-          candidate.type||"",candidateLabel,
+          candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"",
+          candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"",
+          candidateIdentityLabel=candidateLayerId&&candidateLayerAction?"creative-layer":candidateLabel,
+          candidateLayerId,candidateLayerAction,candidate.type||"",candidateIdentityLabel,
           [...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";")
         ].join("|");
         return candidateBase===base;
@@ -2319,7 +2331,7 @@ try{
       return {
         key:button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button)),
         id:button.id||null,label,panel,operationView:operation||null,
-        catalogView:catalog||null,supplierView:supplier||null,
+        catalogView:catalog||null,supplierView:supplier||null,layerId:layerId||null,layerAction:layerAction||null,
         route:document.querySelector("#dashboard")?.dataset.activeRoute||null,
         type:button.type||"button",disabled:button.disabled||button.getAttribute("aria-disabled")==="true",
         visible,dataAttributes

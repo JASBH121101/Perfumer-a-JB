@@ -106,6 +106,88 @@ export async function auditCreativeStudio({ page, navigateModule, check, result,
   assert.match(await creativePanel.locator(".creative-layer-row").first().innerText(),/Precio/u,"Layer order control must move the selected layer.");
   await creativePanel.locator("#creative-layer-reset").click();
   assert.match(await creativePanel.locator(".creative-layer-row").first().innerText(),/Llamada a la acción/u,"Reset layers must restore the original layer order.");
+
+  const creativeLayers=[
+    {id:"brand",label:"Marca MAISON JB"},
+    {id:"product",label:"Fotografía / colección"},
+    {id:"title",label:"Nombre del perfume"},
+    {id:"inspiration",label:"Inspiración"},
+    {id:"profile",label:"Perfil olfativo"},
+    {id:"details",label:"Concentración y ml"},
+    {id:"price",label:"Precio"},
+    {id:"cta",label:"Llamada a la acción"}
+  ];
+  const expectedLayerOrder=["cta","price","details","profile","inspiration","title","product","brand"];
+  const layerButtonEvidence=[];
+  const layerRow=id=>creativePanel.locator('.creative-layer-row[data-creative-layer-id="'+id+'"]');
+  const layerIndex=async id=>creativePanel.locator(".creative-layer-row").evaluateAll(rows=>
+    rows.findIndex(row=>row.getAttribute("data-creative-layer-id")===id)
+  );
+  for(const item of creativeLayers){
+    const row=layerRow(item.id);
+    await row.waitFor({state:"visible"});
+    await row.locator('[data-creative-layer-action="select"]').click();
+    assert.equal(await row.locator('[data-creative-layer-action="select"]').getAttribute("aria-pressed"),"true",
+      "Selecting the "+item.label+" layer must set its accessible pressed state.");
+    assert.equal((await creativePanel.locator("#creative-layer-name").innerText()).trim(),item.label,
+      "Selecting the "+item.label+" layer must update the transform panel.");
+
+    const visibility=row.locator('[data-creative-layer-action="visibility"]');
+    const initialVisibility=await visibility.getAttribute("aria-label");
+    assert.equal(initialVisibility,"Ocultar "+item.label,"Every default creative layer must start visible.");
+    await visibility.click();
+    assert.equal(await row.locator('[data-creative-layer-action="visibility"]').getAttribute("aria-label"),
+      "Mostrar "+item.label,"Hiding "+item.label+" must update its accessible action.");
+    await row.locator('[data-creative-layer-action="visibility"]').click();
+    assert.equal(await row.locator('[data-creative-layer-action="visibility"]').getAttribute("aria-label"),initialVisibility,
+      "Showing "+item.label+" again must restore the original visibility state.");
+
+    const lock=row.locator('[data-creative-layer-action="lock"]');
+    assert.equal(await lock.getAttribute("aria-pressed"),"false","Every layer must start unlocked after Reset.");
+    await lock.click();
+    assert.equal(await row.locator('[data-creative-layer-action="lock"]').getAttribute("aria-pressed"),"true",
+      "Locking "+item.label+" must update aria-pressed.");
+    assert.equal((await row.locator('[data-creative-layer-action="lock"]').innerText()).trim(),"Fijo");
+    await row.locator('[data-creative-layer-action="lock"]').click();
+    assert.equal(await row.locator('[data-creative-layer-action="lock"]').getAttribute("aria-pressed"),"false",
+      "Unlocking "+item.label+" must restore aria-pressed=false.");
+    assert.equal((await row.locator('[data-creative-layer-action="lock"]').innerText()).trim(),"Mover");
+
+    await creativePanel.locator("#creative-layer-reset").click();
+    const beforeRaise=await layerIndex(item.id);
+    const raise=row.locator('[data-creative-layer-action="raise"]');
+    if(await raise.isDisabled()){
+      assert.equal(beforeRaise,0,"Only the top-most layer may have its raise control disabled.");
+    }else{
+      await raise.click();
+      assert.equal(await layerIndex(item.id),beforeRaise-1,
+        "Raise must move "+item.label+" one position up in the visible layer stack.");
+    }
+
+    await creativePanel.locator("#creative-layer-reset").click();
+    const beforeLower=await layerIndex(item.id);
+    const lower=row.locator('[data-creative-layer-action="lower"]');
+    if(await lower.isDisabled()){
+      assert.equal(beforeLower,creativeLayers.length-1,"Only the bottom-most layer may have its lower control disabled.");
+    }else{
+      await lower.click();
+      assert.equal(await layerIndex(item.id),beforeLower+1,
+        "Lower must move "+item.label+" one position down in the visible layer stack.");
+    }
+    await creativePanel.locator("#creative-layer-reset").click();
+    layerButtonEvidence.push({
+      id:item.id,select:true,visibilityToggle:true,lockToggle:true,
+      raise:await raise.isDisabled()?"disabled-at-boundary":"moved-and-verified",
+      lower:await lower.isDisabled()?"disabled-at-boundary":"moved-and-verified"
+    });
+  }
+  assert.deepEqual(await creativePanel.locator(".creative-layer-row").evaluateAll(rows=>
+    rows.map(row=>row.getAttribute("data-creative-layer-id"))
+  ),expectedLayerOrder,"Reset must restore every layer to the original order after the individual action sweep.");
+  assert.equal(layerButtonEvidence.length,8);
+  check("Creative Studio individual layer-button sweep verifies select, show/hide, lock/unlock, raise/lower and disabled boundary states for all eight layers",{
+    layerCount:layerButtonEvidence.length,actionsPerLayer:5,layerButtonEvidence
+  });
   check("Creative Studio layer visibility, locking, unlock-all, size, rotation, ordering and reset controls work");
 
   await creativePanel.locator("#creative-save").click();
