@@ -21,5 +21,5 @@ test("Block 6 avoids duplicate bottom padding after navigation moves into the mo
   assert.match(styles, /padding-bottom:18px!important;scroll-padding-bottom:18px!important/u);
   assert.match(styles, /\.admin-nav-backdrop\{[^}]*position:fixed/u);
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v119/u);
 });
