@@ -56,6 +56,12 @@ test("Customer edit action opens the correct form view and its cancel action res
   assert.match(audit,/Customer edit opens its form/u);
 });
 
+test("Both Home inventory shortcuts are independently audited", () => {
+  assert.match(audit,/data-operation-open="inventory"\)\]\.count\(\),2/u);
+  assert.match(audit,/Inventory shortcut \+\(index\+1\)/u);
+  assert.match(audit,/Inventory shortcut 2 independently opens/u);
+});
+
 test("Home navigation, local QR/backup controls and security read-only refreshes are exercised", () => {
   for(const phrase of [
     "Home shortcut opens ",

@@ -362,7 +362,7 @@ try{
   const homeSecondaryDetails=page.locator(".admin-home-secondary");
   if(!(await homeSecondaryDetails.evaluate(node=>node.open)))await homeSecondaryDetails.locator(":scope > summary").click();
   const homePanel=page.locator('[data-admin-panel="home"]');
-  for(const view of ["analytics","finance","cash","bank-accounts","inventory"]){
+  for(const view of ["analytics","finance","cash","bank-accounts"]){
     await openOperationView("home",view);
     assert.equal(await homePanel.getAttribute("data-active-operation"),view);
     await homePanel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
@@ -371,7 +371,18 @@ try{
     await page.waitForFunction(()=>document.querySelector('[data-admin-panel="home"]')?.dataset.activeOperation==="menu",null,{timeout:5000});
     check("Home shortcut opens "+view+" and its return button restores the summary menu");
   }
-  await openOperationView("home","inventory");
+  const inventoryOpeners=homePanel.locator('[data-operation-view="menu"] [data-operation-open="inventory"]');
+  assert.equal(await inventoryOpeners.count(),2,"Home must retain both the dashboard quick action and the expanded Inventory shortcut.");
+  for(let index=0;index<2;index++){
+    await inventoryOpeners.nth(index).click();
+    await page.waitForFunction(()=>document.querySelector('[data-admin-panel="home"]')?.dataset.activeOperation==="inventory",null,{timeout:5000});
+    await homePanel.locator('[data-operation-view="inventory"]').waitFor({state:"visible"});
+    await homePanel.locator('[data-operation-view="inventory"] [data-operation-back]').click();
+    await page.waitForFunction(()=>document.querySelector('[data-admin-panel="home"]')?.dataset.activeOperation==="menu",null,{timeout:5000});
+    check("Inventory shortcut "+(index+1)+" independently opens the stock view and returns to the summary menu");
+  }
+  await inventoryOpeners.nth(0).click();
+  await page.waitForFunction(()=>document.querySelector('[data-admin-panel="home"]')?.dataset.activeOperation==="inventory",null,{timeout:5000});
   const locationsPanel=page.locator("#admin-locations-panel");
   if(!(await locationsPanel.evaluate(node=>node.open)))await locationsPanel.locator(":scope > summary").click();
   await page.waitForFunction(()=>document.querySelector("#locations-message")?.textContent==="Datos de ubicaciones actualizados.",null,{timeout:10000});
