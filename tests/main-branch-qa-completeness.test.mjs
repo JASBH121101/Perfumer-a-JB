@@ -52,3 +52,15 @@ test("High-risk workflow and architecture changes are explicitly mapped or fail 
   assert.ok(selector.includes('path.startsWith("scripts/") || path.startsWith(".github/workflows/")'));
   assert.ok(selector.includes('if (path.startsWith("tests/"))'));
 });
+
+test("Integral JB Expert QA applies the engine CLI coverage gate and allows the mobile audit to finish", () => {
+  assert.match(workflow, /project-audit:[\s\S]*?timeout-minutes: 35/u);
+  const gate = stepBlock("Aplicar veredicto final de JB Expert QA — cobertura y score estático");
+  for (const condition of [
+    "scope.assessmentStatus",
+    'scope.deadCodeAnalysis?.status === "partial"',
+    'scope.codeMetrics?.status === "partial"',
+    'scope.changeImpact?.status === "partial"',
+    "report.scoring?.passed === true && !coverageIncomplete"
+  ]) assert.ok(gate.includes(condition), "Final gate must reject incomplete audit coverage: " + condition);
+});

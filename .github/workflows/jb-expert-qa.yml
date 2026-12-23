@@ -129,7 +129,7 @@ jobs:
   project-audit:
     name: Auditoría estática y visual opcional
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Checkout de Perfumería JB
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -691,14 +691,25 @@ jobs:
             console.error("No existe un informe estático válido:", error.message);
             process.exit(1);
           }
-          const complete = report.analysisScope?.complete === true;
-          const passed = report.scoring?.passed === true;
+          const scope = report.analysisScope;
+          const complete = scope?.complete === true;
+          // Mirror the exact coverage guard in JB Expert QA src/project-cli.js.
+          const coverageIncomplete = Boolean(scope && (
+            scope.complete === false ||
+            ["partial", "insufficient-source"].includes(scope.assessmentStatus) ||
+            scope.deadCodeAnalysis?.status === "partial" ||
+            scope.codeMetrics?.status === "partial" ||
+            scope.changeImpact?.status === "partial"
+          ));
+          const passed = report.scoring?.passed === true && !coverageIncomplete;
           const score = report.scoring?.score ?? "sin score";
           const minimum = report.scoring?.minimumScore ?? "sin mínimo";
           console.log("Cobertura estática completa:", complete);
-          console.log("Puntuación:", score, "/", minimum);
+          console.log("Estado de evaluación:", scope?.assessmentStatus ?? "desconocido");
+          console.log("Cobertura de código muerto:", scope?.deadCodeAnalysis?.status ?? "desconocida");
+          console.log("Puntuación ajustada por baseline:", score, "/", minimum);
           if (!complete || !passed) {
-            console.error("JB Expert QA no está certificado: la cobertura debe ser completa y el score debe alcanzar el umbral configurado.");
+            console.error("JB Expert QA no está certificado: se requiere score aprobado y cobertura completa, sin áreas parciales.");
             process.exit(1);
           }
           console.log("JB Expert QA: auditoría estática y cobertura aprobadas.");
