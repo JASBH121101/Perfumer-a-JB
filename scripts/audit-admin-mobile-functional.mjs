@@ -40,27 +40,25 @@ await context.addInitScript(()=>{
     const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
     const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
     const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
-    const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+        const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
     const layerAction=button.getAttribute("data-creative-layer-action")||"";
-    const identityLabel=layerId&&layerAction?"creative-layer":label;
     const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
-    const base=[panel,operation,catalog,supplier,layerId,layerAction,button.type||"",identityLabel,dataAttributes].join("|");
-    const peers=[...document.querySelectorAll("button")].filter(candidate=>{
-      if(candidate.id||button.id)return candidate===button;
+    const identityBase=candidate=>{
       const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
       const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
       const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
-      const candidateIdentityLabel=candidateLayerId&&candidateLayerAction?"creative-layer":candidateLabel;
-      const candidateBase=[
-        candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global",
-        candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
-        candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"",
-        candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"",
-        candidateLayerId,candidateLayerAction,candidate.type||"",candidateIdentityLabel,
-        [...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";")
-      ].join("|");
-      return candidateBase===base;
-    });
+      const volatileDataAttributes=new Set(["data-admin-nav-initialized","data-active","data-next-active"]);
+      const stableData=[...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")&&!volatileDataAttributes.has(attribute.name)).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+      const candidatePanel=candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+      const candidateOperation=candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+      const candidateCatalog=candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+      const candidateSupplier=candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+      const candidateForm=candidate.form?.id||candidate.closest("form")?.id||"";
+      const semanticIdentity=stableData||candidateLabel;
+      return [candidatePanel,candidateOperation,candidateCatalog,candidateSupplier,candidateForm,candidateLayerId,candidateLayerAction,candidate.type||"",semanticIdentity].join("|");
+    };
+    const base=identityBase(button);
+    const peers=[...document.querySelectorAll("button")].filter(candidate=>!candidate.id&&identityBase(candidate)===base);
     return {
       key:button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button)),
       id:button.id||null,label,panel,operationView:operation||null,
@@ -2542,27 +2540,25 @@ try{
       const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
       const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
       const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
-    const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+        const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
     const layerAction=button.getAttribute("data-creative-layer-action")||"";
-    const identityLabel=layerId&&layerAction?"creative-layer":label;
-      const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
-      const base=[panel,operation,catalog,supplier,layerId,layerAction,button.type||"",identityLabel,dataAttributes].join("|");
-      const peers=[...document.querySelectorAll("button")].filter(candidate=>{
-        if(candidate.id||button.id)return candidate===button;
-        const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
-        const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
-        const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
-        const candidateIdentityLabel=candidateLayerId&&candidateLayerAction?"creative-layer":candidateLabel;
-        const candidateBase=[
-          candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global",
-          candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
-          candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"",
-          candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"",
-          candidateLayerId,candidateLayerAction,candidate.type||"",candidateIdentityLabel,
-          [...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";")
-        ].join("|");
-        return candidateBase===base;
-      });
+    const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+    const identityBase=candidate=>{
+      const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+      const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+      const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
+      const volatileDataAttributes=new Set(["data-admin-nav-initialized","data-active","data-next-active"]);
+      const stableData=[...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")&&!volatileDataAttributes.has(attribute.name)).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+      const candidatePanel=candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+      const candidateOperation=candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+      const candidateCatalog=candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+      const candidateSupplier=candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+      const candidateForm=candidate.form?.id||candidate.closest("form")?.id||"";
+      const semanticIdentity=stableData||candidateLabel;
+      return [candidatePanel,candidateOperation,candidateCatalog,candidateSupplier,candidateForm,candidateLayerId,candidateLayerAction,candidate.type||"",semanticIdentity].join("|");
+    };
+    const base=identityBase(button);
+    const peers=[...document.querySelectorAll("button")].filter(candidate=>!candidate.id&&identityBase(candidate)===base);
       const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
       const visible=!button.hidden&&style.display!=="none"&&style.visibility!=="hidden"&&Number(style.opacity)!==0&&rect.width>0&&rect.height>0;
       return {
