@@ -2,19 +2,24 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-export async function auditCreativeStudio({ page, navigateModule, check, result, screenshots }) {
+export async function auditCreativeStudio({ page, navigateModule, check, result, screenshots, productId, productName }) {
   // MAISON JB Creative Studio: exercise its controls end-to-end in the isolated mobile preview.
   // This module must remain local-only: no product, price, stock, or sales API writes are allowed.
+  assert.ok(productId != null && String(productId).trim(), "Creative Studio audit requires a freshly created synthetic product ID.");
+  assert.ok(productName, "Creative Studio audit requires the expected saved product name.");
   const creativeMutationBaseline=result.apiMutations.length;
   await navigateModule("creative");
   const creativePanel=page.locator("#admin-panel-creative");
   await creativePanel.locator("#creative-canvas").waitFor({state:"visible",timeout:10000});
-  await page.waitForFunction(()=>document.querySelector("#creative-product-select")?.options.length>1,null,{timeout:10000});
+  await page.waitForFunction(id=>{
+    const select=document.querySelector("#creative-product-select");
+    return Boolean(select && [...select.options].some(option=>option.value===String(id)));
+  },String(productId),{timeout:10000});
   const creativeProduct=creativePanel.locator("#creative-product-select");
-  const qaProductOption=await creativeProduct.locator("option[value=\"qa-product-1\"]").count();
-  assert.equal(qaProductOption,1,"Creative Studio must read the synthetic product through its authenticated inventory request.");
-  await creativeProduct.selectOption("qa-product-1");
-  assert.equal(await creativePanel.locator("#creative-name").inputValue(),"QA Perfume CRUD Edited","Selecting a product should prefill its latest saved commercial name.");
+  const productOptionCount=await creativeProduct.locator("option").evaluateAll((options,id)=>options.filter(option=>option.value===String(id)).length,String(productId));
+  assert.equal(productOptionCount,1,"Creative Studio must read the freshly created synthetic product through its authenticated inventory request.");
+  await creativeProduct.selectOption(String(productId));
+  assert.equal(await creativePanel.locator("#creative-name").inputValue(),productName,"Selecting a product should prefill its latest saved commercial name.");
   await creativePanel.locator("#creative-add-product").click();
   assert.equal(await creativePanel.locator(".creative-product-chip").count(),1,"The selected product should appear as a removable chip.");
   await creativePanel.locator(".creative-product-chip button").click();
