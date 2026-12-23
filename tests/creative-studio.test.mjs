@@ -38,8 +38,8 @@ test("The editor provides movable layers, product collections and high-resolutio
   assert.ok(view.includes("creative-layer-list"));
   assert.ok(view.includes("creative-profile"));
   assert.ok(view.includes("creative-price"));
-  assert.match(canvasRenderer, /pointerdown/u);
-  assert.match(canvasRenderer, /pointermove/u);
+  assert.match(studio, /pointerdown/u);
+  assert.match(studio, /pointermove/u);
   assert.match(studio, /MAX_PRODUCTS = 5/u);
   assert.match(studio, /canvas\.toBlob/u);
   assert.match(studio, /width: 1080, height: 1080/u);
