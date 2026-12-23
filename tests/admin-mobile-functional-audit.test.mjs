@@ -59,6 +59,18 @@ test("Customer edit action opens the correct form view and its cancel action res
   assert.match(audit,/Customer edit opens its form/u);
 });
 
+test("Mobile audit treats an operation menu as a destination state, not as an opener", () => {
+  const start=audit.indexOf("const openOperationView=async");
+  const end=audit.indexOf("const openProductDeleteAction",start);
+  const helper=audit.slice(start,end);
+  const menuGuard=helper.indexOf("if(isOperationMenu(view))return;");
+  const openerLookup=helper.indexOf("const opener=panel.locator");
+  assert.ok(menuGuard>=0,"The helper must recognize a requested menu state.");
+  assert.ok(openerLookup>menuGuard,"The menu-state guard must run before searching for an operation-open control.");
+  assert.match(audit,/openOperationView\("expenses","menu"\)/u);
+  assert.match(audit,/openOperationView\("settings","menu"\)/u);
+});
+
 test("Both Home inventory shortcuts are independently audited", () => {
   assert.ok(audit.includes("const inventoryOpeners=homePanel.locator"));
   assert.ok(audit.includes("await inventoryOpeners.count(),2"));
