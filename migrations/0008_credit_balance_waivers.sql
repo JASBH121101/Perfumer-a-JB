@@ -4,22 +4,11 @@ ALTER TABLE sales_orders
   ADD COLUMN IF NOT EXISTS waived_minor BIGINT NOT NULL DEFAULT 0
   CHECK (waived_minor >= 0);
 
-DO $$
-DECLARE
-  existing_check RECORD;
-BEGIN
-  FOR existing_check IN
-    SELECT conname
-    FROM pg_constraint
-    WHERE conrelid = 'sales_orders'::regclass
-      AND contype = 'c'
-      AND pg_get_constraintdef(oid) ILIKE '%paid_minor%'
-      AND pg_get_constraintdef(oid) ILIKE '%balance_minor%'
-      AND pg_get_constraintdef(oid) ILIKE '%total_minor%'
-  LOOP
-    EXECUTE format('ALTER TABLE sales_orders DROP CONSTRAINT %I', existing_check.conname);
-  END LOOP;
-END $$;
+-- 0007 creates this legacy balance check as sales_orders_check2.
+-- Preserve the separate cash-sale invariant (sales_orders_check3).
+ALTER TABLE sales_orders
+  DROP CONSTRAINT IF EXISTS sales_orders_check2,
+  DROP CONSTRAINT IF EXISTS sales_orders_receivable_balance_check;
 
 ALTER TABLE sales_orders
   ADD CONSTRAINT sales_orders_receivable_balance_check
