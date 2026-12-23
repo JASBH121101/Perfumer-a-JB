@@ -5,7 +5,7 @@ import { filterCreditAccounts, groupCreditOrdersByCustomer } from "../public/ass
 
 test("credit sales for the same customer and currency consolidate while preserving every invoice", () => {
   const accounts = groupCreditOrdersByCustomer([
-    { id: "sale-1", customerId: "customer-1", customerName: "Will Pintor", currency: "NIO", soldAt: "2026-12-07", productName: "Good Girl Clásico × 1", total: 750, paid: 700, balance: 50, waived: 50 },
+    { id: "sale-1", customerId: "customer-1", customerName: "Will Pintor", currency: "NIO", soldAt: "2026-12-07", productName: "Good Girl Clásico × 1", total: 750, paid: 700, balance: 0, waived: 50 },
     { id: "sale-2", customerId: "customer-1", customerName: "Will Pintor", currency: "NIO", soldAt: "2026-12-18", productName: "Black Opium × 1", total: 800, paid: 0, balance: 800, waived: 0 },
   ]);
   assert.equal(accounts.length, 1);
