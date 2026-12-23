@@ -52,7 +52,6 @@ export async function auditCreativeStudio({ page, navigateModule, check, result,
   },String(productId),{timeout:10000}).catch(()=>{
     throw new Error("Creative Studio inventory did not expose the current synthetic product. Diagnostics: "+JSON.stringify(inventoryDiagnostics));
   });
-  const creativeProduct=creativePanel.locator("#creative-product-select");
   const productOptionCount=await creativeProduct.locator("option").evaluateAll((options,id)=>options.filter(option=>option.value===String(id)).length,String(productId));
   assert.equal(productOptionCount,1,"Creative Studio must read the freshly created synthetic product through its authenticated inventory request.");
   await creativeProduct.selectOption(String(productId));
