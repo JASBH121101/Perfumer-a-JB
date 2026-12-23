@@ -8,6 +8,7 @@ const audit = await readFile(new URL("../scripts/audit-admin-mobile-functional.m
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const productWizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const creativeAudit = await readFile(new URL("../scripts/lib/audit-admin-creative-studio.mjs", import.meta.url), "utf8");
 const publicOrdersModule = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
 const deliverySettingsModule = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
 
@@ -414,4 +415,28 @@ test("Button audit identity remains stable when navigation initialization and st
   assert.match(audit, /candidate\.form\?\.id\|\|candidate\.closest\("form"\)\?\.id/u);
   assert.equal((audit.match(/const identityBase=candidate=>/gu)||[]).length,2,
     "Initial observation and final DOM inventory must use the same stable identity function.");
+});
+
+
+test("Admin button matrix requires result assertions and records only verified boundary-disabled controls", () => {
+  assert.match(audit, /buttonResultAssertions:\\[\\]/u);
+  assert.match(audit, /const verifyButton=async/u);
+  assert.match(audit, /result\\.buttonResultAssertions\\.push/u);
+  assert.match(audit, /resultAssertionCount/u);
+  assert.match(audit, /DISABLED_BOUNDARY_VALIDATED/u);
+  assert.match(audit, /activeUnverifiedCount/u);
+  assert.match(audit, /PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS/u);
+  assert.match(audit, /qaBank\\.accounts/u);
+  assert.match(audit, /qaStaff\\.items/u);
+  assert.match(audit, /qaBackups\\.items/u);
+  assert.match(audit, /never reach Neon, R2/u);
+  assert.match(creativeAudit, /buttonBoundaryAssertions\\.push\\(\\{layerId:item\\.id,action:\"raise\"/u);
+  assert.match(creativeAudit, /buttonBoundaryAssertions\\.push\\(\\{layerId:item\\.id,action:\"lower\"/u);
+});
+
+test("Routine JB Expert QA report artifacts exclude screenshot galleries to reduce storage use", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
+  const reportUpload = workflow.slice(workflow.indexOf("name: Publicar reportes compactos de QA"), workflow.indexOf("name: Publicar galería visual completa bajo demanda"));
+  assert.match(reportUpload, /path: \\.jb-expert-qa\\/reports\\/\\*\\*\\/\\*\\.json/u);
+  assert.doesNotMatch(reportUpload, /admin-\\*-evidence|performance-evidence|visual-evidence|storefront-variant-evidence/u);
 });

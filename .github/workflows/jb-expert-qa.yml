@@ -707,19 +707,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: perfumeria-jb-qa-reports
-          path: |
-            .jb-expert-qa/reports/**/*.json
-            .jb-expert-qa/reports/admin-*-evidence/**
-            .jb-expert-qa/reports/performance-evidence/**
-            .jb-expert-qa/reports/visual-evidence/**
-            .jb-expert-qa/reports/studio-compositions/**/*.png
-            .jb-expert-qa/reports/storefront-variant-evidence/**/*.png
-            .jb-expert-qa/reports/storefront-variant-evidence/classic--custom--light--desktop.png
-            .jb-expert-qa/reports/storefront-variant-evidence/classic--custom--dark--desktop.png
-            .jb-expert-qa/reports/storefront-variant-evidence/modern--custom--light--desktop.png
-            .jb-expert-qa/reports/storefront-variant-evidence/modern--custom--dark--desktop.png
-            .jb-expert-qa/reports/storefront-variant-evidence/editorial--custom--light--desktop.png
-            .jb-expert-qa/reports/storefront-variant-evidence/editorial--custom--dark--desktop.png
+          # Routine CI stores machine-readable reports only; screenshot galleries stay on-demand.
+          path: .jb-expert-qa/reports/**/*.json
           if-no-files-found: ignore
           retention-days: 1
 

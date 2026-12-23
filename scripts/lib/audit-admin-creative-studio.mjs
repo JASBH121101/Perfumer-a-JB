@@ -158,6 +158,7 @@ export async function auditCreativeStudio({ page, navigateModule, check, result,
     const raise=row.locator('[data-creative-layer-action="raise"]');
     if(await raise.isDisabled()){
       assert.equal(beforeRaise,0,"Only the top-most layer may have its raise control disabled.");
+      result.buttonBoundaryAssertions.push({layerId:item.id,action:"raise",reason:"Top-most layer has no raise target."});
     }else{
       await raise.click();
       assert.equal(await layerIndex(item.id),beforeRaise-1,
@@ -169,6 +170,7 @@ export async function auditCreativeStudio({ page, navigateModule, check, result,
     const lower=row.locator('[data-creative-layer-action="lower"]');
     if(await lower.isDisabled()){
       assert.equal(beforeLower,creativeLayers.length-1,"Only the bottom-most layer may have its lower control disabled.");
+      result.buttonBoundaryAssertions.push({layerId:item.id,action:"lower",reason:"Bottom-most layer has no lower target."});
     }else{
       await lower.click();
       assert.equal(await layerIndex(item.id),beforeLower+1,
