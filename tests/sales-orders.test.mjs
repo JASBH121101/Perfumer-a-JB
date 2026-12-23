@@ -190,9 +190,13 @@ test("Admin credit portfolio separates outstanding balances from fully settled a
   assert.match(html, /data-credit-orders-filter="settled"/u);
   assert.match(html, /id="credit-pending-count"/u);
   assert.match(html, /id="credit-settled-count"/u);
-  assert.match(script, /creditOrders\.filter\(order=>Number\(order\.balance\|\|0\)>0\)/u);
-  assert.match(script, /creditOrders\.filter\(order=>Number\(order\.balance\|\|0\)<=0\)/u);
-  assert.match(script, /activeCreditOrderFilter==="settled"\?settledOrders:pendingOrders/u);
+  assert.match(html, /Cartera por cliente/u);
+  assert.match(script, /groupCreditOrdersByCustomer\(creditOrders\)/u);
+  assert.match(script, /filterCreditAccounts\(accounts,"pending"\)/u);
+  assert.match(script, /filterCreditAccounts\(accounts,"settled"\)/u);
+  assert.match(script, /credit-account-sale__heading/u);
+  assert.match(script, /data-credit-order-payment=/u);
+  assert.doesNotMatch(script, /visibleOrders\.map\(order=>/u);
 });
 
 test("Credit order requires an active customer and valid due date; initial payment creates one balance", async () => {
