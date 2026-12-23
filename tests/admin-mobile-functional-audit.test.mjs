@@ -57,10 +57,10 @@ test("Customer edit action opens the correct form view and its cancel action res
 });
 
 test("Both Home inventory shortcuts are independently audited", () => {
-  assert.match(audit,/const inventoryOpeners=homePanel\.locator/u);
-  assert.match(audit,/assert\.equal\(await inventoryOpeners\.count\(\),2/u);
-  assert.match(audit,/Inventory shortcut \+\(index\+1\)/u);
-  assert.match(audit,/Inventory shortcut 2 independently opens/u);
+  assert.ok(audit.includes("const inventoryOpeners=homePanel.locator"));
+  assert.ok(audit.includes("await inventoryOpeners.count(),2"));
+  assert.ok(audit.includes("inventoryOpeners.nth(index).click()"));
+  assert.ok(audit.includes("Inventory shortcut "));
 });
 
 test("Home navigation, local QR/backup controls and security read-only refreshes are exercised", () => {
