@@ -455,7 +455,8 @@ export async function getCreditSummary() {
   const rows = await this.queryAll(`
     SELECT currency_code, COUNT(*) AS order_count,
       COALESCE(SUM(total_minor),0) AS credit_sold_minor,
-      COALESCE(SUM(paid_minor),0) AS collected_minor,\n      COALESCE(SUM(waived_minor),0) AS waived_minor,
+      COALESCE(SUM(paid_minor),0) AS collected_minor,
+      COALESCE(SUM(waived_minor),0) AS waived_minor,
       COALESCE(SUM(balance_minor),0) AS outstanding_minor,
       COUNT(*) FILTER (WHERE balance_minor > 0) AS open_orders,
       COUNT(*) FILTER (WHERE balance_minor > 0 AND due_date < CURRENT_DATE::text) AS overdue_orders
@@ -470,7 +471,8 @@ export async function getCreditSummary() {
     return {
       currency: row.currency_code, orderCount: Number(row.order_count),
       creditSold: Number(row.credit_sold_minor) / scale,
-      collected: Number(row.collected_minor) / scale,\n      waived: Number(row.waived_minor ?? 0) / scale,
+      collected: Number(row.collected_minor) / scale,
+      waived: Number(row.waived_minor ?? 0) / scale,
       outstanding: Number(row.outstanding_minor) / scale,
       openOrders: Number(row.open_orders), overdueOrders: Number(row.overdue_orders),
     };
