@@ -2109,7 +2109,14 @@ try{
     const date=new Date();
     return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
   });
-  await page.locator("#credit-condonation-date").fill(adjustedAt);
+  // The custom date control keeps its canonical value in a hidden input;
+  // interact with that backing field through the DOM instead of Playwright's
+  // visible-input fill action.
+  await page.locator("#credit-condonation-date").evaluate((input,value)=>{
+    input.value=value;
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+    input.dispatchEvent(new Event("change",{bubbles:true}));
+  },adjustedAt);
   await page.locator("#credit-condonation-reason").fill("Saldo restante condonado por acuerdo comercial");
   await page.locator("#credit-condonation-submit").click();
   await confirmAdminRecordReview("Verificar condonación de saldo");
