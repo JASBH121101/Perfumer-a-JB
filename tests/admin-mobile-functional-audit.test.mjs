@@ -437,6 +437,8 @@ test("Admin button matrix requires result assertions and records only verified b
 test("Routine JB Expert QA report artifacts exclude screenshot galleries to reduce storage use", async () => {
   const workflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
   const reportUpload = workflow.slice(workflow.indexOf("name: Publicar reportes compactos de QA"), workflow.indexOf("name: Publicar galería visual completa bajo demanda"));
-  assert.match(reportUpload, /path: \\.jb-expert-qa\\/reports\\/\\*\\*\\/\\*\\.json/u);
-  assert.doesNotMatch(reportUpload, /admin-\\*-evidence|performance-evidence|visual-evidence|storefront-variant-evidence/u);
+  assert.ok(reportUpload.includes("path: .jb-expert-qa/reports/**/*.json"));
+  for (const evidencePath of ["admin-*-evidence", "performance-evidence", "visual-evidence", "storefront-variant-evidence", "studio-compositions"]) {
+    assert.equal(reportUpload.includes(evidencePath), false, "Routine QA artifact upload must omit " + evidencePath);
+  }
 });
