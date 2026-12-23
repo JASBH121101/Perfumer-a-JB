@@ -14,7 +14,7 @@ const STATIC_ASSETS=[
   "/assets/admin-catalog-navigation.js",
   "/assets/admin-v2.js",
   "/assets/admin-credit-status.css",
-  "/assets/credit-portfolio.mjs?v=20261223-credit-accounts-v1",
+  "/assets/credit-portfolio.mjs",
   "/assets/admin-creative-studio.js",
   "/assets/admin-creative-studio-canvas.js",
   "/assets/admin-creative-studio-view.js",
