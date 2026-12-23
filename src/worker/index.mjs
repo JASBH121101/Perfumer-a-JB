@@ -1606,6 +1606,28 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
 
+  const creditAdjustmentsMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/adjustments$/u);
+  if (creditAdjustmentsMatch && request.method === "GET") {
+    try {
+      return json({ success: true, adjustments: await application.listSaleOrderAdjustments(decodeURIComponent(creditAdjustmentsMatch[1])) });
+    } catch (error) {
+      throw new HttpError(404, "credit_adjustment_history_not_found", error.message);
+    }
+  }
+  if (creditAdjustmentsMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const order = await application.registerCreditAdjustment(
+        decodeURIComponent(creditAdjustmentsMatch[1]),
+        await readJson(request),
+      );
+      return json({ success: true, order }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_credit_adjustment", error.message);
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/sales" && request.method === "GET") {
     return json({ success: true, sales: await application.listSales() });
   }
