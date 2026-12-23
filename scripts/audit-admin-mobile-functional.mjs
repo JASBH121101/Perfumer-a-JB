@@ -2630,7 +2630,8 @@ await context.addInitScript(()=>{
     await page.locator("#admin-record-review-dialog").waitFor({state:"visible"});
     assert.match(await page.locator("#admin-record-review-content").innerText(),/QA Perfume CRUD Edited/u);
   },"Product review action opens an accurate synthetic draft review");
-  await page.locator("#admin-record-review-cancel").click();
+  await page.locator("#admin-record-review-close").click();
+  await page.locator("#admin-record-review-dialog").waitFor({state:"hidden",timeout:5000});
   await page.locator("#cancel-editor").click();
   await page.locator("#product-editor").waitFor({state:"hidden"});
 
