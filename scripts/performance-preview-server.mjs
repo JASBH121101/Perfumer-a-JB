@@ -318,10 +318,11 @@ function buildSyntheticCreditSummary() {
   const groups = new Map();
   for (const order of syntheticSaleOrders.filter(item => item.paymentType === "credit")) {
     let group = groups.get(order.currency);
-    if (!group) { group = { currency: order.currency, orderCount: 0, creditSold: 0, collected: 0, outstanding: 0, openOrders: 0, overdueOrders: 0 }; groups.set(order.currency, group); }
+    if (!group) { group = { currency: order.currency, orderCount: 0, creditSold: 0, collected: 0, waived: 0, outstanding: 0, openOrders: 0, overdueOrders: 0 }; groups.set(order.currency, group); }
     group.orderCount++;
     group.creditSold += order.total;
     group.collected += order.paid;
+    group.waived += Number(order.waived || 0);
     group.outstanding += order.balance;
     if (order.balance > 0) group.openOrders++;
   }
