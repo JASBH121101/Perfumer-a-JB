@@ -67,7 +67,7 @@ test("Admin assets and PWA shell invalidate the previous cached interface", () =
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?v=20261221-stock-only-sales-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
-  assert.match(worker, /cache\\.delete\\("\\/assets\\/admin-mobile-ux-category-hierarchy\\.css"\\)/u);
+  assert.ok(worker.includes('await cache.delete("/assets/admin-mobile-ux-category-hierarchy.css")'));
 });
 
 test("mobile category creation keeps Add on one line and refreshes the Admin shell", () => {
