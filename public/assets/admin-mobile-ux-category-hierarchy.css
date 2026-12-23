@@ -511,3 +511,52 @@
     line-height: 1.2;
   }
 }
+
+
+/* MAISON JB — inventory filters stay readable on narrow phones. */
+@media(max-width:650px){
+  .admin-body .product-list-toolbar{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:stretch;
+    gap:9px!important;
+    min-width:0;
+  }
+  .admin-body .product-list-toolbar>.product-search-field{
+    grid-column:1/-1;
+  }
+  .admin-body .product-list-toolbar>label{
+    display:grid;
+    grid-template-rows:minmax(2.4em,auto) auto;
+    align-content:start;
+    gap:5px;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    overflow:visible;
+  }
+  .admin-body .product-list-toolbar>label>span{
+    display:block;
+    min-width:0;
+    max-width:100%;
+    white-space:normal;
+    word-break:normal;
+    overflow-wrap:normal;
+    hyphens:none;
+    line-height:1.2;
+  }
+  .admin-body .product-list-toolbar select{
+    display:block;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    padding-inline:8px 20px;
+    font-size:13px;
+    text-overflow:ellipsis;
+  }
+  .admin-body .product-list-toolbar input{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+}
