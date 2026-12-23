@@ -76,14 +76,15 @@ test("Credit waiver workflow is visible, validated and kept separate from collec
   assert.match(operations, /waived_minor = waived_minor \+ \?/u);
   assert.match(operations, /INSERT INTO sales_order_adjustments/u);
   assert.doesNotMatch(operations.slice(operations.indexOf("export async function saveCreditAdjustment"), operations.indexOf("export async function listSaleOrderAdjustments")), /paid_minor\s*=\s*paid_minor\s*\+/u);
-    assert.ok(worker.includes("/sales/orders/") && worker.includes("/adjustments"));
+  assert.match(worker, /creditAdjustmentsMatch/u);
+  assert.match(worker, /registerCreditAdjustment/u);
 
 });
 
 test("Mobile inventory toolbar is readable in the Admin PWA stylesheet", () => {
   const css = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
   assert.match(css, /@media\(max-width:650px\)[\s\S]*?\.product-list-toolbar\{display:grid/u);
-  assert.match(css, /\.product-list-toolbar \.product-search-field\{grid-column:1\/-1\}/u);
+  assert.match(css, /\.product-list-toolbar \.product-search-field\{grid-column:1\/-1;/u);
   assert.match(css, /overflow-wrap:normal;/u);
   assert.match(css, /hyphens:none;/u);
 });
