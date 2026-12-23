@@ -466,3 +466,14 @@ test("Production stage API smoke test requires explicit manual authorization", (
   assert.ok(apiSmokeWorkflow.includes('run_live_api_smoke:\n        description: "Autorizar consultas reales a Neon y creación de desafíos temporales de Passkey en stage"\n        required: false\n        default: false\n        type: boolean'));
   assert.ok(apiSmokeWorkflow.includes("if: github.event_name == 'workflow_dispatch' && inputs.run_live_api_smoke"));
 });
+
+
+test("Mobile Admin button sweep isolates and verifies the legacy PWA install branch", () => {
+  assert.ok(audit.includes('Object.defineProperty(Navigator.prototype,"install",{configurable:true,value:undefined})'));
+  assert.ok(audit.includes('assert.equal(installPromptDispatch.defaultPrevented,true'));
+  assert.ok(audit.includes('assert.equal(installPromptDispatch.nativeInstallAvailable,false'));
+  assert.ok(audit.includes('assert.equal(installPromptDispatch.buttonHidden,false'));
+  assert.ok(audit.includes('window.__jbMobilePwaPromptCalls'));
+  assert.ok(audit.includes('assert.equal(await page.evaluate(()=>window.__jbMobilePwaPromptCalls||0),1'));
+  assert.match(audit, /PWA install control handles the synthetic accepted legacy install prompt/u);
+});

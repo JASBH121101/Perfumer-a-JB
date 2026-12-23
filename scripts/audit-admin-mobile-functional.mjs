@@ -349,6 +349,9 @@ try{
   });
 
 await context.addInitScript(()=>{
+  // Force this audit to verify the legacy beforeinstallprompt path. The dedicated
+  // PWA audit separately covers the modern Navigator.install() implementation.
+  Object.defineProperty(Navigator.prototype,"install",{configurable:true,value:undefined});
   if(navigator.credentials&&typeof navigator.credentials.create==="function"){
     try{
       Object.defineProperty(navigator.credentials,"create",{configurable:true,value:async()=>{throw new DOMException("Synthetic QA: authenticator unavailable","NotAllowedError");}});
@@ -357,6 +360,8 @@ await context.addInitScript(()=>{
 });
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
   await page.locator("#login-panel").waitFor({state:"visible",timeout:10000});
+  assert.equal(await page.evaluate(()=>typeof Navigator.prototype.install),"undefined",
+    "Mobile audit must exercise the beforeinstallprompt fallback; modern Web Install is covered by the dedicated PWA audit.");
   const passwordField=page.locator("#login-secret");
   const passwordToggle=page.locator('[data-visibility-target="login-secret"]');
   await passwordToggle.click();
@@ -2573,18 +2578,30 @@ await context.addInitScript(()=>{
 
 
   // Safe per-control sweep: every write is confined to the synthetic preview or Playwright memory.
-  await page.evaluate(()=>{
+  const installPromptDispatch=await page.evaluate(()=>{
     const event=new Event("beforeinstallprompt",{cancelable:true});
-    event.prompt=async()=>{};
+    event.prompt=async()=>{window.__jbMobilePwaPromptCalls=(window.__jbMobilePwaPromptCalls||0)+1;};
     event.userChoice=Promise.resolve({outcome:"accepted",platform:"web"});
     window.dispatchEvent(event);
+    return {
+      defaultPrevented:event.defaultPrevented,
+      nativeInstallAvailable:typeof Navigator.prototype.install==="function",
+      buttonHidden:document.querySelector("[data-admin-pwa-install]")?.hidden??true
+    };
   });
+  assert.equal(installPromptDispatch.defaultPrevented,true,"The PWA module must intercept beforeinstallprompt.");
+  assert.equal(installPromptDispatch.nativeInstallAvailable,false,"This test must exercise the legacy prompt fallback, not the modern Web Install API.");
+  assert.equal(installPromptDispatch.buttonHidden,false,"An accepted browser prompt must reveal the PWA install button.");
   const installButton=page.locator("[data-admin-pwa-install]");
-  if(await installButton.isVisible()){
-    await verifyButton(installButton,async()=>{
-      await page.waitForFunction(()=>/accepted|aceptada|instalada/i.test(document.querySelector("[data-admin-pwa-status]")?.textContent||"")||document.querySelector("[data-admin-pwa-install]")?.hidden,null,{timeout:5000});
-    },"PWA install control handles the synthetic accepted install prompt");
-  }
+  await installButton.waitFor({state:"visible",timeout:5000});
+  await verifyButton(installButton,async()=>{
+    await page.waitForFunction(()=>{
+      const status=document.querySelector("[data-admin-pwa-status]")?.textContent||"";
+      return document.querySelector("[data-admin-pwa-install]")?.hidden===true&&/instalación.*aceptada/i.test(status);
+    },null,{timeout:5000});
+    assert.equal(await page.evaluate(()=>window.__jbMobilePwaPromptCalls||0),1,
+      "The legacy beforeinstallprompt prompt must be invoked exactly once.");
+  },"PWA install control handles the synthetic accepted legacy install prompt");
 
   // Product creation shortcuts, editable quick chips and JBAE validation.
   await navigateModule("catalog");
