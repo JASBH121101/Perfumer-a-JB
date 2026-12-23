@@ -26,12 +26,19 @@ on:
       - "src/worker/index.mjs"
       - "wrangler.api.toml"
   workflow_dispatch:
+    inputs:
+      run_live_api_smoke:
+        description: "Autorizar consultas reales a Neon y creación de desafíos temporales de Passkey en stage"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 jobs:
   smoke-test:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_api_smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

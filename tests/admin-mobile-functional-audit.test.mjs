@@ -12,6 +12,7 @@ const creativeAudit = await readFile(new URL("../scripts/lib/audit-admin-creativ
 const publicOrdersModule = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
 const deliverySettingsModule = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
 const qaWorkflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
+const apiSmokeWorkflow = await readFile(new URL("../.github/workflows/api-smoke-diagnostics.yml", import.meta.url), "utf8");
 
 test("Mobile CRUD and catalog settings audits enter the new Products subview before accessing product controls", async () => {
   const mobileAudit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
@@ -458,4 +459,10 @@ test("Credit sale and credit payment flows use an account ID present in the synt
 test("Live storefront measurement requires a dedicated manual opt-in in addition to full QA", () => {
   assert.ok(qaWorkflow.includes('run_live_storefront:\n        description: "Autorizar explícitamente lecturas reales de la tienda pública (Neon/R2); solo con QA completo"\n        required: false\n        default: false\n        type: boolean'));
   assert.ok(qaWorkflow.includes("if: steps.qa_scope.outputs.run_live == 'true' && github.event_name == 'workflow_dispatch' && inputs.run_full_qa && inputs.run_live_storefront"));
+});
+
+
+test("Production stage API smoke test requires explicit manual authorization", () => {
+  assert.ok(apiSmokeWorkflow.includes('run_live_api_smoke:\n        description: "Autorizar consultas reales a Neon y creación de desafíos temporales de Passkey en stage"\n        required: false\n        default: false\n        type: boolean'));
+  assert.ok(apiSmokeWorkflow.includes("if: github.event_name == 'workflow_dispatch' && inputs.run_live_api_smoke"));
 });
