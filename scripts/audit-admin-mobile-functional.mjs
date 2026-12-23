@@ -36,11 +36,16 @@ await context.addInitScript(()=>{
 });
 try{
   const page=await context.newPage();
-  const confirmAdminRecordReview=async(expectedText)=>{
+  const confirmAdminRecordReview=async(expectedText,expectedDetails=[])=>{
     const dialog=page.locator("#admin-record-review-dialog");
     await dialog.waitFor({state:"visible",timeout:8000});
+    const heading=await page.locator("#admin-record-review-title").innerText();
     const review=await page.locator("#admin-record-review-content").innerText();
-    assert.ok(review.includes(expectedText),"Pre-save review must show "+expectedText);
+    const completeReview=heading+"\\n"+review;
+    assert.ok(completeReview.includes(expectedText),"Pre-save review heading or details must show "+expectedText+"; heading: "+heading+"; details: "+review);
+    for(const detail of expectedDetails){
+      assert.ok(review.includes(detail),"Pre-save review details must include "+detail+"; details: "+review);
+    }
     await page.locator("#admin-record-review-confirm").click();
     await dialog.waitFor({state:"hidden",timeout:5000});
   };
@@ -2119,7 +2124,14 @@ try{
   },adjustedAt);
   await page.locator("#credit-condonation-reason").fill("Saldo restante condonado por acuerdo comercial");
   await page.locator("#credit-condonation-submit").click();
-  await confirmAdminRecordReview("Verificar condonación de saldo");
+  await confirmAdminRecordReview("Verificar condonación de saldo",[
+    "QA Credit Customer",
+    "Importe a condonar",
+    "Saldo restante",
+    "Motivo",
+    "Saldo restante condonado por acuerdo comercial",
+    "Condonación; no se registra como dinero recibido"
+  ]);
   await page.waitForFunction(()=>document.querySelector("#credit-condonation-message")?.textContent.includes("Condonación registrada"),null,{timeout:10000});
   const waiverHistory=await page.locator("#credit-payment-history").innerText();
   assert.match(waiverHistory,/Condonación de saldo/u);
