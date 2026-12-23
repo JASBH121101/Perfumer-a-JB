@@ -71,6 +71,20 @@ test("Mobile audit treats an operation menu as a destination state, not as an op
   assert.match(audit,/openOperationView\("settings","menu"\)/u);
 });
 
+test("Payment reconciliation remains a child operation of the Finance panel", () => {
+  const panelStart=adminHtml.indexOf('<section id="admin-panel-expenses"');
+  const reconciliation=adminHtml.indexOf('data-operation-view="reconciliation"',panelStart);
+  const nextPanel=adminHtml.indexOf('<section id="admin-panel-home"',panelStart);
+  assert.ok(panelStart>=0&&reconciliation>panelStart&&nextPanel>reconciliation,
+    "Finance reconciliation must be declared between the Finance panel opening and the next Admin panel.");
+  const beforeReconciliation=adminHtml.slice(panelStart,reconciliation);
+  const sectionDepth=[...beforeReconciliation.matchAll(/<section\\b[^>]*>|<\\/section>/gu)]
+    .reduce((depth,match)=>match[0].startsWith("</")?depth-1:depth+1,0);
+  assert.equal(sectionDepth,1,
+    "Exactly the Finance panel must remain open before its reconciliation subview is declared.");
+  assert.match(adminHtml.slice(reconciliation,nextPanel),/id="finance-reconciliation-title"/u);
+});
+
 test("Both Home inventory shortcuts are independently audited", () => {
   assert.ok(audit.includes("const inventoryOpeners=homePanel.locator"));
   assert.ok(audit.includes("await inventoryOpeners.count(),2"));
