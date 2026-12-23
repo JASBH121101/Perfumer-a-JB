@@ -57,7 +57,8 @@ test("Customer edit action opens the correct form view and its cancel action res
 });
 
 test("Both Home inventory shortcuts are independently audited", () => {
-  assert.match(audit,/data-operation-open="inventory"\)\]\.count\(\),2/u);
+  assert.match(audit,/const inventoryOpeners=homePanel\.locator/u);
+  assert.match(audit,/assert\.equal\(await inventoryOpeners\.count\(\),2/u);
   assert.match(audit,/Inventory shortcut \+\(index\+1\)/u);
   assert.match(audit,/Inventory shortcut 2 independently opens/u);
 });
