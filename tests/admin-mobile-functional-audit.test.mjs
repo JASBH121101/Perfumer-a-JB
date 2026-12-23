@@ -419,19 +419,19 @@ test("Button audit identity remains stable when navigation initialization and st
 
 
 test("Admin button matrix requires result assertions and records only verified boundary-disabled controls", () => {
-  assert.match(audit, /buttonResultAssertions:\\[\\]/u);
-  assert.match(audit, /const verifyButton=async/u);
-  assert.match(audit, /result\\.buttonResultAssertions\\.push/u);
-  assert.match(audit, /resultAssertionCount/u);
-  assert.match(audit, /DISABLED_BOUNDARY_VALIDATED/u);
-  assert.match(audit, /activeUnverifiedCount/u);
-  assert.match(audit, /PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS/u);
-  assert.match(audit, /qaBank\\.accounts/u);
-  assert.match(audit, /qaStaff\\.items/u);
-  assert.match(audit, /qaBackups\\.items/u);
-  assert.match(audit, /never reach Neon, R2/u);
-  assert.match(creativeAudit, /buttonBoundaryAssertions\\.push\\(\\{layerId:item\\.id,action:\"raise\"/u);
-  assert.match(creativeAudit, /buttonBoundaryAssertions\\.push\\(\\{layerId:item\\.id,action:\"lower\"/u);
+  assert.ok(audit.includes("buttonResultAssertions:[]"));
+  assert.ok(audit.includes("const verifyButton=async"));
+  assert.ok(audit.includes("result.buttonResultAssertions.push"));
+  assert.ok(audit.includes("resultAssertionCount"));
+  assert.ok(audit.includes("DISABLED_BOUNDARY_VALIDATED"));
+  assert.ok(audit.includes("activeUnverifiedCount"));
+  assert.ok(audit.includes("PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS"));
+  assert.ok(audit.includes("qaBank.accounts"));
+  assert.ok(audit.includes("qaStaff.items"));
+  assert.ok(audit.includes("qaBackups.items"));
+  assert.ok(audit.includes("never reach Neon, R2"));
+  assert.ok(creativeAudit.includes('result.buttonBoundaryAssertions.push({layerId:item.id,action:"raise"'));
+  assert.ok(creativeAudit.includes('result.buttonBoundaryAssertions.push({layerId:item.id,action:"lower"'));
 });
 
 test("Routine JB Expert QA report artifacts exclude screenshot galleries to reduce storage use", async () => {

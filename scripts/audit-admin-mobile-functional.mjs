@@ -2832,8 +2832,19 @@ await context.addInitScript(()=>{
     (new RegExp("^/api/admin/public-orders/[^/]+/delivery$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/deliveries/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
-    (new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|release|return-pending|restock)$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization));
+    (new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|release|return-pending|restock)$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/bank-accounts"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/bank-accounts\/[^/]+\/movements$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/bank-accounts/transfers"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/bank-accounts\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/staff"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/security/backups/create"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/security/backups"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/auth/passkeys/register/options"&&item.method==="POST"&&Boolean(item.authorization));
   assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit synthetic auth, CRUD, sales, public-order and inventory lifecycle writes may mutate in this audit");
+  assert.ok(result.syntheticMockMutations.every(item=>item.scope==="playwright-memory"&&item.authorization==="Bearer synthetic-qa-session"),
+    "Every additional bank, staff, backup and passkey write must be intercepted with the synthetic owner token.");
+
   const publicOrderWrites=result.apiMutations.filter(item=>item.path==="/api/public/orders");
   const orderStatusWrites=result.apiMutations.filter(item=>new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path));
   const reservationLifecycleWrites=result.apiMutations.filter(item=>new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|return-pending|restock)$").test(item.path));
@@ -3013,5 +3024,5 @@ await context.addInitScript(()=>{
   await context.close();
   await browser.close();
   await writeFile(outputPath,JSON.stringify(result,null,2)+"\n");
-  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,buttonAudit:result.buttonAudit?{staticButtonCount:result.buttonAudit.staticButtonCount,finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,activeButtonCount:result.buttonAudit.activeButtonCount,activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,activeUnclickedCount:result.buttonAudit.activeUnclickedCount,activeUnverifiedCount:result.buttonAudit.activeUnverifiedCount,activeResultVerifiedCount:result.buttonAudit.activeResultVerifiedCount,boundaryValidatedCount:result.buttonAudit.boundaryValidatedCount,coveragePercent:result.buttonAudit.coveragePercent,status:result.buttonAudit.status}:null,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
+  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,buttonAudit:result.buttonAudit?{staticButtonCount:result.buttonAudit.staticButtonCount,finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,activeButtonCount:result.buttonAudit.activeButtonCount,activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,activeUnclickedCount:result.buttonAudit.activeUnclickedCount,activeUnverifiedCount:result.buttonAudit.activeUnverifiedCount,activeResultVerifiedCount:result.buttonAudit.activeResultVerifiedCount,boundaryValidatedCount:result.buttonAudit.boundaryValidatedCount,coveragePercent:result.buttonAudit.coveragePercent,status:result.buttonAudit.status}:null,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests,syntheticMockMutations:result.syntheticMockMutations}));
 }
