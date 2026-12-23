@@ -48,14 +48,14 @@ await context.addInitScript(()=>{
     const peers=[...document.querySelectorAll("button")].filter(candidate=>{
       if(candidate.id||button.id)return candidate===button;
       const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+      const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+      const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
+      const candidateIdentityLabel=candidateLayerId&&candidateLayerAction?"creative-layer":candidateLabel;
       const candidateBase=[
         candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global",
         candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
         candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"",
         candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"",
-          candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"",
-          candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"",
-          candidateIdentityLabel=candidateLayerId&&candidateLayerAction?"creative-layer":candidateLabel,
         candidateLayerId,candidateLayerAction,candidate.type||"",candidateIdentityLabel,
         [...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";")
       ].join("|");
@@ -70,13 +70,59 @@ await context.addInitScript(()=>{
       dataAttributes
     };
   };
+  const inventoryKey="__jb_qa_admin_button_inventory_v1";
+  const snapshotInventory=()=>{
+    try{
+      const existing=JSON.parse(sessionStorage.getItem(inventoryKey)||"[]");
+      const byKey=new Map(existing.map(item=>[item.key,item]));
+      const route=document.querySelector("#dashboard")?.dataset.activeRoute||null;
+      for(const button of document.querySelectorAll("button")){
+        const descriptor=describeButton(button);
+        const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+        const visible=!button.hidden&&style.display!=="none"&&style.visibility!=="hidden"&&Number(style.opacity)!==0&&rect.width>0&&rect.height>0;
+        const disabled=button.disabled||button.getAttribute("aria-disabled")==="true";
+        const item=byKey.get(descriptor.key)||{
+          ...descriptor,observationCount:0,everVisible:false,everVisibleEnabled:false,
+          everDisabled:false,routesObserved:[],statesObserved:[]
+        };
+        item.observationCount+=1;
+        item.everVisible=item.everVisible||visible;
+        item.everVisibleEnabled=item.everVisibleEnabled||(visible&&!disabled);
+        item.everDisabled=item.everDisabled||disabled;
+        item.lastVisible=visible;item.lastDisabled=disabled;item.lastRoute=route;
+        item.lastObservedAt=new Date().toISOString();
+        if(route&&!item.routesObserved.includes(route)&&item.routesObserved.length<40)item.routesObserved.push(route);
+        const view=[descriptor.operationView||"",descriptor.catalogView||"",descriptor.supplierView||""].join("/");
+        const state=[route||"",view,visible?"visible":"hidden",disabled?"disabled":"enabled"].join("|");
+        if(!item.statesObserved.includes(state)&&item.statesObserved.length<80)item.statesObserved.push(state);
+        byKey.set(descriptor.key,item);
+      }
+      sessionStorage.setItem(inventoryKey,JSON.stringify([...byKey.values()].slice(-5000)));
+    }catch{}
+  };
+  const startInventoryObserver=()=>{
+    snapshotInventory();
+    if(!document.documentElement||window.__jbAdminButtonObserverStarted)return;
+    window.__jbAdminButtonObserverStarted=true;
+    const observer=new MutationObserver(()=>snapshotInventory());
+    observer.observe(document.documentElement,{
+      subtree:true,childList:true,attributes:true,
+      attributeFilter:["hidden","disabled","aria-disabled","aria-hidden","aria-expanded","aria-pressed","aria-current","class","style","data-active-route","data-active-operation","data-operation-view","data-catalog-view","data-supplier-view"]
+    });
+  };
+  if(document.documentElement)startInventoryObserver();
+  else document.addEventListener("DOMContentLoaded",startInventoryObserver,{once:true});
+  window.addEventListener("pageshow",snapshotInventory);
+  window.addEventListener("hashchange",snapshotInventory);
   document.addEventListener("click",event=>{
     const target=event.target instanceof Element?event.target.closest("button"):null;
     if(!target)return;
+    snapshotInventory();
     try{
       const rows=JSON.parse(sessionStorage.getItem(traceKey)||"[]");
       rows.push({...describeButton(target),at:new Date().toISOString()});
       sessionStorage.setItem(traceKey,JSON.stringify(rows.slice(-5000)));
+      queueMicrotask(snapshotInventory);
     }catch{}
   },true);
 });
@@ -2337,26 +2383,45 @@ try{
         visible,dataAttributes
       };
     };
-    const inventory=[...document.querySelectorAll("button")].map(describe);
-    let clicks=[];
+    const finalDom=[...document.querySelectorAll("button")].map(describe);
+    let observed=[],clicks=[];
+    try{observed=JSON.parse(sessionStorage.getItem(inventoryKey)||"[]");}catch{}
     try{clicks=JSON.parse(sessionStorage.getItem(traceKey)||"[]");}catch{}
+    const byKey=new Map(observed.map(item=>[item.key,item]));
+    for(const button of finalDom){
+      const item=byKey.get(button.key)||{...button,observationCount:0,everVisible:false,everVisibleEnabled:false,everDisabled:false,routesObserved:[],statesObserved:[]};
+      item.finalVisible=button.visible;item.finalDisabled=button.disabled;item.finalRoute=button.route;
+      item.everVisible=item.everVisible||button.visible;
+      item.everVisibleEnabled=item.everVisibleEnabled||(button.visible&&!button.disabled);
+      item.everDisabled=item.everDisabled||button.disabled;
+      byKey.set(button.key,item);
+    }
+    const union=[...byKey.values()];
     const counts=new Map();
     for(const click of clicks)counts.set(click.key,(counts.get(click.key)||0)+1);
-    const entries=inventory.map(button=>({...button,clickCount:counts.get(button.key)||0,status:counts.has(button.key)?"CLICKED":button.disabled?"DISABLED_NOT_CLICKED":button.visible?"NOT_CLICKED":"HIDDEN_NOT_CLICKED"}));
-    const unmatchedClicks=clicks.filter(click=>!inventory.some(button=>button.key===click.key)).map(click=>({key:click.key,id:click.id,label:click.label,panel:click.panel,route:click.route}));
-    const active=entries.filter(entry=>entry.visible&&!entry.disabled);
+    const entries=union.map(button=>{
+      const clickCount=counts.get(button.key)||0;
+      const everVisibleEnabled=button.everVisibleEnabled===true;
+      const disabledOnly=!everVisibleEnabled&&button.everDisabled===true;
+      const status=clickCount>0?"CLICKED":everVisibleEnabled?"NOT_CLICKED":disabledOnly?"DISABLED_NOT_CLICKED":"NEVER_VISIBLE_IN_AUDIT";
+      return {...button,clickCount,everVisibleEnabled,status};
+    });
+    const unmatchedClicks=clicks.filter(click=>!byKey.has(click.key)).map(click=>({key:click.key,id:click.id,label:click.label,panel:click.panel,route:click.route}));
+    const active=entries.filter(entry=>entry.everVisibleEnabled);
     const clickedActive=active.filter(entry=>entry.clickCount>0);
+    const status=active.length===clickedActive.length?"PENDING_RESULT_ASSERTIONS":"PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS";
     return {
-      schemaVersion:1,mode:"interaction-trace-from-existing-functional-flows",
-      staticButtonCount,domButtonCount:inventory.length,clickEventCount:clicks.length,
-      uniqueClickedTargetCount:new Set(clicks.map(click=>click.key)).size,
+      schemaVersion:2,mode:"multi-state-dom-inventory-plus-individual-click-trace",
+      staticButtonCount,finalDomButtonCount:finalDom.length,observedButtonCount:entries.length,
+      clickEventCount:clicks.length,uniqueClickedTargetCount:new Set(clicks.map(click=>click.key)).size,
       activeButtonCount:active.length,activeClickedButtonCount:clickedActive.length,
       activeUnclickedCount:active.length-clickedActive.length,
+      disabledOnlyCount:entries.filter(entry=>entry.status==="DISABLED_NOT_CLICKED").length,
+      neverVisibleCount:entries.filter(entry=>entry.status==="NEVER_VISIBLE_IN_AUDIT").length,
       coveragePercent:active.length?Math.round(clickedActive.length/active.length*10000)/100:100,
-      status:active.length===clickedActive.length?"PENDING_RESULT_ASSERTIONS":"PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS",
-      entries,clicks,unmatchedClicks
+      status,entries,finalDom,clicks,unmatchedClicks
     };
-  },{staticButtonCount:(staticAdminMarkup.match(/<button\b/giu)||[]).length,traceKey:"__jb_qa_admin_button_click_trace_v1"});
+  },{staticButtonCount:(staticAdminMarkup.match(/<button\b/giu)||[]).length,traceKey:"__jb_qa_admin_button_click_trace_v1",inventoryKey:"__jb_qa_admin_button_inventory_v1"});
   result.certification.buttons=result.buttonAudit.status;
   const unclicked=result.buttonAudit.entries.filter(entry=>entry.visible&&!entry.disabled&&entry.clickCount===0);
   if(unclicked.length)result.certification.limitations.push("La traza identifica botones visibles que no recibieron clic en los flujos funcionales existentes; deben añadirse y verificarse individualmente antes de certificar el 100%.");
