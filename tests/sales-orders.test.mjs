@@ -1094,3 +1094,15 @@ test("Split credit payment SQL types every value in its PostgreSQL VALUES CTE", 
   assert.ok(sql.includes("VALUES (?::text, ?::bigint, ?::text, 'installment'::text"));
   assert.ok(sql.includes("?::bigint, ?::numeric, ?::text, ?::bigint, ?::numeric, ?::text"));
 });
+
+test("JB Expert QA size baseline is pinned to main without relaxing the thresholds", () => {
+  const config = JSON.parse(readFileSync(new URL("../jb-expert-qa.config.json", import.meta.url), "utf8"));
+  const baselineNote = readFileSync(new URL("../docs/qa/FILE-SIZE-BASELINE.md", import.meta.url), "utf8");
+  assert.equal(config.thresholds.maxFileLines, 700);
+  assert.equal(config.thresholds.minimumScore, 80);
+  assert.match(baselineNote, /d8e0a8f85334f956b6c2be48422effa784e9a527/u);
+  assert.equal(config.fileSizeBaseline["public/admin/index.html"], 1667);
+  assert.equal(config.fileSizeBaseline["public/assets/admin-v2.js"], 5931);
+  assert.equal(config.fileSizeBaseline["scripts/audit-admin-mobile-functional.mjs"], 2128);
+  assert.equal(config.fileSizeBaseline["src/application/catalog-application.mjs"], 1355);
+});
