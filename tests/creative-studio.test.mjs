@@ -14,7 +14,7 @@ test("Creative Studio is a private Admin route, separate from the public catalog
   assert.match(html, /id="admin-nav-creative"[^>]*data-admin-nav="creative"[^>]*aria-controls="admin-panel-creative"/u);
   assert.match(html, /id="admin-panel-creative"[^>]*data-admin-panel="creative"[^>]*role="region"/u);
   assert.match(navigation, /creative:\s*\{\s*panel:\s*"creative",\s*owner:\s*"creative"\s*\}/u);
-  assert.match(html, /admin-creative-studio\.js\?v=20261222-initial-editor-v1/u);
+  assert.match(html, /admin-creative-studio\.js\?v=20261223-inventory-refresh-v2/u);
   assert.match(studio, /createCreativeCanvasRenderer/u);
   assert.match(studio, /mountCreativeStudioView/u);
   assert.ok(view.includes("creative-canvas"));
@@ -31,6 +31,9 @@ test("Creative Studio reads product data through the authenticated Admin product
     assert.ok(studio.includes(key), "Expected support for " + key);
   }
   assert.match(studio, /productPrice/u);
+  assert.match(studio, /if \(state\.loading\) return;/u);
+  assert.doesNotMatch(studio, /productsLoaded/u);
+  assert.match(studio, /jb:admin-module-change/u);
 });
 
 test("The editor provides movable layers, product collections and high-resolution social exports", () => {
