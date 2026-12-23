@@ -76,3 +76,22 @@ test("Credit waiver workflow is visible, validated and kept separate from collec
   assert.match(operations, /INSERT INTO sales_order_adjustments/u);
   assert.doesNotMatch(operations.slice(operations.indexOf("export async function saveCreditAdjustment"), operations.indexOf("export async function listSaleOrderAdjustments")), /paid_minor\s*=\s*paid_minor\s*\+/u);
     assert.ok(worker.includes("/sales/orders/") && worker.includes("/adjustments"));
+
+});
+
+test("Mobile inventory toolbar is readable in the Admin PWA stylesheet", () => {
+  const css = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+  assert.match(css, /@media\(max-width:650px\)[\s\S]*?\.product-list-toolbar\{display:grid/u);
+  assert.match(css, /\.product-list-toolbar \.product-search-field\{grid-column:1\/-1\}/u);
+  assert.match(css, /overflow-wrap:normal;/u);
+  assert.match(css, /hyphens:none;/u);
+});
+
+test("Local QA preview supports credit waiver reads and authenticated writes", () => {
+  const preview = readFileSync(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
+  assert.match(preview, /const adjustmentHistoryMatch = pathname\.match/u);
+  assert.match(preview, /const creditAdjustmentMatch = pathname\.match/u);
+  assert.match(preview, /order\.waived = Math\.round/u);
+  assert.match(preview, /order\.balance = Math\.max\(0, Math\.round/u);
+  assert.match(preview, /adjustments: \[\]/u);
+});
