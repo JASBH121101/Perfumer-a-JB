@@ -352,8 +352,16 @@ try{
   assert.equal((await page.locator("#public-orders-message").innerText()).trim(),"",
     "Refreshing an empty synthetic order inbox must complete without leaving a loading or error message.");
   check("Public orders refresh button completes a read-only GET against the isolated synthetic inbox");
+  const logisticsAndAfterSales=page.locator(".public-orders-settings-group");
+  const logisticsSummary=logisticsAndAfterSales.locator(":scope > summary");
+  if(!(await logisticsAndAfterSales.evaluate(node=>node.open)))await logisticsSummary.click();
+  const commerceOperations=page.locator("#commerce-operations");
+  const commerceOperationsSummary=commerceOperations.locator(":scope > summary");
+  if(!(await commerceOperations.evaluate(node=>node.open)))await commerceOperationsSummary.click();
+  await page.locator("#commerce-after-sales-refresh").waitFor({state:"visible",timeout:5000});
+  const afterSalesMessage=page.waitForFunction(()=>document.querySelector("#commerce-operations-message")?.textContent==="Casos de posventa actualizados.",null,{timeout:10000});
   await page.locator("#commerce-after-sales-refresh").click();
-  await page.waitForFunction(()=>document.querySelector("#commerce-operations-message")?.textContent==="Casos de posventa actualizados.",null,{timeout:10000});
+  await afterSalesMessage;
   check("After-sales refresh button completes both synthetic read-only loads");
   await navigateModule("finance");
 
