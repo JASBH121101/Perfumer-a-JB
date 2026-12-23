@@ -276,9 +276,6 @@ try{
   await page.locator("#cancel-editor").click();
   await page.locator("#product-editor").waitFor({state:"hidden",timeout:5000});
   check("Home quick-create action navigates into Catalog Products and opens the real product editor");
-  await page.locator('.admin-nav [data-admin-nav="home"]').click();
-  await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeRoute==="home",null,{timeout:5000});
-
   await page.waitForFunction(()=>document.querySelector(".admin-nav")?.dataset.initialized==="true",null,{timeout:10000});
   const nav=page.locator(".admin-nav");
   const openMobileNavigation=async()=>{

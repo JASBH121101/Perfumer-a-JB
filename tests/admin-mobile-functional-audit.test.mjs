@@ -57,12 +57,12 @@ test("Customer edit action opens the correct form view and its cancel action res
 });
 
 test("Home quick-create and Admin auxiliary refresh controls have real browser assertions", () => {
-  assert.match(wizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
+  assert.match(productWizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
   assert.match(audit,/Home quick-create action navigates into Catalog Products/u);
   assert.match(audit,/Tapping the mobile navigation backdrop closes the drawer/u);
   assert.match(audit,/Public orders refresh button completes a read-only GET/u);
   assert.match(audit,/After-sales refresh button completes both synthetic read-only loads/u);
-  assert.match(audit,/Operating expense payment-close/u.test(audit) ? /operating-expense-payment-close/u : /operating-expense-payment-close/u);
+  assert.match(audit,/operating-expense-payment-close/u);
   assert.match(audit,/PDF design top close button dismisses the dialog/u);
   assert.match(audit,/PDF Vista previa opens a rendered catalog preview/u);
 });
