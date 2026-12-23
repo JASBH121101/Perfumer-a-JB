@@ -1020,7 +1020,8 @@ try{
   await paymentDialog.waitFor({state:"visible"});
   await page.waitForFunction(()=>{
     const text=document.querySelector("#credit-payment-history")?.innerText||"";
-    return !text.includes("Cargando historial…")&&!text.includes("Cargando historial...");
+    return text.includes("Prima inicial") || text.includes("No se pudo cargar el historial") ||
+      text.includes("No se pudo consultar el registro de condonaciones");
   },null,{timeout:10000});
   const initialPaymentHistory=await page.locator("#credit-payment-history").innerText();
   assert.match(initialPaymentHistory,/Prima inicial/u,"Payment history must include the original down payment; history state: "+initialPaymentHistory);
