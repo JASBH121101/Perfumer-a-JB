@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1&visual-remediation=20261217-v1&dashboard-orders-density=20261217-v1&form-a11y=20261220-v1&master-compact=20261221-v1&category-hierarchy=20261221-v1&form-density=20261222-v5">
   <link rel="stylesheet" href="../assets/admin-mobile-ux-category-hierarchy.css?v=20261221-category-hierarchy-v1">
   <link rel="stylesheet" href="../assets/admin-credit-status.css?v=20261218-credit-status-v1">
+  <link rel="stylesheet" href="../assets/admin-creative-studio.css?v=20261222-initial-editor-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1">
   <script src="../assets/runtime-config.js"></script>
   <script defer src="../assets/admin-auth-watchdog.js?v=20261217-bootstrap-watchdog-v1"></script>
@@ -70,6 +71,7 @@
           <button id="admin-nav-reports" type="button" data-admin-nav="reports" aria-controls="admin-panel-home"><span aria-hidden="true">▥</span><strong>Analítica</strong></button>
           <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Configuración</strong></button>
           <button id="admin-nav-security" type="button" data-admin-nav="security" aria-controls="admin-panel-security"><span aria-hidden="true">◈</span><strong>Seguridad</strong></button>
+          <button id="admin-nav-creative" type="button" data-admin-nav="creative" aria-controls="admin-panel-creative"><span aria-hidden="true">✧</span><strong>Creative Studio</strong></button>
         </div>
       </nav>
       <section id="operating-expense-payment-dialog" class="admin-inline-operation credit-payment-dialog" data-admin-inline-module="expenses" data-operation-view="expense-payment" role="region" tabindex="-1" aria-labelledby="operating-expense-payment-title" hidden>
@@ -1152,6 +1154,99 @@
           <ul id="purchase-payment-history" class="purchase-payment-history"></ul>
         </section>
       </section>
+      <section id="admin-panel-creative" class="admin-module creative-studio-module" data-admin-panel="creative" role="region" aria-labelledby="creative-studio-title" hidden>
+        <header class="creative-studio-heading">
+          <div><span class="creative-studio-kicker">♛ MAISON JB · PUBLICIDAD</span><h2 id="creative-studio-title">Creative Studio</h2><p class="muted">Diseñá anuncios de perfumes con plantillas propias. El precio forma parte de la imagen y el catálogo público permanece separado.</p></div>
+          <button id="creative-new-design" class="button button-outline" type="button">＋ Nuevo diseño</button>
+        </header>
+        <div class="creative-studio-layout">
+          <aside class="creative-studio-controls" aria-label="Controles de Creative Studio">
+            <section class="creative-studio-card">
+              <h3>1. Elegir fragancias</h3>
+              <label class="creative-studio-field">Producto del inventario
+                <select id="creative-product-select"><option value="">Cargando productos…</option></select>
+              </label>
+              <div class="creative-studio-inline"><span class="creative-studio-help">Podés combinar hasta cinco perfumes.</span><button id="creative-add-product" class="button button-outline" type="button">Agregar</button></div>
+              <div id="creative-selected-products" class="creative-selected-products" aria-live="polite"></div>
+              <button id="creative-clear-products" class="button button-outline" type="button">Limpiar selección</button>
+            </section>
+            <section class="creative-studio-card">
+              <h3>2. Datos comerciales</h3>
+              <label class="creative-studio-field">Nombre del perfume<input id="creative-name" maxlength="120" placeholder="Nombre del perfume"></label>
+              <label class="creative-studio-field">Perfume de inspiración<input id="creative-inspired-by" maxlength="120" placeholder="Fragancia de referencia"></label>
+              <label class="creative-studio-field">Marca de referencia<input id="creative-inspired-brand" maxlength="80" placeholder="Marca comercial de referencia"></label>
+              <div class="creative-upload-grid">
+                <label class="creative-studio-field">Concentración
+                  <select id="creative-concentration"><option value="">No especificada</option><option>EDT</option><option>EDP</option><option>Extrait de Parfum</option><option>Parfum</option><option>EDC</option><option>Eau Fraîche</option><option>Aceite perfumado</option></select>
+                </label>
+                <label class="creative-studio-field">Contenido (ml)<input id="creative-volume" type="number" min="1" max="5000" step="1" inputmode="numeric" placeholder="100"></label>
+              </div>
+              <label class="creative-studio-field">Perfil olfativo
+                <input id="creative-profile" maxlength="180" placeholder="Dulce · Cítrico · Amaderado">
+              </label>
+              <label class="creative-studio-field">Precio (C$)<input id="creative-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="850"></label>
+              <label class="creative-studio-field">Llamada a la acción<input id="creative-cta" maxlength="60" value="ENCONTRÁ TU ESENCIA"></label>
+              <p class="creative-studio-help">Estos cambios solo afectan el anuncio. No modifican el precio ni la ficha del inventario.</p>
+            </section>
+            <section class="creative-studio-card">
+              <h3>3. Plantilla y ambientación</h3>
+              <label class="creative-studio-field">Escenario
+                <select id="creative-template-select">
+                  <option value="dark-amber">Dark Amber · Asad Bourbon</option>
+                  <option value="midnight">Midnight Glamour · Black Opium</option>
+                  <option value="champagne">Golden Elegance · Libre Intense</option>
+                  <option value="fresh">Fresh Energy · Frescos y acuáticos</option>
+                  <option value="burgundy">Burgundy Luxury</option>
+                </select>
+              </label>
+              <div class="creative-upload-grid">
+                <label class="creative-studio-field">Color de acento<input id="creative-accent" type="color" value="#d2aa68"></label>
+                <label class="creative-studio-field">Tipografía
+                  <select id="creative-font"><option value="classic">Clásica</option><option value="modern">Moderna</option><option value="editorial">Editorial</option></select>
+                </label>
+              </div>
+              <div class="creative-upload-grid">
+                <label class="creative-upload">Cambiar foto del perfume<input id="creative-product-photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
+                <label class="creative-upload">Cambiar fondo<input id="creative-background-photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
+              </div>
+            </section>
+            <section class="creative-studio-card">
+              <h3>4. Mis diseños</h3>
+              <p class="creative-studio-help">Se guardan en este navegador para poder seguir editándolos desde el mismo dispositivo.</p>
+              <div id="creative-designs" class="creative-saved-designs" aria-live="polite"><p class="creative-muted">Tus diseños guardados aparecerán aquí.</p></div>
+            </section>
+          </aside>
+          <div class="creative-studio-workspace">
+            <div class="creative-canvas-toolbar">
+              <strong>Vista previa del anuncio</strong>
+              <label class="creative-studio-field">Formato
+                <select id="creative-format-select"><option value="square">Facebook · 1080 × 1080</option><option value="portrait">Instagram · 1080 × 1350</option><option value="story">Stories / TikTok · 1080 × 1920</option></select>
+              </label>
+            </div>
+            <div class="creative-canvas-viewport"><canvas id="creative-canvas" width="1080" height="1080" aria-label="Vista previa del anuncio MAISON JB"></canvas></div>
+            <div class="creative-editor-tools">
+              <section class="creative-transform-card">
+                <strong>Capas y elementos</strong>
+                <p class="creative-studio-help">Tocá un elemento del diseño o elegilo en la lista. Después podés moverlo directamente sobre la imagen.</p>
+                <div id="creative-layer-list" class="creative-layer-list"></div>
+              </section>
+              <section class="creative-transform-card">
+                <strong id="creative-layer-name">Marca MAISON JB</strong>
+                <label>Tamaño <input id="creative-layer-size" type="range" min="35" max="220" step="1" value="100"></label>
+                <label>Rotación <input id="creative-layer-rotation" type="range" min="-180" max="180" step="1" value="0"></label>
+                <div class="creative-studio-actions"><button id="creative-layer-reset" class="button button-outline" type="button">Restablecer capas</button><button id="creative-unlock-all" class="button button-outline" type="button">Desbloquear</button></div>
+              </section>
+            </div>
+            <div class="creative-studio-actions">
+              <button id="creative-save" class="button button-outline" type="button">Guardar diseño</button>
+              <button id="creative-export-png" class="button button-dark" type="button">Descargar PNG</button>
+              <button id="creative-export-jpg" class="button button-outline" type="button">Descargar JPG</button>
+            </div>
+            <p id="creative-status" class="creative-status" role="status" aria-live="polite">Preparando el editor…</p>
+            <p class="creative-studio-disclaimer">La marca MAISON JB forma parte de cada diseño; podés moverla y cambiar su tamaño. Las marcas y fragancias de referencia se muestran únicamente para identificar la inspiración del producto, sin afirmar que sea una fragancia original ni una colaboración oficial.</p>
+          </div>
+        </div>
+      </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
 <details id="admin-locations-panel" class="admin-card admin-locations-module">
         <summary class="admin-locations-summary"><strong>Administrar sucursales, bodegas y transferencias</strong><span class="muted">Abrir gestión de inventario multiubicación</span></summary>
@@ -1663,5 +1758,6 @@
 <script type="module" src="../assets/admin-locations.js?v=20261221-inventory-write-permissions-v2"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261221-split-security-routes-rbac-v7"></script>
 <script type="module" src="../assets/admin-security-management.js?v=20261221-security-panel-v2"></script>
+<script type="module" src="../assets/admin-creative-studio.js?v=20261222-initial-editor-v1"></script>
 </body>
 </html>

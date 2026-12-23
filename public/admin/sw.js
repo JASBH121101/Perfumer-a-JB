@@ -13,6 +13,8 @@ const STATIC_ASSETS=[
   "/assets/admin-navigation.js",
   "/assets/admin-catalog-navigation.js",
   "/assets/admin-v2.js",
+  "/assets/admin-creative-studio.js",
+  "/assets/admin-creative-studio.css",
   "/assets/admin-auth-watchdog.js",
   "/assets/admin-bootstrap-diagnostics.js",
   "/assets/admin-passkeys.js",
