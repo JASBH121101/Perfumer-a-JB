@@ -56,6 +56,22 @@ test("Customer edit action opens the correct form view and its cancel action res
   assert.match(audit,/Customer edit opens its form/u);
 });
 
+test("Home navigation, local QR/backup controls and security read-only refreshes are exercised", () => {
+  for(const phrase of [
+    "Home shortcut opens ",
+    "Locations refresh and per-warehouse stock query render read-only synthetic fixtures",
+    "Public catalog QR generates an SVG locally and its download button saves a valid SVG file",
+    "Security staff refresh button reloads the synthetic staff directory",
+    "Security audit refresh button reloads read-only synthetic events",
+    "Passkey refresh button reloads the empty local credential list",
+  ]) assert.ok(audit.includes(phrase),"Missing button interaction evidence: "+phrase);
+  assert.match(audit,/waitForEvent\("filechooser"\)/u);
+  assert.match(audit,/validJsonChooser\.setFiles/u);
+  assert.match(audit,/validCsvChooser\.setFiles/u);
+  assert.match(audit,/invalidJsonChooser\.setFiles/u);
+  assert.match(audit,/\.admin-home-secondary/u);
+});
+
 test("Home quick-create and Admin auxiliary refresh controls have real browser assertions", () => {
   assert.match(productWizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
   assert.match(audit,/Home quick-create action navigates into Catalog Products/u);
@@ -65,6 +81,8 @@ test("Home quick-create and Admin auxiliary refresh controls have real browser a
   assert.match(audit,/operating-expense-payment-close/u);
   assert.match(audit,/PDF design top close button dismisses the dialog/u);
   assert.match(audit,/PDF Vista previa opens a rendered catalog preview/u);
+  assert.match(audit,/Locations refresh and per-warehouse stock query/u);
+  assert.match(audit,/Public catalog QR generates an SVG locally/u);
 });
 
 test("Functional audit covers fourteen logical routes, modal, forms, PDF and exports", () => {

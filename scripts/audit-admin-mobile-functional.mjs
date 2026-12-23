@@ -219,6 +219,24 @@ try{
   await page.route("**/api/admin/after-sales**",route=>route.request().method()==="GET"
     ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,cases:[]})})
     :route.fallback());
+  const locationFixture={
+    branches:[{id:"qa-location-branch",name:"Sucursal QA",code:"QA1",address:"Preview local",phone:"",isActive:true}],
+    warehouses:[{id:"qa-location-warehouse",name:"Bodega QA",code:"WH-QA",branchId:"qa-location-branch",branchName:"Sucursal QA",address:"Preview local",isPrimary:true,isActive:true}],
+    transfers:[],
+    stock:[{productName:"Producto de inventario QA",sku:"QA-LOC-01",quantity:4,reservedQuantity:1,availableQuantity:3}]
+  };
+  await page.route("**/api/admin/locations/branches",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,branches:locationFixture.branches})})
+    :route.fallback());
+  await page.route("**/api/admin/locations/warehouses",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,warehouses:locationFixture.warehouses})})
+    :route.fallback());
+  await page.route("**/api/admin/locations/transfers",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,transfers:locationFixture.transfers})})
+    :route.fallback());
+  await page.route("**/api/admin/locations/stock**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,stock:locationFixture.stock})})
+    :route.fallback());
 
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
   await page.locator("#login-panel").waitFor({state:"visible",timeout:10000});
@@ -340,6 +358,31 @@ try{
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one physical panel should be active");
   }
   check("All fourteen logical routes navigate and expose the active ARIA state");
+  await navigateModule("home");
+  const homeSecondaryDetails=page.locator(".admin-home-secondary");
+  if(!(await homeSecondaryDetails.evaluate(node=>node.open)))await homeSecondaryDetails.locator(":scope > summary").click();
+  const homePanel=page.locator('[data-admin-panel="home"]');
+  for(const view of ["analytics","finance","cash","bank-accounts","inventory"]){
+    await openOperationView("home",view);
+    assert.equal(await homePanel.getAttribute("data-active-operation"),view);
+    await homePanel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
+    const returnButton=homePanel.locator('[data-operation-view="'+view+'"] [data-operation-back]').first();
+    await returnButton.click();
+    await page.waitForFunction(()=>document.querySelector('[data-admin-panel="home"]')?.dataset.activeOperation==="menu",null,{timeout:5000});
+    check("Home shortcut opens "+view+" and its return button restores the summary menu");
+  }
+  await openOperationView("home","inventory");
+  const locationsPanel=page.locator("#admin-locations-panel");
+  if(!(await locationsPanel.evaluate(node=>node.open)))await locationsPanel.locator(":scope > summary").click();
+  await page.waitForFunction(()=>document.querySelector("#locations-message")?.textContent==="Datos de ubicaciones actualizados.",null,{timeout:10000});
+  await page.locator("#locations-refresh").click();
+  await page.waitForFunction(()=>document.querySelector("#locations-message")?.textContent==="Datos de ubicaciones actualizados.",null,{timeout:10000});
+  await page.locator("#location-stock-warehouse").selectOption("qa-location-warehouse");
+  await page.locator("#location-stock-load").click();
+  await page.waitForFunction(()=>document.querySelector("#location-stock-body")?.textContent.includes("Producto de inventario QA"),null,{timeout:8000});
+  assert.match(await page.locator("#location-stock-body").innerText(),/4\s+1\s+3/u,
+    "Location stock query must display on-hand, reserved and available quantities from the isolated fixture.");
+  check("Locations refresh and per-warehouse stock query render read-only synthetic fixtures");
   await navigateModule("orders");
   await page.waitForFunction(()=>document.querySelector("#public-orders-refresh")&&!document.querySelector("#public-orders-refresh").disabled,null,{timeout:10000});
   const publicOrdersRefreshResponse=page.waitForResponse(response=>{
@@ -1554,7 +1597,48 @@ try{
   await page.locator("#copy-public-catalog-url").click();
   await page.waitForFunction(()=>/copiado|seleccioná el enlace/i.test(document.querySelector("#public-catalog-copy-status")?.textContent||""));
   check("Settings required-field validation and public catalog URL copy fallback");
+  await page.locator("#generate-public-catalog-qr").click();
+  await page.waitForFunction(()=>!document.querySelector("#public-catalog-qr-panel")?.hidden&&
+    Boolean(document.querySelector("#public-catalog-qr-output svg")),null,{timeout:10000});
+  const qrDownloadPromise=page.waitForEvent("download");
+  await page.locator("#download-public-catalog-qr").click();
+  const qrDownload=await qrDownloadPromise;
+  assert.match(qrDownload.suggestedFilename(),/\.svg$/u);
+  const qrPath=await qrDownload.path();
+  assert.ok(qrPath&&((await readFile(qrPath,"utf8")).includes("<svg")));
+  result.downloads.push({format:"SVG",filename:qrDownload.suggestedFilename(),valid:true});
+  check("Public catalog QR generates an SVG locally and its download button saves a valid SVG file");
+
   await page.screenshot({path:resolve(screenshots,"settings-mobile.png"),fullPage:true});
+  await navigateModule("security");
+  await openOperationView("security","staff");
+  await page.locator("#admin-staff-refresh").waitFor({state:"visible",timeout:8000});
+  const staffRefreshResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/admin/staff"&&response.request().method()==="GET"&&response.status()===200;
+  },{timeout:10000});
+  await page.locator("#admin-staff-refresh").click();
+  await staffRefreshResponse;
+  check("Security staff refresh button reloads the synthetic staff directory without changing access");
+  await openOperationView("security","audit-backups");
+  await page.locator("#admin-security-refresh").waitFor({state:"visible",timeout:8000});
+  const securityRefreshResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/admin/security/audit"&&response.request().method()==="GET"&&response.status()===200;
+  },{timeout:10000});
+  await page.locator("#admin-security-refresh").click();
+  await securityRefreshResponse;
+  check("Security audit refresh button reloads read-only synthetic events and backup references");
+  await openOperationView("security","account");
+  await page.locator("#admin-passkey-refresh").waitFor({state:"visible",timeout:8000});
+  const passkeyRefreshResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/auth/passkeys"&&response.request().method()==="GET"&&response.status()===200;
+  },{timeout:10000});
+  await page.locator("#admin-passkey-refresh").click();
+  await passkeyRefreshResponse;
+  assert.match(await page.locator("#admin-passkeys-message").innerText(),/Llaves de acceso actualizadas/u);
+  check("Passkey refresh button reloads the empty local credential list without invoking WebAuthn registration");
   await navigateModule("settings");
   await openOperationView("settings","data");
 
@@ -1587,7 +1671,10 @@ try{
   check("CSV export downloads the expected column header",{filename:csvDownload.suggestedFilename(),headerValid:true});
 
   const mutationsBeforeBackupCheck=result.apiMutations.length;
-  await page.locator("#catalog-backup-file").setInputFiles({
+  const validJsonChooserPromise=page.waitForEvent("filechooser");
+  await page.locator("#verify-catalog-backup").click();
+  const validJsonChooser=await validJsonChooserPromise;
+  await validJsonChooser.setFiles({
     name:"perfumeria-jb-respaldo-validado.json",
     mimeType:"application/json",
     buffer:Buffer.from(JSON.stringify(json)),
@@ -1596,7 +1683,10 @@ try{
   assert.equal(result.apiMutations.length,mutationsBeforeBackupCheck,"Verifying a JSON backup must not write to the API");
   check("JSON backup validation reads the file locally and makes no API writes");
 
-  await page.locator("#catalog-backup-file").setInputFiles({
+  const validCsvChooserPromise=page.waitForEvent("filechooser");
+  await page.locator("#verify-catalog-backup").click();
+  const validCsvChooser=await validCsvChooserPromise;
+  await validCsvChooser.setFiles({
     name:"perfumeria-jb-productos-validado.csv",
     mimeType:"text/csv",
     buffer:Buffer.from(csv),
@@ -1605,7 +1695,10 @@ try{
   assert.equal(result.apiMutations.length,mutationsBeforeBackupCheck,"Verifying a CSV must not write to the API");
   check("CSV validation reads the file locally and makes no API writes");
 
-  await page.locator("#catalog-backup-file").setInputFiles({
+  const invalidJsonChooserPromise=page.waitForEvent("filechooser");
+  await page.locator("#verify-catalog-backup").click();
+  const invalidJsonChooser=await invalidJsonChooserPromise;
+  await invalidJsonChooser.setFiles({
     name:"respaldo-invalido.json",
     mimeType:"application/json",
     buffer:Buffer.from("{invalid json"),
