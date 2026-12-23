@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1&visual-remediation=20261217-v1&dashboard-orders-density=20261217-v1&form-a11y=20261220-v1&master-compact=20261221-v1&category-hierarchy=20261221-v1&form-density=20261222-v5">
   <link rel="stylesheet" href="../assets/admin-mobile-ux-category-hierarchy.css?v=20261221-category-hierarchy-v1&button-wrap=20261223-v1">
   <link rel="stylesheet" href="../assets/admin-credit-status.css?v=20261218-credit-status-v1">
+  <link rel="stylesheet" href="../assets/admin-creative-studio.css?v=20261222-initial-editor-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1">
   <script src="../assets/runtime-config.js"></script>
   <script defer src="../assets/admin-auth-watchdog.js?v=20261217-bootstrap-watchdog-v1"></script>
@@ -70,6 +71,7 @@
           <button id="admin-nav-reports" type="button" data-admin-nav="reports" aria-controls="admin-panel-home"><span aria-hidden="true">▥</span><strong>Analítica</strong></button>
           <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Configuración</strong></button>
           <button id="admin-nav-security" type="button" data-admin-nav="security" aria-controls="admin-panel-security"><span aria-hidden="true">◈</span><strong>Seguridad</strong></button>
+          <button id="admin-nav-creative" type="button" data-admin-nav="creative" aria-controls="admin-panel-creative"><span aria-hidden="true">✧</span><strong>Creative Studio</strong></button>
         </div>
       </nav>
       <section id="operating-expense-payment-dialog" class="admin-inline-operation credit-payment-dialog" data-admin-inline-module="expenses" data-operation-view="expense-payment" role="region" tabindex="-1" aria-labelledby="operating-expense-payment-title" hidden>
@@ -1152,6 +1154,7 @@
           <ul id="purchase-payment-history" class="purchase-payment-history"></ul>
         </section>
       </section>
+      <section id="admin-panel-creative" class="admin-module creative-studio-module" data-admin-panel="creative" role="region" aria-labelledby="creative-studio-title" hidden></section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
 <details id="admin-locations-panel" class="admin-card admin-locations-module">
         <summary class="admin-locations-summary"><strong>Administrar sucursales, bodegas y transferencias</strong><span class="muted">Abrir gestión de inventario multiubicación</span></summary>
@@ -1663,5 +1666,6 @@
 <script type="module" src="../assets/admin-locations.js?v=20261221-inventory-write-permissions-v2"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261221-split-security-routes-rbac-v7"></script>
 <script type="module" src="../assets/admin-security-management.js?v=20261221-security-panel-v2"></script>
+<script type="module" src="../assets/admin-creative-studio.js?v=20261222-initial-editor-v1"></script>
 </body>
 </html>

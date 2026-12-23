@@ -207,16 +207,16 @@ try{
   assert.equal(navPosition,"fixed","Mobile Admin drawer must be fixed in the viewport");
   await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,13,"All thirteen logical Admin routes must be present");
+  assert.equal(touchTargets.length,14,"All fourteen logical Admin routes must be present");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Mobile drawer position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
   const routePanels={
     home:"home",catalog:"catalog",purchases:"catalog",inventory:"home",sales:"sales",
     orders:"orders",logistics:"orders",customers:"credits",credits:"credits",
-    finance:"expenses",reports:"home",settings:"settings",security:"security",
+    finance:"expenses",reports:"home",settings:"settings",security:"security",creative:"creative",
   };
-  const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"];
+  const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"];
   for(const section of routeKeys){
     await navigateModule(section);
     const panel=page.locator(`[data-admin-panel="${routePanels[section]}"]`);
@@ -225,7 +225,7 @@ try{
     assert.equal(await page.evaluate(()=>document.querySelector("#dashboard")?.dataset.activeRoute),section);
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one physical panel should be active");
   }
-  check("All thirteen logical routes navigate and expose the active ARIA state");
+  check("All fourteen logical routes navigate and expose the active ARIA state");
   await navigateModule("finance");
   await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});

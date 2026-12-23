@@ -12,6 +12,7 @@ export const ADMIN_ROUTE_PANEL_MAP = Object.freeze({
   reports: Object.freeze(["home"]),
   settings: Object.freeze(["settings"]),
   security: Object.freeze(["security"]),
+  creative: Object.freeze(["creative"]),
 });
 
 export const ADMIN_ROUTE_KEYS = Object.freeze(Object.keys(ADMIN_ROUTE_PANEL_MAP));
@@ -35,6 +36,7 @@ export function getAdminRouteAccess(user) {
     reports: has("analytics.read"),
     settings: has("settings.read"),
     security: has("staff.manage") || has("audit.read") || has("backups.manage"),
+    creative: has("catalog.write"),
   });
 }
 

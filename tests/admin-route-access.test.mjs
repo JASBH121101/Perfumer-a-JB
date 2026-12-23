@@ -11,10 +11,10 @@ import {
 
 const EXPECTED_ROUTES = [
   "home", "catalog", "purchases", "inventory", "sales", "orders", "logistics",
-  "customers", "credits", "finance", "reports", "settings", "security",
+  "customers", "credits", "finance", "reports", "settings", "security", "creative",
 ];
 
-test("the route access registry contains exactly the thirteen Admin destinations", () => {
+test("the route access registry contains exactly the fourteen Admin destinations", () => {
   assert.deepEqual(ADMIN_ROUTE_KEYS, EXPECTED_ROUTES);
   assert.equal(Object.isFrozen(ADMIN_ROUTE_PANEL_MAP), true);
   for (const panels of Object.values(ADMIN_ROUTE_PANEL_MAP)) assert.equal(Object.isFrozen(panels), true);
@@ -26,7 +26,7 @@ test("route visibility preserves the existing least-privilege role matrix", () =
     warehouse: ["home", "catalog", "purchases", "inventory"],
     sales: ["home", "catalog", "sales", "orders", "logistics", "customers", "credits", "finance", "reports"],
     support: ["home", "catalog", "orders", "logistics", "customers", "reports"],
-    catalog: ["home", "catalog", "reports"],
+    catalog: ["home", "catalog", "reports", "creative"],
   };
 
   for (const role of ADMIN_ROLE_DEFINITIONS) {
@@ -64,6 +64,10 @@ test("shared physical panels are visible only through an allowed logical route",
   assert.equal(canAccessAdminPanel(inventoryOnly, "pdf"), false, "inventory access must not reveal PDF");
   assert.equal(canAccessAdminPanel(catalogRole, "catalog"), true);
   assert.equal(canAccessAdminPanel(catalogRole, "pdf"), true);
+  assert.equal(catalogRole.creative, true, "catalog writers can create marketing assets");
+  assert.equal(canAccessAdminPanel(catalogRole, "creative"), true);
+  assert.equal(inventoryOnly.creative, false, "inventory access alone must not expose Creative Studio");
+  assert.equal(canAccessAdminPanel(inventoryOnly, "creative"), false);
   assert.equal(canAccessAdminPanel(catalogRole, "settings"), false);
   assert.equal(canAccessAdminPanel(catalogRole, "security"), false);
   assert.equal(ADMIN_ROUTE_PANEL_MAP.security.includes("security"), true);

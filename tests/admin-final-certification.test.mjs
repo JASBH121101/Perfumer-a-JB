@@ -9,11 +9,11 @@ const [html, styles, worker, workflow] = await Promise.all([
   readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8"),
 ]);
 
-test("final Admin certification preserves all thirteen logical routes and existing physical panels", () => {
-  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
+test("final Admin certification preserves all fourteen logical routes and existing physical panels", () => {
+  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) {
     assert.match(html, new RegExp('data-admin-nav="' + route + '"'), "navigation route exists: " + route);
   }
-  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings","security"]) {
+  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings","security","creative"]) {
     assert.match(html, new RegExp('data-admin-panel="' + panel + '"'), "physical panel exists: " + panel);
   }
   assert.match(html, /data-catalog-open="pdf"/u);
@@ -51,7 +51,7 @@ test("mobile Admin shell keeps responsive assets and the current PWA cache gener
 
 test("JB Expert QA includes the integrated mobile and responsive Admin certification", () => {
   assert.match(workflow, /node --test tests\/\*\.test\.mjs/u);
-  assert.match(workflow, /Matriz responsive de las trece rutas Admin/u);
+  assert.match(workflow, /Matriz responsive de las catorce rutas Admin/u);
   assert.match(workflow, /Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión/u);
   assert.match(workflow, /Auditoría PWA instalable y fallback offline — Admin/u);
 });

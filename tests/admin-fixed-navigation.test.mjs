@@ -8,9 +8,9 @@ const styles = [
   await readFile(new URL("../public/assets/admin-mobile-pwa-navigation.css", import.meta.url), "utf8"),
 ].join("\n");
 const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
-const routes = ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security"];
+const routes = ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"];
 
-test("Fixed Admin navigation exposes thirteen logical routes grouped in two compact sections", () => {
+test("Fixed Admin navigation exposes fourteen logical routes grouped in two compact sections", () => {
   const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const navEnd = html.indexOf("</nav>", navStart);
   assert.ok(navStart >= 0 && navEnd > navStart);
@@ -19,14 +19,14 @@ test("Fixed Admin navigation exposes thirteen logical routes grouped in two comp
     assert.match(navMarkup, new RegExp(`data-admin-nav="${route}"`), "route " + route);
     assert.match(navMarkup, new RegExp(`id="admin-nav-${route === "finance" ? "expenses" : route}"`), "control id for " + route);
   }
-  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings"]) {
+  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings","creative"]) {
     assert.match(html, new RegExp(`data-admin-panel="${panel}"`), "physical panel " + panel);
   }
   assert.match(navMarkup, /aria-label="Secciones de administración"/);
   assert.match(navMarkup, /aria-label="Operación diaria"/);
   assert.match(navMarkup, /aria-label="Control y administración"/);
   assert.match(navMarkup, /aria-current="page"/);
-  assert.equal((navMarkup.match(/<button/g) || []).length, 13);
+  assert.equal((navMarkup.match(/<button/g) || []).length, 14);
 });
 
 test("Mobile navigation is an accessible left drawer instead of a compressed bottom row", () => {
