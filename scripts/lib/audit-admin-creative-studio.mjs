@@ -18,23 +18,28 @@ export async function auditCreativeStudio({ page, navigateModule, check, result,
     const token=sessionStorage.getItem("jb_session_token");
     const base=String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl??"").trim();
     const apiRoot=base?new URL(base.endsWith("/")?base:base+"/"):new URL("../api/",document.querySelector("#admin-core-module")?.src||location.href);
-    let api={status:null,success:null,message:null,matchingProducts:[]};
+    let api={url:new URL("admin/products",apiRoot).href,status:null,success:null,message:null,productCount:null,products:[],matchingProducts:[]};
     try{
       const response=await fetch(new URL("admin/products",apiRoot),{
         method:"GET",cache:"no-store",credentials:"omit",
         headers:{Authorization:"Bearer "+(token||""),Accept:"application/json"}
       });
       const payload=await response.json().catch(()=>({}));
+      const products=Array.isArray(payload.products)?payload.products:[];
       api={
+        url:response.url,
         status:response.status,
         success:payload.success===true,
         message:payload.message||null,
-        matchingProducts:(Array.isArray(payload.products)?payload.products:[])
+        productCount:products.length,
+        products:products.slice(0,20).map(product=>({id:product.id,name:product.name,stockQuantity:product.stockQuantity,status:product.status})),
+        matchingProducts:products
           .filter(product=>String(product.id)===String(id))
           .map(product=>({id:product.id,name:product.name,status:product.status}))
       };
     }catch(error){api.message=error instanceof Error?error.message:String(error);}
     return {
+      requestedProductId:String(id),
       activeRoute:dashboard?.dataset.activeRoute||null,
       activeModule:dashboard?.dataset.activeModule||null,
       panelInitialized:panel?.dataset.initialized==="true",
