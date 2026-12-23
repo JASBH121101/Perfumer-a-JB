@@ -65,6 +65,25 @@ test("Every Creative Studio layer exposes stable identifiers and action roles fo
   }
 });
 
+test("Saved Creative Studio designs are validated and restored with complete bounded layer state", () => {
+  const start=studio.indexOf("function designs()");
+  const end=studio.indexOf("function saveDesignList",start);
+  const storageReader=studio.slice(start,end);
+  assert.match(storageReader,/Array\.isArray\(value\)/u);
+  assert.match(storageReader,/entry\s*&&\s*typeof entry === "object"\s*&&\s*!Array\.isArray\(entry\)/u);
+  assert.match(storageReader,/typeof entry\.id === "string"/u);
+
+  const loadStart=studio.indexOf("async function loadDesign(entry)");
+  const loadEnd=studio.indexOf("async function removeDesign",loadStart);
+  const restore=studio.slice(loadStart,loadEnd);
+  assert.match(restore,/Array\.isArray\(saved\.selectedIds\)/u);
+  assert.match(restore,/Object\.hasOwn\(LAYER_LABELS, id\)/u);
+  assert.match(restore,/new Set\(savedOrder\)/u);
+  assert.match(restore,/Object\.keys\(BASE_LAYERS\)\.filter\(id => !savedOrder\.includes\(id\)\)/u);
+  assert.match(restore,/Number\.isFinite\(number\)[\s\S]*?Math\.max\(minimum, Math\.min\(maximum, number\)\)/u);
+  assert.match(restore,/typeof savedFields === "object" && !Array\.isArray\(saved\.fields\)/u);
+});
+
 test("The service worker precaches the editor module and its scoped stylesheet", () => {
   assert.match(worker, /"\/assets\/admin-creative-studio\.js"/u);
   assert.match(worker, /"\/assets\/admin-creative-studio\.css"/u);
