@@ -133,7 +133,7 @@
           <article class="admin-card credits-overview-card"><span>Crédito vendido</span><strong id="credits-credit-sold">—</strong><small id="credits-credit-count">Ventas a crédito</small></article>
           <article class="admin-card credits-overview-card"><span>Saldo por cobrar</span><strong id="credits-credit-outstanding">—</strong><small id="credits-overdue-count">Sin vencimientos cargados</small></article>
         </div><section class="admin-card credits-order-history" aria-labelledby="credits-order-history-title">
-          <div class="card-heading"><div><p class="eyebrow">CARTERA</p><h2 id="credits-order-history-title">Ventas a crédito</h2></div><span id="credit-orders-count" class="muted">—</span></div>
+          <div class="card-heading"><div><p class="eyebrow">CARTERA</p><h2 id="credits-order-history-title">Cartera por cliente</h2><p class="muted">Cada cliente aparece una sola vez. Abrí el detalle para revisar cada venta y gestionar sus abonos.</p></div><span id="credit-orders-count" class="muted">—</span></div>
           <div class="credit-orders-filters" role="group" aria-label="Filtrar ventas por estado de pago">
             <button class="button button-outline" type="button" data-credit-orders-filter="pending" aria-pressed="true">
               Pendientes <span class="credit-orders-filter-count" id="credit-pending-count">0</span>
@@ -176,8 +176,23 @@
               <button id="credit-payment-submit" class="button button-dark" type="submit">Registrar abono</button>
             </div>
           </form>
+          <details id="credit-condonation-details" class="credit-condonation" hidden>
+            <summary>Condonar parte del saldo</summary>
+            <p class="muted">La condonación reduce la deuda, pero nunca se registra como dinero recibido.</p>
+            <form id="credit-condonation-form" class="stack-form">
+              <div class="credit-payment-form-grid">
+                <label>Importe a condonar<input id="credit-condonation-amount" name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
+                <label>Fecha de condonación<input id="credit-condonation-date" name="adjustedAt" type="date" required></label>
+                <label class="field-wide">Motivo<textarea id="credit-condonation-reason" name="reason" rows="2" minlength="3" maxlength="300" required placeholder="Ej. Se condona el saldo restante por acuerdo con el cliente"></textarea></label>
+              </div>
+              <p id="credit-condonation-message" class="form-message" role="status" aria-live="polite"></p>
+              <div class="credit-payment-dialog__actions">
+                <button id="credit-condonation-submit" class="button button-outline" type="submit">Registrar condonación</button>
+              </div>
+            </form>
+          </details>
           <section class="credit-payment-history" aria-labelledby="credit-payment-history-title">
-            <div class="card-heading"><h3 id="credit-payment-history-title">Historial de pagos</h3></div>
+            <div class="card-heading"><h3 id="credit-payment-history-title">Historial de movimientos</h3></div>
             <ul id="credit-payment-history" class="credit-payment-history__list"><li class="muted">Cargando pagos…</li></ul>
           </section>
         </section>
