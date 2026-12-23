@@ -1012,7 +1012,9 @@ try{
     return true;
   });
   assert.equal(fallbackDispatchSetup,true,"The synthetic Admin audit must be able to isolate the inline-navigation fallback");
-  await page.locator("#credit-orders-table [data-credit-order-payment]").first().waitFor({state:"visible"});
+  const firstCreditAccount=page.locator("#credit-orders-table .credit-account-row").first();
+  await firstCreditAccount.locator(".credit-account-details > summary").click();
+  await firstCreditAccount.locator("[data-credit-order-payment]").first().waitFor({state:"visible"});
   const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
   const paymentDialog=page.locator("#credit-payment-dialog");
