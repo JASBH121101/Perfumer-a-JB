@@ -18,7 +18,7 @@ test("Block 4 preserves fourteen Admin routes and the established physical panel
   for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings","creative"]) {
     assert.match(html, new RegExp('data-admin-panel="' + panel + '"'));
   }
-  assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v119/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
