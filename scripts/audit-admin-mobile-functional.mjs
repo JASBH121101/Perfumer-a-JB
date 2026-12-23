@@ -2070,6 +2070,7 @@ try{
   // same perfume through the Admin form with a fresh ID before exercising the
   // consolidated portfolio, so this regression test does not depend on a
   // fixture that a previous test has deliberately removed.
+  await navigateModule("catalog");
   await fillPerfume("QA Perfume CRUD Edited");
   await page.locator('#product-form [name="status"]').selectOption("published");
   await page.locator("#product-form button[type=submit]").click();
