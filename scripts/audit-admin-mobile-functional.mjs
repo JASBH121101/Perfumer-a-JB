@@ -2045,9 +2045,11 @@ try{
     await page.locator("#sale-product").selectOption(productId);
     await page.locator("#sale-unit-sale-price").fill(String(price));
     await page.locator('#sale-form [name="quantity"]').fill("1");
+    await page.locator("#add-sale-item").click();
     await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
-    await page.locator("#sale-payment-type").selectOption("credit");
-    await page.locator("#sale-initial-payment-rows [data-sale-payment-amount]").nth(0).fill(String(initialPayment));
+    assert.equal(await page.locator("#sale-payment-type").inputValue(),"credit","The credit shortcut must retain credit payment mode.");
+    const initialAmount=page.locator("#sale-initial-payment-rows [data-sale-payment-amount]").nth(0);
+    await initialAmount.fill(initialPayment>0?String(initialPayment):"");
     await page.locator("#sale-initial-payment-rows [data-sale-payment-method]").nth(0).selectOption("cash");
     await page.locator("#sale-initial-payment-rows [data-sale-payment-currency]").nth(0).selectOption("NIO");
     const due=await page.evaluate(()=>{
