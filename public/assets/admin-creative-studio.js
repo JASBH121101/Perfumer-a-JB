@@ -52,7 +52,7 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
     font: "classic", layers: structuredClone(BASE_LAYERS), order: Object.keys(BASE_LAYERS),
     selectedLayer: "brand", customPhoto: null, customPhotoUrl: "",
     customBackground: null, customBackgroundUrl: "", imageCache: new Map(),
-    hitboxes: [], productsLoaded: false, loading: false
+    hitboxes: [], loading: false
   };
   const canvas = $("#creative-canvas");
   const ctx = canvas?.getContext("2d");
@@ -204,7 +204,7 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
     });
   }
   async function loadProducts() {
-    if (state.loading || state.productsLoaded) return;
+    if (state.loading) return;
     state.loading = true;
     announce("Consultando el inventario…");
     try {
@@ -217,7 +217,6 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || payload.success !== true) throw new Error(payload.message || "No se pudo cargar el inventario (HTTP " + response.status + ").");
       state.products = Array.isArray(payload.products) ? payload.products : [];
-      state.productsLoaded = true;
       renderProductOptions();
       renderSavedDesigns();
       announce(state.products.length + " productos disponibles. Los datos del anuncio no modifican las fichas del inventario.");
