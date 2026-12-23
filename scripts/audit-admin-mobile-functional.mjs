@@ -2142,7 +2142,7 @@ try{
   const qaProductOption=await creativeProduct.locator("option[value=\"qa-product-1\"]").count();
   assert.equal(qaProductOption,1,"Creative Studio must read the synthetic product through its authenticated inventory request.");
   await creativeProduct.selectOption("qa-product-1");
-  assert.equal(await creativePanel.locator("#creative-name").inputValue(),"Perfume QA 1","Selecting a product should prefill its commercial name.");
+  assert.equal(await creativePanel.locator("#creative-name").inputValue(),"QA Perfume CRUD Edited","Selecting a product should prefill its latest saved commercial name.");
   await creativePanel.locator("#creative-add-product").click();
   assert.equal(await creativePanel.locator(".creative-product-chip").count(),1,"The selected product should appear as a removable chip.");
   await creativePanel.locator(".creative-product-chip button").click();
