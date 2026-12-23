@@ -58,6 +58,7 @@ test("Admin renders one account per customer while preserving each sale and perf
   assert.match(script, /formatMoney\(account\.collected,account\.currency\)/u);
   assert.match(script, /formatMoney\(account\.waived,account\.currency\)/u);
   assert.match(script, /formatMoney\(account\.outstanding,account\.currency\)/u);
+  assert.doesNotMatch(script, /visibleOrders\.map\(order=>/u, "The obsolete per-sale table renderer must not remain active.");
   assert.match(css, /\.credit-account-sale/u);
 });
 
@@ -85,6 +86,12 @@ test("Mobile inventory toolbar is readable in the Admin PWA stylesheet", () => {
   assert.match(css, /\.product-list-toolbar \.product-search-field\{grid-column:1\/-1\}/u);
   assert.match(css, /overflow-wrap:normal;/u);
   assert.match(css, /hyphens:none;/u);
+});
+
+test("Admin PWA precaches the versioned credit portfolio module by its request pathname", () => {
+  const sw = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
+  assert.match(sw, /STATIC_ASSETS[\s\S]*?"\/assets\/credit-portfolio\.mjs"/u);
+  assert.doesNotMatch(sw, /"\/assets\/credit-portfolio\.mjs\?v=/u);
 });
 
 test("Local QA preview supports credit waiver reads and authenticated writes", () => {
