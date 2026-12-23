@@ -884,6 +884,10 @@ test("credit waiver migration adds a separately auditable balance component", ()
   assert.match(migration, /CREATE TABLE IF NOT EXISTS sales_order_adjustments/u);
   assert.match(migration, /adjustment_type IN \('waiver'\)/u);
   assert.match(migration, /reason TEXT NOT NULL/u);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS sales_orders_check2/u);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS sales_orders_receivable_balance_check/u);
+  assert.doesNotMatch(migration, /pg_constraint[\\s\\S]*?ILIKE '%payment_type%'/u);
+
 });
 
 test("mixed-currency sale payments refuse missing or unsupported exchange rates", async () => {
