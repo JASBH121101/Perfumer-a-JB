@@ -179,7 +179,7 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
     "PDF button creates a rendered, non-empty PDF",
   ]) assert.ok(audit.includes(phrase), "Missing browser interaction: " + phrase);
   assert.ok(audit.includes('pdfPopup.pdf({format:"A4",printBackground:true})'));
-  assert.ok(audit.includes('salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3'));
+  assert.ok(audit.includes('salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=5'));
   assert.ok(audit.includes('customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
