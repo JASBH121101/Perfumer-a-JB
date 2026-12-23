@@ -126,7 +126,13 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
   }
   function setInput(id, value) {
     const input = $("#" + id);
-    if (input && input.value !== String(value ?? "")) input.value = String(value ?? "");
+    if (!input) return;
+    const normalized = String(value ?? "");
+    if ("value" in input) {
+      if (input.value !== normalized) input.value = normalized;
+      return;
+    }
+    if (input.textContent !== normalized) input.textContent = normalized;
   }
   function syncFields() {
     setInput("creative-name", state.fields.name);
