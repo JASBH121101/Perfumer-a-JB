@@ -4360,6 +4360,33 @@ function renderCreditPortfolioUnavailable() {
   const balance=$("#dashboard-credit-balance");if(balance)balance.textContent="No disponible";
   const table=$("#credit-orders-table");if(table)table.innerHTML='<tr><td colspan="8" class="muted">No se pudo cargar la cartera. Comprobá la migración 0007 y la API.</td></tr>';
 }
+function groupCreditOrdersByCustomer(orders) {
+  const groups = new Map();
+  for (const order of orders) {
+    const currency = String(order.currency || "NIO").toUpperCase();
+    const customerId = String(order.customerId || "").trim();
+    const customerName = String(order.customerName || "Cliente sin nombre").trim();
+    const identity = customerId || customerName.normalize("NFKC").toLocaleLowerCase("es-NI");
+    const key = identity + "::" + currency;
+    let group = groups.get(key);
+    if (!group) {
+      group = { key, customerId, customerName, currency, orders: [], total: 0, paid: 0, balance: 0, latestDate: "", dueDate: "" };
+      groups.set(key, group);
+    }
+    group.orders.push(order);
+    group.total += Number(order.total || 0);
+    group.paid += Number(order.paid || 0);
+    group.balance += Number(order.balance || 0);
+    if (String(order.soldAt || "") > group.latestDate) group.latestDate = String(order.soldAt || "");
+    if (Number(order.balance || 0) > 0 && order.dueDate && (!group.dueDate || String(order.dueDate) < group.dueDate)) group.dueDate = String(order.dueDate);
+  }
+  return [...groups.values()].map(group => ({
+    ...group,
+    orders: group.orders.sort((a,b) => String(b.soldAt || "").localeCompare(String(a.soldAt || ""))),
+    products: [...new Set(group.orders.map(order => String(order.productName || "").trim()).filter(Boolean))],
+    pendingOrders: group.orders.filter(order => Number(order.balance || 0) > 0),
+  })).sort((a,b) => b.balance - a.balance || a.customerName.localeCompare(b.customerName,"es"));
+}
 function renderCreditPortfolio() {
   const sold=$("#credits-credit-sold"),outstanding=$("#credits-credit-outstanding");
   const count=$("#credits-credit-count"),overdue=$("#credits-overdue-count");
@@ -4369,22 +4396,27 @@ function renderCreditPortfolio() {
   if(overdue)overdue.textContent=creditOverview.reduce((sum,row)=>sum+Number(row.overdueOrders||0),0)+" vencidas";
   const dash=$("#dashboard-credit-balance");if(dash)dash.textContent=groupedCreditAmount(creditOverview,"outstanding")||"Sin saldos pendientes";
 
-  const pendingOrders=creditOrders.filter(order=>Number(order.balance||0)>0);
-  const settledOrders=creditOrders.filter(order=>Number(order.balance||0)<=0);
-  const visibleOrders=activeCreditOrderFilter==="settled"?settledOrders:pendingOrders;
+  const customerGroups=groupCreditOrdersByCustomer(creditOrders);
+  const pendingGroups=customerGroups.filter(group=>group.pendingOrders.length>0);
+  const settledGroups=customerGroups.filter(group=>group.pendingOrders.length===0);
+  const visibleGroups=activeCreditOrderFilter==="settled"?settledGroups:pendingGroups;
   const pendingCount=$("#credit-pending-count"),settledCount=$("#credit-settled-count");
-  if(pendingCount)pendingCount.textContent=String(pendingOrders.length);
-  if(settledCount)settledCount.textContent=String(settledOrders.length);
+  if(pendingCount)pendingCount.textContent=String(pendingGroups.length);
+  if(settledCount)settledCount.textContent=String(settledGroups.length);
   document.querySelectorAll("[data-credit-orders-filter]").forEach(button=>{
     button.setAttribute("aria-pressed",button.dataset.creditOrdersFilter===activeCreditOrderFilter?"true":"false");
   });
   const countNode=$("#credit-orders-count");
-  if(countNode)countNode.textContent=visibleOrders.length+(visibleOrders.length===1?" cuenta":" cuentas");
+  if(countNode)countNode.textContent=visibleGroups.length+(visibleGroups.length===1?" cliente":" clientes");
   const table=$("#credit-orders-table");if(!table)return;
   const emptyMessage=activeCreditOrderFilter==="settled"
-    ?"Todavía no hay ventas completamente pagadas."
-    :"No hay ventas con saldo pendiente.";
-  table.innerHTML=visibleOrders.map(order=>'<tr><td data-label="Fecha">'+escapeHtml(order.soldAt)+'</td><td data-label="Cliente">'+escapeHtml(order.customerName||"—")+'</td><td data-label="Productos">'+escapeHtml(order.productName||"—")+'</td><td data-label="Total">'+formatMoney(order.total,order.currency)+'</td><td data-label="Cobrado">'+formatMoney(order.paid,order.currency)+'</td><td data-label="Pendiente">'+formatMoney(order.balance,order.currency)+'</td><td data-label="Vence">'+escapeHtml(order.dueDate||"—")+'</td><td data-label="Acciones"><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(Number(order.balance)>0?"Gestionar":"Ver pagos")+'</button></td></tr>').join("")||'<tr><td colspan="8" class="muted">'+emptyMessage+'</td></tr>';
+    ?"Todavía no hay cuentas completamente pagadas."
+    :"No hay clientes con saldo pendiente.";
+  table.innerHTML=visibleGroups.map(group=>{
+    const products=group.products.join(" · ")||"Venta sin artículos";
+    const accountActions='<details class="credit-customer-orders"><summary class="button button-outline">'+(group.pendingOrders.length?"Gestionar cuenta":"Ver cuenta")+' · '+group.orders.length+' ventas</summary><div class="credit-customer-orders__list">'+group.orders.map(order=>'<div class="credit-customer-orders__item"><span><strong>'+escapeHtml(order.soldAt)+' · '+escapeHtml(order.productName||"Venta")+'</strong><small>Total '+formatMoney(order.total,order.currency)+' · Pendiente '+formatMoney(order.balance,order.currency)+'</small></span><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(Number(order.balance)>0?"Registrar abono":"Ver pagos")+'</button></div>').join("")+'</div></details>';
+    return '<tr><td data-label="Último crédito">'+escapeHtml(group.latestDate||"—")+'</td><td data-label="Cliente"><strong>'+escapeHtml(group.customerName)+'</strong><small class="credit-customer-order-count">'+group.orders.length+' ventas consolidadas</small></td><td data-label="Productos">'+escapeHtml(products)+'</td><td data-label="Total">'+formatMoney(group.total,group.currency)+'</td><td data-label="Cobrado">'+formatMoney(group.paid,group.currency)+'</td><td data-label="Pendiente"><strong>'+formatMoney(group.balance,group.currency)+'</strong></td><td data-label="Vence">'+escapeHtml(group.dueDate||"—")+'</td><td data-label="Acciones">'+accountActions+'</td></tr>';
+  }).join("")||'<tr><td colspan="8" class="muted">'+emptyMessage+'</td></tr>';
 }
 document.querySelectorAll("[data-credit-orders-filter]").forEach(button=>{
   button.addEventListener("click",()=>{

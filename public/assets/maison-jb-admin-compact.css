@@ -417,3 +417,22 @@
 @media(max-width:480px){
   .occasion-picker__options{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* MAISON JB — consolidated customer receivables and touch-safe account actions. */
+.credit-customer-order-count{display:block;margin-top:4px;color:#BDB2B7;font-size:11px;line-height:1.35}
+.credit-customer-orders{display:grid;gap:8px;min-width:0}
+.credit-customer-orders>summary{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:9px 12px;white-space:normal;text-align:center;line-height:1.25;cursor:pointer;list-style:none}
+.credit-customer-orders>summary::-webkit-details-marker{display:none}
+.credit-customer-orders__list{display:grid;gap:8px;margin-top:8px;min-width:0}
+.credit-customer-orders__item{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,auto);align-items:center;gap:9px;padding:9px;border:1px solid rgba(212,175,55,.2);border-radius:9px;background:rgba(0,0,0,.14)}
+.credit-customer-orders__item>span{display:grid;gap:4px;min-width:0}
+.credit-customer-orders__item strong,.credit-customer-orders__item small{overflow-wrap:anywhere}
+.credit-customer-orders__item strong{font-size:12px;line-height:1.35}
+.credit-customer-orders__item small{font-size:11px;color:#BDB2B7;line-height:1.35}
+.credit-customer-orders__item .button{width:100%;min-width:0;min-height:42px;white-space:normal;line-height:1.2}
+@media(max-width:650px){
+ .credits-order-history .credit-customer-orders__item{grid-template-columns:minmax(0,1fr)}
+ .credits-order-history .credit-customer-orders__item .button{width:100%}
+ .credits-order-history .credit-customer-orders>summary{width:100%;box-sizing:border-box}
+}

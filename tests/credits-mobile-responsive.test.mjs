@@ -57,3 +57,14 @@ test("Legacy single-payment controls are replaced by visible split-payment rows"
   assert.match(admin, /function updateSaleInitialPaymentSummary/u);
   assert.match(admin, /function updateCreditPaymentTotal/u);
 });
+
+
+test("Credit portfolio consolidates multiple open orders by customer and currency without losing per-sale payment history", () => {
+  assert.match(admin, /function groupCreditOrdersByCustomer\(orders\)/u);
+  assert.match(admin, /const pendingGroups=customerGroups\.filter\(group=>group\.pendingOrders\.length>0\)/u);
+  assert.match(admin, /ventas consolidadas/u);
+  assert.match(admin, /data-credit-order-payment=/u);
+  assert.match(admin, /Registrar abono/u);
+  assert.match(css, /\.credit-customer-orders__item/u);
+  assert.match(css, /@media\(max-width:650px\)[\s\S]*?\.credits-order-history \.credit-customer-orders__item\{grid-template-columns:minmax\(0,1fr\)\}/u);
+});
