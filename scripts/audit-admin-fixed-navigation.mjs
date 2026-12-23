@@ -37,6 +37,7 @@ const routes=[
   {key:"reports",panel:"home",owner:"home"},
   {key:"settings",panel:"settings",owner:"settings"},
   {key:"security",panel:"security",owner:"security"},
+  {key:"creative",panel:"creative",owner:"creative"},
 ];
 const result={schemaVersion:1,target:baseUrl.origin,viewports:[],checks:[],runtimeErrors:[],failures:[],passed:false};
 const assertCheck=(name,details={})=>result.checks.push({name,passed:true,...details});
