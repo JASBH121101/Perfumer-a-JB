@@ -2609,7 +2609,7 @@ await context.addInitScript(()=>{
   const wizardRow=page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).first();
   await wizardRow.locator("[data-edit]").click();
   await page.locator("#product-editor").waitFor({state:"visible"});
-  await setProductWizardStep(2,{openAdvanced:true});
+  await setProductWizardStep(2);
   const volume=page.locator('#product-form [name="attribute:volumeMl"]');
   await verifyButton(page.locator('#product-form [data-bottle-size="30"]'),async()=>assert.equal(await volume.inputValue(),"30"),"30 ml bottle shortcut updates the editable volume field");
   await verifyButton(page.locator('#product-form [data-bottle-size="100"]'),async()=>assert.equal(await volume.inputValue(),"100"),"100 ml bottle shortcut updates the editable volume field");
