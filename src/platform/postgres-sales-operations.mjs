@@ -193,17 +193,18 @@ export async function saveCreditPayment(payment) {
   const results = await this.db.batch([this.db.prepare(`
     WITH updated AS (
       UPDATE sales_orders
-      SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?,
-          base_received_minor = CASE WHEN base_currency_code = ? AND ?::bigint IS NOT NULL
-            THEN COALESCE(base_received_minor, 0) + ? ELSE base_received_minor END
-      WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
+      SET paid_minor = paid_minor + ?::bigint, balance_minor = balance_minor - ?::bigint,
+          base_received_minor = CASE WHEN base_currency_code = ?::text AND ?::bigint IS NOT NULL
+            THEN COALESCE(base_received_minor, 0) + ?::bigint ELSE base_received_minor END
+      WHERE id = ?::text AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?::bigint
       RETURNING id
     )
     INSERT INTO sales_order_payments
       (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at,
        tender_currency_code, tender_amount_minor, exchange_rate_to_order,
        base_currency_code, base_amount_minor, exchange_rate_to_base, bank_account_id)
-    SELECT ?, updated.id, ?, ?, 'installment', ?, ?, ?, ?, ?, ?, ?, ?, ?
+    SELECT ?::text, updated.id, ?::bigint, ?::text, 'installment'::text, ?::text, ?::text,
+      ?::text, ?::bigint, ?::numeric, ?::text, ?::bigint, ?::numeric, ?::text
     FROM updated
     RETURNING id
   `).bind(
@@ -255,7 +256,10 @@ export async function saveCreditPayments(payments) {
   if (baseTotalMinor !== null && !Number.isSafeInteger(baseTotalMinor)) {
     throw new TypeError("The base-currency payment total is outside the supported range");
   }
-  const paymentRows = normalized.map(() => "(?, ?, ?, 'installment', ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+  // Give PostgreSQL explicit parameter types before the VALUES CTE feeds BIGINT columns.
+  const paymentRows = normalized.map(() =>
+    "(?::text, ?::bigint, ?::text, 'installment'::text, ?::text, ?::text, ?::text, ?::bigint, ?::numeric, ?::text, ?::bigint, ?::numeric, ?::text)"
+  ).join(", ");
   const values = normalized.flatMap(payment => [
     payment.id, payment.amountMinor, payment.method, payment.paidAt, payment.createdAt,
     payment.tenderCurrency, payment.tenderAmountMinor, String(payment.exchangeRateToOrder),
@@ -266,10 +270,10 @@ export async function saveCreditPayments(payments) {
   const results = await this.db.batch([this.db.prepare(`
     WITH updated AS (
       UPDATE sales_orders
-      SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?,
-          base_received_minor = CASE WHEN base_currency_code = ? AND ?::bigint IS NOT NULL
-            THEN COALESCE(base_received_minor, 0) + ? ELSE base_received_minor END
-      WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
+      SET paid_minor = paid_minor + ?::bigint, balance_minor = balance_minor - ?::bigint,
+          base_received_minor = CASE WHEN base_currency_code = ?::text AND ?::bigint IS NOT NULL
+            THEN COALESCE(base_received_minor, 0) + ?::bigint ELSE base_received_minor END
+      WHERE id = ?::text AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?::bigint
       RETURNING id
     ),
     payment_rows (id, amount_minor, payment_method, payment_kind, paid_at, created_at,

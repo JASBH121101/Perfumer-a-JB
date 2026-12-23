@@ -482,6 +482,8 @@ test("Credit installment repository uses one guarded statement for balance and p
   assert.match(batches[0][0].sql, /INSERT INTO sales_order_payments/u);
   assert.match(batches[0][0].sql, /'installment'/u);
   assert.match(batches[0][0].sql, /base_currency_code = \? AND \?::bigint IS NOT NULL/u);
+  assert.ok(batches[0][0].sql.includes("SELECT ?::text, updated.id, ?::bigint, ?::text, 'installment'::text"));
+  assert.ok(batches[0][0].sql.includes("?::bigint, ?::numeric, ?::text, ?::bigint, ?::numeric, ?::text"));
 });
 
 test("Customer history retrieves both cash and credit purchases", async () => {
@@ -962,4 +964,31 @@ test("sales payment-method migration permits contraentrega without rewriting leg
 test("Sales registration opens expanded when the registration view is entered", () => {
   const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(html, /<details class="sales-entry-details" open>/u);
+});
+
+
+test("Split credit payment SQL types every value in its PostgreSQL VALUES CTE", async () => {
+  const batches = [];
+  const database = {
+    prepare(sql) {
+      let values = [];
+      return { sql, get values() { return values; }, bind(...args) { values = args; return this; } };
+    },
+    async batch(statements) {
+      batches.push(statements);
+      return statements.map(() => ({ success: true, meta: { changes: 2 } }));
+    },
+  };
+  const repository = new PostgresCatalogRepository(database);
+  repository.getSaleOrder = async id => ({ id, balance: 25, paid: 75 });
+  const payments = [
+    { id: "payment-1", orderId: "order-1", amountMinor: 2500, tenderAmountMinor: 2500, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseAmountMinor: null, baseCurrency: null, exchangeRateToBase: null, method: "cash", paidAt: "2026-11-28", createdAt: "2026-11-28T18:00:00.000Z" },
+    { id: "payment-2", orderId: "order-1", amountMinor: 3000, tenderAmountMinor: 3000, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseAmountMinor: null, baseCurrency: null, exchangeRateToBase: null, method: "transfer", paidAt: "2026-11-28", createdAt: "2026-11-28T18:00:00.000Z" },
+  ];
+  const updated = await repository.saveCreditPayments(payments);
+  assert.deepEqual(updated, { id: "order-1", balance: 25, paid: 75 });
+  const sql = batches[0][0].sql;
+  assert.ok(sql.includes("payment_rows (id, amount_minor, payment_method"));
+  assert.ok(sql.includes("VALUES (?::text, ?::bigint, ?::text, 'installment'::text"));
+  assert.ok(sql.includes("?::bigint, ?::numeric, ?::text, ?::bigint, ?::numeric, ?::text"));
 });
