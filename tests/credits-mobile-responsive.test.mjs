@@ -8,7 +8,7 @@ const responsiveAudit = await readFile(new URL("../scripts/audit-admin-responsiv
 const admin = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
 test("Credit ledger retains all eight fields and the account count in Admin", () => {
-  assert.match(html, /id="credits-order-history-title">Ventas a crédito/u);
+  assert.match(html, /id="credits-order-history-title">Cartera por cliente/u);
   assert.match(html, /id="credit-orders-count"/u);
   assert.match(html, /id="credit-orders-table"/u);
   for (const field of ["Fecha", "Cliente", "Productos", "Total", "Cobrado", "Pendiente", "Vence", "Acciones"]) {
