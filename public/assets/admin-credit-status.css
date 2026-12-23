@@ -43,3 +43,74 @@
     white-space: nowrap;
   }
 }
+
+
+/* MAISON JB — consolidated customer credit accounts and traceable waivers. */
+.credits-order-history .credit-account-row>td{vertical-align:top;}
+.credits-order-history .credit-account-customer{display:grid;gap:4px;min-width:0;}
+.credits-order-history .credit-account-customer-link{
+  justify-self:start;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#E9CF7A;
+  font:inherit;
+  font-weight:800;
+  text-align:left;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  cursor:pointer;
+}
+.credits-order-history .credit-account-customer small,
+.credits-order-history .credit-account-waived{display:block;margin-top:4px;color:#C8B9BF;font-size:11px;line-height:1.35;}
+.credits-order-history .credit-account-details{min-width:180px;}
+.credits-order-history .credit-account-details>summary{
+  display:inline-flex;
+  align-items:center;
+  min-height:36px;
+  padding:7px 10px;
+  border:1px solid #766044;
+  border-radius:7px;
+  color:#E9CF7A;
+  font-size:12px;
+  font-weight:750;
+  cursor:pointer;
+  list-style-position:inside;
+}
+.credits-order-history .credit-account-sales{display:grid;gap:8px;margin-top:10px;min-width:0;}
+.credits-order-history .credit-account-sale{
+  display:grid;
+  gap:8px;
+  min-width:0;
+  padding:10px;
+  border:1px solid #51434A;
+  border-radius:8px;
+  background:#201D1F;
+}
+.credits-order-history .credit-account-sale__heading{display:grid;gap:3px;min-width:0;}
+.credits-order-history .credit-account-sale__heading span{overflow-wrap:anywhere;color:#F2E9E9;font-weight:650;}
+.credits-order-history .credit-account-sale__figures{display:flex;flex-wrap:wrap;gap:6px 12px;color:#D2C6CB;font-size:12px;line-height:1.45;}
+.credits-order-history .credit-account-sale__figures strong{color:#F0D98B;}
+.credits-order-history .credit-account-sale__actions{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;color:#B9AAB0;font-size:11px;}
+.credits-order-history .credit-account-sale__actions .button{flex:0 0 auto;white-space:nowrap;}
+.credits-order-history .credit-account-open{white-space:nowrap;}
+.credit-condonation{
+  margin:14px 0;
+  padding:12px;
+  border:1px solid #80683B;
+  border-radius:9px;
+  background:rgba(128,104,59,.08);
+}
+.credit-condonation>summary{color:#E9CF7A;font-weight:800;cursor:pointer;}
+.credit-condonation>p{margin:8px 0;}
+.credit-history-adjustment{border-left:3px solid #B79B62;padding-left:10px;}
+@media(max-width:650px){
+  .credits-order-history .credit-account-row>td:nth-child(3){grid-column:1/-1;}
+  .credits-order-history .credit-account-details{width:100%;}
+  .credits-order-history .credit-account-details>summary{width:100%;justify-content:center;}
+  .credits-order-history .credit-account-sale__actions{align-items:stretch;flex-direction:column;}
+  .credits-order-history .credit-account-sale__actions .button{width:100%;min-height:42px;}
+  .credits-order-history .credit-account-open{width:100%;white-space:normal;}
+  .credits-order-history .credit-account-customer-link{max-width:100%;overflow-wrap:anywhere;}
+  .credit-condonation{padding:10px;}
+}

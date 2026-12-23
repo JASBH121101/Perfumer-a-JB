@@ -12,6 +12,7 @@ const ADMIN_ROUTES = Object.freeze({
   reports: { panel: "home", owner: "home", operationView: "analytics" },
   settings: { panel: "settings", owner: "settings", operationView: "menu" },
   security: { panel: "security", owner: "security", operationView: "security-menu" },
+  creative: { panel: "creative", owner: "creative" },
 });
 
 const LEGACY_ADMIN_ROUTES = Object.freeze({

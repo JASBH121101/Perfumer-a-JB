@@ -11,14 +11,14 @@ test("Block 4 responsive overrides load after the base Admin stylesheet", () => 
   assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261214-product-photo-roles-v1"));
 });
 
-test("Block 4 preserves thirteen Admin routes, eight physical panels and the drawer cache contract", () => {
-  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
+test("Block 4 preserves fourteen Admin routes and the established physical panels and drawer cache contract", () => {
+  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) {
     assert.match(html, new RegExp('data-admin-nav="' + route + '"'));
   }
-  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings"]) {
+  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings","creative"]) {
     assert.match(html, new RegExp('data-admin-panel="' + panel + '"'));
   }
-  assert.match(worker, /perfumeria-jb-admin-shell-v118/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v119/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 

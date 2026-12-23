@@ -207,16 +207,16 @@ try{
   assert.equal(navPosition,"fixed","Mobile Admin drawer must be fixed in the viewport");
   await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,13,"All thirteen logical Admin routes must be present");
+  assert.equal(touchTargets.length,14,"All fourteen logical Admin routes must be present");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Mobile drawer position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
   const routePanels={
     home:"home",catalog:"catalog",purchases:"catalog",inventory:"home",sales:"sales",
     orders:"orders",logistics:"orders",customers:"credits",credits:"credits",
-    finance:"expenses",reports:"home",settings:"settings",security:"security",
+    finance:"expenses",reports:"home",settings:"settings",security:"security",creative:"creative",
   };
-  const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"];
+  const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"];
   for(const section of routeKeys){
     await navigateModule(section);
     const panel=page.locator(`[data-admin-panel="${routePanels[section]}"]`);
@@ -225,7 +225,7 @@ try{
     assert.equal(await page.evaluate(()=>document.querySelector("#dashboard")?.dataset.activeRoute),section);
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one physical panel should be active");
   }
-  check("All thirteen logical routes navigate and expose the active ARIA state");
+  check("All fourteen logical routes navigate and expose the active ARIA state");
   await navigateModule("finance");
   await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
@@ -1012,7 +1012,9 @@ try{
     return true;
   });
   assert.equal(fallbackDispatchSetup,true,"The synthetic Admin audit must be able to isolate the inline-navigation fallback");
-  await page.locator("#credit-orders-table [data-credit-order-payment]").first().waitFor({state:"visible"});
+  const firstCreditAccount=page.locator("#credit-orders-table .credit-account-row").first();
+  await firstCreditAccount.locator(".credit-account-details > summary").click();
+  await firstCreditAccount.locator("[data-credit-order-payment]").first().waitFor({state:"visible"});
   const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
   const paymentDialog=page.locator("#credit-payment-dialog");
@@ -2036,6 +2038,191 @@ try{
   check("Cash close preserves a per-currency shortage/square result without auto-adjusting accounting");
   await page.screenshot({path:resolve(screenshots,"cash-register-close-mobile.png"),fullPage:true});
 
+  // Consolidated credit account regression: C$750 sale (C$700 collected + C$50 waived)
+  // followed by a separate C$800 sale. Both remain individually traceable under one customer.
+  const createConsolidationCreditSale = async ({ productId, price, initialPayment }) => {
+    await navigateModule("credits");
+    await page.locator("#credit-new-order").click();
+    await page.locator("#sale-product").waitFor({state:"visible"});
+    await page.locator("#sale-product").selectOption(productId);
+    await page.locator("#sale-unit-sale-price").fill(String(price));
+    await page.locator('#sale-form [name="quantity"]').fill("1");
+    await page.locator("#add-sale-item").click();
+    await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
+    assert.equal(await page.locator("#sale-payment-type").inputValue(),"credit","The credit shortcut must retain credit payment mode.");
+    const initialAmount=page.locator("#sale-initial-payment-rows [data-sale-payment-amount]").nth(0);
+    await initialAmount.fill(initialPayment>0?String(initialPayment):"");
+    await page.locator("#sale-initial-payment-rows [data-sale-payment-method]").nth(0).selectOption("cash");
+    await page.locator("#sale-initial-payment-rows [data-sale-payment-currency]").nth(0).selectOption("NIO");
+    const due=await page.evaluate(()=>{
+      const date=new Date();date.setDate(date.getDate()+14);
+      return [String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),String(date.getFullYear())].join("/");
+    });
+    await fillDateSegments(page,"#sale-due-date",due);
+    await page.locator("#sale-form button[type=submit]").click();
+    await confirmAdminRecordReview("QA Credit Customer");
+    await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"),null,{timeout:10000});
+  };
+
+  await createConsolidationCreditSale({productId:"qa-product-1",price:750,initialPayment:700});
+  await createConsolidationCreditSale({productId:creditDuoProductId,price:800,initialPayment:0});
+  await navigateModule("credits");
+  await openOperationView("credits","portfolio");
+  const consolidatedCustomerRow=page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"});
+  await consolidatedCustomerRow.waitFor({state:"visible",timeout:10000});
+  assert.equal(await page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"}).count(),1,
+    "The same customer must appear only once, even with multiple credit sales.");
+  await consolidatedCustomerRow.locator(".credit-account-details > summary").click();
+  const accountSales=consolidatedCustomerRow.locator(".credit-account-sale");
+  assert.equal(await accountSales.count(),3,"The consolidated account must preserve all three individual credit sales.");
+  assert.ok(await accountSales.filter({hasText:"QA Perfume CRUD Edited"}).count()>=2,
+    "The earlier credit combo and the new C$750 sale must retain the same product line independently.");
+  assert.equal(await accountSales.filter({hasText:"QA Credit Duo Fragrance"}).count()>=2,true,
+    "The previous combo and new C$800 sale must retain their own perfume details.");
+  const waivedSaleCard=accountSales.filter({hasText:"QA Perfume CRUD Edited"}).filter({hasText:"750"});
+  assert.equal(await waivedSaleCard.count(),1,"The C$750 sale must be individually identifiable in the account.");
+  await waivedSaleCard.locator("[data-credit-order-payment]").click();
+  const waiverDialog=page.locator("#credit-payment-dialog");
+  await waiverDialog.waitFor({state:"visible",timeout:8000});
+  const condonation=page.locator("#credit-condonation-details");
+  await condonation.waitFor({state:"visible"});
+  await condonation.locator("summary").click();
+  await page.locator("#credit-condonation-amount").fill("50");
+  const adjustedAt=await page.evaluate(()=>{
+    const date=new Date();
+    return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  });
+  await page.locator("#credit-condonation-date").fill(adjustedAt);
+  await page.locator("#credit-condonation-reason").fill("Saldo restante condonado por acuerdo comercial");
+  await page.locator("#credit-condonation-submit").click();
+  await confirmAdminRecordReview("Verificar condonación de saldo");
+  await page.waitForFunction(()=>document.querySelector("#credit-condonation-message")?.textContent.includes("Condonación registrada"),null,{timeout:10000});
+  const waiverHistory=await page.locator("#credit-payment-history").innerText();
+  assert.match(waiverHistory,/Condonación de saldo/u);
+  assert.match(waiverHistory,/Saldo restante condonado por acuerdo comercial/u);
+  const waiverSaleId=await waivedSaleCard.locator("[data-credit-order-payment]").getAttribute("data-credit-order-payment");
+  const accountSnapshot=await page.evaluate(async()=>{
+    const headers={Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")};
+    const [ordersResponse,summaryResponse]=await Promise.all([
+      fetch("/api/admin/sales/orders?paymentType=credit&limit=500",{headers}),
+      fetch("/api/admin/sales/credit-summary",{headers})
+    ]);
+    const [orders,summary]=await Promise.all([ordersResponse.json(),summaryResponse.json()]);
+    return {orders:orders.orders||[],summary:summary.summary||[]};
+  });
+  const waivedSale=accountSnapshot.orders.find(order=>String(order.id)===String(waiverSaleId));
+  const nioPortfolio=accountSnapshot.summary.find(row=>row.currency==="NIO");
+  assert.equal(waivedSale?.total,750);
+  assert.equal(waivedSale?.paid,700,"Waiving a balance must not increase collected payments.");
+  assert.equal(waivedSale?.waived,50);
+  assert.equal(waivedSale?.balance,0);
+  assert.equal(nioPortfolio?.creditSold,2750);
+  assert.equal(nioPortfolio?.collected,1900);
+  assert.equal(nioPortfolio?.waived,50);
+  assert.equal(nioPortfolio?.outstanding,800);
+  await page.locator("#credit-payment-close").click();
+  await waiverDialog.waitFor({state:"hidden",timeout:5000});
+  await navigateModule("credits");
+  await openOperationView("credits","portfolio");
+  const finalCustomerRow=page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"});
+  await finalCustomerRow.waitFor({state:"visible",timeout:8000});
+  assert.equal(await page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"}).count(),1);
+  assert.match(await finalCustomerRow.innerText(),/800/u,"The customer's consolidated outstanding balance must be C$800.");
+  assert.match(await finalCustomerRow.innerText(),/Condonado:.*50/u,"The account must separately disclose the C$50 waived amount.");
+  assert.equal(await page.locator("#credit-pending-count").innerText(),"1","One customer account must be pending, not one row per sale.");
+  check("Credit portfolio consolidates one customer, preserves three sale details, separates C$50 waived from cash collected, and leaves exactly C$800 outstanding");
+  await page.screenshot({path:resolve(screenshots,"credit-customer-consolidated-mobile.png"),fullPage:true});
+
+  // MAISON JB Creative Studio: exercise its controls end-to-end in the isolated mobile preview.
+  // This module must remain local-only: no product, price, stock, or sales API writes are allowed.
+  const creativeMutationBaseline=result.apiMutations.length;
+  await navigateModule("creative");
+  const creativePanel=page.locator("#admin-panel-creative");
+  await creativePanel.locator("#creative-canvas").waitFor({state:"visible",timeout:10000});
+  await page.waitForFunction(()=>document.querySelector("#creative-product-select")?.options.length>1,null,{timeout:10000});
+  const creativeProduct=creativePanel.locator("#creative-product-select");
+  const qaProductOption=await creativeProduct.locator("option[value=\"qa-product-1\"]").count();
+  assert.equal(qaProductOption,1,"Creative Studio must read the synthetic product through its authenticated inventory request.");
+  await creativeProduct.selectOption("qa-product-1");
+  assert.equal(await creativePanel.locator("#creative-name").inputValue(),"QA Perfume CRUD Edited","Selecting a product should prefill its latest saved commercial name.");
+  await creativePanel.locator("#creative-add-product").click();
+  assert.equal(await creativePanel.locator(".creative-product-chip").count(),1,"The selected product should appear as a removable chip.");
+  await creativePanel.locator(".creative-product-chip button").click();
+  assert.equal(await creativePanel.locator(".creative-product-chip").count(),0,"Removing the selected product should clear its chip.");
+  await creativeProduct.selectOption("qa-product-1");
+  await creativePanel.locator("#creative-add-product").click();
+  await creativePanel.locator("#creative-clear-products").click();
+  assert.equal(await creativePanel.locator(".creative-product-chip").count(),0,"Clear selection must remove all products from the composition.");
+  check("Creative Studio product selection, add, remove and clear actions work without changing inventory");
+
+  await creativePanel.locator("#creative-name").fill("QA Creative Studio");
+  await creativePanel.locator("#creative-inspired-by").fill("Sauvage");
+  await creativePanel.locator("#creative-inspired-brand").fill("Dior");
+  await creativePanel.locator("#creative-concentration").selectOption("EDP");
+  await creativePanel.locator("#creative-volume").fill("100");
+  await creativePanel.locator("#creative-profile").fill("Fresco, amaderado y especiado");
+  await creativePanel.locator("#creative-price").fill("850");
+  await creativePanel.locator("#creative-cta").fill("PEDILO POR WHATSAPP");
+  await creativePanel.locator("#creative-template-select").selectOption("burgundy");
+  await creativePanel.locator("#creative-font").selectOption("editorial");
+  await creativePanel.locator("#creative-format-select").selectOption("story");
+  assert.equal(await creativePanel.locator("#creative-canvas").evaluate(canvas=>canvas.width),1080);
+  assert.equal(await creativePanel.locator("#creative-canvas").evaluate(canvas=>canvas.height),1920,"Story format must resize the actual export canvas to 1080 × 1920.");
+  await creativePanel.locator("#creative-accent").evaluate(input=>{input.value="#b33b52";input.dispatchEvent(new Event("input",{bubbles:true}));});
+  check("Creative Studio commercial fields, concentration, volume, price, CTA, template, typography, accent and story format update");
+
+  const titleLayer=creativePanel.locator(".creative-layer-row").filter({hasText:"Nombre del perfume"}).first();
+  await titleLayer.locator('button[aria-label="Ocultar Nombre del perfume"]').click();
+  await titleLayer.locator('button[aria-label="Mostrar Nombre del perfume"]').waitFor({state:"visible"});
+  await titleLayer.locator('button[aria-label="Mostrar Nombre del perfume"]').click();
+  const ctaLayer=creativePanel.locator(".creative-layer-row").filter({hasText:"Llamada a la acción"}).first();
+  await ctaLayer.locator("button").nth(2).click();
+  assert.equal(await ctaLayer.locator("button").nth(2).getAttribute("aria-pressed"),"true","Layer lock must change its accessible pressed state.");
+  await creativePanel.locator("#creative-unlock-all").click();
+  assert.equal(await ctaLayer.locator("button").nth(2).getAttribute("aria-pressed"),"false","Unlock all must release every layer.");
+  await creativePanel.locator("#creative-layer-size").evaluate(input=>{input.value="125";input.dispatchEvent(new Event("input",{bubbles:true}));});
+  await creativePanel.locator("#creative-layer-rotation").evaluate(input=>{input.value="12";input.dispatchEvent(new Event("input",{bubbles:true}));});
+  assert.equal(await creativePanel.locator("#creative-layer-size").inputValue(),"125");
+  assert.equal(await creativePanel.locator("#creative-layer-rotation").inputValue(),"12");
+  const initialTopLayer=(await creativePanel.locator(".creative-layer-row").first().innerText()).trim();
+  assert.match(initialTopLayer,/Llamada a la acción/u);
+  await creativePanel.locator(".creative-layer-row").first().locator('button[aria-label="Bajar capa"]').click();
+  assert.match(await creativePanel.locator(".creative-layer-row").first().innerText(),/Precio/u,"Layer order control must move the selected layer.");
+  await creativePanel.locator("#creative-layer-reset").click();
+  assert.match(await creativePanel.locator(".creative-layer-row").first().innerText(),/Llamada a la acción/u,"Reset layers must restore the original layer order.");
+  check("Creative Studio layer visibility, locking, unlock-all, size, rotation, ordering and reset controls work");
+
+  await creativePanel.locator("#creative-save").click();
+  const savedDesign=creativePanel.locator(".creative-saved-row").filter({hasText:"QA Creative Studio"}).first();
+  await savedDesign.waitFor({state:"visible",timeout:5000});
+  await creativePanel.locator("#creative-new-design").click();
+  assert.equal(await creativePanel.locator("#creative-name").inputValue(),"","New design must reset the editor without deleting saved work.");
+  await savedDesign.locator(".creative-saved-load").click();
+  await page.waitForFunction(()=>document.querySelector("#creative-name")?.value==="QA Creative Studio",null,{timeout:8000});
+  assert.equal(await creativePanel.locator("#creative-format-select").inputValue(),"story");
+  assert.equal(await creativePanel.locator("#creative-inspired-by").inputValue(),"Sauvage");
+  await savedDesign.locator("button").filter({hasText:"Eliminar"}).click();
+  await savedDesign.waitFor({state:"detached",timeout:5000});
+  assert.equal(await creativePanel.locator(".creative-saved-row").count(),0,"Deleting a saved design must remove its local entry.");
+  check("Creative Studio save, new design, reload and delete actions persist locally and restore editor state");
+
+  const pngDownloadPromise=page.waitForEvent("download",{timeout:15000});
+  await creativePanel.locator("#creative-export-png").click();
+  const pngDownload=await pngDownloadPromise;
+  assert.match(pngDownload.suggestedFilename(),/\.png$/u);
+  const pngPath=resolve(screenshots,"creative-studio-qa.png");
+  await pngDownload.saveAs(pngPath);
+  assert.ok((await readFile(pngPath)).length>500,"Creative Studio PNG export must contain a non-empty image.");
+  const jpgDownloadPromise=page.waitForEvent("download",{timeout:15000});
+  await creativePanel.locator("#creative-export-jpg").click();
+  const jpgDownload=await jpgDownloadPromise;
+  assert.match(jpgDownload.suggestedFilename(),/\.jpg$/u);
+  const jpgPath=resolve(screenshots,"creative-studio-qa.jpg");
+  await jpgDownload.saveAs(jpgPath);
+  assert.ok((await readFile(jpgPath)).length>500,"Creative Studio JPG export must contain a non-empty image.");
+  await page.screenshot({path:resolve(screenshots,"creative-studio-mobile.png"),fullPage:true});
+  check("Creative Studio exports valid PNG and JPG files at the selected social format");
+  assert.equal(result.apiMutations.length,creativeMutationBaseline,"Creative Studio must not write products, prices, stock, or sales while editing and exporting advertisements.");
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   const allowedSyntheticWrite = item =>
     item.path==="/api/auth/login" ||
@@ -2044,6 +2231,7 @@ try{
     (item.path==="/api/admin/customers"&&item.method==="POST") ||
     (item.path==="/api/admin/sales/orders"&&item.method==="POST") ||
     (/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST") ||
+    (/^\/api\/admin\/sales\/orders\/[^/]+\/adjustments$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/operating-expenses"&&item.method==="POST") ||
     (/^\/api\/admin\/operating-expenses\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (/^\/api\/admin\/operating-expenses\/[^/]+$/u.test(item.path)&&item.method==="DELETE") ||
@@ -2083,13 +2271,14 @@ try{
   const customerWrites=result.apiMutations.filter(item=>item.path==="/api/admin/customers");
   const expenseWrites=result.apiMutations.filter(item=>item.path==="/api/admin/operating-expenses"||item.path.startsWith("/api/admin/operating-expenses/"));
   const expensePaymentWrites=expenseWrites.filter(item=>/^\/api\/admin\/operating-expenses\/[^/]+\/payments$/u.test(item.path));
-  assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3,"Cash, credit and server-side stock-rejection orders must use the synthetic owner session");
+  assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=5,"Cash, original credit and two consolidated-account sales must use the synthetic owner session");
   assert.ok(customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Synthetic customer creation must use the owner session");
   assert.ok(expenseWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Operating expense create must use the synthetic owner session");
   assert.ok(expenseWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Operating expense delete must use the synthetic owner session");
   assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Operating expense installment must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales/orders"&&item.status===400),"Synthetic server-side over-stock order must return HTTP 400");
   assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&Boolean(item.authorization)),"Installment writes must use the synthetic owner session");
+  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/adjustments$/u.test(item.path)&&Boolean(item.authorization)),"Credit waiver writes must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.status===400),"Synthetic overpayment must be rejected with HTTP 400");
   assert.ok(productWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product creation must use the synthetic owner session");
   assert.ok(productWrites.some(item=>item.method==="PUT"&&Boolean(item.authorization)),"Successful product update must use the synthetic owner session");

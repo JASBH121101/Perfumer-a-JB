@@ -41,6 +41,8 @@ test("route permissions distinguish read and write operations", () => {
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("catalog") } }, "/api/admin/advisor/fragrance-search", "POST"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("warehouse") } }, "/api/admin/advisor/fragrance-search", "POST"), false);
   assert.equal(permissionForAdminRoute("/api/admin/credits", "GET"), "credits.read");
+  assert.equal(permissionForAdminRoute("/api/admin/sales/orders/order-123/adjustments", "GET"), "credits.read");
+  assert.equal(permissionForAdminRoute("/api/admin/sales/orders/order-123/adjustments", "POST"), "credits.write");
   assert.equal(permissionForAdminRoute("/api/admin/public-orders/123/payments", "GET"), "sales.read");
   assert.equal(permissionForAdminRoute("/api/admin/public-orders/123/payments", "POST"), "sales.write");
   assert.equal(permissionForAdminRoute("/api/admin/staff", "GET"), "staff.manage");
@@ -262,7 +264,7 @@ test("Security panel keeps staff, audit, encrypted backups and passkeys behind t
   assert.doesNotMatch(script, /canInventory/u);
   assert.match(securityManager, /currentUser\?\.isOwner/u);
   assert.match(securityManager, /event\.detail\?\.module === "security"/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v118/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v119/u);
   assert.match(serviceWorker, /admin-staff-management\.js/u);
   assert.match(serviceWorker, /admin-security-management\.js/u);
   assert.match(serviceWorker, /admin-public-orders\.js/u);
