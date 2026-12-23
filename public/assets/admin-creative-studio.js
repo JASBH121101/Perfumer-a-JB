@@ -282,7 +282,6 @@ import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(item.rotation * Math.PI / 180);
-    ctx.scale(item.scale, item.scale);
     return { item, x, y };
   }
   function drawCrown(x, y, size, color) {
