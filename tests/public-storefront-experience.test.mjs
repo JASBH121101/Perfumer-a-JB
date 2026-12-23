@@ -1127,3 +1127,10 @@ test("product availability sits in a dedicated strip above the photo", async () 
   assert.ok(compact.includes("font-size: 12px !important"));
   assert.ok(compact.includes("padding: 6px 8px 7px !important"));
 });
+
+test("product-detail labels keep readable contrast on light and dark catalog themes", () => {
+  assert.ok(globalThemeCss.includes("font-weight: 850 !important;"));
+  assert.ok(globalThemeCss.includes("background: #382630 !important;"));
+  assert.ok(globalThemeCss.includes("color: #FFF1C3 !important;"));
+  assert.match(html, /label-contrast=20261223-v1/u);
+});
