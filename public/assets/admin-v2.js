@@ -4692,10 +4692,11 @@ function customerProfileTotals(orders) {
   const grouped=new Map();
   for(const order of orders){
     const key=String(order.currency||"");
-    if(!grouped.has(key))grouped.set(key,{currency:key,purchases:0,collected:0,balance:0,profit:0,count:0});
+    if(!grouped.has(key))grouped.set(key,{currency:key,purchases:0,collected:0,waived:0,balance:0,profit:0,count:0});
     const row=grouped.get(key);
     row.purchases+=Number(order.total||0);
     row.collected+=Number(order.paid||0);
+    row.waived+=Number(order.waived||0);
     row.balance+=Number(order.balance||0);
     row.profit+=Number(order.netProfit||0);
     row.count+=1;
@@ -4709,29 +4710,44 @@ function renderCustomerProfile(orders) {
   summary.innerHTML=totals.map(row=>'<section class="customer-profile-currency"><h3>'+escapeHtml(getCurrencySymbol(row.currency))+'</h3><div class="customer-profile-metrics">'+
     '<article><span>Compras</span><strong>'+formatMoney(row.purchases,row.currency)+'</strong></article>'+
     '<article><span>Pagado</span><strong>'+formatMoney(row.collected,row.currency)+'</strong></article>'+
+    '<article><span>Condonado</span><strong>'+formatMoney(row.waived,row.currency)+'</strong></article>'+
     '<article><span>Saldo pendiente</span><strong>'+formatMoney(row.balance,row.currency)+'</strong></article>'+
     '<article><span>Utilidad estimada</span><strong>'+formatMoney(row.profit,row.currency)+'</strong></article>'+
   '</div><small>'+row.count+' compras registradas</small></section>').join("")||'<p class="muted">Este cliente todavía no tiene compras registradas.</p>';
   history.innerHTML=orders.map(order=>{
     const type=order.isHistorical?"Venta histórica":(customerProfileMethods[order.paymentType]||"Venta");
-    const status=Number(order.balance)>0?"Pendiente: "+formatMoney(order.balance,order.currency):"Liquidada";
+    const status=Number(order.balance)>0?"Pendiente: "+formatMoney(order.balance,order.currency):(Number(order.waived||0)>0?"Liquidada · Condonado: "+formatMoney(order.waived,order.currency):"Liquidada");
     const subline=type+" · "+(order.soldAt||"")+" · "+status+(order.isHistorical?" · No afectó inventario":"");
     return '<article class="customer-profile-order"><div class="customer-profile-order-main"><div><strong>'+escapeHtml(order.productName||"Venta sin detalle")+'</strong><small>'+escapeHtml(subline)+'</small></div><strong>'+formatMoney(order.total,order.currency)+'</strong></div>'+
-      '<div class="customer-profile-order-meta"><span>Cobrado: '+formatMoney(order.paid,order.currency)+'</span><span>Costo: '+formatMoney(order.totalCost,order.currency)+'</span><span>Utilidad: '+formatMoney(order.netProfit,order.currency)+'</span>'+(order.dueDate?'<span>Vence: '+escapeHtml(order.dueDate)+'</span>':"")+'</div>'+
-      '<details class="customer-profile-payment-details" data-customer-order-payments="'+escapeHtml(order.id)+'"><summary>Ver pagos y abonos</summary><ul><li class="muted">Abrí para consultar los pagos registrados.</li></ul></details></article>';
+      '<div class="customer-profile-order-meta"><span>Cobrado: '+formatMoney(order.paid,order.currency)+'</span><span>Condonado: '+formatMoney(order.waived||0,order.currency)+'</span><span>Costo: '+formatMoney(order.totalCost,order.currency)+'</span><span>Utilidad: '+formatMoney(order.netProfit,order.currency)+'</span>'+(order.dueDate?'<span>Vence: '+escapeHtml(order.dueDate)+'</span>':"")+'</div>'+
+      '<details class="customer-profile-payment-details" data-customer-order-payments="'+escapeHtml(order.id)+'"><summary>Ver pagos, abonos y condonaciones</summary><ul><li class="muted">Abrí para consultar los movimientos registrados.</li></ul></details></article>';
   }).join("")||'<p class="muted">Sin compras registradas.</p>';
   history.querySelectorAll("[data-customer-order-payments]").forEach(details=>{
     details.addEventListener("toggle",async()=>{
       if(!details.open||details.dataset.loaded==="true"||details.dataset.loading==="true")return;
       details.dataset.loading="true";
       const list=details.querySelector("ul");
-      if(list)list.innerHTML='<li class="muted">Cargando pagos…</li>';
+      if(list)list.innerHTML='<li class="muted">Cargando movimientos…</li>';
       try{
-        const result=await api("/api/admin/sales/orders/"+encodeURIComponent(details.dataset.customerOrderPayments)+"/payments");
-        const rows=Array.isArray(result.payments)?result.payments:[];
+        const [paymentResult,adjustmentResult]=await Promise.allSettled([
+          api("/api/admin/sales/orders/"+encodeURIComponent(details.dataset.customerOrderPayments)+"/payments"),
+          api("/api/admin/sales/orders/"+encodeURIComponent(details.dataset.customerOrderPayments)+"/adjustments")
+        ]);
+        if(paymentResult.status==="rejected")throw paymentResult.reason;
+        const payments=Array.isArray(paymentResult.value.payments)?paymentResult.value.payments:[];
+        const adjustments=adjustmentResult.status==="fulfilled"&&Array.isArray(adjustmentResult.value.adjustments)?adjustmentResult.value.adjustments:[];
         const method={transfer:"Transferencia",cash:"Efectivo",cash_on_delivery:"Contraentrega",card:"Tarjeta (registro histórico)",other:"Otro (registro histórico)"};
         const kind={initial:"Prima inicial",installment:"Abono"};
-        if(list)list.innerHTML=rows.map(payment=>{
+        const entries=[
+          ...payments.map(payment=>({date:String(payment.paidAt||""),createdAt:String(payment.createdAt||""),payment})),
+          ...adjustments.map(adjustment=>({date:String(adjustment.adjustedAt||""),createdAt:String(adjustment.createdAt||""),adjustment}))
+        ].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+        if(list)list.innerHTML=entries.map(entry=>{
+          if(entry.adjustment){
+            const adjustment=entry.adjustment;
+            return '<li><span><strong>Condonación de saldo</strong><small>'+escapeHtml(adjustment.adjustedAt||"")+' · '+escapeHtml(adjustment.reason||"")+'</small></span><strong>−'+formatMoney(adjustment.amount,adjustment.currency)+'</strong></li>';
+          }
+          const payment=entry.payment;
           const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
             ?'<small>Aplicado a la factura: '+formatMoney(payment.appliedAmount,payment.appliedCurrency)+'</small>'
             :"";
@@ -4739,7 +4755,8 @@ function renderCustomerProfile(orders) {
             ?'<small>Valor contable: '+formatMoney(payment.baseAmount,payment.baseCurrency)+'</small>'
             :"";
           return '<li><span><strong>'+escapeHtml(kind[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt||"")+' · '+escapeHtml(method[payment.paymentMethod]||"Otro")+'</small>'+applied+base+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
-        }).join("")||'<li class="muted">No hay pagos registrados.</li>';
+        }).join("")||'<li class="muted">No hay pagos ni ajustes registrados.</li>';
+        if(list&&adjustmentResult.status==="rejected")list.insertAdjacentHTML("beforeend",'<li class="muted">No se pudo cargar el registro de condonaciones; verificá la migración 0008.</li>');
         details.dataset.loaded="true";
       }catch(error){if(list)list.innerHTML='<li class="muted">'+escapeHtml(error.message)+'</li>';}
       finally{details.dataset.loading="false";}
