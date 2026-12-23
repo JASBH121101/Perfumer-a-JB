@@ -11,10 +11,47 @@ export async function auditCreativeStudio({ page, navigateModule, check, result,
   await navigateModule("creative");
   const creativePanel=page.locator("#admin-panel-creative");
   await creativePanel.locator("#creative-canvas").waitFor({state:"visible",timeout:10000});
+  const inventoryDiagnostics=await page.evaluate(async id=>{
+    const dashboard=document.querySelector("#dashboard");
+    const panel=document.querySelector("#admin-panel-creative");
+    const select=document.querySelector("#creative-product-select");
+    const token=sessionStorage.getItem("jb_session_token");
+    const base=String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl??"").trim();
+    const apiRoot=base?new URL(base.endsWith("/")?base:base+"/"):new URL("../api/",document.querySelector("#admin-core-module")?.src||location.href);
+    let api={status:null,success:null,message:null,matchingProducts:[]};
+    try{
+      const response=await fetch(new URL("admin/products",apiRoot),{
+        method:"GET",cache:"no-store",credentials:"omit",
+        headers:{Authorization:"Bearer "+(token||""),Accept:"application/json"}
+      });
+      const payload=await response.json().catch(()=>({}));
+      api={
+        status:response.status,
+        success:payload.success===true,
+        message:payload.message||null,
+        matchingProducts:(Array.isArray(payload.products)?payload.products:[])
+          .filter(product=>String(product.id)===String(id))
+          .map(product=>({id:product.id,name:product.name,status:product.status}))
+      };
+    }catch(error){api.message=error instanceof Error?error.message:String(error);}
+    return {
+      activeRoute:dashboard?.dataset.activeRoute||null,
+      activeModule:dashboard?.dataset.activeModule||null,
+      panelInitialized:panel?.dataset.initialized==="true",
+      statusText:document.querySelector("#creative-status")?.textContent||"",
+      hasSessionToken:Boolean(token),
+      selectedOption:select?.value||"",
+      optionValues:select?[...select.options].map(option=>({value:option.value,text:option.textContent})):[],
+      api
+    };
+  },String(productId));
+  const creativeProduct=creativePanel.locator("#creative-product-select");
   await page.waitForFunction(id=>{
     const select=document.querySelector("#creative-product-select");
     return Boolean(select && [...select.options].some(option=>option.value===String(id)));
-  },String(productId),{timeout:10000});
+  },String(productId),{timeout:10000}).catch(()=>{
+    throw new Error("Creative Studio inventory did not expose the current synthetic product. Diagnostics: "+JSON.stringify(inventoryDiagnostics));
+  });
   const creativeProduct=creativePanel.locator("#creative-product-select");
   const productOptionCount=await creativeProduct.locator("option").evaluateAll((options,id)=>options.filter(option=>option.value===String(id)).length,String(productId));
   assert.equal(productOptionCount,1,"Creative Studio must read the freshly created synthetic product through its authenticated inventory request.");
