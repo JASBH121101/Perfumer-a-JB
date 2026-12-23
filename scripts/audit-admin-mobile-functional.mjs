@@ -35,7 +35,7 @@ await context.addInitScript(()=>{
   window.print=()=>{window.__jbPrintCalls++;};
   const traceKey="__jb_qa_admin_button_click_trace_v1";
   const describeButton=button=>{
-    const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
+    const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
     const panel=button.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
     const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
     const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
@@ -44,7 +44,7 @@ await context.addInitScript(()=>{
     const base=[panel,operation,catalog,supplier,button.type||"",label,dataAttributes].join("|");
     const peers=[...document.querySelectorAll("button")].filter(candidate=>{
       if(candidate.id||button.id)return candidate===button;
-      const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
+      const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
       const candidateBase=[
         candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global",
         candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
@@ -81,7 +81,7 @@ try{
     await dialog.waitFor({state:"visible",timeout:8000});
     const heading=await page.locator("#admin-record-review-title").innerText();
     const review=await page.locator("#admin-record-review-content").innerText();
-    const completeReview=heading+"\\n"+review;
+    const completeReview=heading+"\n"+review;
     assert.ok(completeReview.includes(expectedText),"Pre-save review heading or details must show "+expectedText+"; heading: "+heading+"; details: "+review);
     for(const detail of expectedDetails){
       assert.ok(review.includes(detail),"Pre-save review details must include "+detail+"; details: "+review);
@@ -307,7 +307,7 @@ try{
       }))
     };
   });
-  process.stdout.write("OPERATING_EXPENSE_API_DIAGNOSTICS "+JSON.stringify(expenseApiDiagnostics)+"\\n");
+  process.stdout.write("OPERATING_EXPENSE_API_DIAGNOSTICS "+JSON.stringify(expenseApiDiagnostics)+"\n");
   assert.match(await expenseList.innerText(),/25\.50|25,50/u);
   assert.match(await expenseList.innerText(),/Abonos:\s*1\/2/u);
   await expenseList.locator('[data-open-operating-expense-payment]').click();
@@ -2294,7 +2294,7 @@ try{
   const staticAdminMarkup=await readFile(resolve("public/admin/index.html"),"utf8");
   result.buttonAudit=await page.evaluate(({staticButtonCount,traceKey})=>{
     const describe=button=>{
-      const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
+      const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
       const panel=button.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
       const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
       const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
@@ -2303,7 +2303,7 @@ try{
       const base=[panel,operation,catalog,supplier,button.type||"",label,dataAttributes].join("|");
       const peers=[...document.querySelectorAll("button")].filter(candidate=>{
         if(candidate.id||button.id)return candidate===button;
-        const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
+        const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
         const candidateBase=[
           candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global",
           candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",
@@ -2341,15 +2341,15 @@ try{
       activeButtonCount:active.length,activeClickedButtonCount:clickedActive.length,
       activeUnclickedCount:active.length-clickedActive.length,
       coveragePercent:active.length?Math.round(clickedActive.length/active.length*10000)/100:100,
-      status:active.length===clickedActive.length?"TRACE_COMPLETE":"PENDING_INDIVIDUAL_ACTION_ASSERTIONS",
+      status:active.length===clickedActive.length?"PENDING_RESULT_ASSERTIONS":"PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS",
       entries,clicks,unmatchedClicks
     };
-  },{staticButtonCount:(staticAdminMarkup.match(/<button\\b/giu)||[]).length,traceKey:"__jb_qa_admin_button_click_trace_v1"});
+  },{staticButtonCount:(staticAdminMarkup.match(/<button\b/giu)||[]).length,traceKey:"__jb_qa_admin_button_click_trace_v1"});
   result.certification.buttons=result.buttonAudit.status;
   const unclicked=result.buttonAudit.entries.filter(entry=>entry.visible&&!entry.disabled&&entry.clickCount===0);
   if(unclicked.length)result.certification.limitations.push("La traza identifica botones visibles que no recibieron clic en los flujos funcionales existentes; deben añadirse y verificarse individualmente antes de certificar el 100%.");
-  const buttonAuditPath=resolve(outputPath.replace(/\\.json$/u,"-button-matrix.json"));
-  await writeFile(buttonAuditPath,JSON.stringify(result.buttonAudit,null,2)+"\\n");
+  const buttonAuditPath=resolve(outputPath.replace(/\.json$/u,"-button-matrix.json"));
+  await writeFile(buttonAuditPath,JSON.stringify(result.buttonAudit,null,2)+"\n");
   check("Button-by-button interaction trace records static inventory, individual click targets and remaining uncovered controls",{
     staticButtonCount:result.buttonAudit.staticButtonCount,
     domButtonCount:result.buttonAudit.domButtonCount,

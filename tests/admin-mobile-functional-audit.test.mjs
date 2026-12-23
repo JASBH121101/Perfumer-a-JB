@@ -345,11 +345,11 @@ test("Admin functional audit opens Settings data and Security account subviews t
   
 test("Admin functional audit captures persistent per-button click evidence and reports uncovered controls honestly", () => {
   assert.match(audit, /__jb_qa_admin_button_click_trace_v1/u);
-  assert.match(audit, /document\\.addEventListener\\("click"/u);
-  assert.match(audit, /buttonAudit=await page\\.evaluate/u);
+  assert.match(audit, /document\.addEventListener\("click"/u);
+  assert.match(audit, /buttonAudit=await page\.evaluate/u);
   assert.match(audit, /staticButtonCount/u);
   assert.match(audit, /activeUnclickedCount/u);
-  assert.match(audit, /PENDING_INDIVIDUAL_ACTION_ASSERTIONS/u);
+  assert.match(audit, /PENDING_RESULT_ASSERTIONS/u);
   assert.match(audit, /admin-mobile-functional-button-matrix/u);
-  assert.match(audit, /result\\.certification\\.buttons=result\\.buttonAudit\\.status/u);
+  assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
 });
