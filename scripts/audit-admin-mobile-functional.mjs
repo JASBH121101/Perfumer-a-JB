@@ -2676,6 +2676,8 @@ await context.addInitScript(()=>{
     },"Supplier menu opens "+action+" workflow");
     await verifyButton(page.locator('[data-supplier-view="'+(action==="pending"?"history":action)+'"] [data-supplier-back]'),async()=>await page.locator("#supplier-module-menu").waitFor({state:"visible"}),"Supplier "+action+" view returns to supplier menu");
   }
+  await page.locator("#catalog-suppliers-view [data-catalog-back]").click();
+  await page.locator("#catalog-menu").waitFor({state:"visible"});
   await verifyButton(page.locator("#catalog-menu [data-catalog-open=bundles]"),async()=>await page.locator('[data-catalog-view="bundles"]').waitFor({state:"visible"}),"Catalog bundles card opens the bundles subview");
   await verifyButton(page.locator('[data-catalog-view="bundles"] [data-catalog-back]'),async()=>await page.locator("#catalog-menu").waitFor({state:"visible"}),"Bundles back returns to catalog menu");
 
