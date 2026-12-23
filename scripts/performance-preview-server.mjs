@@ -1812,7 +1812,7 @@ const server = createServer(async (request, response) => {
         }
         sendJson(response, 200, {
           success: true,
-          products: structuredClone(adminBootstrap.products || []),
+          products: structuredClone(syntheticProducts),
         });
         return;
       }
