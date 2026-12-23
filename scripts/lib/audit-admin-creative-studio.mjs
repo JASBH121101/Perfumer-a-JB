@@ -24,7 +24,7 @@ export async function auditCreativeStudio({ page, navigateModule, check, result,
   assert.equal(await creativePanel.locator(".creative-product-chip").count(),1,"The selected product should appear as a removable chip.");
   await creativePanel.locator(".creative-product-chip button").click();
   assert.equal(await creativePanel.locator(".creative-product-chip").count(),0,"Removing the selected product should clear its chip.");
-  await creativeProduct.selectOption("qa-product-1");
+  await creativeProduct.selectOption(String(productId));
   await creativePanel.locator("#creative-add-product").click();
   await creativePanel.locator("#creative-clear-products").click();
   assert.equal(await creativePanel.locator(".creative-product-chip").count(),0,"Clear selection must remove all products from the composition.");
