@@ -4845,6 +4845,10 @@ function editCustomer(customer) {
   $("#customer-email").value = customer.email || ""; $("#customer-notes").value = customer.notes || "";
   $("#customer-active").checked = customer.isActive !== false;
   $("#save-customer").textContent = "Guardar cambios"; $("#cancel-customer-edit").hidden = false;
+  $("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-operation-open", {
+    detail: { module: "credits", view: "customer-form" }
+  }));
+  $("#customer-full-name")?.focus({ preventScroll: true });
   form.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 async function setCustomerActive(customerId, isActive) {

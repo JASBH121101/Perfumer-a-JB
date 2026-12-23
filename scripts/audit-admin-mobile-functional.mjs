@@ -88,13 +88,14 @@ await context.addInitScript(()=>{
         item.observationCount+=1;
         item.everVisible=item.everVisible||visible;
         item.everVisibleEnabled=item.everVisibleEnabled||(visible&&!disabled);
-        item.everDisabled=item.everDisabled||disabled;
-        item.lastVisible=visible;item.lastDisabled=disabled;item.lastRoute=route;
+        item.everDisabled=item.everDisabled||(visible&&disabled);
+        item.lastVisible=visible;item.lastDisabled=disabled;
+        if(visible)item.lastRoute=route;
         item.lastObservedAt=new Date().toISOString();
-        if(route&&!item.routesObserved.includes(route)&&item.routesObserved.length<40)item.routesObserved.push(route);
+        if(visible&&route&&!item.routesObserved.includes(route)&&item.routesObserved.length<40)item.routesObserved.push(route);
         const view=[descriptor.operationView||"",descriptor.catalogView||"",descriptor.supplierView||""].join("/");
-        const state=[route||"",view,visible?"visible":"hidden",disabled?"disabled":"enabled"].join("|");
-        if(!item.statesObserved.includes(state)&&item.statesObserved.length<80)item.statesObserved.push(state);
+        const state=[route||"",view,disabled?"disabled":"enabled"].join("|");
+        if(visible&&!item.statesObserved.includes(state)&&item.statesObserved.length<80)item.statesObserved.push(state);
         byKey.set(descriptor.key,item);
       }
       sessionStorage.setItem(inventoryKey,JSON.stringify([...byKey.values()].slice(-5000)));
@@ -267,6 +268,16 @@ try{
   assert.equal(await quickActions.locator("button").count(),4,"The mobile home must expose exactly four primary actions");
   assert.equal(await page.locator(".admin-home-secondary").evaluate(node=>node.open),false,"Secondary dashboard details must start collapsed on mobile");
   check("Mobile dashboard prioritizes four daily actions and collapses secondary information");
+  await page.locator("#admin-quick-new-product").click();
+  await page.locator("#catalog-products-view").waitFor({state:"visible",timeout:8000});
+  await page.locator("#product-editor").waitFor({state:"visible",timeout:8000});
+  assert.equal(await page.locator("#dashboard").getAttribute("data-active-route"),"catalog",
+    "The home quick-create action must navigate to Catalog before opening the product editor.");
+  await page.locator("#cancel-editor").click();
+  await page.locator("#product-editor").waitFor({state:"hidden",timeout:5000});
+  check("Home quick-create action navigates into Catalog Products and opens the real product editor");
+  await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeRoute==="home",null,{timeout:5000});
 
   await page.waitForFunction(()=>document.querySelector(".admin-nav")?.dataset.initialized==="true",null,{timeout:10000});
   const nav=page.locator(".admin-nav");
@@ -304,6 +315,14 @@ try{
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
   assert.equal(navPosition,"fixed","Mobile Admin drawer must be fixed in the viewport");
   await openMobileNavigation();
+  const navigationBackdrop=page.locator("#admin-nav-backdrop");
+  const backdropBounds=await navigationBackdrop.boundingBox();
+  assert.ok(backdropBounds&&backdropBounds.width>320,"The mobile navigation backdrop must cover the area outside the drawer.");
+  await navigationBackdrop.click({position:{x:backdropBounds.width-8,y:Math.max(8,backdropBounds.height/2)}});
+  await page.waitForFunction(()=>!document.body.classList.contains("admin-nav-open")&&
+    document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false",null,{timeout:5000});
+  check("Tapping the mobile navigation backdrop closes the drawer and restores ARIA state");
+  await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
   assert.equal(touchTargets.length,14,"All fourteen logical Admin routes must be present");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
@@ -324,7 +343,23 @@ try{
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one physical panel should be active");
   }
   check("All fourteen logical routes navigate and expose the active ARIA state");
+  await navigateModule("orders");
+  await page.waitForFunction(()=>document.querySelector("#public-orders-refresh")&&!document.querySelector("#public-orders-refresh").disabled,null,{timeout:10000});
+  const publicOrdersRefreshResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/admin/public-orders"&&response.request().method()==="GET"&&response.status()===200;
+  },{timeout:10000});
+  await page.locator("#public-orders-refresh").click();
+  await publicOrdersRefreshResponse;
+  await page.waitForFunction(()=>document.querySelector("#public-orders-refresh")?.disabled===false,null,{timeout:10000});
+  assert.equal((await page.locator("#public-orders-message").innerText()).trim(),"",
+    "Refreshing an empty synthetic order inbox must complete without leaving a loading or error message.");
+  check("Public orders refresh button completes a read-only GET against the isolated synthetic inbox");
+  await page.locator("#commerce-after-sales-refresh").click();
+  await page.waitForFunction(()=>document.querySelector("#commerce-operations-message")?.textContent==="Casos de posventa actualizados.",null,{timeout:10000});
+  check("After-sales refresh button completes both synthetic read-only loads");
   await navigateModule("finance");
+
   await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
   const expenseForm=page.locator("#operating-expense-form");
@@ -364,6 +399,12 @@ try{
   assert.match(await expenseList.innerText(),/Abonos:\s*1\/2/u);
   await expenseList.locator('[data-open-operating-expense-payment]').click();
   const installmentDialog=page.locator("#operating-expense-payment-dialog");
+  await installmentDialog.waitFor({state:"visible"});
+  await page.locator("#operating-expense-payment-close").click();
+  await installmentDialog.waitFor({state:"hidden"});
+  assert.match(await expenseList.innerText(),/Abonos:\s*1\/2/u,
+    "Closing the installment panel must not register an unsubmitted payment.");
+  await expenseList.locator('[data-open-operating-expense-payment]').click();
   await installmentDialog.waitFor({state:"visible"});
   await installmentDialog.locator('[name="amount"]').fill("15.50");
   await fillDateSegments(installmentDialog, '[name="paidAt"]', expenseDate);
@@ -900,6 +941,31 @@ try{
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"));
   check("Customer directory creates a customer through the synthetic preview API, independently from a sale");
+  await openOperationView("credits","customer-directory");
+  const editableCustomerRow=page.locator("#customers-list li").filter({hasText:"QA Credit Customer"});
+  await editableCustomerRow.locator("[data-edit-customer]").click();
+  const customerFormView=page.locator('[data-admin-panel="credits"] [data-operation-view="customer-form"]');
+  await customerFormView.waitFor({state:"visible",timeout:5000});
+  assert.equal(await page.locator("#customer-id").inputValue().then(value=>value.length>0),true,
+    "Editing a customer must transfer its stable ID into the visible form.");
+  assert.equal(await page.locator("#customer-full-name").inputValue(),"QA Credit Customer");
+  assert.equal((await page.locator("#save-customer").innerText()).trim(),"Guardar cambios");
+  assert.equal(await page.locator("#cancel-customer-edit").isVisible(),true);
+  await page.locator("#customer-full-name").fill("QA Draft Customer That Must Not Be Saved");
+  await page.locator("#cancel-customer-edit").click();
+  assert.equal(await page.locator("#customer-id").inputValue(),"");
+  assert.equal(await page.locator("#customer-full-name").inputValue(),"");
+  assert.equal(await page.locator("#cancel-customer-edit").isHidden(),true);
+  await page.locator("#customer-full-name").fill("QA Unsaved New Customer Draft");
+  await page.locator("#new-customer").click();
+  assert.equal(await page.locator("#customer-full-name").inputValue(),"",
+    "New Customer must clear any unsaved draft before starting a new record.");
+  assert.equal(await page.locator("#customer-id").inputValue(),"");
+  await openOperationView("credits","customer-directory");
+  assert.equal(await page.locator("#customers-list li").filter({hasText:"QA Credit Customer"}).count(),1,
+    "Canceling an edit must preserve the original customer record.");
+  assert.equal(await page.locator("#customers-list").innerText().then(text=>text.includes("QA Draft Customer That Must Not Be Saved")),false);
+  check("Customer edit opens its form; Cancel and New Customer discard only the draft and preserve the saved record");
 
   // Create a second, distinct published perfume in the same isolated catalog.
   await navigateModule("catalog");
@@ -1411,6 +1477,22 @@ try{
   await page.screenshot({path:resolve(screenshots,"pdf-design-settings-mobile.png"),fullPage:true});
   await page.locator("#pdf-design-cancel").click();
   assert.equal(await pdfDialog.isHidden(),true);
+  await page.locator("#preview-pdf").click();
+  await pdfDialog.waitFor({state:"visible"});
+  await page.locator("#pdf-design-cancel-top").click();
+  await pdfDialog.waitFor({state:"hidden"});
+  check("PDF design top close button dismisses the dialog and restores the previous view");
+  await page.locator("#preview-pdf").click();
+  await pdfDialog.waitFor({state:"visible"});
+  const pdfPreviewPopupPromise=page.waitForEvent("popup");
+  await page.locator("#pdf-design-preview").click();
+  const pdfPreviewPopup=await pdfPreviewPopupPromise;
+  await pdfPreviewPopup.locator("#print-catalog").waitFor({state:"visible",timeout:20000});
+  assert.ok((await pdfPreviewPopup.locator("body").innerText()).includes("QA PDF Published Perfume"),
+    "Vista previa must render the published synthetic product in the preview window.");
+  check("PDF Vista previa opens a rendered catalog preview without invoking the final print action");
+  await pdfPreviewPopup.close();
+
   check("PDF preview opens accessible design dialog and closes without generating/printing");
 
   const officialLogoUrl=new URL("/assets/logo-jb-mark.svg",baseUrl).href;

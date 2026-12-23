@@ -212,7 +212,10 @@ enhanceDescriptionTemplate();
 
 /* Quick access to the existing product-creation workflow. */
 document.querySelector("#admin-quick-new-product")?.addEventListener("click",()=>{
-  document.querySelector("#new-product")?.click();
+  const dashboard=document.querySelector("#dashboard");
+  dashboard?.querySelector('.admin-nav [data-admin-nav="catalog"]')?.click();
+  dashboard?.querySelector('[data-catalog-open="products"]')?.click();
+  dashboard?.querySelector("#new-product")?.click();
 });
 
 /* Keep the secondary dashboard summary collapsed on phones, expanded on larger screens. */

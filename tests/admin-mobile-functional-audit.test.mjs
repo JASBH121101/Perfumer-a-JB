@@ -45,6 +45,28 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
 });
 
+test("Customer edit action opens the correct form view and its cancel action resets the draft", () => {
+  const start=adminScript.indexOf("function editCustomer(customer)");
+  const end=adminScript.indexOf("async function setCustomerActive",start);
+  const handler=adminScript.slice(start,end);
+  assert.match(handler,/jb:admin-operation-open/u);
+  assert.match(handler,/module:\s*"credits",\s*view:\s*"customer-form"/u);
+  assert.match(audit,/locator\("\[data-edit-customer\]"\)/u);
+  assert.match(audit,/locator\("#cancel-customer-edit"\)\.click\(\)/u);
+  assert.match(audit,/Customer edit opens its form/u);
+});
+
+test("Home quick-create and Admin auxiliary refresh controls have real browser assertions", () => {
+  assert.match(wizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
+  assert.match(audit,/Home quick-create action navigates into Catalog Products/u);
+  assert.match(audit,/Tapping the mobile navigation backdrop closes the drawer/u);
+  assert.match(audit,/Public orders refresh button completes a read-only GET/u);
+  assert.match(audit,/After-sales refresh button completes both synthetic read-only loads/u);
+  assert.match(audit,/Operating expense payment-close/u.test(audit) ? /operating-expense-payment-close/u : /operating-expense-payment-close/u);
+  assert.match(audit,/PDF design top close button dismisses the dialog/u);
+  assert.match(audit,/PDF Vista previa opens a rendered catalog preview/u);
+});
+
 test("Functional audit covers fourteen logical routes, modal, forms, PDF and exports", () => {
   for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
