@@ -120,8 +120,8 @@ export async function auditCreativeStudio({ page, navigateModule, check, result,
   const expectedLayerOrder=["cta","price","details","profile","inspiration","title","product","brand"];
   const layerButtonEvidence=[];
   const layerRow=id=>creativePanel.locator('.creative-layer-row[data-creative-layer-id="'+id+'"]');
-  const layerIndex=async id=>creativePanel.locator(".creative-layer-row").evaluateAll(rows=>
-    rows.findIndex(row=>row.getAttribute("data-creative-layer-id")===id)
+  const layerIndex=async id=>creativePanel.locator(".creative-layer-row").evaluateAll((rows,targetId)=>
+    rows.findIndex(row=>row.getAttribute("data-creative-layer-id")===targetId),id
   );
   for(const item of creativeLayers){
     const row=layerRow(item.id);
