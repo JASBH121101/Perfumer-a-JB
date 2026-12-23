@@ -350,6 +350,6 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /staticButtonCount/u);
   assert.match(audit, /activeUnclickedCount/u);
   assert.match(audit, /PENDING_RESULT_ASSERTIONS/u);
-  assert.match(audit, /admin-mobile-functional-button-matrix/u);
+  assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
 });
