@@ -2706,7 +2706,12 @@ await context.addInitScript(()=>{
   }
   const paymentOpen=page.locator('#credit-orders-table [data-credit-order-payment="qa-order-5"]');
   if(await paymentOpen.count()){
-    await verifyButton(paymentOpen,async()=>await page.locator("#credit-payment-dialog").waitFor({state:"visible"}),"Credit payment action opens the selected sale");
+    const paymentDetails=page.locator("#credit-orders-table details.credit-account-details").filter({has:paymentOpen});
+    assert.equal(await paymentDetails.count(),1,"The selected credit sale must belong to one expandable customer account.");
+    await paymentDetails.locator("summary").click();
+    await page.waitForFunction(()=>document.querySelector('#credit-orders-table [data-credit-order-payment="qa-order-5"]')?.closest("details.credit-account-details")?.open===true,null,{timeout:5000});
+    await paymentOpen.waitFor({state:"visible",timeout:5000});
+    await verifyButton(paymentOpen,async()=>await page.locator("#credit-payment-dialog").waitFor({state:"visible"}),"Credit payment action opens the selected sale after expanding its customer account");
     const removePayment=page.locator("#credit-payment-dialog [data-remove-credit-payment]");
     if(await removePayment.count()){
       const before=await page.locator("#credit-payment-dialog [data-credit-payment-line]").count();
