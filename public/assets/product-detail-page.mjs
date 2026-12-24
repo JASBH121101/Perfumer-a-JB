@@ -92,7 +92,7 @@ export function initializeProductDetailPage(dependencies) {
     return '<section class="related-products" aria-labelledby="related-products-title">' +
       '<div class="related-products-heading"><p class="eyebrow">DESCUBRÍ MÁS</p><h2 id="related-products-title">Productos relacionados</h2></div>' +
       '<div class="related-product-grid">' + candidates.map(({ item }) => {
-        const cover = (item.images || []).map(publicImageUrl).find(Boolean);
+        const cover = (item.images || []).map(image => publicImageUrl(image, "card")).find(Boolean);
         const image = cover
           ? '<img src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy">'
           : '<span class="related-product-placeholder" aria-hidden="true">Imagen no disponible</span>';
@@ -196,6 +196,7 @@ export function initializeProductDetailPage(dependencies) {
       const roleOrder={primary:0,ambient:1,gallery:2};
       const imageEntries=(product.images||[]).map((image,index)=>({
         src:publicImageUrl(image),
+        thumbnail:publicImageUrl(image,"thumb"),
         role:["primary","ambient","gallery"].includes(image?.role)?image.role:(index===0?"primary":index===1?"ambient":"gallery")
       })).filter(entry=>entry.src).sort((a,b)=>(roleOrder[a.role]??2)-(roleOrder[b.role]??2));
       const images=imageEntries.map(entry=>entry.src);
@@ -208,7 +209,7 @@ export function initializeProductDetailPage(dependencies) {
           '</button>' +
           (images.length > 1
             ? '<div class="detail-gallery-thumbnails" role="group" aria-label="Fotografías de ' + escapeHtml(product.name) + '">' +
-              images.map((src,index)=>'<button class="detail-gallery-thumb'+(index===0?' is-active':'')+'" type="button" data-product-image-index="'+index+'" aria-label="Ver '+escapeHtml(imageRoleLabel(imageEntries[index]?.role||"gallery"))+'" aria-pressed="'+(index===0?'true':'false')+'"><img src="'+escapeHtml(src)+'" alt="" width="180" height="180" loading="lazy"><span>'+escapeHtml(imageRoleLabel(imageEntries[index]?.role||"gallery"))+'</span></button>').join("") +
+              images.map((src,index)=>'<button class="detail-gallery-thumb'+(index===0?' is-active':'')+'" type="button" data-product-image-index="'+index+'" aria-label="Ver '+escapeHtml(imageRoleLabel(imageEntries[index]?.role||"gallery"))+'" aria-pressed="'+(index===0?'true':'false')+'"><img src="'+escapeHtml(imageEntries[index]?.thumbnail || src)+'" alt="" width="180" height="180" loading="lazy" decoding="async"><span>'+escapeHtml(imageRoleLabel(imageEntries[index]?.role||"gallery"))+'</span></button>').join("") +
             '</div>' : "") +
         '</div>'
         : '<div class="detail-gallery detail-gallery-empty" role="img" aria-label="Fotografía del producto no disponible"><span>Imagen no disponible</span></div>';
