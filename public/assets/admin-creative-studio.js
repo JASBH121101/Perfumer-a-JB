@@ -634,4 +634,5 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
   syncLayerTools();
   renderSelectedProducts();
   renderSavedDesigns();
+  if (dashboard.dataset.activeModule === "creative") void loadProducts();
 })();

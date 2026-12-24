@@ -14,13 +14,38 @@ test("Creative Studio is a private Admin route, separate from the public catalog
   assert.match(html, /id="admin-nav-creative"[^>]*data-admin-nav="creative"[^>]*aria-controls="admin-panel-creative"/u);
   assert.match(html, /id="admin-panel-creative"[^>]*data-admin-panel="creative"[^>]*role="region"/u);
   assert.match(navigation, /creative:\s*\{\s*panel:\s*"creative",\s*owner:\s*"creative"\s*\}/u);
-  assert.match(html, /admin-creative-studio\.js\?v=20261223-inventory-refresh-v2/u);
+  assert.match(navigation, /admin-creative-studio\.js\?v=20261224-lazy-init-v4/u);
   assert.match(studio, /createCreativeCanvasRenderer/u);
   assert.match(studio, /mountCreativeStudioView/u);
   assert.ok(view.includes("creative-canvas"));
   assert.ok(canvasRenderer.includes("function drawCanvas"));
   assert.ok(canvasRenderer.includes("function renderCanvas"));
-  assert.match(html, /admin-creative-studio\.css\?v=20261222-initial-editor-v1/u);
+  assert.match(html, /admin-creative-studio\.css\?v=20261224-nav-button-v2/u);
+});
+
+test("Creative Studio navigation control remains visibly actionable and has a verified route activation path", () => {
+  assert.match(html, /<button id="admin-nav-creative" type="button" data-admin-nav="creative" aria-controls="admin-panel-creative"/u);
+  assert.ok(navigation.includes('creative: { panel: "creative", owner: "creative" }'));
+  assert.ok(navigation.includes("controls.forEach(button => {"));
+  assert.ok(navigation.includes('activateRoute(key, { updateLocation: true })'));
+  assert.ok(navigation.includes("panels.forEach(panel => { panel.hidden = panel !== activePanel; }"));
+  assert.ok(styles.includes("#admin-nav-creative{"));
+  assert.ok(styles.includes('#admin-nav-creative[aria-current="page"]'));
+});
+
+test("Creative Studio deployment invalidates the previous Admin PWA shell and module cache", () => {
+  assert.match(navigation, /admin-creative-studio\.js\?v=20261224-lazy-init-v4/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v120/u);
+  assert.ok(worker.includes('cache.delete("/assets/admin-navigation.js")'));
+  assert.ok(worker.includes('cache.delete("/assets/admin-creative-studio.js")'));
+});
+
+test("Creative Studio is loaded on selection and reports module-loading errors in its panel", () => {
+  assert.match(navigation, /if \(key === "creative"\) void loadCreativeStudio\(\)/u);
+  assert.match(navigation, /creativePanel\.dataset\.initialized !== "true"/u);
+  assert.match(navigation, /No se pudo abrir Creative Studio/u);
+  assert.match(navigation, /creativePanel\.append\(notice\)/u);
+  assert.match(studio, /if \(dashboard\.dataset\.activeModule === "creative"\) void loadProducts\(\)/u);
 });
 
 test("Creative Studio reads product data through the authenticated Admin products endpoint", () => {

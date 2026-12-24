@@ -54,3 +54,33 @@
 @media(max-width:1050px){.creative-studio-layout{grid-template-columns:minmax(0,1fr)}.creative-studio-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.creative-studio-controls>.creative-studio-card:last-child{grid-column:1/-1}}
 @media(max-width:650px){.creative-studio-heading{display:grid;gap:8px}.creative-studio-controls{grid-template-columns:minmax(0,1fr)}.creative-studio-controls>.creative-studio-card:last-child{grid-column:auto}.creative-canvas-viewport{min-height:0;padding:7px;border-radius:12px}.creative-canvas-viewport canvas{width:100%;max-height:none}.creative-editor-tools{grid-template-columns:minmax(0,1fr)}.creative-upload-grid{grid-template-columns:minmax(0,1fr)}.creative-studio-card{padding:13px}.creative-studio-actions{display:grid;grid-template-columns:1fr 1fr}.creative-studio-actions .button{min-width:0;min-height:46px;padding-inline:7px;font-size:12px}.creative-layer-row button{min-height:38px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.creative-studio-module *{scroll-behavior:auto!important;transition:none!important}}
+/* Keep Creative Studio visibly actionable even when it is not the active route. */
+.admin-body .admin-nav #admin-nav-creative{
+  min-height:46px;
+  border:1px solid rgba(168,137,58,.72);
+  border-radius:10px;
+  background:rgba(168,137,58,.10);
+  color:var(--ink);
+  box-shadow:inset 3px 0 0 var(--gold-contrast);
+  cursor:pointer;
+  -webkit-tap-highlight-color:rgba(168,137,58,.18);
+}
+.admin-body .admin-nav #admin-nav-creative>span,
+.admin-body .admin-nav #admin-nav-creative strong{color:var(--gold-contrast);}
+.admin-body .admin-nav #admin-nav-creative:hover,
+.admin-body .admin-nav #admin-nav-creative:focus-visible{
+  border-color:var(--gold-contrast);
+  background:rgba(168,137,58,.18);
+}
+.admin-body .admin-nav #admin-nav-creative:focus-visible{
+  outline:3px solid var(--gold-contrast);
+  outline-offset:2px;
+}
+.admin-body .admin-nav #admin-nav-creative[aria-current="page"]{
+  border-color:var(--gold-contrast);
+  background:#5A0D1C;
+  color:#fffdf9;
+  box-shadow:inset 3px 0 0 #D4AF37;
+}
+.admin-body .admin-nav #admin-nav-creative[aria-current="page"]>span,
+.admin-body .admin-nav #admin-nav-creative[aria-current="page"] strong{color:#fffdf9;}
