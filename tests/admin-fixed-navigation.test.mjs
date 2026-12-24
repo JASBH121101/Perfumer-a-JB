@@ -112,6 +112,18 @@ test("Module URLs support browser back and forward without dropping the active p
 });
 
 
+test("The later desktop navigation stylesheet preserves the sidebar viewport clamp", () => {
+  const desktopRules = [...styles.matchAll(/@media\\(min-width:901px\\)\\s*\\{[\\s\\S]*?\\.admin-body \\.admin-nav\\s*\\{([^}]*)\\}/gu)]
+    .map(match => match[1]);
+  assert.ok(desktopRules.length >= 2, "both desktop navigation stylesheet layers must be covered");
+  for (const rule of desktopRules) {
+    assert.match(rule, /max-height:calc\\(100dvh - 320px\\)/u);
+    assert.match(rule, /overflow-y:auto/u);
+    assert.match(rule, /overflow-x:hidden/u);
+  }
+  assert.match(html, /admin-mobile-pwa-navigation\\.css\\?v=20261224-desktop-sidebar-viewport-v2/u);
+});
+
 test("Desktop navigation stays sticky, is viewport-bounded and scrolls long menus internally", () => {
   assert.match(styles, /@media\(min-width:901px\)[\s\S]*?\.admin-body \.admin-nav\s*\{[\s\S]*?position:sticky[\s\S]*?align-self:start[\s\S]*?height:max-content[\s\S]*?max-height:calc\(100dvh - 320px\)/u);
   const desktopRules = styles.slice(styles.lastIndexOf("/* Block 5 — keep the desktop sidebar inside the viewport"));
