@@ -145,3 +145,13 @@ test("Responsive Admin auditor covers all six current Catalog operations", async
   }
   assert.match(audit, /menuButtons\.every\(item=>item\.height>=44\)/u);
 });
+
+test("Admin responsive audit covers PC breakpoints including 1280px, 1440px and 1920px", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  assert.match(audit, /name:"desktop-min-1280",width:1280,height:900/u);
+  assert.match(audit, /name:"desktop",width:1365,height:900/u);
+  assert.match(audit, /name:"desktop-1440",width:1440,height:900/u);
+  assert.match(audit, /name:"wide-desktop-1920",width:1920,height:1080/u);
+  assert.match(audit, /const themes=\["light","dark"\]/u);
+  assert.match(audit, /buttonTargets|smallSupportingText|undersizedActions/u);
+});\n
