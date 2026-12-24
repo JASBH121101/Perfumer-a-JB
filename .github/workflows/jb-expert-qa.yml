@@ -324,29 +324,6 @@ jobs:
             --format=json \
             --output=.jb-expert-qa/reports/project-audit.json
 
-      - name: Preparar baseline anterior al cambio para comparación de rendimiento
-        id: prepare_performance_baseline
-        continue-on-error: true
-        if: steps.qa_scope.outputs.run_performance == 'true'
-        env:
-          BASELINE_SHA: ${{ github.event.before || github.event.pull_request.base.sha || '' }}
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          baseline_sha="$BASELINE_SHA"
-          if [[ -z "$baseline_sha" || "$baseline_sha" =~ ^0+$ ]]; then
-            baseline_sha="$(git rev-parse HEAD^1)"
-          fi
-          test -n "$baseline_sha"
-          git fetch --no-tags --depth=1 origin "$baseline_sha"
-          actual_baseline_sha="$(git rev-parse FETCH_HEAD)"
-          test "$actual_baseline_sha" = "$baseline_sha"
-          mkdir -p "$RUNNER_TEMP/perf-baseline"
-          git archive "$actual_baseline_sha" public | tar -x -C "$RUNNER_TEMP/perf-baseline"
-          test -f "$RUNNER_TEMP/perf-baseline/public/index.html"
-          echo "Baseline anterior preparado desde $actual_baseline_sha (evento: $EVENT_NAME)"
-
-      # One browser installation is shared by every Chromium audit in this JB Expert QA job.
       - name: Instalar Chromium para la suite visual de JB Expert QA
         id: install_audit_chromium
         continue-on-error: true
@@ -364,49 +341,6 @@ jobs:
             "$playwright_cli" install chromium
           fi
 
-      - name: Iniciar previews aisladas de main y de la rama optimizada
-        id: start_performance_previews
-        continue-on-error: true
-        if: steps.qa_scope.outputs.run_performance == 'true'
-        run: |
-          set -euo pipefail
-          AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$RUNNER_TEMP/perf-baseline/public" PREVIEW_PORT=8789 \
-            node scripts/performance-preview-server.mjs > "$RUNNER_TEMP/perf-baseline-server.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/perf-baseline-server.pid"
-          AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$GITHUB_WORKSPACE/public" PREVIEW_PORT=8788 \
-            node scripts/performance-preview-server.mjs > "$RUNNER_TEMP/perf-candidate-server.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/perf-candidate-server.pid"
-          for port in 8789 8788; do
-            ready=false
-            for attempt in $(seq 1 40); do
-              if curl --fail --silent "http://127.0.0.1:$port/"; then
-                ready=true
-                break
-              fi
-              sleep 1
-            done
-            if [[ "$ready" != "true" ]]; then
-              cat "$RUNNER_TEMP/perf-baseline-server.log" || true
-              cat "$RUNNER_TEMP/perf-candidate-server.log" || true
-              exit 1
-            fi
-          done
-
-      - name: Comparar rendimiento y accesibilidad con Chromium
-        id: performance_comparison
-        continue-on-error: true
-        if: steps.qa_scope.outputs.run_performance == 'true'
-        env:
-          AXE_SCRIPT: ${{ runner.temp }}/jb-expert-qa/node_modules/axe-core/axe.min.js
-        run: |
-          set -euo pipefail
-          node scripts/compare-browser-performance.mjs \
-            --baseline=http://127.0.0.1:8789 \
-            --candidate=http://127.0.0.1:8788 \
-            --repetitions=3 \
-            --output=.jb-expert-qa/reports/performance-comparison.json \
-            --screenshots=.jb-expert-qa/reports/performance-evidence
-
       - name: Medir tienda pública con API real (solo GET)
         if: steps.qa_scope.outputs.run_live == 'true' && github.event_name == 'workflow_dispatch' && inputs.run_full_qa && inputs.run_live_storefront
         # A stage outage must remain visible but must not skip isolated Chromium/Playwright certification.
@@ -418,17 +352,6 @@ jobs:
             --site=https://perfumeria-jb.pages.dev/ \
             --repetitions=2 \
             --output=.jb-expert-qa/reports/live-end-to-end-performance.json
-
-      - name: Detener previews temporales
-        id: stop_performance_previews
-        continue-on-error: true
-        if: always() && steps.qa_scope.outputs.run_performance == 'true'
-        run: |
-          for pid_file in "$RUNNER_TEMP/perf-baseline-server.pid" "$RUNNER_TEMP/perf-candidate-server.pid"; do
-            if [[ -f "$pid_file" ]]; then
-              kill "$(cat "$pid_file")" 2>/dev/null || true
-            fi
-          done
 
       - name: Iniciar preview local aislada para auditoría visual de la PR
         id: start_pr_preview
@@ -723,6 +646,84 @@ jobs:
             --screenshots=.jb-expert-qa/reports/visual-evidence \
             --format=json \
             --output=.jb-expert-qa/reports/browser-audit.json
+
+      - name: Preparar baseline anterior al cambio para comparación de rendimiento
+        id: prepare_performance_baseline
+        continue-on-error: true
+        if: steps.qa_scope.outputs.run_performance == 'true'
+        env:
+          BASELINE_SHA: ${{ github.event.before || github.event.pull_request.base.sha || '' }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          baseline_sha="$BASELINE_SHA"
+          if [[ -z "$baseline_sha" || "$baseline_sha" =~ ^0+$ ]]; then
+            baseline_sha="$(git rev-parse HEAD^1)"
+          fi
+          test -n "$baseline_sha"
+          git fetch --no-tags --depth=1 origin "$baseline_sha"
+          actual_baseline_sha="$(git rev-parse FETCH_HEAD)"
+          test "$actual_baseline_sha" = "$baseline_sha"
+          mkdir -p "$RUNNER_TEMP/perf-baseline"
+          git archive "$actual_baseline_sha" public | tar -x -C "$RUNNER_TEMP/perf-baseline"
+          test -f "$RUNNER_TEMP/perf-baseline/public/index.html"
+          echo "Baseline anterior preparado desde $actual_baseline_sha (evento: $EVENT_NAME)"
+
+      # One browser installation is shared by every Chromium audit in this JB Expert QA job.
+
+      - name: Iniciar previews aisladas de main y de la rama optimizada
+        id: start_performance_previews
+        continue-on-error: true
+        if: steps.qa_scope.outputs.run_performance == 'true'
+        run: |
+          set -euo pipefail
+          AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$RUNNER_TEMP/perf-baseline/public" PREVIEW_PORT=8789 \
+            node scripts/performance-preview-server.mjs > "$RUNNER_TEMP/perf-baseline-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/perf-baseline-server.pid"
+          AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$GITHUB_WORKSPACE/public" PREVIEW_PORT=8788 \
+            node scripts/performance-preview-server.mjs > "$RUNNER_TEMP/perf-candidate-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/perf-candidate-server.pid"
+          for port in 8789 8788; do
+            ready=false
+            for attempt in $(seq 1 40); do
+              if curl --fail --silent "http://127.0.0.1:$port/"; then
+                ready=true
+                break
+              fi
+              sleep 1
+            done
+            if [[ "$ready" != "true" ]]; then
+              cat "$RUNNER_TEMP/perf-baseline-server.log" || true
+              cat "$RUNNER_TEMP/perf-candidate-server.log" || true
+              exit 1
+            fi
+          done
+
+      - name: Comparar rendimiento y accesibilidad con Chromium
+        id: performance_comparison
+        continue-on-error: true
+        if: steps.qa_scope.outputs.run_performance == 'true'
+        env:
+          AXE_SCRIPT: ${{ runner.temp }}/jb-expert-qa/node_modules/axe-core/axe.min.js
+        run: |
+          set -euo pipefail
+          node scripts/compare-browser-performance.mjs \
+            --baseline=http://127.0.0.1:8789 \
+            --candidate=http://127.0.0.1:8788 \
+            --repetitions=3 \
+            --output=.jb-expert-qa/reports/performance-comparison.json \
+            --screenshots=.jb-expert-qa/reports/performance-evidence
+
+      - name: Detener previews temporales
+        id: stop_performance_previews
+        continue-on-error: true
+        if: always() && steps.qa_scope.outputs.run_performance == 'true'
+        run: |
+          for pid_file in "$RUNNER_TEMP/perf-baseline-server.pid" "$RUNNER_TEMP/perf-candidate-server.pid"; do
+            if [[ -f "$pid_file" ]]; then
+              kill "$(cat "$pid_file")" 2>/dev/null || true
+            fi
+          done
 
       - name: Aplicar veredicto final de JB Expert QA — cobertura y score estático
         id: project_audit_gate
