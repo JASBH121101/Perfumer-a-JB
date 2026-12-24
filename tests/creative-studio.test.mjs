@@ -90,3 +90,19 @@ test("The service worker precaches the editor module and its scoped stylesheet",
   assert.match(worker, /"\/assets\/admin-creative-studio-canvas\.js"/u);
   assert.match(worker, /"\/assets\/admin-creative-studio-view\.js"/u);
 });
+
+test("Removing saved designs does not delete assets after a failed list write and reports IndexedDB cleanup failures", () => {
+  const deleteStart = studio.indexOf("async function deleteAsset(key)");
+  const deleteEnd = studio.indexOf("function renderSavedDesigns", deleteStart);
+  const deleteAsset = studio.slice(deleteStart, deleteEnd);
+  assert.match(deleteAsset, /tx\.onerror\s*=\s*\(\)\s*=>\s*reject/u);
+  assert.match(deleteAsset, /tx\.onabort\s*=\s*\(\)\s*=>\s*reject/u);
+  assert.doesNotMatch(deleteAsset, /catch\s*\{\s*\}/u);
+
+  const removeStart = studio.indexOf("async function removeDesign(id)");
+  const removeEnd = studio.indexOf("function startNewDesign", removeStart);
+  const remove = studio.slice(removeStart, removeEnd);
+  assert.match(remove, /if \(!saveDesignList\(entries\.filter\(item => item\.id !== id\)\)\) return;/u);
+  assert.match(remove, /Promise\.allSettled/u);
+  assert.match(remove, /Diseño eliminado, pero no se pudo limpiar/u);
+});
