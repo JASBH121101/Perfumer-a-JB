@@ -113,7 +113,7 @@ test("Module URLs support browser back and forward without dropping the active p
 
 
 test("The later desktop navigation stylesheet preserves the sidebar viewport clamp", () => {
-  const desktopRules = [...styles.matchAll(/@media\\(min-width:901px\\)\\s*\\{[\\s\\S]*?\\.admin-body \\.admin-nav\\s*\\{([^}]*)\\}/gu)]
+  const desktopRules = [...styles.matchAll(/@media\(min-width:901px\)\s*\{[\s\S]*?\.admin-body \.admin-nav\s*\{([^}]*)\}/gu)]
     .map(match => match[1]);
   assert.ok(desktopRules.length >= 2, "both desktop navigation stylesheet layers must be covered");
   for (const rule of desktopRules) {
