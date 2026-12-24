@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v122";
+const CACHE_NAME="perfumeria-jb-admin-shell-v120";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -68,6 +68,12 @@ const STATIC_ASSETS=[
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
+    // Force-refresh the lazy Creative Studio loader and its dependencies.
+    await cache.delete("/assets/admin-navigation.js");
+    await cache.delete("/assets/admin-creative-studio.js");
+    await cache.delete("/assets/admin-creative-studio-canvas.js");
+    await cache.delete("/assets/admin-creative-studio-view.js");
+    await cache.delete("/assets/admin-creative-studio.css");
     // Refresh Admin navigation, JBAE evidence diagnostics, local research cache, duplicate advisor, product photo studio, and the original-preserving photo editor before precaching the shell.
     await cache.delete("/assets/admin-mobile-pwa.css");
     // Refresh compact form density and flexible five-filter catalog grid rules.
