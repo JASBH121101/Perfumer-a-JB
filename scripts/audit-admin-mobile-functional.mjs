@@ -3546,7 +3546,8 @@ await context.addInitScript(()=>{
     const boundaryActive=active.filter(entry=>entry.status==="DISABLED_BOUNDARY_VALIDATED");
     const unclicked=active.filter(entry=>entry.clickCount===0&&entry.status!=="DISABLED_BOUNDARY_VALIDATED");
     const unverified=active.filter(entry=>entry.clickCount>0&&entry.resultAssertionCount===0);
-    const status=unclicked.length===0&&unverified.length===0?"PASS":"PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS";
+    const status=unclicked.length===0&&unverified.length===0&&unmatchedClicks.length===0
+      ?"PASS":"PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS";
     return {
       schemaVersion:3,mode:"multi-state-dom-inventory-plus-individual-click-and-result-assertion-trace",
       staticButtonCount,finalDomButtonCount:finalDom.length,observedButtonCount:entries.length,
@@ -3569,6 +3570,11 @@ await context.addInitScript(()=>{
   if(unverified.length)result.certification.limitations.push("Controles clicados sin aserción de resultado individual: "+unverified.length+".");
   const buttonAuditPath=resolve(outputPath.replace(/\.json$/u,"-button-matrix.json"));
   await writeFile(buttonAuditPath,JSON.stringify(result.buttonAudit,null,2)+"\n");
+  assert.equal(
+    result.buttonAudit.status,
+    "PASS",
+    `Button-by-button certification is incomplete: ${result.buttonAudit.activeUnclickedCount} active controls remain unclicked, ${result.buttonAudit.activeUnverifiedCount} clicked controls lack result assertions, and ${result.buttonAudit.unmatchedClicks.length} click events could not be matched to the inventory.`
+  );
   check("Button-by-button interaction trace records static inventory, individual click targets and remaining uncovered controls",{
     staticButtonCount:result.buttonAudit.staticButtonCount,
     finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,
