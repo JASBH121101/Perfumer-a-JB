@@ -16,7 +16,10 @@ const viewports=[
   {name:"compact-mobile",width:360,height:800},
   {name:"mobile",width:390,height:844},
   {name:"tablet",width:768,height:1024},
-  {name:"desktop",width:1365,height:900}
+  {name:"desktop-min-1280",width:1280,height:900},
+  {name:"desktop",width:1365,height:900},
+  {name:"desktop-1440",width:1440,height:900},
+  {name:"wide-desktop-1920",width:1920,height:1080}
 ];
 const themes=["light","dark"];
 const routes=[
