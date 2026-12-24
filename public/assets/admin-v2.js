@@ -1413,7 +1413,7 @@ function renderCuratedCollections() {
     ]) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = className;
+      button.classList.add(...String(className).split(/\s+/u).filter(Boolean));
       button.textContent = label;
       button.dataset["curated" + action[0].toUpperCase() + action.slice(1)] = collection.id;
       actions.append(button);
