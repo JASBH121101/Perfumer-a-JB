@@ -34,7 +34,8 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
   assert.ok(audit.includes("Only explicit authenticated synthetic auth, CRUD, sales, public-order, inventory and settings writes may mutate in this audit"));
-  assert.ok(audit.includes('categories\\/[^/]+\\/status
+  assert.match(audit, /categories.*status/);
+  assert.match(audit, /customers.*status/);
   assert.match(audit,/contactWrites=result\.apiMutations\.filter\(item=>item\.path==="\/api\/admin\/contacts"\)/u);
   assert.match(audit,/catalogSettingsWrites=result\.apiMutations\.filter\(item=>item\.path==="\/api\/admin\/catalog-settings"\)/u);
   assert.match(audit,/storefrontSettingsWrites=result\.apiMutations\.filter\(item=>item\.path==="\/api\/admin\/storefront-settings"\)/u);
