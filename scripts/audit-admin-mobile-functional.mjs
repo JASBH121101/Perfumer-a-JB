@@ -255,21 +255,71 @@ try{
   await page.route("**/api/admin/after-sales**",route=>route.request().method()==="GET"
     ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,cases:[]})})
     :route.fallback());
+  await page.route("**/api/admin/reviews**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname,method=request.method();
+    if(method==="GET"&&path==="/api/admin/reviews")
+      return respond(route,200,{success:true,reviews:qaReviews.items.filter(item=>item.status==="pending")});
+    const match=path.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
+    if(method==="PATCH"&&match){
+      recordMock(request,path);const review=qaReviews.items.find(item=>item.id===decodeURIComponent(match[1]));
+      const status=request.postDataJSON()?.status;
+      if(!review||!["approved","rejected"].includes(status))return respond(route,400,{message:"Moderación QA inválida."});
+      review.status=status;return respond(route,200,{success:true,review});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/finance/reconciliation**",route=>route.request().method()==="GET"
+    ?respond(route,200,{success:true,reconciliation:{baseCurrency:"NIO",summary:{revenue:1200,collected:1200,outstanding:0,cost:500,profit:700},cashMovements:[],reconciliation:[{source:"sales",currency:"NIO",orderCount:1,mismatchCount:0,difference:0}],rateAudit:[],unconverted:{}}})
+    :route.fallback());
   const locationFixture={
     branches:[{id:"qa-location-branch",name:"Sucursal QA",code:"QA1",address:"Preview local",phone:"",isActive:true}],
     warehouses:[{id:"qa-location-warehouse",name:"Bodega QA",code:"WH-QA",branchId:"qa-location-branch",branchName:"Sucursal QA",address:"Preview local",isPrimary:true,isActive:true}],
     transfers:[],
     stock:[{productName:"Producto de inventario QA",sku:"QA-LOC-01",quantity:4,reservedQuantity:1,availableQuantity:3}]
   };
-  await page.route("**/api/admin/locations/branches",route=>route.request().method()==="GET"
-    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,branches:locationFixture.branches})})
-    :route.fallback());
-  await page.route("**/api/admin/locations/warehouses",route=>route.request().method()==="GET"
-    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,warehouses:locationFixture.warehouses})})
-    :route.fallback());
-  await page.route("**/api/admin/locations/transfers",route=>route.request().method()==="GET"
-    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,transfers:locationFixture.transfers})})
-    :route.fallback());
+  await page.route("**/api/admin/locations/branches",async route=>{
+    const request=route.request(),method=request.method(),path=new URL(request.url()).pathname;
+    if(method==="GET")return respond(route,200,{success:true,branches:locationFixture.branches});
+    if(method==="POST"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const branch={id:"qa-location-branch-new",name:String(body.name||"Sucursal QA nueva"),code:String(body.code||"QA2"),address:String(body.address||""),phone:String(body.phone||""),isActive:true};
+      const warehouse={id:"qa-location-warehouse-branch-new",name:branch.name+" · Principal",code:branch.code+"-P",branchId:branch.id,branchName:branch.name,address:branch.address,isPrimary:true,isActive:true};
+      locationFixture.branches.push(branch);locationFixture.warehouses.push(warehouse);
+      return respond(route,201,{success:true,branch,warehouse});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/locations/warehouses",async route=>{
+    const request=route.request(),method=request.method(),path=new URL(request.url()).pathname;
+    if(method==="GET")return respond(route,200,{success:true,warehouses:locationFixture.warehouses});
+    if(method==="POST"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const branch=locationFixture.branches.find(item=>item.id===String(body.branchId||""));
+      if(!branch)return respond(route,400,{message:"La sucursal sintética no existe."});
+      const warehouse={id:"qa-location-warehouse-new",name:String(body.name||"Bodega QA nueva"),code:String(body.code||"WH-QA2"),branchId:branch.id,branchName:branch.name,address:String(body.address||""),isPrimary:false,isActive:true};
+      locationFixture.warehouses.push(warehouse);
+      return respond(route,201,{success:true,warehouse});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/locations/transfers",async route=>{
+    const request=route.request(),method=request.method(),path=new URL(request.url()).pathname;
+    if(method==="GET")return respond(route,200,{success:true,transfers:locationFixture.transfers});
+    if(method==="POST"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const source=locationFixture.warehouses.find(item=>item.id===String(body.sourceWarehouseId||""));
+      const destination=locationFixture.warehouses.find(item=>item.id===String(body.destinationWarehouseId||""));
+      const items=Array.isArray(body.items)?body.items:[];
+      if(!source||!destination||source.id===destination.id||!items.length)return respond(route,400,{message:"Transferencia sintética incompleta."});
+      const transfer={id:"qa-location-transfer-"+(locationFixture.transfers.length+1),transferNumber:"TR-QA-"+String(locationFixture.transfers.length+1).padStart(3,"0"),sourceWarehouseId:source.id,sourceWarehouseName:source.name,destinationWarehouseId:destination.id,destinationWarehouseName:destination.name,status:"draft",createdAt:new Date().toISOString(),note:String(body.note||""),items:items.map(item=>({productId:String(item.productId),productName:"Producto de inventario QA",quantity:Number(item.quantity),receivedQuantity:0,missingQuantity:0}))};
+      locationFixture.transfers.push(transfer);
+      return respond(route,201,{success:true,transfer});
+    }
+    return route.fallback();
+  });
   await page.route("**/api/admin/locations/stock**",route=>route.request().method()==="GET"
     ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,stock:locationFixture.stock})})
     :route.fallback());
@@ -284,6 +334,10 @@ try{
   ],transactions:[],sequence:0};
   const qaStaff={items:[],sequence:0,roles:[{roleKey:"warehouse",label:"Bodega"},{roleKey:"sales",label:"Ventas"},{roleKey:"support",label:"Atención"},{roleKey:"catalog",label:"Catálogo"},{roleKey:"manager",label:"Gerencia"}]};
   const qaBackups={items:[],sequence:0};
+  const qaReviews={items:[
+    {id:"qa-review-approve",title:"Fragancia QA",body:"Aroma equilibrado y buena duración.",rating:5,customerName:"Cliente QA uno",orderId:"qa-order-review-1",status:"pending"},
+    {id:"qa-review-reject",title:"Opinión QA secundaria",body:"Texto sintético para validar moderación.",rating:3,customerName:"Cliente QA dos",orderId:"qa-order-review-2",status:"pending"}
+  ]};
   const recordMock=(request,path)=>result.syntheticMockMutations.push({method:request.method(),path,authorization:request.headers()["authorization"]||null,scope:"playwright-memory"});
   const respond=(route,status,payload)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(payload)});
   await page.route("**/api/admin/bank-accounts**",async route=>{
@@ -329,6 +383,13 @@ try{
       const member={id:"qa-staff-"+(++qaStaff.sequence),displayName:body.displayName,username:body.username,email:body.email||"",roleKey:body.roleKey,isActive:true,isOwner:false};
       qaStaff.items.unshift(member);return respond(route,201,{success:true,staff:member});
     }
+    const statusMatch=path.match(/^\/api\/admin\/staff\/([^/]+)\/status$/u);
+    if(method==="PATCH"&&statusMatch){
+      recordMock(request,path);const member=qaStaff.items.find(item=>item.id===decodeURIComponent(statusMatch[1]));
+      if(!member)return respond(route,404,{message:"Colaborador QA no encontrado."});
+      member.isActive=request.postDataJSON()?.isActive===true;
+      return respond(route,200,{success:true,staff:member});
+    }
     return route.fallback();
   });
   await page.route("**/api/admin/security/audit**",route=>route.request().method()==="GET"
@@ -341,6 +402,17 @@ try{
       recordMock(request,path);const body=path.endsWith("/create")?{}:(request.postDataJSON()||{});
       const backup={id:"qa-backup-"+(++qaBackups.sequence),provider:path.endsWith("/create")?"cloudflare-r2":String(body.provider||"other"),reference:path.endsWith("/create")?"qa://memory-only/backup":String(body.reference||"qa://manual-reference"),status:path.endsWith("/create")?"succeeded":"started",startedAt:new Date().toISOString(),metadata:{synthetic:true,recordedManually:!path.endsWith("/create")}};
       qaBackups.items.unshift(backup);return respond(route,201,{success:true,backup});
+    }
+    const statusMatch=path.match(/^\/api\/admin\/security\/backups\/([^/]+)\/status$/u);
+    if(method==="PATCH"&&statusMatch){
+      recordMock(request,path);const backup=qaBackups.items.find(item=>item.id===decodeURIComponent(statusMatch[1]));
+      if(!backup)return respond(route,404,{message:"Referencia de respaldo QA no encontrada."});
+      const body=request.postDataJSON()||{};
+      if(!["succeeded","failed","verified"].includes(body.status))return respond(route,400,{message:"Estado de respaldo QA inválido."});
+      if(body.status==="verified"&&String(body.verificationEvidence||"").trim().length<20)return respond(route,400,{message:"Evidencia QA insuficiente."});
+      backup.status=body.status;backup.completedAt=new Date().toISOString();
+      if(body.status==="verified"){backup.verifiedAt=backup.completedAt;backup.verificationEvidence=String(body.verificationEvidence).trim();}
+      return respond(route,200,{success:true,backup});
     }
     return route.fallback();
   });
