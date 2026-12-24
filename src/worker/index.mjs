@@ -2102,7 +2102,7 @@ export async function handleRequest(request, env, { clock } = {}) {
           { cf: { image: imageTransform } },
         );
         const contentType = transformed.headers.get("Content-Type") || "";
-        if (transformed.ok && /^image\\//iu.test(contentType)) {
+        if (transformed.ok && /^image\//iu.test(contentType)) {
           const headers = new Headers(transformed.headers);
           headers.set("Cache-Control", "public, max-age=31536000, immutable");
           headers.set("X-Content-Type-Options", "nosniff");
