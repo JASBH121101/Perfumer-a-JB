@@ -155,3 +155,17 @@ test("Admin responsive audit covers PC breakpoints including 1280px, 1440px and 
   assert.match(audit, /const themes=\["light","dark"\]/u);
   assert.match(audit, /buttonTargets|smallSupportingText|undersizedActions/u);
 });\n
+
+test("Current JB Expert QA desktop audit records PC text, button and overflow evidence", async () => {
+  const audit = await readFile(new URL("../scripts/audit-pc-desktop-with-current-engine.mjs", import.meta.url), "utf8");
+  assert.match(audit, /desktop-breakpoint-1280[\s\S]*?width: 1280/u);
+  assert.match(audit, /desktop-reference-1365[\s\S]*?width: 1365/u);
+  assert.match(audit, /desktop-1440[\s\S]*?width: 1440/u);
+  assert.match(audit, /wide-desktop-1920[\s\S]*?width: 1920/u);
+  assert.match(audit, /const themes = \["light", "dark"\]/u);
+  assert.match(audit, /interactionExploration: false/u);
+  assert.match(audit, /buttonLabelMetrics/u);
+  assert.match(audit, /wordWrapMetrics/u);
+  assert.match(audit, /viewportOverflow/u);
+  assert.match(audit, /targetLanguage: "es"/u);
+});
