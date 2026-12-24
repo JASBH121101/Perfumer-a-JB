@@ -475,13 +475,22 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
   }
   async function saveDesign() {
     const id = activeDesignId || (crypto.randomUUID ? crypto.randomUUID() : "design-" + Date.now());
-    const old = designs().find(entry => entry.id === id);
-    const photoKey = state.customPhoto ? id + "-photo" : old?.photoKey || "";
-    const backgroundKey = state.customBackground ? id + "-background" : old?.backgroundKey || "";
+    const previousEntries = designs();
+    const old = previousEntries.find(entry => entry.id === id);
+    const suffix = () => window.crypto?.randomUUID?.() || (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+    const photoKey = state.customPhoto ? id + "-photo-" + suffix() : old?.photoKey || "";
+    const backgroundKey = state.customBackground ? id + "-background-" + suffix() : old?.backgroundKey || "";
+    const newAssetKeys = [];
     try {
-      if (state.customPhoto) await writeAsset(photoKey, state.customPhoto);
-      if (state.customBackground) await writeAsset(backgroundKey, state.customBackground);
-    } catch (error) { announce(error.message || "No se pudo almacenar la imagen personalizada.", "error"); return; }
+      if (state.customPhoto) { newAssetKeys.push(photoKey); await writeAsset(photoKey, state.customPhoto); }
+      if (state.customBackground) { newAssetKeys.push(backgroundKey); await writeAsset(backgroundKey, state.customBackground); }
+    } catch (error) {
+      const cleanup = await Promise.allSettled(newAssetKeys.map(deleteAsset));
+      const cleanupFailed = cleanup.some(result => result.status === "rejected");
+      const message = error.message || "No se pudo almacenar la imagen personalizada.";
+      announce(cleanupFailed ? message + " Algunas imágenes nuevas quedaron pendientes de limpieza." : message, "error");
+      return;
+    }
     const entry = {
       id, title: state.fields.name || (state.selectedIds.length > 1 ? "Colección MAISON JB" : "Anuncio MAISON JB"),
       updatedAt: new Date().toISOString(), selectedIds: [...state.selectedIds],
@@ -489,8 +498,23 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
       font: state.font, fields: { ...state.fields }, layers: structuredClone(state.layers),
       order: [...state.order], photoKey, backgroundKey
     };
-    if (!saveDesignList([entry, ...designs().filter(item => item.id !== id)])) return;
-    activeDesignId = id; renderSavedDesigns(); announce("Diseño guardado en este dispositivo.");
+    if (!saveDesignList([entry, ...previousEntries.filter(item => item.id !== id)])) {
+      const cleanup = await Promise.allSettled(newAssetKeys.map(deleteAsset));
+      if (cleanup.some(result => result.status === "rejected")) {
+        announce("No se guardó el diseño y algunas imágenes temporales quedaron pendientes de limpieza.", "error");
+      }
+      return;
+    }
+    activeDesignId = id;
+    renderSavedDesigns();
+    const retainedKeys = new Set([photoKey, backgroundKey].filter(Boolean));
+    const staleKeys = [old?.photoKey, old?.backgroundKey].filter(key => key && !retainedKeys.has(key));
+    const cleanup = await Promise.allSettled(staleKeys.map(deleteAsset));
+    if (cleanup.some(result => result.status === "rejected")) {
+      announce("Diseño guardado, pero una imagen anterior quedó pendiente de limpieza.", "error");
+      return;
+    }
+    announce("Diseño guardado en este dispositivo.", "success");
   }
   async function loadDesign(entry) {
     const saved = entry && typeof entry === "object" && !Array.isArray(entry) ? entry : {};
