@@ -2922,6 +2922,215 @@ await context.addInitScript(()=>{
     }
   }
 
+  // Customer review moderation: each decision is sent to the isolated in-memory API and removed from the pending queue.
+  await navigateModule("customers");
+  await openOperationView("credits","customer-reviews");
+  const reviewList=page.locator("[data-review-list]");
+  await page.waitForFunction(()=>document.querySelectorAll("[data-review-list] .customer-review-moderation-card").length===2,null,{timeout:8000});
+  const approveReview=reviewList.locator(".customer-review-moderation-card").filter({hasText:"Fragancia QA"}).getByRole("button",{name:"Aprobar"});
+  await verifyButton(approveReview,async()=>{
+    await page.waitForFunction(()=>document.querySelectorAll("[data-review-list] .customer-review-moderation-card").length===1,null,{timeout:8000});
+    assert.match(await page.locator("[data-review-message]").innerText(),/Opinión aprobada y publicada/u);
+  },"Customer review approval removes the reviewed item from the pending queue");
+  const rejectReview=reviewList.locator(".customer-review-moderation-card").getByRole("button",{name:"Rechazar"});
+  await verifyButton(rejectReview,async()=>{
+    await page.waitForFunction(()=>document.querySelectorAll("[data-review-list] .customer-review-moderation-card").length===0,null,{timeout:8000});
+    assert.match(await page.locator("[data-review-message]").innerText(),/Opinión rechazada/u);
+  },"Customer review rejection removes the reviewed item from the pending queue");
+  await verifyButton(page.locator("[data-review-refresh]"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("[data-review-list]")?.textContent.includes("No hay opiniones pendientes"),null,{timeout:8000});
+  },"Customer review refresh reloads an empty moderation queue");
+
+  // Category creation runs against the local preview server's authenticated in-memory catalog.
+  await navigateModule("catalog");
+  await openProductsView();
+  const newCategoryName="QA Auditoría Botones";
+  await page.locator("#category-form [name=name]").fill(newCategoryName);
+  const categoryTemplate=await page.locator("#category-template option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
+  assert.ok(categoryTemplate,"A valid catalog category template must be available.");
+  await page.locator("#category-template").selectOption(categoryTemplate);
+  await verifyButton(page.locator("#category-form button[type=submit]"),async()=>{
+    await page.waitForFunction(name=>document.querySelector("#category-list")?.textContent.includes(name),newCategoryName,{timeout:8000});
+    assert.match(await page.locator("#admin-message").innerText(),/Categoría principal creada/u);
+  },"Catalog category form creates and lists a new synthetic category");
+
+  // Location write controls operate only on the Playwright in-memory fixtures.
+  await navigateModule("inventory");
+  const locationsPanel=page.locator("#admin-locations-panel");
+  if(!(await locationsPanel.evaluate(node=>node.open)))await locationsPanel.locator(":scope > summary").click();
+  await page.waitForFunction(()=>document.querySelector("#locations-message")?.textContent==="Datos de ubicaciones actualizados.",null,{timeout:10000});
+  const branchForm=page.locator("#location-branch-form");
+  await branchForm.locator('[name="code"]').fill("QA-AUDIT-2");
+  await branchForm.locator('[name="name"]').fill("Sucursal QA Auditoría");
+  await branchForm.locator('[name="address"]').fill("Granada · laboratorio local");
+  await branchForm.locator('[name="phone"]').fill("88880002");
+  await verifyButton(branchForm.locator('button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#location-branches")?.textContent.includes("Sucursal QA Auditoría")&&document.querySelector("#location-warehouses")?.textContent.includes("Sucursal QA Auditoría"),null,{timeout:8000});
+    assert.match(await page.locator("#locations-message").innerText(),/Sucursal creada con su bodega principal/u);
+  },"Location branch form creates a branch and its primary warehouse in memory");
+  const warehouseForm=page.locator("#location-warehouse-form");
+  await page.locator("#location-warehouse-branch").selectOption("qa-location-branch-new");
+  await warehouseForm.locator('[name="code"]').fill("WH-QA3");
+  await warehouseForm.locator('[name="name"]').fill("Bodega QA Auditoría");
+  await warehouseForm.locator('[name="address"]').fill("Granada · bodega secundaria");
+  await verifyButton(warehouseForm.locator('button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#location-warehouses")?.textContent.includes("Bodega QA Auditoría"),null,{timeout:8000});
+    assert.match(await page.locator("#locations-message").innerText(),/Bodega creada/u);
+  },"Location warehouse form creates a secondary warehouse for the selected branch");
+  await page.locator("#location-transfer-source").selectOption("qa-location-warehouse");
+  await page.locator("#location-transfer-destination").selectOption("qa-location-warehouse-new");
+  const locationProductId=await page.locator("#location-transfer-product option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
+  assert.ok(locationProductId,"The transfer product selector must contain a synthetic product.");
+  await page.locator("#location-transfer-product").selectOption(locationProductId);
+  await page.locator("#location-transfer-quantity").fill("1");
+  await verifyButton(page.locator("#location-transfer-add-item"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#location-transfer-items")?.textContent.includes("unidades"),null,{timeout:5000});
+    assert.equal(await page.locator("#location-transfer-items li").count(),1);
+  },"Location transfer Add Item adds one product line to the unsaved transfer");
+  await page.locator('#location-transfer-form [name="note"]').fill("Transferencia sintética de auditoría");
+  await verifyButton(page.locator('#location-transfer-form button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#location-transfers")?.textContent.includes("TR-QA-001"),null,{timeout:8000});
+    assert.match(await page.locator("#locations-message").innerText(),/Transferencia creada/u);
+  },"Location transfer form creates a reserved transfer in the in-memory fixture");
+
+  // Logistics policy and delivery-zone/carrier actions are authenticated local-preview writes only.
+  await navigateModule("logistics");
+  const logisticsGroup=page.locator(".public-orders-settings-group");
+  if(!(await logisticsGroup.evaluate(node=>node.open)))await logisticsGroup.locator(":scope > summary").click();
+  const policyDetails=page.locator("#after-sales-policy-settings");
+  if(!(await policyDetails.evaluate(node=>node.open)))await policyDetails.locator(":scope > summary").click();
+  const policyForm=page.locator("#after-sales-policy-form");
+  await policyForm.locator('[name="returnWindowDays"]').fill("30");
+  await policyForm.locator('[name="returnTerms"]').fill("La fragancia debe conservar su presentación original y comprobante.");
+  await policyForm.locator('[name="exchangeWindowDays"]').fill("15");
+  await policyForm.locator('[name="exchangeTerms"]').fill("Los cambios se revisan con el comprobante de compra.");
+  await policyForm.locator('[name="warrantyWindowDays"]').fill("60");
+  await policyForm.locator('[name="warrantyTerms"]').fill("La garantía cubre defectos verificables del atomizador.");
+  await policyForm.locator('[name="contactInstructions"]').fill("Contactá a MAISON JB por WhatsApp con tu número de pedido.");
+  await policyForm.locator('[name="isPublished"]').check();
+  await verifyButton(policyForm.locator('button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#after-sales-policy-message")?.textContent.includes("Política publicada y disponible"),null,{timeout:8000});
+    const published=await page.evaluate(async()=>{const response=await fetch("/api/public/after-sales-policy");const payload=await response.json();return payload.policy?.isPublished===true&&payload.policy?.returnWindowDays===30;});
+    assert.equal(published,true,"The published public policy must reflect the saved synthetic window.");
+  },"After-sales policy save publishes the tested policy to the synthetic public endpoint");
+
+  const deliverySettings=page.locator("#delivery-settings");
+  if(!(await deliverySettings.evaluate(node=>node.open)))await deliverySettings.locator(":scope > summary").click();
+  await page.waitForFunction(()=>document.querySelector("#delivery-zone-list")?.textContent.includes("qa")||document.querySelectorAll("#delivery-zone-list [data-zone-action]").length>0,null,{timeout:8000});
+  const zoneEdit=page.locator('#delivery-zone-list [data-zone-action="edit"][data-zone-id="qa-delivery-zone-1"]');
+  await verifyButton(zoneEdit,async()=>{
+    assert.equal(await page.locator("#delivery-zone-form").getAttribute("data-edit-id"),"qa-delivery-zone-1");
+    assert.notEqual((await page.locator('#delivery-zone-form [name="name"]').inputValue()).trim(),"");
+  },"Delivery zone Edit action loads the selected zone into its editor");
+  const zoneToggle=()=>page.locator('#delivery-zone-list [data-zone-action="toggle"][data-zone-id="qa-delivery-zone-1"]');
+  await verifyButton(zoneToggle(),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#delivery-zone-list [data-zone-id="qa-delivery-zone-1"]')?.textContent.includes("Inactiva"),null,{timeout:8000});
+    assert.match(await zoneToggle().innerText(),/Activar/u);
+  },"Delivery zone toggle deactivates the selected zone and updates its action label");
+  await verifyButton(zoneToggle(),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#delivery-zone-list [data-zone-id="qa-delivery-zone-1"]')?.textContent.includes("Activa"),null,{timeout:8000});
+    assert.match(await zoneToggle().innerText(),/Desactivar/u);
+  },"Delivery zone toggle reactivates the selected zone");
+  const carrierEdit=page.locator('#delivery-carrier-list [data-carrier-action="edit"][data-carrier-id="qa-delivery-carrier-2"]');
+  await verifyButton(carrierEdit,async()=>{
+    assert.equal(await page.locator("#delivery-carrier-form").getAttribute("data-edit-id"),"qa-delivery-carrier-2");
+    assert.notEqual((await page.locator('#delivery-carrier-form [name="name"]').inputValue()).trim(),"");
+  },"Delivery carrier Edit action loads the selected operator into its editor");
+  const carrierToggle=()=>page.locator('#delivery-carrier-list [data-carrier-action="toggle"][data-carrier-id="qa-delivery-carrier-2"]');
+  await verifyButton(carrierToggle(),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.textContent.includes("Inactivo"),null,{timeout:8000});
+    assert.match(await carrierToggle().innerText(),/Activar/u);
+  },"Delivery carrier toggle deactivates the selected operator and updates its action label");
+  await verifyButton(carrierToggle(),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.textContent.includes("Activo"),null,{timeout:8000});
+    assert.match(await carrierToggle().innerText(),/Desactivar/u);
+  },"Delivery carrier toggle reactivates the selected operator");
+
+  // Accounting and storefront settings forms, contact maintenance, and curated-collection maintenance.
+  await navigateModule("settings");
+  await openOperationView("settings","currency");
+  await page.locator("#usd-to-nio-rate").fill("37.25");
+  await verifyButton(page.locator("#save-currency-settings"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#currency-settings-message")?.textContent.includes("Configuración de monedas guardada"),null,{timeout:8000});
+    const settings=await page.evaluate(async()=>{const response=await fetch("/api/admin/currency-settings",{headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}});return response.json();});
+    assert.equal(Number(settings.settings?.usdToNioRate),37.25,"Saved synthetic currency rate must be readable from the local preview API.");
+  },"Currency settings save persists the new synthetic USD/NIO rate");
+
+  await openOperationView("settings","contacts");
+  const contactsDetails=page.locator(".admin-settings-details").filter({has:page.locator("#contact-form")});
+  if(!(await contactsDetails.evaluate(node=>node.open)))await contactsDetails.locator(":scope > summary").click();
+  const contactEdit=page.locator('#contact-list [data-edit-contact="qa-contact-1"]');
+  await verifyButton(contactEdit,async()=>{
+    assert.equal(await page.locator("#contact-label").inputValue(),"QA WhatsApp");
+    assert.equal(await page.locator("#contact-phone").inputValue(),"+50588887771");
+    assert.equal(await page.locator("#contact-id").inputValue(),"qa-contact-1");
+  },"Contact Edit action loads the selected WhatsApp contact into the form");
+  await page.locator("#contact-label").fill("QA WhatsApp actualizado");
+  await page.locator("#contact-phone").fill("+50588887772");
+  await verifyButton(page.locator("#save-contact"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#contact-list")?.textContent.includes("QA WhatsApp actualizado"),null,{timeout:8000});
+    assert.equal(await page.locator("#contact-id").inputValue(),"");
+  },"Contact form updates the existing synthetic WhatsApp contact");
+  page.once("dialog",dialog=>dialog.accept());
+  await verifyButton(page.locator('#contact-list [data-delete-contact="qa-contact-1"]'),async()=>{
+    await page.waitForFunction(()=>!document.querySelector('#contact-list [data-delete-contact="qa-contact-1"]'),null,{timeout:8000});
+    assert.match(await page.locator("#contact-message").innerText(),/Contacto eliminado/u);
+  },"Contact Delete action removes only the selected synthetic contact after confirmation");
+
+  await openOperationView("settings","storefront");
+  const curatedEdit=page.locator('#curated-collections-list [data-curated-edit="coleccion-qa"]');
+  await verifyButton(curatedEdit,async()=>{
+    assert.equal(await page.locator("#curated-collection-name").inputValue(),"Colección QA");
+    assert.equal(await page.locator("#cancel-curated-collection-edit").isVisible(),true);
+  },"Curated collection Edit action loads its name and product selection");
+  await verifyButton(page.locator("#cancel-curated-collection-edit"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#cancel-curated-collection-edit")?.hidden===true,null,{timeout:5000});
+    assert.match(await page.locator("#curated-collection-message").innerText(),/Edición cancelada/u);
+  },"Curated collection cancel action discards the unsaved edit");
+  page.once("dialog",dialog=>dialog.accept());
+  await verifyButton(page.locator('#curated-collections-list [data-curated-delete="coleccion-qa"]'),async()=>{
+    await page.waitForFunction(()=>!document.querySelector('#curated-collections-list [data-curated-edit="coleccion-qa"]'),null,{timeout:8000});
+    assert.match(await page.locator("#curated-collection-message").innerText(),/Colección eliminada/u);
+  },"Curated collection Delete action removes the collection without deleting its products");
+
+  // Security status controls are mocked in memory. Database restore is never confirmed or executed.
+  await navigateModule("security");
+  await openOperationView("security","staff");
+  const staffToggle=page.locator('#admin-staff-list [data-staff-toggle="qa-staff-1"]');
+  await verifyButton(staffToggle,async()=>{
+    await page.waitForFunction(()=>document.querySelector('#admin-staff-list [data-staff-toggle="qa-staff-1"]')?.textContent.includes("Activar"),null,{timeout:8000});
+  },"Staff status toggle deactivates the synthetic collaborator");
+  await verifyButton(page.locator('#admin-staff-list [data-staff-toggle="qa-staff-1"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#admin-staff-list [data-staff-toggle="qa-staff-1"]')?.textContent.includes("Desactivar"),null,{timeout:8000});
+  },"Staff status toggle reactivates the synthetic collaborator");
+  await openOperationView("security","audit-backups");
+  const manualBackupCard=page.locator("#security-backup-list .admin-security-backup").filter({hasText:"qa://manual-reference"});
+  await verifyButton(manualBackupCard.locator('[data-backup-status="succeeded"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#security-backup-list [data-backup-evidence="qa-backup-2"]')!==null,null,{timeout:8000});
+    assert.match(await manualBackupCard.innerText(),/Copia externa marcada como realizada/u);
+  },"Manual backup action marks the synthetic external copy as completed");
+  await manualBackupCard.locator('[data-backup-evidence="qa-backup-2"]').fill("QA: evidencia sintética local; no se ha restaurado ninguna base de datos.");
+  await verifyButton(manualBackupCard.locator('[data-backup-status="verified"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#security-backup-list")?.textContent.includes("Verificación manual documentada"),null,{timeout:8000});
+    assert.match(await page.locator("#security-backup-message").innerText(),/verificación manual quedó documentada/u);
+  },"Manual backup verification records evidence without executing a restore");
+  await page.locator('#security-backup-register-form [name="provider"]').selectOption("other");
+  await page.locator('#security-backup-register-form [name="reference"]').fill("qa://manual-failure");
+  await verifyButton(page.locator('#security-backup-register-form button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#security-backup-list')?.textContent.includes("qa://manual-failure"),null,{timeout:8000});
+  },"Second manual backup reference is added to the synthetic backup list");
+  const failedBackupCard=page.locator("#security-backup-list .admin-security-backup").filter({hasText:"qa://manual-failure"});
+  await verifyButton(failedBackupCard.locator('[data-backup-status="failed"]'),async()=>{
+    await page.waitForFunction(()=>[...document.querySelectorAll("#security-backup-list .admin-security-backup")].some(card=>card.textContent.includes("qa://manual-failure")&&card.textContent.includes("Copia externa marcada como fallida")),null,{timeout:8000});
+  },"Manual backup action records a failed synthetic copy");
+  let restoreDialogDismissed=false;
+  page.once("dialog",async dialog=>{restoreDialogDismissed=true;await dialog.dismiss();});
+  const restoreButton=page.locator('[data-backup-restore="qa-backup-1"]');
+  await verifyButton(restoreButton,async()=>{
+    assert.equal(restoreDialogDismissed,true,"The destructive restore confirmation must be explicitly dismissed by QA.");
+    assert.equal(result.apiMutations.some(item=>item.path.endsWith("/restore")),false,"No restore API request may be sent by this cancellation test.");
+  },"Backup restore control cancels safely when the destructive confirmation is dismissed");
+
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   const allowedSyntheticWrite = item =>
     item.path==="/api/auth/login" ||
