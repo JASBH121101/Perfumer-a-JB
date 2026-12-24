@@ -1562,3 +1562,14 @@ test("Admin button audit verifies only real ARIA expanded, pressed and checked t
   assert.match(audit, /\["true","false"\]\.includes\(before\)&&\["true","false"\]\.includes\(after\)&&before!==after/u);
   assert.match(audit, /attribute\+" changed from "\+before\+" to "\+after/u);
 });
+
+
+test("Mobile procurement recreates its published product after destructive CRUD cleanup", () => {
+  const cleanup = audit.indexOf("// Product rows are mutated only after the rest of the synthetic scenarios have run.");
+  const fixture = audit.indexOf('const procurementProductName="QA Procurement Product";');
+  assert.ok(cleanup >= 0 && fixture > cleanup, "The dedicated procurement fixture must be created after product deletion scenarios.");
+  assert.match(audit, /await fillPerfume\(procurementProductName\)/u);
+  assert.match(audit, /selectOption\("published"\)/u);
+  assert.match(audit, /assert\.equal\(purchaseProduct,procurementProductId/u);
+  assert.match(audit, /QA Procurement Product/u);
+});
