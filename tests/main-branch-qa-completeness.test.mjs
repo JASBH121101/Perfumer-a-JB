@@ -64,3 +64,20 @@ test("Integral JB Expert QA applies the engine CLI coverage gate and allows the 
     "report.scoring?.passed === true && !coverageIncomplete"
   ]) assert.ok(gate.includes(condition), "Final gate must reject incomplete audit coverage: " + condition);
 });
+
+test("Functional and responsive PR audits run before the non-blocking Chromium performance benchmark", () => {
+  const positions = [
+    "id: audit_admin_mobile_functional",
+    "id: audit_full_browser",
+    "id: prepare_performance_baseline",
+    "id: start_performance_previews",
+    "id: performance_comparison",
+    "id: stop_performance_previews",
+    "id: project_audit_gate"
+  ].map(marker => workflow.indexOf(marker));
+  assert.ok(positions.every(position => position >= 0), "Every QA stage must remain present.");
+  for (let index = 1; index < positions.length; index += 1) {
+    assert.ok(positions[index] > positions[index - 1], "Functional and responsive audits must precede performance comparison.");
+  }
+  assert.match(stepBlock("Comparar rendimiento y accesibilidad con Chromium"), /continue-on-error: true/u);
+});
