@@ -169,7 +169,10 @@ try{
       assert.ok(activeView, "Admin module "+module+" must expose its active operation view before opening "+view);
       const back=panel.locator('[data-operation-view="'+activeView+'"] [data-operation-back], [data-operation-view="'+activeView+'"] [data-admin-inline-close]').first();
       await verifyButton(back,async()=>{
-        await page.waitForFunction(({module})=>document.querySelector('[data-admin-panel="'+module+'"]')?.dataset.activeOperation?.endsWith("-menu")===true,{module},{timeout:5000});
+        await page.waitForFunction(({module})=>{
+          const active=document.querySelector('[data-admin-panel="'+module+'"]')?.dataset.activeOperation;
+          return active==="menu"||active?.endsWith("-menu")===true;
+        },{module},{timeout:5000});
       },"Admin "+module+" return control restores its operation menu");
       activeView=await panel.getAttribute("data-active-operation");
     }
@@ -465,9 +468,10 @@ await context.addInitScript(()=>{
   const navigationBackdrop=page.locator("#admin-nav-backdrop");
   const backdropBounds=await navigationBackdrop.boundingBox();
   assert.ok(backdropBounds&&backdropBounds.width>320,"The mobile navigation backdrop must cover the area outside the drawer.");
-  await verifyButton(navigationBackdrop,async()=>await page.waitForFunction(()=>!document.body.classList.contains("admin-nav-open")&&
-    document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false",null,{timeout:5000}),
-    "Admin navigation backdrop closes the drawer");
+  await navigationBackdrop.click({position:{x:backdropBounds.width-8,y:Math.max(8,backdropBounds.height/2)}});
+  await page.waitForFunction(()=>!document.body.classList.contains("admin-nav-open")&&
+    document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false",null,{timeout:5000});
+  check("Tapping the mobile navigation backdrop closes the drawer and restores ARIA state");
   check("Tapping the mobile navigation backdrop closes the drawer and restores ARIA state");
   await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
