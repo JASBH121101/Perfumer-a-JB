@@ -14,13 +14,13 @@ test("Creative Studio is a private Admin route, separate from the public catalog
   assert.match(html, /id="admin-nav-creative"[^>]*data-admin-nav="creative"[^>]*aria-controls="admin-panel-creative"/u);
   assert.match(html, /id="admin-panel-creative"[^>]*data-admin-panel="creative"[^>]*role="region"/u);
   assert.match(navigation, /creative:\s*\{\s*panel:\s*"creative",\s*owner:\s*"creative"\s*\}/u);
-  assert.match(html, /admin-creative-studio\.js\?v=20261223-inventory-refresh-v2/u);
+  assert.match(html, /admin-creative-studio\.js\?v=20261224-runtime-init-v3/u);
   assert.match(studio, /createCreativeCanvasRenderer/u);
   assert.match(studio, /mountCreativeStudioView/u);
   assert.ok(view.includes("creative-canvas"));
   assert.ok(canvasRenderer.includes("function drawCanvas"));
   assert.ok(canvasRenderer.includes("function renderCanvas"));
-  assert.match(html, /admin-creative-studio\.css\?v=20261222-initial-editor-v1/u);
+  assert.match(html, /admin-creative-studio\.css\?v=20261224-nav-button-v2/u);
 });
 
 test("Creative Studio navigation control remains visibly actionable and has a verified route activation path", () => {
