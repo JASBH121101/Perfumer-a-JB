@@ -32,6 +32,11 @@ test("Creative Studio navigation control remains visibly actionable and has a ve
   assert.match(styles, /#admin-nav-creative\\[aria-current="page"\\]/u);
 });
 
+test("Creative Studio deployment invalidates the previous Admin PWA shell and module cache", () => {
+  assert.match(html, /admin-creative-studio\\.js\\?v=20261224-runtime-init-v3/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v121/u);
+});
+
 test("Creative Studio reads product data through the authenticated Admin products endpoint", () => {
   assert.match(studio, /readAdminSessionToken/u);
   assert.match(studio, /new URL\("admin\/products", apiRoot\)/u);
