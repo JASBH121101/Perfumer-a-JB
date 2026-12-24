@@ -3117,7 +3117,8 @@ await context.addInitScript(()=>{
   await branchForm.locator('[name="phone"]').fill("88880002");
   await verifyButton(branchForm.locator('button[type="submit"]'),async()=>{
     await page.waitForFunction(()=>document.querySelector("#location-branches")?.textContent.includes("Sucursal QA Auditoría")&&document.querySelector("#location-warehouses")?.textContent.includes("Sucursal QA Auditoría"),null,{timeout:8000});
-    assert.match(await page.locator("#locations-message").innerText(),/Sucursal creada con su bodega principal/u);
+    const locationsMessage=(await page.locator("#locations-message").innerText()).trim();
+    assert.equal(locationsMessage,"Datos de ubicaciones actualizados.","The branch and its primary warehouse must remain loaded after the create-and-refresh flow.");
   },"Location branch form creates a branch and its primary warehouse in memory");
   const warehouseForm=page.locator("#location-warehouse-form");
   await page.locator("#location-warehouse-branch").selectOption("qa-location-branch-new");
@@ -3126,7 +3127,7 @@ await context.addInitScript(()=>{
   await warehouseForm.locator('[name="address"]').fill("Granada · bodega secundaria");
   await verifyButton(warehouseForm.locator('button[type="submit"]'),async()=>{
     await page.waitForFunction(()=>document.querySelector("#location-warehouses")?.textContent.includes("Bodega QA Auditoría"),null,{timeout:8000});
-    assert.match(await page.locator("#locations-message").innerText(),/Bodega creada/u);
+    assert.equal((await page.locator("#locations-message").innerText()).trim(),"Datos de ubicaciones actualizados.","The secondary warehouse must remain loaded after the create-and-refresh flow.");
   },"Location warehouse form creates a secondary warehouse for the selected branch");
   await page.locator("#location-transfer-source").selectOption("qa-location-warehouse");
   await page.locator("#location-transfer-destination").selectOption("qa-location-warehouse-new");
@@ -3141,7 +3142,7 @@ await context.addInitScript(()=>{
   await page.locator('#location-transfer-form [name="note"]').fill("Transferencia sintética de auditoría");
   await verifyButton(page.locator('#location-transfer-form button[type="submit"]'),async()=>{
     await page.waitForFunction(()=>document.querySelector("#location-transfers")?.textContent.includes("TR-QA-001"),null,{timeout:8000});
-    assert.match(await page.locator("#locations-message").innerText(),/Transferencia creada/u);
+    assert.equal((await page.locator("#locations-message").innerText()).trim(),"Datos de ubicaciones actualizados.","The created transfer must remain loaded after the create-and-refresh flow.");
   },"Location transfer form creates a reserved transfer in the in-memory fixture");
 
   // Logistics policy and delivery-zone/carrier actions are authenticated local-preview writes only.
