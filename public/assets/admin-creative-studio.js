@@ -445,14 +445,14 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
   }
   async function deleteAsset(key) {
     if (!key) return;
-    try {
-      const db = await openDb();
-      await new Promise(resolve => {
-        const tx = db.transaction(DB_STORE, "readwrite");
-        tx.objectStore(DB_STORE).delete(key);
-        tx.oncomplete = resolve; tx.onerror = resolve;
-      });
-    } catch {}
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, "readwrite");
+      tx.objectStore(DB_STORE).delete(key);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("No se pudo eliminar una imagen guardada."));
+      tx.onabort = () => reject(tx.error || new Error("Se canceló la limpieza de una imagen guardada."));
+    });
   }
   function renderSavedDesigns() {
     const host = $("#creative-designs");
@@ -545,12 +545,23 @@ import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
     announce("Diseño recuperado para seguir editándolo.");
   }
   async function removeDesign(id) {
-    const entry = designs().find(item => item.id === id);
+    const entries = designs();
+    const entry = entries.find(item => item.id === id);
     if (!entry) return;
-    saveDesignList(designs().filter(item => item.id !== id));
-    await deleteAsset(entry.photoKey); await deleteAsset(entry.backgroundKey);
+    if (!saveDesignList(entries.filter(item => item.id !== id))) return;
     if (activeDesignId === id) activeDesignId = null;
-    renderSavedDesigns(); announce("Diseño eliminado.");
+    renderSavedDesigns();
+    const cleanup = await Promise.allSettled([
+      deleteAsset(entry.photoKey),
+      deleteAsset(entry.backgroundKey)
+    ]);
+    const failedCleanup = cleanup.find(result => result.status === "rejected");
+    if (failedCleanup) {
+      const detail = failedCleanup.reason instanceof Error ? failedCleanup.reason.message : "Error desconocido de IndexedDB.";
+      announce("Diseño eliminado, pero no se pudo limpiar una o más imágenes locales: " + detail, "error");
+      return;
+    }
+    announce("Diseño eliminado y sus imágenes locales limpiadas.", "success");
   }
   function startNewDesign() {
     activeDesignId = null; state.selectedIds = []; state.preset = "dark-amber"; state.format = "square"; state.accent = ""; state.font = "classic";
