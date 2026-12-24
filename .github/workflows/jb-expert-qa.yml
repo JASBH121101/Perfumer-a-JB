@@ -349,7 +349,7 @@ jobs:
         id: prepare_pc_desktop_engine
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224'
         env:
-          DESKTOP_ENGINE_SHA: db498bad7085a3e4b467e2c908401015886df1f2
+          DESKTOP_ENGINE_SHA: f30fc7afd8bdd3430716f5efd1558d6425d18787
           DESKTOP_ENGINE_VERSION: "0.8.0"
           DESKTOP_PACKAGE_VERSION: "0.4.0"
         run: |
