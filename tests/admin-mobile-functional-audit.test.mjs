@@ -451,6 +451,8 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /NEVER_VISIBLE_IN_AUDIT/u);
   assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
+  assert.match(audit, /result\.buttonAudit\.status,\s*"PASS"/u);
+  assert.match(audit, /unmatchedClicks\.length===0/u);
 });
 
 
@@ -916,6 +918,8 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /NEVER_VISIBLE_IN_AUDIT/u);
   assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
+  assert.match(audit, /result\.buttonAudit\.status,\s*"PASS"/u);
+  assert.match(audit, /unmatchedClicks\.length===0/u);
 });
 
 
@@ -1380,6 +1384,8 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /NEVER_VISIBLE_IN_AUDIT/u);
   assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
+  assert.match(audit, /result\.buttonAudit\.status,\s*"PASS"/u);
+  assert.match(audit, /unmatchedClicks\.length===0/u);
 });
 
 
