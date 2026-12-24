@@ -1446,3 +1446,62 @@ test("Mobile Admin button sweep isolates and verifies the legacy PWA install bra
   assert.ok(audit.includes('assert.equal(await page.evaluate(()=>window.__jbMobilePwaPromptCalls||0),1'));
   assert.match(audit, /PWA install control handles the synthetic accepted legacy install prompt/u);
 });
+
+
+test("Admin mobile button audit verifies review, category, location and logistics controls with local fixtures", () => {
+  for (const evidence of [
+    "Customer review approval removes the reviewed item from the pending queue",
+    "Customer review rejection removes the reviewed item from the pending queue",
+    "Catalog category form creates and lists a new synthetic category",
+    "Location branch form creates a branch and its primary warehouse in memory",
+    "Location warehouse form creates a secondary warehouse for the selected branch",
+    "Location transfer Add Item adds one product line to the unsaved transfer",
+    "Location transfer form creates a reserved transfer in the in-memory fixture",
+    "After-sales policy save publishes the tested policy to the synthetic public endpoint",
+    "Delivery zone Edit action loads the selected zone into its editor",
+    "Delivery zone toggle deactivates the selected zone",
+    "Delivery carrier Edit action loads the selected operator into its editor",
+    "Delivery carrier toggle deactivates the selected operator",
+  ]) assert.ok(audit.includes(evidence), "Missing new local functional evidence: " + evidence);
+  assert.ok(audit.includes('page.route("**/api/admin/reviews**"'));
+  assert.ok(audit.includes('page.route("**/api/admin/locations/branches"'));
+  assert.ok(audit.includes('page.route("**/api/admin/locations/warehouses"'));
+  assert.ok(audit.includes('page.route("**/api/admin/locations/transfers"'));
+  assert.ok(audit.includes('recordMock(request,path)'));
+});
+
+test("Admin mobile button audit verifies finance, contacts, curated collections and security-state controls", () => {
+  for (const evidence of [
+    "Currency settings save persists the new synthetic USD/NIO rate",
+    "Contact Edit action loads the selected WhatsApp contact into the form",
+    "Contact form updates the existing synthetic WhatsApp contact",
+    "Contact Delete action removes only the selected synthetic contact after confirmation",
+    "Curated collection Edit action loads its name and product selection",
+    "Curated collection cancel action discards the unsaved edit",
+    "Curated collection Delete action removes the collection without deleting its products",
+    "Staff status toggle deactivates the synthetic collaborator",
+    "Staff status toggle reactivates the synthetic collaborator",
+    "Manual backup action marks the synthetic external copy as completed",
+    "Manual backup verification records evidence without executing a restore",
+    "Manual backup action records a failed synthetic copy",
+    "Backup restore control cancels safely when the destructive confirmation is dismissed",
+  ]) assert.ok(audit.includes(evidence), "Missing new local functional evidence: " + evidence);
+  assert.ok(audit.includes('page.route("**/api/admin/staff**"'));
+  assert.ok(audit.includes('page.route("**/api/admin/security/backups**"'));
+  assert.ok(audit.includes('page.route("**/api/admin/reviews**"'));
+  assert.ok(audit.includes('assert.equal(result.apiMutations.some(item=>item.path.endsWith("/restore")),false'));
+  for (const route of [
+    "staff\\/[^/]+\\/status",
+    "security\\/backups\\/[^/]+\\/status",
+    "reviews\\/[^/]+",
+    "contacts\\/[^/]+",
+    "delivery-zones\\/[^/]+",
+    "delivery-carriers\\/[^/]+",
+  ]) assert.ok(audit.includes(route), "The synthetic mutation allowlist is missing " + route);
+  assert.ok(audit.includes('item.scope==="playwright-memory"'));
+  assert.ok(audit.includes('item.authorization==="Bearer synthetic-qa-session"'));
+});
+
+test("Admin audit source stays ESM-valid after the expanded button verification sweep", () => {
+  execFileSync(process.execPath, ["--check", fileURLToPath(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url))], { stdio: "pipe" });
+});
