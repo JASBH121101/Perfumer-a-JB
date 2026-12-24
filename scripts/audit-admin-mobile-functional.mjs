@@ -2857,6 +2857,8 @@ await context.addInitScript(()=>{
     (new RegExp("^/api/admin/deliveries/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|release|return-pending|restock)$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/categories\/[^/]+\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/customers\/[^/]+\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/contacts"&&item.method==="POST"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/catalog-settings"&&item.method==="PUT"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/storefront-settings"&&item.method==="PUT"&&Boolean(item.authorization)) ||
