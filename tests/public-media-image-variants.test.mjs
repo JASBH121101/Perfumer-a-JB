@@ -37,6 +37,10 @@ test("supported presets resize without forcing a format unsupported by the brows
 
 test("unknown variants and non-product media paths are rejected", () => {
   assert.equal(resolvePublicMediaImageTransform(
+    "https://media.example/media/products/demo.webp?v=__proto__",
+    new Headers({ Accept: "image/avif" }),
+  ), null);
+  assert.equal(resolvePublicMediaImageTransform(
     "https://media.example/media/products/demo.webp?v=custom&width=4000",
     new Headers({ Accept: "image/avif" }),
   ), null);

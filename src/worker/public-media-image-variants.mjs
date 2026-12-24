@@ -27,8 +27,9 @@ export function resolvePublicMediaImageTransform(requestUrl, requestHeaders) {
   if (/image-resizing/iu.test(readHeader(requestHeaders, "Via"))) return null;
   if (readHeader(requestHeaders, "Range")) return null;
 
-  const variant = IMAGE_VARIANTS[url.searchParams.get("v")];
-  if (!variant) return null;
+  const variantKey = url.searchParams.get("v");
+  if (!Object.hasOwn(IMAGE_VARIANTS, variantKey)) return null;
+  const variant = IMAGE_VARIANTS[variantKey];
 
   const accept = readHeader(requestHeaders, "Accept").toLowerCase();
   const format = accept.includes("image/avif")
