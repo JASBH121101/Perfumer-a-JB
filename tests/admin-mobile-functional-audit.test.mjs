@@ -1538,3 +1538,21 @@ test("Admin mobile sweep validates bundle, supplier and purchase create paths wi
   assert.ok(audit.includes("const qaPurchases="));
   assert.ok(audit.includes('item.scope==="playwright-memory"'));
 });
+
+test("Admin button audit verifies only real ARIA expanded, pressed and checked transitions", () => {
+  assert.match(audit, /"aria-checked","aria-current"/u);
+  assert.match(audit, /ariaExpandedBefore:target\.getAttribute\("aria-expanded"\)/u);
+  assert.match(audit, /ariaPressedBefore:target\.getAttribute\("aria-pressed"\)/u);
+  assert.match(audit, /ariaCheckedBefore:target\.getAttribute\("aria-checked"\)/u);
+  assert.match(audit, /row\.ariaExpandedAfter=current\?\.getAttribute\("aria-expanded"\)\?\?null/u);
+  assert.match(audit, /row\.ariaPressedAfter=current\?\.getAttribute\("aria-pressed"\)\?\?null/u);
+  assert.match(audit, /row\.ariaCheckedAfter=current\?\.getAttribute\("aria-checked"\)\?\?null/u);
+  assert.match(audit, /last\.ariaPressedAfter=row\.ariaPressedAfter/u);
+  assert.match(audit, /last\.ariaCheckedAfter=row\.ariaCheckedAfter/u);
+  assert.match(audit, /const semanticToggleAssertions=clicks\.flatMap/u);
+  assert.match(audit, /\["aria-expanded","ariaExpandedBefore","ariaExpandedAfter"\]/u);
+  assert.match(audit, /\["aria-pressed","ariaPressedBefore","ariaPressedAfter"\]/u);
+  assert.match(audit, /\["aria-checked","ariaCheckedBefore","ariaCheckedAfter"\]/u);
+  assert.match(audit, /\["true","false"\]\.includes\(before\)&&\["true","false"\]\.includes\(after\)&&before!==after/u);
+  assert.match(audit, /attribute\+" changed from "\+before\+" to "\+after/u);
+});
