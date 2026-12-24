@@ -1150,12 +1150,11 @@ test("public category and availability filters keep a visible 3:1 control bounda
     const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
     return (values[0] + 0.05) / (values[1] + 0.05);
   };
-  const controls = String.raw`select#category-filter, select#availability-filter`;
   const lightRule = globalThemeCss.slice(globalThemeCss.lastIndexOf('html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is('));
   const darkRule = globalThemeCss.slice(globalThemeCss.lastIndexOf('html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is('));
-  assert.ok(lightRule.includes(controls), "Light theme must explicitly target both public filters.");
+  assert.ok(lightRule.includes("select#category-filter,") && lightRule.includes("select#availability-filter"), "Light theme must explicitly target both public filters.");
   assert.ok(lightRule.includes("border: 1px solid #88672F !important;"));
-  assert.ok(darkRule.includes(controls), "Dark theme must explicitly target both public filters.");
+  assert.ok(darkRule.includes("select#category-filter,") && darkRule.includes("select#availability-filter"), "Dark theme must explicitly target both public filters.");
   assert.ok(darkRule.includes("border: 1px solid #D4AF37 !important;"));
   assert.ok(contrastRatio("#88672F", "#FFFDF9") >= 3, "Light filter boundary must meet WCAG non-text contrast.");
   assert.ok(contrastRatio("#D4AF37", "#1E1E1E") >= 3, "Dark filter boundary must meet WCAG non-text contrast.");
