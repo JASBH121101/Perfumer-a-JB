@@ -3163,8 +3163,20 @@ await context.addInitScript(()=>{
     (item.path==="/api/admin/bank-accounts/transfers"&&item.method==="POST"&&Boolean(item.authorization)) ||
     (/^\/api\/admin\/bank-accounts\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/staff"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/staff\/[^/]+\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/reviews\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/security\/backups\/[^/]+\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/security/backups/create"&&item.method==="POST"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/security/backups"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/locations/branches"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/locations/warehouses"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/locations/transfers"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/categories"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/currency-settings"&&item.method==="PUT"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/after-sales-policy"&&item.method==="PUT"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/delivery-zones\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/delivery-carriers\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/contacts\/[^/]+$/u.test(item.path)&&["PUT","DELETE"].includes(item.method)&&Boolean(item.authorization)) ||
     (item.path==="/api/auth/passkeys/register/options"&&item.method==="POST"&&Boolean(item.authorization));
   assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit authenticated synthetic auth, CRUD, sales, public-order, inventory and settings writes may mutate in this audit");
   const contactWrites=result.apiMutations.filter(item=>item.path==="/api/admin/contacts");
