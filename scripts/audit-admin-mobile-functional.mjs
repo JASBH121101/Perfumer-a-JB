@@ -3093,9 +3093,14 @@ await context.addInitScript(()=>{
   await fillDateSegments(page.locator("#purchase-form"),"#purchase-date",purchaseDate);
   await verifyButton(page.locator("#purchase-submit"),async()=>{
     await page.waitForFunction(()=>document.querySelector("#purchase-message")?.textContent.includes("Compra registrada"),null,{timeout:10000});
-    await page.locator("#supplier-module-menu [data-supplier-open=\"history\"]").click();
-    await page.waitForFunction(()=>document.querySelector("#purchases-list")?.textContent.includes("QA-PURCHASE-BUTTON-001"),null,{timeout:8000});
-  },"Purchase submit records the synthetic purchase and surfaces it in purchase history");
+  },"Purchase submit records the synthetic purchase and reports the saved result");
+  await verifyButton(page.locator("#supplier-purchase-view [data-supplier-back]"),async()=>{
+    await page.locator("#supplier-module-menu").waitFor({state:"visible"});
+  },"Purchase return button restores the supplier operations menu");
+  await verifyButton(page.locator('#supplier-module-menu [data-supplier-open="history"]'),async()=>{
+    await page.locator('[data-supplier-view="history"]').waitFor({state:"visible"});
+    await page.waitForFunction(()=>document.querySelector("#purchase-history-table")?.textContent.includes("QA-PURCHASE-BUTTON-001"),null,{timeout:8000});
+  },"Purchase history menu shows the newly registered synthetic invoice");
 
   // Location write controls operate only on the Playwright in-memory fixtures.
   await navigateModule("inventory");
