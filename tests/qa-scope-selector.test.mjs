@@ -749,3 +749,13 @@ test("Standalone password authentication changes require the integral Admin suit
   assert.equal(result.runBrowser, true);
   assert.equal(result.runProjectAudit, true);
 });
+
+test("PC desktop visual audit script selects its focused browser contracts", () => {
+  const result = classifyChangedFiles(
+    ["scripts/audit-pc-desktop-with-current-engine.mjs"],
+    { availableTests }
+  );
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.audits.remote, true);
+  assert.ok(result.areas.includes("pc-desktop-visual-audit"));
+});\n
