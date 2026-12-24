@@ -278,6 +278,14 @@ jobs:
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_install == 'true'
         run: npm install --no-audit --no-fund
 
+      - name: Exponer Playwright como dependencia ESM local para auditorías
+        if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/node_modules"
+          ln -sfn "$RUNNER_TEMP/jb-expert-qa/node_modules/playwright" "$GITHUB_WORKSPACE/node_modules/playwright"
+          node --input-type=module -e 'const { chromium } = await import("playwright"); if (typeof chromium.launch !== "function") process.exit(1); console.log("Playwright ESM local disponible para las auditorías.");'
+
       - name: Ejecutar pruebas de contrato y migración — suite seleccionada
         if: steps.qa_scope.outputs.run_tests == 'true'
         env:

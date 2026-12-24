@@ -2,11 +2,7 @@ import assert from "node:assert/strict";
 import { auditCreativeStudio } from "./lib/audit-admin-creative-studio.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
-import { pathToFileURL } from "node:url";
-
-const playwrightModule=process.env.PLAYWRIGHT_MODULE;
-if(!playwrightModule)throw new Error("PLAYWRIGHT_MODULE is required");
-const {chromium}=await import(pathToFileURL(resolve(playwrightModule)).href);
+const { chromium } = await import("playwright");
 const args=process.argv.slice(2);
 const readArg=(name,fallback)=>{const value=args.find(arg=>arg.startsWith("--"+name+"="));return value?value.slice(name.length+3):fallback;};
 const baseUrl=new URL(readArg("url",process.env.TARGET_URL||"http://127.0.0.1:8787/"));

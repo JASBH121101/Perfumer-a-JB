@@ -1,14 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { isPdfDesignChooserVisible } from "./lib/pdf-design-chooser-state.mjs";
 
-const playwrightModule = process.env.PLAYWRIGHT_MODULE;
 const axeScriptPath = process.env.AXE_SCRIPT;
-if (!playwrightModule || !axeScriptPath) {
-  throw new Error("PLAYWRIGHT_MODULE and AXE_SCRIPT are required");
-}
-const { chromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
+if (!axeScriptPath) throw new Error("AXE_SCRIPT is required");
+const { chromium } = await import("playwright");
 
 const args = process.argv.slice(2);
 const readArg = (name, fallback) => {

@@ -1,10 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-
-const playwrightModule = process.env.PLAYWRIGHT_MODULE;
-if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE is required");
-const { chromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
+const { chromium } = await import("playwright");
 
 const args = process.argv.slice(2);
 const readArg = (name, fallback) => {
