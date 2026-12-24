@@ -81,3 +81,11 @@ test("Functional and responsive PR audits run before the non-blocking Chromium p
   }
   assert.match(stepBlock("Comparar rendimiento y accesibilidad con Chromium"), /continue-on-error: true/u);
 });
+
+test("QA concurrency isolates event and source commit so stale runs cannot cancel current certification", () => {
+  const block = workflow.slice(workflow.indexOf("concurrency:"), workflow.indexOf("\njobs:"));
+  assert.ok(block.includes("github.event_name"));
+  assert.ok(block.includes("github.event.pull_request.number || github.ref"));
+  assert.ok(block.includes("github.event.pull_request.head.sha || github.sha"));
+  assert.match(block, /cancel-in-progress: true/u);
+});
