@@ -810,7 +810,7 @@ jobs:
             audit_admin_navigation=${{ steps.audit_admin_navigation.outcome || 'skipped' }}
             audit_admin_pwa=${{ steps.audit_admin_pwa.outcome || 'skipped' }}
             audit_admin_storefront_settings=${{ steps.audit_admin_storefront_settings.outcome || 'skipped' }}
-            audit_admin_mobile_functional=${{ steps.audit_admin_mobile_functional.outcome || 'skipped' }}
+            audit_admin_mobile_functional=${{ steps.audit_admin_mobile_functional.conclusion || 'skipped' }}
             audit_storefront_variants=${{ steps.audit_storefront_variants.outcome || 'skipped' }}
             audit_admin_catalog_settings=${{ steps.audit_admin_catalog_settings.outcome || 'skipped' }}
             audit_catalog_navigation=${{ steps.audit_catalog_navigation.outcome || 'skipped' }}
