@@ -1507,36 +1507,6 @@ test("Admin audit source stays ESM-valid after the expanded button verification 
 });
 
 
-test("Admin mobile button sweep verifies combo, supplier and purchase controls against isolated fixtures", () => {
-  for (const evidence of [
-    "Catalog bundles card opens the bundle management view",
-    "Bundle refresh loads synthetic products and the current bundle list",
-    "Bundle form stores its component recipe and lists the new synthetic combo",
-    "Catalog suppliers card opens supplier procurement",
-    "Supplier menu opens the registration form",
-    "Supplier save creates and reloads the synthetic supplier directory",
-    "Supplier registration return button restores the supplier menu",
-    "Supplier menu opens purchase registration",
-    "Purchase Add Item adds the selected product and quantity to the purchase cart",
-    "Purchase submit records the synthetic purchase and reports the saved result",
-    "Purchase return button restores the supplier operations menu",
-    "Purchase history menu shows the newly registered synthetic invoice",
-  ]) assert.ok(audit.includes(evidence), "Missing procurement or bundle result assertion: " + evidence);
-  assert.ok(audit.includes('page.route("**/api/admin/commerce/products"'));
-  assert.ok(audit.includes('page.route("**/api/admin/commerce/bundles**"'));
-  assert.ok(audit.includes('page.route("**/api/admin/suppliers**"'));
-  assert.ok(audit.includes('page.route("**/api/admin/purchases*"'));
-  for (const route of [
-    'item.path==="/api/admin/commerce/bundles"',
-    'item.path==="/api/admin/suppliers"',
-    'item.path==="/api/admin/purchases"',
-  ]) assert.ok(audit.includes(route), "The local write allowlist is missing " + route);
-  assert.ok(audit.includes('const qaCommerce='));
-  assert.ok(audit.includes('const qaSuppliers='));
-  assert.ok(audit.includes('const qaPurchases='));
-});
-
-
 test("Admin mobile sweep validates bundle, supplier and purchase create paths without external persistence", () => {
   for (const evidence of [
     "Catalog bundles card opens the bundle management view",
