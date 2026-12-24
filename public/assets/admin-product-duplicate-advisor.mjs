@@ -147,7 +147,7 @@ export function findPossibleProductDuplicates({
 
 function createElement(tag, className, text) {
   const element = document.createElement(tag);
-  if (className) element.className = className;
+  if (className) element.classList.add(...String(className).split(/\s+/u).filter(Boolean));
   if (text !== undefined) element.textContent = text;
   return element;
 }

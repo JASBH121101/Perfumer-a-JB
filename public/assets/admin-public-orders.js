@@ -55,7 +55,7 @@ let orderLoadSequence = 0;
 
 function node(tag, className = "", text = "") {
   const element = document.createElement(tag);
-  if (className) element.className = className;
+  if (className) element.classList.add(...String(className).split(/\s+/u).filter(Boolean));
   if (text !== undefined && text !== null) element.textContent = String(text);
   return element;
 }

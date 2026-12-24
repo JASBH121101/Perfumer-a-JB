@@ -6,7 +6,7 @@ const API_ROOT = API_BASE_URL
 
 function element(tag, className = "", text = "") {
   const item = document.createElement(tag);
-  if (className) item.className = className;
+  if (className) item.classList.add(...String(className).split(/\s+/u).filter(Boolean));
   if (text) item.textContent = String(text);
   return item;
 }

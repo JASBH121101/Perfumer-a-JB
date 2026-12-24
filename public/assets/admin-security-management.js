@@ -16,7 +16,7 @@ let loading = false;
 
 function node(tag, className = "", value = "") {
   const element = document.createElement(tag);
-  if (className) element.className = className;
+  if (className) element.classList.add(...String(className).split(/\s+/u).filter(Boolean));
   if (value !== undefined && value !== null) element.textContent = String(value);
   return element;
 }

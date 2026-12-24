@@ -13,7 +13,7 @@ let selectedQuoteCarrierId = "";
 
 const el = (tag, text = "", className = "") => {
   const item = document.createElement(tag);
-  if (className) item.className = className;
+  if (className) item.classList.add(...String(className).split(/\s+/u).filter(Boolean));
   item.textContent = String(text ?? "");
   return item;
 };
