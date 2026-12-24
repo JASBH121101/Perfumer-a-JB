@@ -102,7 +102,7 @@ await context.addInitScript(()=>{
     const observer=new MutationObserver(()=>snapshotInventory());
     observer.observe(document.documentElement,{
       subtree:true,childList:true,attributes:true,
-      attributeFilter:["hidden","disabled","aria-disabled","aria-hidden","aria-expanded","aria-pressed","aria-current","class","style","data-active-route","data-active-operation","data-operation-view","data-catalog-view","data-supplier-view"]
+      attributeFilter:["hidden","disabled","aria-disabled","aria-hidden","aria-expanded","aria-pressed","aria-checked","aria-current","class","style","data-active-route","data-active-operation","data-operation-view","data-catalog-view","data-supplier-view"]
     });
   };
   if(document.documentElement)startInventoryObserver();
@@ -115,7 +115,7 @@ await context.addInitScript(()=>{
     snapshotInventory();
     try{
       const before=describeButton(target);
-      const row={...before,routeBefore:before.route,ariaExpandedBefore:target.getAttribute("aria-expanded"),at:new Date().toISOString()};
+      const row={...before,routeBefore:before.route,ariaExpandedBefore:target.getAttribute("aria-expanded"),ariaPressedBefore:target.getAttribute("aria-pressed"),ariaCheckedBefore:target.getAttribute("aria-checked"),at:new Date().toISOString()};
       const rows=JSON.parse(sessionStorage.getItem(traceKey)||"[]");
       rows.push(row);
       sessionStorage.setItem(traceKey,JSON.stringify(rows.slice(-5000)));
@@ -125,12 +125,16 @@ await context.addInitScript(()=>{
         const current=target.isConnected?target:null;
         row.routeAfter=routeAfter;
         row.ariaExpandedAfter=current?.getAttribute("aria-expanded")??null;
+        row.ariaPressedAfter=current?.getAttribute("aria-pressed")??null;
+        row.ariaCheckedAfter=current?.getAttribute("aria-checked")??null;
         try{
           const latest=JSON.parse(sessionStorage.getItem(traceKey)||"[]");
           const last=latest[latest.length-1];
           if(last?.at===row.at&&last?.key===row.key){
             last.routeAfter=row.routeAfter;
             last.ariaExpandedAfter=row.ariaExpandedAfter;
+            last.ariaPressedAfter=row.ariaPressedAfter;
+            last.ariaCheckedAfter=row.ariaCheckedAfter;
             sessionStorage.setItem(traceKey,JSON.stringify(latest));
           }
         }catch{}
@@ -3491,6 +3495,28 @@ await context.addInitScript(()=>{
       const name="Navigation changed route from "+click.routeBefore+" to "+click.routeAfter;
       if(!names.includes(name))names.push(name);
       resultNamesByKey.set(click.key,names);
+    }
+    // ARIA toggle controls can be verified by an actual boolean state transition.
+    // Null, mixed, and unchanged values are deliberately excluded from outcome evidence.
+    const semanticToggleAssertions=clicks.flatMap(click=>{
+      const assertions=[];
+      for(const [attribute,beforeKey,afterKey] of [
+        ["aria-expanded","ariaExpandedBefore","ariaExpandedAfter"],
+        ["aria-pressed","ariaPressedBefore","ariaPressedAfter"],
+        ["aria-checked","ariaCheckedBefore","ariaCheckedAfter"]
+      ]){
+        const before=click[beforeKey],after=click[afterKey];
+        if(["true","false"].includes(before)&&["true","false"].includes(after)&&before!==after){
+          assertions.push({key:click.key,name:attribute+" changed from "+before+" to "+after});
+        }
+      }
+      return assertions;
+    });
+    for(const assertion of semanticToggleAssertions){
+      resultCountByKey.set(assertion.key,(resultCountByKey.get(assertion.key)||0)+1);
+      const names=resultNamesByKey.get(assertion.key)||[];
+      if(!names.includes(assertion.name))names.push(assertion.name);
+      resultNamesByKey.set(assertion.key,names);
     }
     const boundaryByKey=new Map();
     for(const assertion of buttonBoundaryAssertions){
