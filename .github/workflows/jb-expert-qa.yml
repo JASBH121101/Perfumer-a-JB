@@ -281,13 +281,14 @@ jobs:
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_install == 'true'
         run: npm install --no-audit --no-fund
 
-      - name: Exponer Playwright como dependencia ESM local para auditorías
+      - name: Exponer JB Expert QA y Playwright como dependencias ESM locales para auditorías
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         run: |
           set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/node_modules"
+          mkdir -p "$GITHUB_WORKSPACE/node_modules/@jb"
           ln -sfn "$RUNNER_TEMP/jb-expert-qa/node_modules/playwright" "$GITHUB_WORKSPACE/node_modules/playwright"
-          node --input-type=module -e 'const { chromium } = await import("playwright"); if (typeof chromium.launch !== "function") process.exit(1); console.log("Playwright ESM local disponible para las auditorías.");'
+          ln -sfn "$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa" "$GITHUB_WORKSPACE/node_modules/@jb/expert-qa"
+          node --input-type=module -e 'const [{ chromium }, { auditViewports }] = await Promise.all([import("playwright"), import("@jb/expert-qa")]); if (typeof chromium.launch !== "function" || typeof auditViewports !== "function") process.exit(1); console.log("Playwright y JB Expert QA ESM locales disponibles para las auditorías.");'
 
       - name: Ejecutar pruebas de contrato y migración — suite seleccionada
         id: contract_tests
