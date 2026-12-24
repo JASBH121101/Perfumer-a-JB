@@ -3105,7 +3105,9 @@ await context.addInitScript(()=>{
   },null,{timeout:8000});
   assert.equal(await page.locator("#purchase-currency").inputValue(),"NIO",
     "Purchase currency must inherit the selected supplier currency.");
-  await assertDisabled(page.locator("#purchase-currency"),"Purchase currency is locked to the selected supplier currency");
+  assert.equal(await page.locator("#purchase-currency").isDisabled(),true,
+    "Purchase currency must stay locked to the selected supplier currency.");
+  check("Purchase currency follows and locks to the selected supplier currency",{currency:"NIO"});
   await page.waitForFunction(()=>document.querySelectorAll("#purchase-product option").length>1,null,{timeout:8000});
   const purchaseProduct=await page.locator("#purchase-product option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
   assert.ok(purchaseProduct,"Purchase product selector must expose a synthetic catalog product.");
