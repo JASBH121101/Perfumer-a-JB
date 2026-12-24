@@ -3208,8 +3208,8 @@ await context.addInitScript(()=>{
   },"Currency settings save persists the new synthetic USD/NIO rate");
 
   await openOperationView("settings","contacts");
-  const contactsDetails=page.locator(".admin-settings-details").filter({has:page.locator("#contact-form")});
-  if(!(await contactsDetails.evaluate(node=>node.open)))await contactsDetails.locator(":scope > summary").click();
+  const extendedContactsDetails=page.locator(".admin-settings-details").filter({has:page.locator("#contact-form")});
+  if(!(await extendedContactsDetails.evaluate(node=>node.open)))await extendedContactsDetails.locator(":scope > summary").click();
   const contactEdit=page.locator('#contact-list [data-edit-contact="qa-contact-1"]');
   await verifyButton(contactEdit,async()=>{
     assert.equal(await page.locator("#contact-label").inputValue(),"QA WhatsApp");
