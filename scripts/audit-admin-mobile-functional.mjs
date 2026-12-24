@@ -167,7 +167,10 @@ try{
     let activeView=await panel.getAttribute("data-active-operation");
     if(!isOperationMenu(activeView)){
       assert.ok(activeView, "Admin module "+module+" must expose its active operation view before opening "+view);
-      await panel.locator('[data-operation-view="'+activeView+'"] [data-operation-back], [data-operation-view="'+activeView+'"] [data-admin-inline-close]').first().click();
+      const back=panel.locator('[data-operation-view="'+activeView+'"] [data-operation-back], [data-operation-view="'+activeView+'"] [data-admin-inline-close]').first();
+      await verifyButton(back,async()=>{
+        await page.waitForFunction(({module})=>document.querySelector('[data-admin-panel="'+module+'"]')?.dataset.activeOperation?.endsWith("-menu")===true,{module},{timeout:5000});
+      },"Admin "+module+" return control restores its operation menu");
       activeView=await panel.getAttribute("data-active-operation");
     }
     assert.ok(isOperationMenu(activeView), 'Expected an operation menu for "'+module+'", received "'+activeView+'".');
@@ -177,8 +180,8 @@ try{
     if(isOperationMenu(view))return;
     const opener=panel.locator('[data-operation-view="'+activeView+'"] [data-operation-open="'+view+'"]');
     assert.equal(await opener.count(),1,'Operation view "'+view+'" must be opened from "'+activeView+'" in "'+module+'".');
-    await opener.click();
-    await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
+    await verifyButton(opener,async()=>await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"}),
+      "Admin "+module+" menu opens "+view);
   };
   const openProductDeleteAction=async productId=>{
     const row=page.locator('#products-table tr:has([data-delete="'+productId+'"])');
@@ -432,7 +435,15 @@ await context.addInitScript(()=>{
       return navigation?.dataset.initialized==="true"&&(isVisible(menuToggle)||desktopNavigationVisible);
     },null,{timeout:10000});
     if(!(await toggle.isVisible()))return;
-    if(await toggle.getAttribute("aria-expanded")!=="true")await toggle.click();
+    if(await toggle.getAttribute("aria-expanded")!=="true"){
+      await verifyButton(toggle,async()=>await page.waitForFunction(()=>{
+        const navigation=document.querySelector(".admin-nav");
+        return document.body.classList.contains("admin-nav-open")&&
+          document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="true"&&
+          navigation?.getAttribute("aria-hidden")==="false"&&
+          getComputedStyle(navigation).visibility==="visible";
+      },null,{timeout:5000}),"Admin mobile menu toggle opens the navigation drawer");
+    }
     await page.waitForFunction(()=>{
       const navigation=document.querySelector(".admin-nav");
       return document.body.classList.contains("admin-nav-open")&&
@@ -445,8 +456,8 @@ await context.addInitScript(()=>{
     await openMobileNavigation();
     const target=nav.locator('[data-admin-nav="'+section+'"]');
     await target.waitFor({state:"visible",timeout:5000});
-    await target.click();
-    await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeRoute===section,section,{timeout:5000});
+    await verifyButton(target,async()=>await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeRoute===section,section,{timeout:5000}),
+      "Admin navigation opens the "+section+" route");
   };
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
   assert.equal(navPosition,"fixed","Mobile Admin drawer must be fixed in the viewport");
@@ -454,9 +465,9 @@ await context.addInitScript(()=>{
   const navigationBackdrop=page.locator("#admin-nav-backdrop");
   const backdropBounds=await navigationBackdrop.boundingBox();
   assert.ok(backdropBounds&&backdropBounds.width>320,"The mobile navigation backdrop must cover the area outside the drawer.");
-  await navigationBackdrop.click({position:{x:backdropBounds.width-8,y:Math.max(8,backdropBounds.height/2)}});
-  await page.waitForFunction(()=>!document.body.classList.contains("admin-nav-open")&&
-    document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false",null,{timeout:5000});
+  await verifyButton(navigationBackdrop,async()=>await page.waitForFunction(()=>!document.body.classList.contains("admin-nav-open")&&
+    document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false",null,{timeout:5000}),
+    "Admin navigation backdrop closes the drawer");
   check("Tapping the mobile navigation backdrop closes the drawer and restores ARIA state");
   await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
