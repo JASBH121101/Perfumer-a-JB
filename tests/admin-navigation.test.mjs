@@ -34,7 +34,7 @@ test("Admin exposes fourteen logical routes over ten physical panels, with Secur
   assert.match(html, /id="admin-panel-pdf"[^>]*aria-labelledby="admin-nav-catalog"/u);
   assert.match(html, /id="admin-nav-security"[^>]*data-admin-nav="security"[^>]*aria-controls="admin-panel-security"/u);
   assert.match(html, /id="admin-panel-security"[^>]*data-admin-panel="security"[^>]*role="region"/u);
-  assert.match(html, /admin-navigation\.js\?v=20261224-creative-lazy-v1\&security-panel=20261221-security-panel-v3/u);
+  assert.match(html, /admin-navigation\.js\?v=20261224-creative-lazy-v1&security-panel=20261221-security-panel-v3/u);
   assert.match(html, /admin-catalog-navigation\.js\?v=20261221-purchases-pdf-bundles-v2/u);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
