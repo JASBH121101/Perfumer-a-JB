@@ -288,6 +288,8 @@ jobs:
           node --input-type=module -e 'const { chromium } = await import("playwright"); if (typeof chromium.launch !== "function") process.exit(1); console.log("Playwright ESM local disponible para las auditorías.");'
 
       - name: Ejecutar pruebas de contrato y migración — suite seleccionada
+        id: contract_tests
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_tests == 'true'
         env:
           QA_RUN_FULL: ${{ steps.qa_scope.outputs.run_full }}
@@ -304,10 +306,13 @@ jobs:
           fi
 
       - name: Validar configuración y bundle del Worker sin desplegar
+        id: worker_dry_run
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_worker == 'true'
         run: npx wrangler deploy --dry-run --config wrangler.api.toml
 
       - name: Ejecutar JB Expert QA — auditoría del proyecto
+        id: project_audit
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_project_audit == 'true'
         # Keep the score result for the final gate; its early failure must not skip independent browser audits.
         continue-on-error: true
@@ -320,6 +325,8 @@ jobs:
             --output=.jb-expert-qa/reports/project-audit.json
 
       - name: Preparar baseline anterior al cambio para comparación de rendimiento
+        id: prepare_performance_baseline
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_performance == 'true'
         env:
           BASELINE_SHA: ${{ github.event.before || github.event.pull_request.base.sha || '' }}
@@ -341,6 +348,8 @@ jobs:
 
       # One browser installation is shared by every Chromium audit in this JB Expert QA job.
       - name: Instalar Chromium para la suite visual de JB Expert QA
+        id: install_audit_chromium
+        continue-on-error: true
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
@@ -356,6 +365,8 @@ jobs:
           fi
 
       - name: Iniciar previews aisladas de main y de la rama optimizada
+        id: start_performance_previews
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_performance == 'true'
         run: |
           set -euo pipefail
@@ -382,6 +393,8 @@ jobs:
           done
 
       - name: Comparar rendimiento y accesibilidad con Chromium
+        id: performance_comparison
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_performance == 'true'
         env:
           AXE_SCRIPT: ${{ runner.temp }}/jb-expert-qa/node_modules/axe-core/axe.min.js
@@ -407,6 +420,8 @@ jobs:
             --output=.jb-expert-qa/reports/live-end-to-end-performance.json
 
       - name: Detener previews temporales
+        id: stop_performance_previews
+        continue-on-error: true
         if: always() && steps.qa_scope.outputs.run_performance == 'true'
         run: |
           for pid_file in "$RUNNER_TEMP/perf-baseline-server.pid" "$RUNNER_TEMP/perf-candidate-server.pid"; do
@@ -416,6 +431,8 @@ jobs:
           done
 
       - name: Iniciar preview local aislada para auditoría visual de la PR
+        id: start_pr_preview
+        continue-on-error: true
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_preview == 'true'
         run: |
           set -euo pipefail
@@ -438,6 +455,8 @@ jobs:
           echo "Preview visual local lista. API sintética GET-only; sin conexiones a Neon/R2/producción."
 
       - name: Medir centrado geométrico del hero MAISON JB con Chromium
+        id: audit_hero_centering
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_storefront_layout == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -450,6 +469,8 @@ jobs:
             --screenshots=.jb-expert-qa/reports/maison-jb-hero-evidence
 
       - name: Render visual de escenarios MAISON JB — cuatro pedestales y dos tonos de frasco
+        id: audit_studio_compositions
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_storefront_layout == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -462,6 +483,8 @@ jobs:
             --screenshots=.jb-expert-qa/reports/studio-compositions
 
       - name: Auditoría responsive + accesibilidad — catálogo público (PR)
+        id: audit_storefront_browser
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_storefront_visual == 'true'
         run: |
           set -euo pipefail
@@ -477,6 +500,8 @@ jobs:
           test -s .jb-expert-qa/reports/browser-audit.json
 
       - name: Auditoría funcional del hero de marca estático — PC, tablet y móvil (PR)
+        id: audit_storefront_hero
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_storefront_visual == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -489,6 +514,8 @@ jobs:
             --screenshots=.jb-expert-qa/reports/maison-jb-static-hero-evidence
 
       - name: Auditoría responsive + accesibilidad — Admin simulado (PR)
+        id: audit_admin_browser
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_browser == 'true'
         run: |
           set -euo pipefail
@@ -504,6 +531,8 @@ jobs:
           test -s .jb-expert-qa/reports/admin-browser-audit.json
 
       - name: Matriz responsive de las catorce rutas Admin (PR)
+        id: audit_admin_responsive
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_responsive == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -516,6 +545,8 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-module-responsive-evidence
 
       - name: Auditoría funcional de navegación fija — Admin (PR)
+        id: audit_admin_navigation
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_navigation == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -528,6 +559,8 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-fixed-navigation-evidence
 
       - name: Auditoría PWA instalable y fallback offline — Admin (PR)
+        id: audit_admin_pwa
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_pwa == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -538,6 +571,8 @@ jobs:
             --output=.jb-expert-qa/reports/admin-pwa.json
 
       - name: Prueba funcional Admin — configuración de tienda sintética (PR)
+        id: audit_admin_storefront_settings
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_storefront_settings == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -550,6 +585,8 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-functional-evidence
 
       - name: Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)
+        id: audit_admin_mobile_functional
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_mobile_functional == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -562,6 +599,8 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-mobile-functional-evidence
 
       - name: Matriz visual de plantillas y campañas del catálogo (PR)
+        id: audit_storefront_variants
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_storefront_variants == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -574,6 +613,8 @@ jobs:
             --screenshots=.jb-expert-qa/reports/storefront-variant-evidence
 
       - name: Auditoría funcional del catálogo, configuraciones y contactos (PR)
+        id: audit_admin_catalog_settings
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_catalog_settings == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -586,6 +627,8 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-catalog-settings-evidence
 
       - name: Auditoría de navegación e historial del catálogo público (PR)
+        id: audit_catalog_navigation
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_catalog_navigation == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -596,6 +639,8 @@ jobs:
             --output=.jb-expert-qa/reports/catalog-product-navigation.json
 
       - name: Auditoría funcional del visor de imágenes (PR)
+        id: audit_product_image_viewer
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_product_image_viewer == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -606,6 +651,8 @@ jobs:
             --output=.jb-expert-qa/reports/product-image-lightbox.json
 
       - name: Auditoría de foco del asesor público (PR)
+        id: audit_public_advisor_focus
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_public_advisor_focus == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -616,6 +663,8 @@ jobs:
             --output=.jb-expert-qa/reports/public-advisor-focus.json
 
       - name: Auditoría comercial del catálogo público — pedido WhatsApp y PDF
+        id: audit_public_commercial_flow
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_public_commercial_flow == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -626,6 +675,8 @@ jobs:
             --output=.jb-expert-qa/reports/public-commercial-flow.json
 
       - name: Auditoría responsive y accesibilidad JB Expert QA — preview local (PR)
+        id: audit_full_browser
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_full == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -642,6 +693,8 @@ jobs:
             --output=.jb-expert-qa/reports/browser-audit.json
 
       - name: Detener preview visual local de la PR
+        id: stop_pr_preview
+        continue-on-error: true
         if: always() && steps.qa_scope.outputs.run_preview == 'true'
         run: |
           if [[ -f "$RUNNER_TEMP/visual-preview-server.pid" ]]; then
@@ -649,6 +702,8 @@ jobs:
           fi
 
       - name: Ejecutar auditoría responsive y accesibilidad
+        id: audit_remote_browser
+        continue-on-error: true
         if: steps.qa_scope.outputs.run_remote == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         env:
           TARGET_URL: ${{ inputs.target_url || 'https://perfumeria-jb.pages.dev/' }}
@@ -670,6 +725,7 @@ jobs:
             --output=.jb-expert-qa/reports/browser-audit.json
 
       - name: Aplicar veredicto final de JB Expert QA — cobertura y score estático
+        id: project_audit_gate
         if: always() && steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_project_audit == 'true'
         run: |
           set -euo pipefail
@@ -728,6 +784,63 @@ jobs:
           path: .jb-expert-qa/reports/storefront-variant-evidence/
           if-no-files-found: ignore
           retention-days: 1
+
+      - name: Consolidar resultado de todas las auditorías
+        if: always() && steps.source.outputs.found == 'true'
+        env:
+          AUDIT_OUTCOMES: |
+            contract_tests=${{ steps.contract_tests.outcome || 'skipped' }}
+            worker_dry_run=${{ steps.worker_dry_run.outcome || 'skipped' }}
+            project_audit=${{ steps.project_audit.outcome || 'skipped' }}
+            prepare_performance_baseline=${{ steps.prepare_performance_baseline.outcome || 'skipped' }}
+            install_audit_chromium=${{ steps.install_audit_chromium.outcome || 'skipped' }}
+            start_performance_previews=${{ steps.start_performance_previews.outcome || 'skipped' }}
+            performance_comparison=${{ steps.performance_comparison.outcome || 'skipped' }}
+            stop_performance_previews=${{ steps.stop_performance_previews.outcome || 'skipped' }}
+            start_pr_preview=${{ steps.start_pr_preview.outcome || 'skipped' }}
+            audit_hero_centering=${{ steps.audit_hero_centering.outcome || 'skipped' }}
+            audit_studio_compositions=${{ steps.audit_studio_compositions.outcome || 'skipped' }}
+            audit_storefront_browser=${{ steps.audit_storefront_browser.outcome || 'skipped' }}
+            audit_storefront_hero=${{ steps.audit_storefront_hero.outcome || 'skipped' }}
+            audit_admin_browser=${{ steps.audit_admin_browser.outcome || 'skipped' }}
+            audit_admin_responsive=${{ steps.audit_admin_responsive.outcome || 'skipped' }}
+            audit_admin_navigation=${{ steps.audit_admin_navigation.outcome || 'skipped' }}
+            audit_admin_pwa=${{ steps.audit_admin_pwa.outcome || 'skipped' }}
+            audit_admin_storefront_settings=${{ steps.audit_admin_storefront_settings.outcome || 'skipped' }}
+            audit_admin_mobile_functional=${{ steps.audit_admin_mobile_functional.outcome || 'skipped' }}
+            audit_storefront_variants=${{ steps.audit_storefront_variants.outcome || 'skipped' }}
+            audit_admin_catalog_settings=${{ steps.audit_admin_catalog_settings.outcome || 'skipped' }}
+            audit_catalog_navigation=${{ steps.audit_catalog_navigation.outcome || 'skipped' }}
+            audit_product_image_viewer=${{ steps.audit_product_image_viewer.outcome || 'skipped' }}
+            audit_public_advisor_focus=${{ steps.audit_public_advisor_focus.outcome || 'skipped' }}
+            audit_public_commercial_flow=${{ steps.audit_public_commercial_flow.outcome || 'skipped' }}
+            audit_full_browser=${{ steps.audit_full_browser.outcome || 'skipped' }}
+            stop_pr_preview=${{ steps.stop_pr_preview.outcome || 'skipped' }}
+            audit_remote_browser=${{ steps.audit_remote_browser.outcome || 'skipped' }}
+            project_audit_gate=${{ steps.project_audit_gate.outcome || 'skipped' }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const outcomes = String(process.env.AUDIT_OUTCOMES || "")
+            .split(String.fromCharCode(10))
+            .map(line => line.trim())
+            .filter(Boolean)
+            .map(line => {
+              const separator = line.indexOf("=");
+              return { name: line.slice(0, separator), outcome: line.slice(separator + 1) };
+            });
+          const failed = outcomes.filter(item => ["failure", "cancelled", "timed_out"].includes(item.outcome));
+          const executed = outcomes.filter(item => item.outcome !== "skipped");
+          const skipped = outcomes.filter(item => item.outcome === "skipped");
+          console.log("Auditorías ejecutadas:", executed.length);
+          console.log("Auditorías omitidas por alcance/evento:", skipped.map(item => item.name).join(", ") || "ninguna");
+          for (const item of outcomes) console.log(item.name + ": " + item.outcome);
+          if (failed.length) {
+            console.error("La auditoría consolidada detectó pasos fallidos:", failed.map(item => item.name).join(", "));
+            process.exit(1);
+          }
+          console.log("Todas las auditorías ejecutadas terminaron sin fallos de proceso.");
+          NODE
 
   dependency-audit:
     name: Auditoría de dependencias (independiente)
