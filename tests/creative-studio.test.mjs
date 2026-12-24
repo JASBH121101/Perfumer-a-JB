@@ -106,3 +106,16 @@ test("Removing saved designs does not delete assets after a failed list write an
   assert.match(remove, /Promise\.allSettled/u);
   assert.match(remove, /Diseño eliminado, pero no se pudo limpiar/u);
 });
+
+test("Saving a design keeps the previous image keys intact when local metadata storage fails", () => {
+  const saveStart = studio.indexOf("async function saveDesign()");
+  const saveEnd = studio.indexOf("async function loadDesign", saveStart);
+  const save = studio.slice(saveStart, saveEnd);
+  assert.match(save, /const previousEntries = designs\(\)/u);
+  assert.match(save, /id \+ "-photo-" \+ suffix\(\)/u);
+  assert.match(save, /id \+ "-background-" \+ suffix\(\)/u);
+  assert.match(save, /newAssetKeys\.push\(photoKey\)[\s\S]*?await writeAsset\(photoKey/u);
+  assert.match(save, /newAssetKeys\.push\(backgroundKey\)[\s\S]*?await writeAsset\(backgroundKey/u);
+  assert.match(save, /if \(!saveDesignList\([\s\S]*?Promise\.allSettled\(newAssetKeys\.map\(deleteAsset\)\)/u);
+  assert.match(save, /const retainedKeys = new Set\([\s\S]*?const staleKeys = \[old\?\.photoKey, old\?\.backgroundKey\][\s\S]*?Promise\.allSettled\(staleKeys\.map\(deleteAsset\)\)/u);
+});
