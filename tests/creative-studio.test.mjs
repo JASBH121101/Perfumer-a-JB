@@ -23,6 +23,15 @@ test("Creative Studio is a private Admin route, separate from the public catalog
   assert.match(html, /admin-creative-studio\.css\?v=20261222-initial-editor-v1/u);
 });
 
+test("Creative Studio navigation control remains visibly actionable and has a verified route activation path", () => {
+  assert.match(html, /<button id="admin-nav-creative" type="button" data-admin-nav="creative" aria-controls="admin-panel-creative"/u);
+  assert.match(navigation, /creative:\\s*\\{\\s*panel:\\s*"creative",\\s*owner:\\s*"creative"\\s*\\}/u);
+  assert.match(navigation, /controls\\.forEach\\(button => \\{[\\s\\S]*?button\\.addEventListener\\("click", \\(\\) => \\{[\\s\\S]*?activateRoute\\(key, \\{ updateLocation: true \\}\\)/u);
+  assert.match(navigation, /panels\\.forEach\\(panel => \\{ panel\\.hidden = panel !== activePanel; \\}\\)/u);
+  assert.match(styles, /#admin-nav-creative\\s*\\{[\\s\\S]*?border:[^;]+;[\\s\\S]*?background:[^;]+;[\\s\\S]*?cursor:\\s*pointer/u);
+  assert.match(styles, /#admin-nav-creative\\[aria-current="page"\\]/u);
+});
+
 test("Creative Studio reads product data through the authenticated Admin products endpoint", () => {
   assert.match(studio, /readAdminSessionToken/u);
   assert.match(studio, /new URL\("admin\/products", apiRoot\)/u);
