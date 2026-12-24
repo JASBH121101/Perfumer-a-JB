@@ -1403,3 +1403,47 @@ html:not([data-theme="light"]) body[data-storefront-template][data-storefront-ca
 ) {
   border: 1px solid #D4AF37 !important;
 }
+
+
+/* Desktop QA remediation — readable catalog filters and explicit control boundaries. */
+@media (min-width:651px) {
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools .filter-control-label {
+    font-size:16px !important;
+    line-height:1.3 !important;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select:is(
+    #inspiration-filter,
+    #category-filter,
+    #family-filter,
+    #availability-filter
+  ) {
+    font-size:14px !important;
+    line-height:1.3 !important;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-theme-toggle {
+    font-size:14px !important;
+    line-height:1.25 !important;
+  }
+}
+
+/* Keep all four select controls distinguishable from their adjacent surface.
+   This completes the boundary treatment already used by category and availability. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is(
+  select#inspiration-filter,
+  select#category-filter,
+  select#family-filter,
+  select#availability-filter
+) {
+  border:1px solid #88672F !important;
+}
+
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is(
+  select#inspiration-filter,
+  select#category-filter,
+  select#family-filter,
+  select#availability-filter
+) {
+  border:1px solid #D4AF37 !important;
+}
