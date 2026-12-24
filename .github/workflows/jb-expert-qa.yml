@@ -123,7 +123,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: perfumeria-jb-expert-qa-${{ github.ref }}
+  # Isolate PR and push runs by the exact source commit. A delayed run for an older
+  # commit must not cancel the current PR's functional certification.
+  group: perfumeria-jb-expert-qa-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 
 jobs:
