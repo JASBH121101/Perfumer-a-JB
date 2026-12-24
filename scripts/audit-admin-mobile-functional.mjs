@@ -3107,8 +3107,8 @@ await context.addInitScript(()=>{
 
   // Location write controls operate only on the Playwright in-memory fixtures.
   await navigateModule("inventory");
-  const locationsPanel=page.locator("#admin-locations-panel");
-  if(!(await locationsPanel.evaluate(node=>node.open)))await locationsPanel.locator(":scope > summary").click();
+  const extendedLocationsPanel=page.locator("#admin-locations-panel");
+  if(!(await extendedLocationsPanel.evaluate(node=>node.open)))await extendedLocationsPanel.locator(":scope > summary").click();
   await page.waitForFunction(()=>document.querySelector("#locations-message")?.textContent==="Datos de ubicaciones actualizados.",null,{timeout:10000});
   const branchForm=page.locator("#location-branch-form");
   await branchForm.locator('[name="code"]').fill("QA-AUDIT-2");
