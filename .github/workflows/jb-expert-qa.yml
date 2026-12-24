@@ -9,6 +9,7 @@ on:
       - "feature/tienda-jb-block-*"
       - "feature/maison-jb-phase3-commercial-lines-foundation-20261214"
       - "feat/admin-*"
+      - "feat/maison-jb-creative-studio-20261222"
       - "feat/maison-jb-public-catalog-*"
     paths:
       - "*.html"
