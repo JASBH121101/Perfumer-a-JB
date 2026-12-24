@@ -3052,6 +3052,7 @@ await context.addInitScript(()=>{
   await page.locator("#category-template").selectOption(categoryTemplate);
   await verifyButton(page.locator("#category-form button[type=submit]"),async()=>{
     await page.waitForFunction(name=>document.querySelector("#category-list")?.textContent.includes(name),newCategoryName,{timeout:8000});
+    await page.waitForFunction(()=>/Categoría principal creada/u.test(document.querySelector("#admin-message")?.innerText||""),null,{timeout:8000});
     assert.match(await page.locator("#admin-message").innerText(),/Categoría principal creada/u);
   },"Catalog category form creates and lists a new synthetic category");
 
