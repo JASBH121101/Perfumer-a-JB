@@ -1,0 +1,50 @@
+name: Focused supplier purchase selector recertification
+
+on:
+  push:
+    branches:
+      - qa/purchase-selector-recertification
+    paths:
+      - ".github/workflows/purchase-selector-recertification.yml"
+      - "scripts/certify-purchase-selector-only.mjs"
+      - "public/admin/**"
+      - "public/assets/admin*.js"
+      - "public/assets/admin*.mjs"
+      - "scripts/performance-preview-server.mjs"
+      - "src/domain/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: purchase-selector-recertification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  purchase-selector:
+    name: Certificación aislada del selector de compras
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Instalar dependencias de la aplicación
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Instalar Playwright solo para esta certificación
+        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar únicamente la certificación del selector de compras
+        run: node scripts/certify-purchase-selector-only.mjs
