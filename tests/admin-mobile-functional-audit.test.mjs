@@ -1534,3 +1534,35 @@ test("Admin mobile button sweep verifies combo, supplier and purchase controls a
   assert.ok(audit.includes('const qaSuppliers='));
   assert.ok(audit.includes('const qaPurchases='));
 });
+
+
+test("Admin mobile sweep validates bundle, supplier and purchase create paths without external persistence", () => {
+  for (const evidence of [
+    "Catalog bundles card opens the bundle management view",
+    "Bundle refresh loads synthetic products and the current bundle list",
+    "Bundle form stores its component recipe and lists the new synthetic combo",
+    "Catalog suppliers card opens supplier procurement",
+    "Supplier menu opens the registration form",
+    "Supplier save creates and reloads the synthetic supplier directory",
+    "Supplier menu opens purchase registration",
+    "Purchase Add Item adds the selected product and quantity to the purchase cart",
+    "Purchase submit records the synthetic purchase and reports the saved result",
+    "Purchase return button restores the supplier operations menu",
+    "Purchase history menu shows the newly registered synthetic invoice",
+  ]) assert.ok(audit.includes(evidence), "Missing procurement/bundle result assertion: " + evidence);
+  for (const route of [
+    'page.route("**/api/admin/commerce/products"',
+    'page.route("**/api/admin/commerce/bundles**"',
+    'page.route("**/api/admin/suppliers**"',
+    'page.route("**/api/admin/purchases*"',
+  ]) assert.ok(audit.includes(route), "Missing synthetic local route: " + route);
+  for (const endpoint of [
+    'item.path==="/api/admin/commerce/bundles"',
+    'item.path==="/api/admin/suppliers"',
+    'item.path==="/api/admin/purchases"',
+  ]) assert.ok(audit.includes(endpoint), "Missing isolated write permission: " + endpoint);
+  assert.ok(audit.includes("const qaCommerce="));
+  assert.ok(audit.includes("const qaSuppliers="));
+  assert.ok(audit.includes("const qaPurchases="));
+  assert.ok(audit.includes('item.scope==="playwright-memory"'));
+});
