@@ -114,10 +114,27 @@ await context.addInitScript(()=>{
     if(!target)return;
     snapshotInventory();
     try{
+      const before=describeButton(target);
+      const row={...before,routeBefore:before.route,ariaExpandedBefore:target.getAttribute("aria-expanded"),at:new Date().toISOString()};
       const rows=JSON.parse(sessionStorage.getItem(traceKey)||"[]");
-      rows.push({...describeButton(target),at:new Date().toISOString()});
+      rows.push(row);
       sessionStorage.setItem(traceKey,JSON.stringify(rows.slice(-5000)));
-      queueMicrotask(snapshotInventory);
+      queueMicrotask(()=>{
+        snapshotInventory();
+        const routeAfter=document.querySelector("#dashboard")?.dataset.activeRoute||null;
+        const current=target.isConnected?target:null;
+        row.routeAfter=routeAfter;
+        row.ariaExpandedAfter=current?.getAttribute("aria-expanded")??null;
+        try{
+          const latest=JSON.parse(sessionStorage.getItem(traceKey)||"[]");
+          const last=latest[latest.length-1];
+          if(last?.at===row.at&&last?.key===row.key){
+            last.routeAfter=row.routeAfter;
+            last.ariaExpandedAfter=row.ariaExpandedAfter;
+            sessionStorage.setItem(traceKey,JSON.stringify(latest));
+          }
+        }catch{}
+      });
     }catch{}
   },true);
 });
@@ -3461,6 +3478,19 @@ await context.addInitScript(()=>{
       const names=resultNamesByKey.get(assertion.key)||[];
       if(assertion.name&&!names.includes(assertion.name))names.push(assertion.name);
       resultNamesByKey.set(assertion.key,names);
+    }
+    // Navigation controls can also be verified by the observed route transition
+    // caused by their own click. This is an outcome assertion, not click-only coverage.
+    const navigationAssertions=clicks.filter(click=>
+      click.routeBefore&&click.routeAfter&&click.routeBefore!==click.routeAfter&&
+      (String(click.dataAttributes||"").includes("data-admin-nav=")||String(click.id||"").startsWith("admin-nav-"))
+    );
+    for(const click of navigationAssertions){
+      resultCountByKey.set(click.key,(resultCountByKey.get(click.key)||0)+1);
+      const names=resultNamesByKey.get(click.key)||[];
+      const name="Navigation changed route from "+click.routeBefore+" to "+click.routeAfter;
+      if(!names.includes(name))names.push(name);
+      resultNamesByKey.set(click.key,names);
     }
     const boundaryByKey=new Map();
     for(const assertion of buttonBoundaryAssertions){
