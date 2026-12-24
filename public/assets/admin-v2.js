@@ -1681,7 +1681,8 @@ function renderPurchases() {
     const financialCells=canReadProcurement
       ?'<td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td>'
       :'<td hidden>—</td><td hidden>—</td><td hidden>—</td>';
-    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt||"—")+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName||"—")+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+paymentStatusLabel+conversion+'</td>'+financialCells+'<td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+paymentAction+'</div></td></tr>';
+    const invoiceReference=item.invoiceNumber?'<small class="purchase-invoice-number">Factura: '+escapeHtml(item.invoiceNumber)+'</small>':"";
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt||"—")+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName||"—")+'</td><td data-label="Detalle">'+invoiceReference+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+paymentStatusLabel+conversion+'</td>'+financialCells+'<td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+paymentAction+'</div></td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">'+(isPendingView?"No hay cuentas pendientes de pago.":"Todavía no hay compras registradas.")+'</td></tr>';
   host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
   host.querySelectorAll("[data-purchase-receive]").forEach(button=>button.addEventListener("click",()=>void openPurchaseReceive(button.dataset.purchaseReceive)));
