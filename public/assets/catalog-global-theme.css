@@ -1387,3 +1387,19 @@ html:not([data-theme="light"]) body[data-storefront-template][data-storefront-ca
   opacity: 1 !important;
   text-shadow: none !important;
 }
+
+/* MAISON JB — category and availability filters need a visible control boundary.
+   Their compact layouts intentionally share the wrapper fill, so retain a
+   theme-aware border with at least 3:1 contrast instead of relying on fill alone. */
+html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is(
+  select#category-filter,
+  select#availability-filter
+) {
+  border: 1px solid #88672F !important;
+}
+html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is(
+  select#category-filter,
+  select#availability-filter
+) {
+  border: 1px solid #D4AF37 !important;
+}
