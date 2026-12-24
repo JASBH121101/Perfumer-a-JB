@@ -121,7 +121,7 @@ test("The later desktop navigation stylesheet preserves the sidebar viewport cla
     assert.match(rule, /overflow-y:auto/u);
     assert.match(rule, /overflow-x:hidden/u);
   }
-  assert.match(html, /admin-mobile-pwa-navigation\\.css\\?v=20261224-desktop-sidebar-viewport-v2/u);
+  assert.match(html, /admin-mobile-pwa-navigation\.css\?v=20261224-desktop-sidebar-viewport-v2/u);
 });
 
 test("Desktop navigation stays sticky, is viewport-bounded and scrolls long menus internally", () => {
