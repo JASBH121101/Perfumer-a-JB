@@ -1436,7 +1436,7 @@ html[data-theme="light"] body[data-storefront-template][data-storefront-campaign
   select#family-filter,
   select#availability-filter
 ) {
-  border:1px solid #88672F !important;
+  border: 1px solid #88672F !important;
 }
 
 html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is(
@@ -1445,5 +1445,5 @@ html:not([data-theme="light"]) body[data-storefront-template][data-storefront-ca
   select#family-filter,
   select#availability-filter
 ) {
-  border:1px solid #D4AF37 !important;
+  border: 1px solid #D4AF37 !important;
 }
