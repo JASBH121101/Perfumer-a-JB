@@ -1154,9 +1154,9 @@ test("public category and availability filters keep a visible 3:1 control bounda
   const lightRule = globalThemeCss.slice(globalThemeCss.lastIndexOf('html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is('));
   const darkRule = globalThemeCss.slice(globalThemeCss.lastIndexOf('html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is('));
   assert.ok(lightRule.includes(controls), "Light theme must explicitly target both public filters.");
-  assert.match(lightRule, /border:\\s*1px solid #88672F !important;/u);
+  assert.ok(lightRule.includes("border: 1px solid #88672F !important;"));
   assert.ok(darkRule.includes(controls), "Dark theme must explicitly target both public filters.");
-  assert.match(darkRule, /border:\\s*1px solid #D4AF37 !important;/u);
+  assert.ok(darkRule.includes("border: 1px solid #D4AF37 !important;"));
   assert.ok(contrastRatio("#88672F", "#FFFDF9") >= 3, "Light filter boundary must meet WCAG non-text contrast.");
   assert.ok(contrastRatio("#D4AF37", "#1E1E1E") >= 3, "Dark filter boundary must meet WCAG non-text contrast.");
 });
