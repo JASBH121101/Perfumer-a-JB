@@ -38,7 +38,7 @@ jobs:
           package-manager-cache: false
 
       - name: Instalar dependencias de la aplicación
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: npm install --ignore-scripts --no-audit --no-fund
 
       - name: Instalar Playwright solo para esta certificación
         run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright
