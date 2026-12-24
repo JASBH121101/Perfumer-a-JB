@@ -117,7 +117,7 @@ test("The later desktop navigation stylesheet preserves the sidebar viewport cla
     .map(match => match[1]);
   assert.ok(desktopRules.length >= 2, "both desktop navigation stylesheet layers must be covered");
   for (const rule of desktopRules) {
-    assert.match(rule, /max-height:calc\\(100dvh - 320px\\)/u);
+    assert.match(rule, /max-height:calc\(100dvh - 320px\)/u);
     assert.match(rule, /overflow-y:auto/u);
     assert.match(rule, /overflow-x:hidden/u);
   }
