@@ -758,4 +758,4 @@ test("PC desktop visual audit script selects its focused browser contracts", () 
   assert.equal(result.runScopeGuard, false);
   assert.equal(result.audits.remote, true);
   assert.ok(result.areas.includes("pc-desktop-visual-audit"));
-});\n
+});
