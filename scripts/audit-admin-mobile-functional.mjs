@@ -334,12 +334,92 @@ try{
   ],transactions:[],sequence:0};
   const qaStaff={items:[],sequence:0,roles:[{roleKey:"warehouse",label:"Bodega"},{roleKey:"sales",label:"Ventas"},{roleKey:"support",label:"Atención"},{roleKey:"catalog",label:"Catálogo"},{roleKey:"manager",label:"Gerencia"}]};
   const qaBackups={items:[],sequence:0};
+  const qaCommerce={
+    products:[
+      {id:"qa-commerce-bundle",name:"QA Combo Comercial",sku:"BNDL-QA",isBundle:true},
+      {id:"qa-commerce-component-a",name:"QA Perfume Componente A",sku:"CMP-QA-A",isBundle:false},
+      {id:"qa-commerce-component-b",name:"QA Perfume Componente B",sku:"CMP-QA-B",isBundle:false}
+    ],
+    bundles:[]
+  };
+  const qaSuppliers={items:[],sequence:0};
+  const qaPurchases={items:[],sequence:0};
   const qaReviews={items:[
     {id:"qa-review-approve",title:"Fragancia QA",body:"Aroma equilibrado y buena duración.",rating:5,customerName:"Cliente QA uno",orderId:"qa-order-review-1",status:"pending"},
     {id:"qa-review-reject",title:"Opinión QA secundaria",body:"Texto sintético para validar moderación.",rating:3,customerName:"Cliente QA dos",orderId:"qa-order-review-2",status:"pending"}
   ]};
   const recordMock=(request,path)=>result.syntheticMockMutations.push({method:request.method(),path,authorization:request.headers()["authorization"]||null,scope:"playwright-memory"});
+
   const respond=(route,status,payload)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(payload)});
+  await page.route("**/api/admin/commerce/products",async route=>{
+    const request=route.request();
+    if(request.method()==="GET")return respond(route,200,{success:true,products:qaCommerce.products});
+    return route.fallback();
+  });
+  await page.route("**/api/admin/commerce/bundles**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname;
+    if(request.method()==="GET"&&path==="/api/admin/commerce/bundles")
+      return respond(route,200,{success:true,bundles:qaCommerce.bundles});
+    if(request.method()==="POST"&&path==="/api/admin/commerce/bundles"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const bundleProduct=qaCommerce.products.find(item=>item.id===String(body.bundleProductId||""));
+      const components=Array.isArray(body.components)?body.components:[];
+      if(!bundleProduct||!components.length)return respond(route,400,{message:"Combo QA incompleto."});
+      const normalized=components.map(item=>{
+        const product=qaCommerce.products.find(record=>record.id===String(item.productId||""));
+        return product?{productId:product.id,name:product.name,quantity:Number(item.quantity)}:null;
+      });
+      if(normalized.some(item=>!item||!Number.isSafeInteger(item.quantity)||item.quantity<1))
+        return respond(route,400,{message:"Componentes sintéticos inválidos."});
+      const bundle={bundleProductId:bundleProduct.id,name:bundleProduct.name,stockLimit:3,isActive:true,components:normalized};
+      qaCommerce.bundles.push(bundle);
+      return respond(route,201,{success:true,bundle});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/suppliers**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname;
+    if(request.method()==="GET"&&path==="/api/admin/suppliers")
+      return respond(route,200,{success:true,suppliers:qaSuppliers.items});
+    if(request.method()==="POST"&&path==="/api/admin/suppliers"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      if(String(body.name||"").trim().length<2||!body.currencyCode)
+        return respond(route,400,{success:false,message:"Proveedor QA incompleto."});
+      const supplier={id:"qa-supplier-"+(++qaSuppliers.sequence),name:String(body.name).trim(),contactName:String(body.contactName||""),phone:String(body.phone||""),email:String(body.email||""),country:String(body.country||""),city:String(body.city||""),supplierType:String(body.supplierType||"other"),currencyCode:String(body.currencyCode||"NIO"),paymentTerms:String(body.paymentTerms||""),notes:String(body.notes||""),isActive:body.isActive!==false,purchaseCount:0};
+      qaSuppliers.items.unshift(supplier);
+      return respond(route,201,{success:true,supplier});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/purchases*",async route=>{
+    const request=route.request(),url=new URL(request.url()),path=url.pathname;
+    if(path!=="/api/admin/purchases")return route.fallback();
+    if(request.method()==="GET"){
+      const rows=url.searchParams.get("pendingOnly")==="true"?qaPurchases.items.filter(item=>item.balance>0):qaPurchases.items;
+      return respond(route,200,{success:true,purchases:rows});
+    }
+    if(request.method()==="POST"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const supplier=qaSuppliers.items.find(item=>item.id===String(body.supplierId||""));
+      const rawItems=Array.isArray(body.items)?body.items:[];
+      if(!supplier||!rawItems.length)return respond(route,400,{success:false,message:"Compra QA incompleta."});
+      const items=rawItems.map((item,index)=>({
+        id:"qa-purchase-item-"+(index+1),productId:String(item.productId),productName:"QA Perfume CRUD Edited",
+        quantity:Number(item.quantity),unitCost:Number(item.unitCost)
+      }));
+      if(items.some(item=>!Number.isSafeInteger(item.quantity)||item.quantity<1||!Number.isFinite(item.unitCost)||item.unitCost<0))
+        return respond(route,400,{success:false,message:"Detalle de compra QA inválido."});
+      const total=items.reduce((sum,item)=>sum+item.quantity*item.unitCost,0)-Number(body.discount||0);
+      const paid=Number(body.initialPayment||0);
+      const purchase={id:"qa-purchase-"+(++qaPurchases.sequence),supplierId:supplier.id,supplierName:supplier.name,currency:String(body.currency||"NIO"),status:String(body.status||"received"),purchasedAt:String(body.purchasedAt||""),invoiceNumber:String(body.invoiceNumber||""),total,paid,balance:Math.max(0,total-paid),items,createdAt:new Date().toISOString(),dueDate:body.dueDate||null,notes:String(body.notes||"")};
+      qaPurchases.items.unshift(purchase);supplier.purchaseCount++;
+      return respond(route,201,{success:true,purchase});
+    }
+    return route.fallback();
+  });
   await page.route("**/api/admin/bank-accounts**",async route=>{
     const request=route.request(),path=new URL(request.url()).pathname,method=request.method();
     const accountMatch=path.match(/^\/api\/admin\/bank-accounts\/([^/]+)$/u);
