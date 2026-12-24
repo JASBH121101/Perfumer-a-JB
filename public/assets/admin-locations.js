@@ -307,8 +307,8 @@ if (panel) {
     try {
       await api("/api/admin/locations/branches", { method: "POST", body: data });
       form.reset();
-      setMessage("Sucursal creada con su bodega principal.");
       await loadAll();
+      setMessage("Sucursal creada con su bodega principal.");
     } catch (error) { setMessage(error.message, true); }
   });
 
@@ -320,8 +320,8 @@ if (panel) {
     try {
       await api("/api/admin/locations/warehouses", { method: "POST", body: data });
       form.reset();
-      setMessage("Bodega creada. Ingresá existencias mediante una transferencia.");
       await loadAll();
+      setMessage("Bodega creada. Ingresá existencias mediante una transferencia.");
     } catch (error) { setMessage(error.message, true); }
   });
 
