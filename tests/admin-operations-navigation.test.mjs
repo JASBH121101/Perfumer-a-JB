@@ -281,7 +281,7 @@ test("Payment reconciliation belongs to Finance and no longer sits inside Logist
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
   assert.match(html,/admin-operations-navigation\.js\?v=20261221-security-panel-v3/u);
-  assert.match(worker,/perfumeria-jb-admin-shell-v118/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v120/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/"\/assets\/admin-public-orders\.js"/u);
   assert.match(worker,/cache\.addAll\(STATIC_ASSETS\)/u);

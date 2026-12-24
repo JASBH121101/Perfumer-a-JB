@@ -1134,3 +1134,28 @@ test("product-detail labels keep readable contrast on light and dark catalog the
   assert.ok(globalThemeCss.includes("color: #FFF1C3 !important;"));
   assert.match(html, /label-contrast=20261223-v1/u);
 });
+
+test("public category and availability filters keep a visible 3:1 control boundary in both themes", () => {
+  const linearChannel = hex => {
+    const channel = Number.parseInt(hex, 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = color => {
+    const value = color.replace("#", "");
+    return 0.2126 * linearChannel(value.slice(0, 2)) +
+      0.7152 * linearChannel(value.slice(2, 4)) +
+      0.0722 * linearChannel(value.slice(4, 6));
+  };
+  const contrastRatio = (first, second) => {
+    const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
+    return (values[0] + 0.05) / (values[1] + 0.05);
+  };
+  const lightRule = globalThemeCss.slice(globalThemeCss.lastIndexOf('html[data-theme="light"] body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is('));
+  const darkRule = globalThemeCss.slice(globalThemeCss.lastIndexOf('html:not([data-theme="light"]) body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools :is('));
+  assert.ok(lightRule.includes("select#category-filter,") && lightRule.includes("select#availability-filter"), "Light theme must explicitly target both public filters.");
+  assert.ok(lightRule.includes("border: 1px solid #88672F !important;"));
+  assert.ok(darkRule.includes("select#category-filter,") && darkRule.includes("select#availability-filter"), "Dark theme must explicitly target both public filters.");
+  assert.ok(darkRule.includes("border: 1px solid #D4AF37 !important;"));
+  assert.ok(contrastRatio("#88672F", "#FFFDF9") >= 3, "Light filter boundary must meet WCAG non-text contrast.");
+  assert.ok(contrastRatio("#D4AF37", "#1E1E1E") >= 3, "Dark filter boundary must meet WCAG non-text contrast.");
+});

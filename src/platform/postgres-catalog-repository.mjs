@@ -255,6 +255,12 @@ export class PostgresCatalogRepository {
   async saveSaleOrder(...args) {
     return salesOperations.saveSaleOrder.apply(this, args);
   }
+  async saveCreditAdjustment(...args) {
+    return salesOperations.saveCreditAdjustment.apply(this, args);
+  }
+  async listSaleOrderAdjustments(...args) {
+    return salesOperations.listSaleOrderAdjustments.apply(this, args);
+  }
   async saveCreditPayment(...args) {
     return salesOperations.saveCreditPayment.apply(this, args);
   }

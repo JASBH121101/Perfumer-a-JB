@@ -822,6 +822,69 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.listSaleOrderPayments(normalizedId);
     },
 
+    async listSaleOrderAdjustments(orderId) {
+      if (typeof repository.listSaleOrderAdjustments !== "function") throw new Error("Credit adjustment history is not available in this repository");
+      const normalizedId = String(orderId ?? "").trim();
+      if (!normalizedId) throw new TypeError("La cuenta solicitada no es válida");
+      const order = typeof repository.getSaleOrder === "function"
+        ? await repository.getSaleOrder(normalizedId)
+        : (await repository.listSaleOrders({ orderId: normalizedId, limit: 1 }))[0] ?? null;
+      if (!order) throw new TypeError("La cuenta de crédito no existe");
+      return repository.listSaleOrderAdjustments(normalizedId);
+    },
+
+    async registerCreditAdjustment(orderId, input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Los datos de la condonación no son válidos");
+      const normalizedId = String(orderId ?? "").trim();
+      if (!normalizedId) throw new TypeError("La cuenta solicitada no es válida");
+      const order = typeof repository.getSaleOrder === "function"
+        ? await repository.getSaleOrder(normalizedId)
+        : (await repository.listSaleOrders({ orderId: normalizedId, limit: 1 }))[0] ?? null;
+      if (!order) throw new TypeError("La cuenta de crédito no existe");
+      if (order.paymentType !== "credit") throw new TypeError("Solo se puede condonar el saldo de una venta al crédito");
+      const reason = String(input.reason ?? "").trim().replace(/\s+/gu, " ");
+      if (reason.length < 3 || reason.length > 300) throw new TypeError("Indicá un motivo de condonación de entre 3 y 300 caracteres");
+      const enabledCurrencies = await repository.listEnabledCurrencies();
+      const currency = String(order.currency ?? "").toUpperCase();
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("La moneda de la cuenta ya no está habilitada");
+      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const numericAmount = Number(input.amount);
+      if (input.amount === undefined || input.amount === null || input.amount === "" ||
+          !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 999999999 ||
+          Math.abs(Math.round(numericAmount * precision) / precision - numericAmount) > 1e-8) {
+        throw new TypeError("El importe a condonar debe ser mayor que cero y válido para " + currency);
+      }
+      const amountMinor = Math.round(numericAmount * precision);
+      const balanceMinor = Number.isSafeInteger(order.balanceMinor)
+        ? order.balanceMinor
+        : Math.round(Number(order.balance ?? 0) * precision);
+      if (balanceMinor <= 0) throw new TypeError("Esta venta ya está liquidada; no tiene saldo que condonar");
+      if (amountMinor > balanceMinor) throw new TypeError("La condonación no puede superar el saldo pendiente de " + (balanceMinor / precision) + " " + currency);
+      const adjustedAt = String(input.adjustedAt ?? "").trim();
+      const parsedDate = /^\d{4}-\d{2}-\d{2}$/u.test(adjustedAt)
+        ? new Date(adjustedAt + "T12:00:00Z")
+        : null;
+      if (!parsedDate || !Number.isFinite(parsedDate.getTime()) ||
+          parsedDate.toISOString().slice(0, 10) !== adjustedAt ||
+          adjustedAt < String(order.soldAt ?? "")) {
+        throw new TypeError("La fecha de condonación debe ser válida y no anterior a la venta");
+      }
+      const createdAtValue = typeof clock === "function" ? clock() : new Date();
+      const createdAt = (createdAtValue instanceof Date ? createdAtValue : new Date(createdAtValue)).toISOString();
+      if (typeof repository.saveCreditAdjustment !== "function") throw new Error("Credit adjustment persistence is not available in this repository");
+      const updatedOrder = await repository.saveCreditAdjustment({
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        orderId: normalizedId,
+        amountMinor,
+        reason,
+        adjustedAt,
+        createdAt,
+      });
+      if (!updatedOrder) throw new TypeError("El saldo cambió durante la condonación. Actualizá la cartera e intentá de nuevo");
+      return updatedOrder;
+    },
+
     async registerCreditPayment(orderId, input) {
       if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Los datos del abono no son válidos");
       const normalizedId = String(orderId ?? "").trim();

@@ -52,3 +52,40 @@ test("High-risk workflow and architecture changes are explicitly mapped or fail 
   assert.ok(selector.includes('path.startsWith("scripts/") || path.startsWith(".github/workflows/")'));
   assert.ok(selector.includes('if (path.startsWith("tests/"))'));
 });
+
+test("Integral JB Expert QA applies the engine CLI coverage gate and allows the mobile audit to finish", () => {
+  assert.match(workflow, /project-audit:[\s\S]*?timeout-minutes: 35/u);
+  const gate = stepBlock("Aplicar veredicto final de JB Expert QA — cobertura y score estático");
+  for (const condition of [
+    "scope.assessmentStatus",
+    'scope.deadCodeAnalysis?.status === "partial"',
+    'scope.codeMetrics?.status === "partial"',
+    'scope.changeImpact?.status === "partial"',
+    "report.scoring?.passed === true && !coverageIncomplete"
+  ]) assert.ok(gate.includes(condition), "Final gate must reject incomplete audit coverage: " + condition);
+});
+
+test("Functional and responsive PR audits run before the non-blocking Chromium performance benchmark", () => {
+  const positions = [
+    "id: audit_admin_mobile_functional",
+    "id: audit_full_browser",
+    "id: prepare_performance_baseline",
+    "id: start_performance_previews",
+    "id: performance_comparison",
+    "id: stop_performance_previews",
+    "id: project_audit_gate"
+  ].map(marker => workflow.indexOf(marker));
+  assert.ok(positions.every(position => position >= 0), "Every QA stage must remain present.");
+  for (let index = 1; index < positions.length; index += 1) {
+    assert.ok(positions[index] > positions[index - 1], "Functional and responsive audits must precede performance comparison.");
+  }
+  assert.match(stepBlock("Comparar rendimiento y accesibilidad con Chromium"), /continue-on-error: true/u);
+});
+
+test("QA concurrency isolates event and source commit so stale runs cannot cancel current certification", () => {
+  const block = workflow.slice(workflow.indexOf("concurrency:"), workflow.indexOf("\njobs:"));
+  assert.ok(block.includes("github.event_name"));
+  assert.ok(block.includes("github.event.pull_request.number || github.ref"));
+  assert.ok(block.includes("github.event.pull_request.head.sha || github.sha"));
+  assert.match(block, /cancel-in-progress: true/u);
+});

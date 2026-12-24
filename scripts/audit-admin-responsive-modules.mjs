@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { ADMIN_ROUTE_PANEL_MAP } from "../public/assets/admin-route-access.mjs";
 
-const playwrightModule=process.env.PLAYWRIGHT_MODULE;
-if(!playwrightModule)throw new Error("PLAYWRIGHT_MODULE is required");
-const {chromium}=await import(pathToFileURL(resolve(playwrightModule)).href);
+const { chromium } = await import("playwright");
 const args=process.argv.slice(2);
 const readArg=(name,fallback)=>{const value=args.find(arg=>arg.startsWith("--"+name+"="));return value?value.slice(name.length+3):fallback;};
 const baseUrl=new URL(readArg("url",process.env.TARGET_URL||"http://127.0.0.1:8787/"));
@@ -36,6 +33,7 @@ const routes=[
   {key:"reports",panel:"home",owner:"home"},
   {key:"settings",panel:"settings",owner:"settings"},
   {key:"security",panel:"security",owner:"security"},
+  {key:"creative",panel:"creative",owner:"creative"},
 ];
 for (const route of routes) {
   const allowedPanels = ADMIN_ROUTE_PANEL_MAP[route.key];
@@ -601,7 +599,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           await page.screenshot({path:resolve(screenshotRoot,`${module}-mobile.png`),fullPage:true});
         }
       }
-      check("All thirteen logical Admin routes render without horizontal overflow",{viewport:viewport.name,theme,routes:routes.map(route=>route.key)});
+      check("All fourteen logical Admin routes render without horizontal overflow",{viewport:viewport.name,theme,routes:routes.map(route=>route.key)});
       if(viewport.width<=900)check("Mobile Admin drawer stays within viewport",{viewport:viewport.name,theme});
       await context.close();
     }

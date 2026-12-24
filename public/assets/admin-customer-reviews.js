@@ -33,7 +33,7 @@ if (panel) {
 
   function element(tag, className, value) {
     const node = document.createElement(tag);
-    if (className) node.className = className;
+    if (className) node.classList.add(...String(className).split(/\s+/u).filter(Boolean));
     if (value !== undefined) node.textContent = String(value);
     return node;
   }

@@ -4180,3 +4180,13 @@
 .admin-body form.form-grid .form-actions{gap:8px}
 
 .admin-body form.inline-form{gap:8px}
+
+
+/* Mobile product filters: two readable columns with a full-width search. */
+@media(max-width:650px){
+.product-list-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch;gap:9px;min-width:0;}
+.product-list-toolbar .product-search-field{grid-column:1/-1;}
+.product-list-toolbar label{display:grid;grid-template-rows:minmax(2.4em,auto) auto;align-content:start;gap:5px;min-width:0;max-width:100%;overflow:visible;}
+.product-list-toolbar label>span{display:block;min-width:0;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:none;line-height:1.2;}
+.product-list-toolbar select,.product-list-toolbar input{display:block;width:100%;min-width:0;max-width:100%;padding-inline:8px 20px;font-size:13px;text-overflow:ellipsis;}
+}

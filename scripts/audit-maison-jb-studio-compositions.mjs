@@ -10,10 +10,7 @@ function readFlag(name, fallback = "") {
 const targetUrl = readFlag("url", process.env.TARGET_URL || "http://127.0.0.1:8787/");
 const outputPath = readFlag("output", ".jb-expert-qa/reports/studio-compositions/visual-audit.json");
 const screenshotsDir = readFlag("screenshots", ".jb-expert-qa/reports/studio-compositions");
-const playwrightModule = process.env.PLAYWRIGHT_MODULE;
-if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE debe apuntar al módulo de Playwright instalado por JB Expert QA.");
-
-const { chromium } = await import(playwrightModule);
+const { chromium } = await import("playwright");
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
 try {
   const page = await browser.newPage({ viewport: { width: 900, height: 1200 }, deviceScaleFactor: 1 });

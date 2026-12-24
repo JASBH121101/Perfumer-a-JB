@@ -1400,7 +1400,7 @@ function renderCatalogSkeletons() {
       "catalog-skeleton-line catalog-skeleton-line-price"
     ]) {
       const placeholder = document.createElement("div");
-      placeholder.className = className;
+      placeholder.classList.add(...String(className).split(/\s+/u).filter(Boolean));
       card.append(placeholder);
     }
     fragment.append(card);

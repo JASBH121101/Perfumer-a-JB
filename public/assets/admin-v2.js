@@ -3,6 +3,7 @@ import { AROMATIC_PROFILE_OPTIONS, normalizeAromaticProfiles } from "./aromatic-
 import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, rankJbaeEvidenceSources, RESEARCH_ENGINE_VERSION } from "./admin-fragrance-assistant.mjs?v=20261222-audience-terminology-v1";
 import { createJbaeResearchCache, isJbaeResearchCacheReusable } from "./jbae-research-cache.mjs?v=20261217-indexeddb-b2-v2";
 import { initializeAdminProductDuplicateAdvisor } from "./admin-product-duplicate-advisor.mjs?v=20261221-jb-collection-adapt-v1";
+import { filterCreditAccounts, groupCreditOrdersByCustomer } from "./credit-portfolio.mjs?v=20261223-credit-accounts-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -1412,7 +1413,7 @@ function renderCuratedCollections() {
     ]) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = className;
+      button.classList.add(...String(className).split(/\s+/u).filter(Boolean));
       button.textContent = label;
       button.dataset["curated" + action[0].toUpperCase() + action.slice(1)] = collection.id;
       actions.append(button);
@@ -1680,7 +1681,8 @@ function renderPurchases() {
     const financialCells=canReadProcurement
       ?'<td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td>'
       :'<td hidden>—</td><td hidden>—</td><td hidden>—</td>';
-    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt||"—")+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName||"—")+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+paymentStatusLabel+conversion+'</td>'+financialCells+'<td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+paymentAction+'</div></td></tr>';
+    const invoiceReference=item.invoiceNumber?'<small class="purchase-invoice-number">Factura: '+escapeHtml(item.invoiceNumber)+'</small>':"";
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt||"—")+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName||"—")+'</td><td data-label="Detalle">'+invoiceReference+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+paymentStatusLabel+conversion+'</td>'+financialCells+'<td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+paymentAction+'</div></td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">'+(isPendingView?"No hay cuentas pendientes de pago.":"Todavía no hay compras registradas.")+'</td></tr>';
   host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
   host.querySelectorAll("[data-purchase-receive]").forEach(button=>button.addEventListener("click",()=>void openPurchaseReceive(button.dataset.purchaseReceive)));
@@ -4360,33 +4362,6 @@ function renderCreditPortfolioUnavailable() {
   const balance=$("#dashboard-credit-balance");if(balance)balance.textContent="No disponible";
   const table=$("#credit-orders-table");if(table)table.innerHTML='<tr><td colspan="8" class="muted">No se pudo cargar la cartera. Comprobá la migración 0007 y la API.</td></tr>';
 }
-function groupCreditOrdersByCustomer(orders) {
-  const groups = new Map();
-  for (const order of orders) {
-    const currency = String(order.currency || "NIO").toUpperCase();
-    const customerId = String(order.customerId || "").trim();
-    const customerName = String(order.customerName || "Cliente sin nombre").trim();
-    const identity = customerId || customerName.normalize("NFKC").toLocaleLowerCase("es-NI");
-    const key = identity + "::" + currency;
-    let group = groups.get(key);
-    if (!group) {
-      group = { key, customerId, customerName, currency, orders: [], total: 0, paid: 0, balance: 0, latestDate: "", dueDate: "" };
-      groups.set(key, group);
-    }
-    group.orders.push(order);
-    group.total += Number(order.total || 0);
-    group.paid += Number(order.paid || 0);
-    group.balance += Number(order.balance || 0);
-    if (String(order.soldAt || "") > group.latestDate) group.latestDate = String(order.soldAt || "");
-    if (Number(order.balance || 0) > 0 && order.dueDate && (!group.dueDate || String(order.dueDate) < group.dueDate)) group.dueDate = String(order.dueDate);
-  }
-  return [...groups.values()].map(group => ({
-    ...group,
-    orders: group.orders.sort((a,b) => String(b.soldAt || "").localeCompare(String(a.soldAt || ""))),
-    products: [...new Set(group.orders.map(order => String(order.productName || "").trim()).filter(Boolean))],
-    pendingOrders: group.orders.filter(order => Number(order.balance || 0) > 0),
-  })).sort((a,b) => b.balance - a.balance || a.customerName.localeCompare(b.customerName,"es"));
-}
 function renderCreditPortfolio() {
   const sold=$("#credits-credit-sold"),outstanding=$("#credits-credit-outstanding");
   const count=$("#credits-credit-count"),overdue=$("#credits-overdue-count");
@@ -4394,30 +4369,51 @@ function renderCreditPortfolio() {
   if(outstanding)outstanding.textContent=groupedCreditAmount(creditOverview,"outstanding");
   if(count)count.textContent=creditOverview.reduce((sum,row)=>sum+Number(row.orderCount||0),0)+" ventas registradas";
   if(overdue)overdue.textContent=creditOverview.reduce((sum,row)=>sum+Number(row.overdueOrders||0),0)+" vencidas";
-  const dash=$("#dashboard-credit-balance");if(dash)dash.textContent=groupedCreditAmount(creditOverview,"outstanding")||"Sin saldos pendientes";
+  const dash=$("#dashboard-credit-balance");
+  if(dash)dash.textContent=groupedCreditAmount(creditOverview,"outstanding")||"Sin saldos pendientes";
 
-  const customerGroups=groupCreditOrdersByCustomer(creditOrders);
-  const pendingGroups=customerGroups.filter(group=>group.pendingOrders.length>0);
-  const settledGroups=customerGroups.filter(group=>group.pendingOrders.length===0);
-  const visibleGroups=activeCreditOrderFilter==="settled"?settledGroups:pendingGroups;
+  const accounts=groupCreditOrdersByCustomer(creditOrders);
+  const pendingAccounts=filterCreditAccounts(accounts,"pending");
+  const settledAccounts=filterCreditAccounts(accounts,"settled");
+  const visibleAccounts=activeCreditOrderFilter==="settled"?settledAccounts:pendingAccounts;
   const pendingCount=$("#credit-pending-count"),settledCount=$("#credit-settled-count");
-  if(pendingCount)pendingCount.textContent=String(pendingGroups.length);
-  if(settledCount)settledCount.textContent=String(settledGroups.length);
+  if(pendingCount)pendingCount.textContent=String(pendingAccounts.length);
+  if(settledCount)settledCount.textContent=String(settledAccounts.length);
   document.querySelectorAll("[data-credit-orders-filter]").forEach(button=>{
     button.setAttribute("aria-pressed",button.dataset.creditOrdersFilter===activeCreditOrderFilter?"true":"false");
   });
   const countNode=$("#credit-orders-count");
-  if(countNode)countNode.textContent=visibleGroups.length+(visibleGroups.length===1?" cliente":" clientes");
-  const table=$("#credit-orders-table");if(!table)return;
+  if(countNode)countNode.textContent=visibleAccounts.length+(visibleAccounts.length===1?" cliente":" clientes");
+  const table=$("#credit-orders-table");
+  if(!table)return;
   const emptyMessage=activeCreditOrderFilter==="settled"
-    ?"Todavía no hay cuentas completamente pagadas."
+    ?"Todavía no hay cuentas completamente liquidadas."
     :"No hay clientes con saldo pendiente.";
-  table.innerHTML=visibleGroups.map(group=>{
-    const products=group.products.join(" · ")||"Venta sin artículos";
-    const accountActions='<details class="credit-customer-orders"><summary class="button button-outline">'+(group.pendingOrders.length?"Gestionar cuenta":"Ver cuenta")+' · '+group.orders.length+' ventas</summary><div class="credit-customer-orders__list">'+group.orders.map(order=>'<div class="credit-customer-orders__item"><span><strong>'+escapeHtml(order.soldAt)+' · '+escapeHtml(order.productName||"Venta")+'</strong><small>Total '+formatMoney(order.total,order.currency)+' · Pendiente '+formatMoney(order.balance,order.currency)+'</small></span><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(Number(order.balance)>0?"Registrar abono":"Ver pagos")+'</button></div>').join("")+'</div></details>';
-    return '<tr><td data-label="Último crédito">'+escapeHtml(group.latestDate||"—")+'</td><td data-label="Cliente"><strong>'+escapeHtml(group.customerName)+'</strong><small class="credit-customer-order-count">'+group.orders.length+' ventas consolidadas</small></td><td data-label="Productos">'+escapeHtml(products)+'</td><td data-label="Total">'+formatMoney(group.total,group.currency)+'</td><td data-label="Cobrado">'+formatMoney(group.paid,group.currency)+'</td><td data-label="Pendiente"><strong>'+formatMoney(group.balance,group.currency)+'</strong></td><td data-label="Vence">'+escapeHtml(group.dueDate||"—")+'</td><td data-label="Acciones">'+accountActions+'</td></tr>';
+  table.innerHTML=visibleAccounts.map(account=>{
+    const sales=account.orders.map(order=>{
+      const balance=Number(order.balance||0);
+      return '<article class="credit-account-sale">'+
+        '<div class="credit-account-sale__heading"><strong>Venta '+escapeHtml(order.soldAt||"Sin fecha")+'</strong><span>'+escapeHtml(order.productName||"Venta sin detalle")+'</span></div>'+
+        '<div class="credit-account-sale__figures"><span>Total: '+formatMoney(order.total,order.currency)+'</span><span>Abonado: '+formatMoney(order.paid,order.currency)+'</span><span>Condonado: '+formatMoney(order.waived||0,order.currency)+'</span><strong>Pendiente: '+formatMoney(balance,order.currency)+'</strong></div>'+
+        '<div class="credit-account-sale__actions"><span>'+(order.dueDate?"Vence: "+escapeHtml(order.dueDate):"Sin vencimiento")+'</span><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(balance>0?"Gestionar venta":"Ver movimientos")+'</button></div>'+
+      '</article>';
+    }).join("");
+    const customerAction=account.customerId&&customers.some(item=>String(item.id)===String(account.customerId))
+      ?'<button type="button" class="credit-account-customer-link" data-credit-customer-profile="'+escapeHtml(account.customerId)+'">'+escapeHtml(account.customerName)+'</button>'
+      :'<strong>'+escapeHtml(account.customerName)+'</strong>';
+    return '<tr class="credit-account-row">'+
+      '<td data-label="Última venta">'+escapeHtml(account.latestSoldAt||"—")+'</td>'+
+      '<td data-label="Cliente"><div class="credit-account-customer">'+customerAction+'<small>'+account.orderCount+' '+(account.orderCount===1?"venta":"ventas")+'</small></div></td>'+
+      '<td data-label="Productos"><details class="credit-account-details"><summary>Ver '+account.orderCount+' '+(account.orderCount===1?"venta":"ventas")+' y productos</summary><div class="credit-account-sales">'+sales+'</div></details></td>'+
+      '<td data-label="Total">'+formatMoney(account.purchases,account.currency)+'</td>'+
+      '<td data-label="Cobrado">'+formatMoney(account.collected,account.currency)+'</td>'+
+      '<td data-label="Pendiente"><strong>'+formatMoney(account.outstanding,account.currency)+'</strong><small class="credit-account-waived">Condonado: '+formatMoney(account.waived,account.currency)+'</small></td>'+
+      '<td data-label="Vence">'+escapeHtml(account.nextDueDate||"—")+'</td>'+
+      '<td data-label="Acciones"><button type="button" class="button button-outline credit-account-open" data-credit-customer-profile="'+escapeHtml(account.customerId||"")+'" '+(!account.customerId?"disabled":"")+'>'+(account.customerId?"Expediente":"Sin expediente")+'</button></td>'+
+    '</tr>';
   }).join("")||'<tr><td colspan="8" class="muted">'+emptyMessage+'</td></tr>';
 }
+
 document.querySelectorAll("[data-credit-orders-filter]").forEach(button=>{
   button.addEventListener("click",()=>{
     const next=button.dataset.creditOrdersFilter;
@@ -4432,6 +4428,15 @@ document.querySelectorAll("[data-credit-orders-filter]").forEach(button=>{
 if(!document.documentElement.dataset.creditPaymentActionBound){
   document.documentElement.dataset.creditPaymentActionBound="true";
   document.addEventListener("click",event=>{
+    const customerButton=event.target instanceof Element
+      ?event.target.closest("#credit-orders-table [data-credit-customer-profile]")
+      :null;
+    if(customerButton&&customerButton.dataset.creditCustomerProfile){
+      event.preventDefault();
+      event.stopPropagation();
+      void openCustomerProfile(customerButton.dataset.creditCustomerProfile);
+      return;
+    }
     const button=event.target instanceof Element
       ?event.target.closest("#credit-orders-table [data-credit-order-payment]")
       :null;
@@ -4442,16 +4447,25 @@ if(!document.documentElement.dataset.creditPaymentActionBound){
   },true);
 }
 async function refreshCreditPortfolio() {
-  const [summaryResult,ordersResult]=await Promise.all([api("/api/admin/sales/credit-summary"),api("/api/admin/sales/orders?paymentType=credit")]);
+  const [summaryResult,ordersResult]=await Promise.all([api("/api/admin/sales/credit-summary"),api("/api/admin/sales/orders?paymentType=credit&limit=500")]);
   creditOverview=Array.isArray(summaryResult.summary)?summaryResult.summary:[];
   creditOrders=Array.isArray(ordersResult.orders)?ordersResult.orders:[];
   renderCreditPortfolio();
 }
-function renderCreditPaymentHistory(payments) {
+function renderCreditPaymentHistory(payments,adjustments=[],adjustmentWarning="") {
   const list=$("#credit-payment-history");if(!list)return;
   const methodLabels={transfer:"Transferencia",cash:"Efectivo",cash_on_delivery:"Contraentrega",card:"Tarjeta (registro histórico)",other:"Otro (registro histórico)"};
   const kindLabels={initial:"Prima inicial",installment:"Abono"};
-  list.innerHTML=payments.map(payment=>{
+  const entries=[
+    ...(Array.isArray(payments)?payments:[]).map(payment=>({kind:"payment",date:String(payment.paidAt||""),createdAt:String(payment.createdAt||""),value:payment})),
+    ...(Array.isArray(adjustments)?adjustments:[]).map(adjustment=>({kind:"adjustment",date:String(adjustment.adjustedAt||""),createdAt:String(adjustment.createdAt||""),value:adjustment}))
+  ].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+  const rows=entries.map(entry=>{
+    if(entry.kind==="adjustment"){
+      const adjustment=entry.value;
+      return '<li class="credit-history-adjustment"><span><strong>Condonación de saldo</strong><small>'+escapeHtml(adjustment.adjustedAt||"")+' · '+escapeHtml(adjustment.reason||"Sin motivo")+'</small></span><strong>−'+formatMoney(adjustment.amount,adjustment.currency)+'</strong></li>';
+    }
+    const payment=entry.value;
     const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
       ?'<small>Aplicado a la factura: '+formatMoney(payment.appliedAmount,payment.appliedCurrency)+' · Tasa '+Number(payment.exchangeRateToOrder||0).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
       :"";
@@ -4459,13 +4473,28 @@ function renderCreditPaymentHistory(payments) {
       ?'<small>Valor contable: '+formatMoney(payment.baseAmount,payment.baseCurrency)+'</small>'
       :"";
     return '<li><span><strong>'+escapeHtml(kindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(methodLabels[payment.paymentMethod]||"Otro")+'</small>'+applied+base+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
-  }).join("")||'<li class="muted">Esta cuenta todavía no tiene pagos registrados.</li>';
+  });
+  if(adjustmentWarning)rows.push('<li class="muted">'+escapeHtml(adjustmentWarning)+'</li>');
+  list.innerHTML=rows.join("")||'<li class="muted">Esta venta todavía no tiene pagos ni ajustes registrados.</li>';
 }
 async function loadCreditPaymentHistory(orderId) {
   const list=$("#credit-payment-history");
-  if(list)list.innerHTML='<li class="muted">Cargando historial…</li>';
-  const result=await api("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/payments");
-  renderCreditPaymentHistory(Array.isArray(result.payments)?result.payments:[]);
+  if(list)list.innerHTML='<li class="muted">Cargando movimientos…</li>';
+  const [paymentResult,adjustmentResult]=await Promise.allSettled([
+    api("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/payments"),
+    api("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/adjustments")
+  ]);
+  if(paymentResult.status==="rejected")throw paymentResult.reason;
+  const adjustments=adjustmentResult.status==="fulfilled"&&Array.isArray(adjustmentResult.value.adjustments)
+    ?adjustmentResult.value.adjustments:[];
+  const warning=adjustmentResult.status==="rejected"
+    ?"No se pudo consultar el registro de condonaciones. Verificá que la migración 0008 esté aplicada."
+    :"";
+  renderCreditPaymentHistory(
+    Array.isArray(paymentResult.value.payments)?paymentResult.value.payments:[],
+    adjustments,
+    warning
+  );
 }
 async function openCreditPaymentDialog(orderId) {
   const order=creditOrders.find(item=>String(item.id)===String(orderId));
@@ -4473,10 +4502,18 @@ async function openCreditPaymentDialog(orderId) {
   const returnFocus=document.activeElement;
   activeCreditOrderId=String(order.id);
   $("#credit-payment-title").textContent="Pagos · "+(order.customerName||"Cliente");
-  $("#credit-payment-order-summary").textContent="Venta "+order.soldAt+" · Total "+formatMoney(order.total,order.currency)+" · Cobrado "+formatMoney(order.paid,order.currency)+" · Saldo "+formatMoney(order.balance,order.currency)+(order.baseCurrency&&order.baseTotal!=null?" · Contable "+formatMoney(order.baseTotal,order.baseCurrency):"");
+  $("#credit-payment-order-summary").textContent="Venta "+order.soldAt+" · Total "+formatMoney(order.total,order.currency)+" · Cobrado "+formatMoney(order.paid,order.currency)+" · Condonado "+formatMoney(order.waived||0,order.currency)+" · Saldo "+formatMoney(order.balance,order.currency)+(order.baseCurrency&&order.baseTotal!=null?" · Contable "+formatMoney(order.baseTotal,order.baseCurrency):"");
   resetCreditPaymentLines();
   setDayFirstDateMinimum($("#credit-payment-date"),order.soldAt||"");
   setDayFirstDateInputValue($("#credit-payment-date"),currentLocalDate());
+  const condonationDetails=$("#credit-condonation-details");
+  const condonationAmount=$("#credit-condonation-amount");
+  const condonationReason=$("#credit-condonation-reason");
+  const condonationDate=$("#credit-condonation-date");
+  if(condonationDetails)condonationDetails.hidden=Number(order.balance||0)<=0;
+  if(condonationAmount){condonationAmount.max=String(Math.max(0,Number(order.balance||0)));condonationAmount.value=Number(order.balance||0)>0?Number(order.balance).toFixed(2):"";}
+  if(condonationReason)condonationReason.value="";
+  if(condonationDate){setDayFirstDateMinimum(condonationDate,order.soldAt||"");setDayFirstDateInputValue(condonationDate,currentLocalDate());}
   updateCreditPaymentTotal();
   message("#credit-payment-message",Number(order.balance)>0?"Podés dividir este abono entre varias formas de pago. La suma no puede superar el saldo pendiente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
   const dialog=$("#credit-payment-dialog");
@@ -4574,15 +4611,85 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
     updateCreditPaymentTotal();
   }
 });
+$("#credit-condonation-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,submit=$("#credit-condonation-submit");
+  if(form.dataset.submitting==="true"||!activeCreditOrderId)return;
+  const order=creditOrders.find(item=>String(item.id)===String(activeCreditOrderId));
+  if(!order||Number(order.balance||0)<=0){
+    message("#credit-condonation-message","Esta venta no tiene saldo pendiente que condonar.",true);
+    return;
+  }
+  const payload={
+    amount:Number($("#credit-condonation-amount")?.value),
+    reason:String($("#credit-condonation-reason")?.value||"").trim(),
+    adjustedAt:readDayFirstDateInputValue($("#credit-condonation-date"))
+  };
+  if(!Number.isFinite(payload.amount)||payload.amount<=0||payload.amount>Number(order.balance)){
+    message("#credit-condonation-message","El importe debe ser mayor que cero y no puede superar el saldo pendiente.",true);
+    return;
+  }
+  if(payload.reason.length<3||payload.reason.length>300){
+    message("#credit-condonation-message","Escribí un motivo de entre 3 y 300 caracteres.",true);
+    return;
+  }
+  if(!payload.adjustedAt){
+    message("#credit-condonation-message","Indicá la fecha de la condonación.",true);
+    return;
+  }
+  const reviewRows=[
+    ["Cliente",order.customerName||"Cliente"],
+    ["Venta",order.soldAt||"Fecha no disponible"],
+    ["Productos",order.productName||"Venta sin detalle"],
+    ["Saldo pendiente",formatMoney(order.balance,order.currency)],
+    ["Importe a condonar",formatMoney(payload.amount,order.currency)],
+    ["Motivo",payload.reason],
+    ["Saldo restante",formatMoney(Number(order.balance)-payload.amount,order.currency)],
+    ["Tratamiento contable","Condonación; no se registra como dinero recibido"]
+  ];
+  form.dataset.submitting="true";
+  submit.disabled=true;
+  message("#credit-condonation-message","Revisá la condonación antes de guardarla…");
+  try{
+    if(!await confirmAdminRecordReview("Verificar condonación de saldo",reviewRows)){
+      message("#credit-condonation-message","Condonación cancelada. No se modificó la cuenta.");
+      return;
+    }
+    message("#credit-condonation-message","Registrando condonación…");
+    const result=await api("/api/admin/sales/orders/"+encodeURIComponent(activeCreditOrderId)+"/adjustments",{
+      method:"POST",body:JSON.stringify(payload)
+    });
+    if(!result?.success||!result.order)throw new Error("La API no confirmó la condonación.");
+    await refreshCreditPortfolio();
+    const updated=creditOrders.find(item=>String(item.id)===activeCreditOrderId);
+    if(updated){
+      $("#credit-payment-order-summary").textContent="Venta "+updated.soldAt+" · Total "+formatMoney(updated.total,updated.currency)+" · Cobrado "+formatMoney(updated.paid,updated.currency)+" · Condonado "+formatMoney(updated.waived||0,updated.currency)+" · Saldo "+formatMoney(updated.balance,updated.currency);
+      const amountField=$("#credit-condonation-amount");
+      const detailsNode=$("#credit-condonation-details");
+      if(amountField){amountField.max=String(Math.max(0,Number(updated.balance||0)));amountField.value=Number(updated.balance||0)>0?Number(updated.balance).toFixed(2):"";}
+      if(detailsNode)detailsNode.hidden=Number(updated.balance||0)<=0;
+    }
+    await loadCreditPaymentHistory(activeCreditOrderId);
+    message("#credit-condonation-message","Condonación registrada. No se contabilizó como cobro recibido.");
+    message("#credit-payment-message","Saldo de la venta actualizado.");
+  }catch(error){
+    message("#credit-condonation-message",error.message,true);
+  }finally{
+    form.dataset.submitting="";
+    submit.disabled=false;
+  }
+});
+
 const customerProfileMethods = Object.freeze({cash:"Contado",credit:"Crédito",initial:"Prima inicial",installment:"Abono"});
 function customerProfileTotals(orders) {
   const grouped=new Map();
   for(const order of orders){
     const key=String(order.currency||"");
-    if(!grouped.has(key))grouped.set(key,{currency:key,purchases:0,collected:0,balance:0,profit:0,count:0});
+    if(!grouped.has(key))grouped.set(key,{currency:key,purchases:0,collected:0,waived:0,balance:0,profit:0,count:0});
     const row=grouped.get(key);
     row.purchases+=Number(order.total||0);
     row.collected+=Number(order.paid||0);
+    row.waived+=Number(order.waived||0);
     row.balance+=Number(order.balance||0);
     row.profit+=Number(order.netProfit||0);
     row.count+=1;
@@ -4596,29 +4703,44 @@ function renderCustomerProfile(orders) {
   summary.innerHTML=totals.map(row=>'<section class="customer-profile-currency"><h3>'+escapeHtml(getCurrencySymbol(row.currency))+'</h3><div class="customer-profile-metrics">'+
     '<article><span>Compras</span><strong>'+formatMoney(row.purchases,row.currency)+'</strong></article>'+
     '<article><span>Pagado</span><strong>'+formatMoney(row.collected,row.currency)+'</strong></article>'+
+    '<article><span>Condonado</span><strong>'+formatMoney(row.waived,row.currency)+'</strong></article>'+
     '<article><span>Saldo pendiente</span><strong>'+formatMoney(row.balance,row.currency)+'</strong></article>'+
     '<article><span>Utilidad estimada</span><strong>'+formatMoney(row.profit,row.currency)+'</strong></article>'+
   '</div><small>'+row.count+' compras registradas</small></section>').join("")||'<p class="muted">Este cliente todavía no tiene compras registradas.</p>';
   history.innerHTML=orders.map(order=>{
     const type=order.isHistorical?"Venta histórica":(customerProfileMethods[order.paymentType]||"Venta");
-    const status=Number(order.balance)>0?"Pendiente: "+formatMoney(order.balance,order.currency):"Liquidada";
+    const status=Number(order.balance)>0?"Pendiente: "+formatMoney(order.balance,order.currency):(Number(order.waived||0)>0?"Liquidada · Condonado: "+formatMoney(order.waived,order.currency):"Liquidada");
     const subline=type+" · "+(order.soldAt||"")+" · "+status+(order.isHistorical?" · No afectó inventario":"");
     return '<article class="customer-profile-order"><div class="customer-profile-order-main"><div><strong>'+escapeHtml(order.productName||"Venta sin detalle")+'</strong><small>'+escapeHtml(subline)+'</small></div><strong>'+formatMoney(order.total,order.currency)+'</strong></div>'+
-      '<div class="customer-profile-order-meta"><span>Cobrado: '+formatMoney(order.paid,order.currency)+'</span><span>Costo: '+formatMoney(order.totalCost,order.currency)+'</span><span>Utilidad: '+formatMoney(order.netProfit,order.currency)+'</span>'+(order.dueDate?'<span>Vence: '+escapeHtml(order.dueDate)+'</span>':"")+'</div>'+
-      '<details class="customer-profile-payment-details" data-customer-order-payments="'+escapeHtml(order.id)+'"><summary>Ver pagos y abonos</summary><ul><li class="muted">Abrí para consultar los pagos registrados.</li></ul></details></article>';
+      '<div class="customer-profile-order-meta"><span>Cobrado: '+formatMoney(order.paid,order.currency)+'</span><span>Condonado: '+formatMoney(order.waived||0,order.currency)+'</span><span>Costo: '+formatMoney(order.totalCost,order.currency)+'</span><span>Utilidad: '+formatMoney(order.netProfit,order.currency)+'</span>'+(order.dueDate?'<span>Vence: '+escapeHtml(order.dueDate)+'</span>':"")+'</div>'+
+      '<details class="customer-profile-payment-details" data-customer-order-payments="'+escapeHtml(order.id)+'"><summary>Ver pagos, abonos y condonaciones</summary><ul><li class="muted">Abrí para consultar los movimientos registrados.</li></ul></details></article>';
   }).join("")||'<p class="muted">Sin compras registradas.</p>';
   history.querySelectorAll("[data-customer-order-payments]").forEach(details=>{
     details.addEventListener("toggle",async()=>{
       if(!details.open||details.dataset.loaded==="true"||details.dataset.loading==="true")return;
       details.dataset.loading="true";
       const list=details.querySelector("ul");
-      if(list)list.innerHTML='<li class="muted">Cargando pagos…</li>';
+      if(list)list.innerHTML='<li class="muted">Cargando movimientos…</li>';
       try{
-        const result=await api("/api/admin/sales/orders/"+encodeURIComponent(details.dataset.customerOrderPayments)+"/payments");
-        const rows=Array.isArray(result.payments)?result.payments:[];
+        const [paymentResult,adjustmentResult]=await Promise.allSettled([
+          api("/api/admin/sales/orders/"+encodeURIComponent(details.dataset.customerOrderPayments)+"/payments"),
+          api("/api/admin/sales/orders/"+encodeURIComponent(details.dataset.customerOrderPayments)+"/adjustments")
+        ]);
+        if(paymentResult.status==="rejected")throw paymentResult.reason;
+        const payments=Array.isArray(paymentResult.value.payments)?paymentResult.value.payments:[];
+        const adjustments=adjustmentResult.status==="fulfilled"&&Array.isArray(adjustmentResult.value.adjustments)?adjustmentResult.value.adjustments:[];
         const method={transfer:"Transferencia",cash:"Efectivo",cash_on_delivery:"Contraentrega",card:"Tarjeta (registro histórico)",other:"Otro (registro histórico)"};
         const kind={initial:"Prima inicial",installment:"Abono"};
-        if(list)list.innerHTML=rows.map(payment=>{
+        const entries=[
+          ...payments.map(payment=>({date:String(payment.paidAt||""),createdAt:String(payment.createdAt||""),payment})),
+          ...adjustments.map(adjustment=>({date:String(adjustment.adjustedAt||""),createdAt:String(adjustment.createdAt||""),adjustment}))
+        ].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+        if(list)list.innerHTML=entries.map(entry=>{
+          if(entry.adjustment){
+            const adjustment=entry.adjustment;
+            return '<li><span><strong>Condonación de saldo</strong><small>'+escapeHtml(adjustment.adjustedAt||"")+' · '+escapeHtml(adjustment.reason||"")+'</small></span><strong>−'+formatMoney(adjustment.amount,adjustment.currency)+'</strong></li>';
+          }
+          const payment=entry.payment;
           const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
             ?'<small>Aplicado a la factura: '+formatMoney(payment.appliedAmount,payment.appliedCurrency)+'</small>'
             :"";
@@ -4626,7 +4748,8 @@ function renderCustomerProfile(orders) {
             ?'<small>Valor contable: '+formatMoney(payment.baseAmount,payment.baseCurrency)+'</small>'
             :"";
           return '<li><span><strong>'+escapeHtml(kind[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt||"")+' · '+escapeHtml(method[payment.paymentMethod]||"Otro")+'</small>'+applied+base+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
-        }).join("")||'<li class="muted">No hay pagos registrados.</li>';
+        }).join("")||'<li class="muted">No hay pagos ni ajustes registrados.</li>';
+        if(list&&adjustmentResult.status==="rejected")list.insertAdjacentHTML("beforeend",'<li class="muted">No se pudo cargar el registro de condonaciones; verificá la migración 0008.</li>');
         details.dataset.loaded="true";
       }catch(error){if(list)list.innerHTML='<li class="muted">'+escapeHtml(error.message)+'</li>';}
       finally{details.dataset.loading="false";}
@@ -4723,6 +4846,10 @@ function editCustomer(customer) {
   $("#customer-email").value = customer.email || ""; $("#customer-notes").value = customer.notes || "";
   $("#customer-active").checked = customer.isActive !== false;
   $("#save-customer").textContent = "Guardar cambios"; $("#cancel-customer-edit").hidden = false;
+  $("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-operation-open", {
+    detail: { module: "credits", view: "customer-form" }
+  }));
+  $("#customer-full-name")?.focus({ preventScroll: true });
   form.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 async function setCustomerActive(customerId, isActive) {

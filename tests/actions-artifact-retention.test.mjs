@@ -7,16 +7,12 @@ const [qaWorkflow, cleanupWorkflow] = await Promise.all([
   readFile(new URL("../.github/workflows/cleanup-qa-artifacts.yml", import.meta.url), "utf8")
 ]);
 
-test("routine QA artifacts retain reports and representative evidence without the bulk variant gallery", () => {
+test("routine QA artifacts retain machine-readable reports only, leaving screenshot galleries on demand", () => {
   assert.match(qaWorkflow, /name: perfumeria-jb-qa-reports/);
-  assert.match(qaWorkflow, /\.jb-expert-qa\/reports\/\*\*\/\*\.json/);
-  assert.match(qaWorkflow, /\.jb-expert-qa\/reports\/admin-\*-evidence\/\*\*/);
-  assert.match(qaWorkflow, /\.jb-expert-qa\/reports\/studio-compositions\/\*\*\/\*\.png/);
-  assert.match(qaWorkflow, /classic--custom--light--desktop\.png/);
-  assert.match(qaWorkflow, /modern--custom--dark--desktop\.png/);
-  assert.match(qaWorkflow, /editorial--custom--light--desktop\.png/);
-  const routineUpload = qaWorkflow.split("name: Publicar galería visual completa")[0];
-  assert.doesNotMatch(routineUpload, /path: \.jb-expert-qa\/reports\/\s*$/m);
+  const routineUpload = qaWorkflow.slice(qaWorkflow.indexOf("name: Publicar reportes compactos de QA"), qaWorkflow.indexOf("name: Publicar galería visual completa bajo demanda"));
+  assert.ok(routineUpload.includes("path: .jb-expert-qa/reports/**/*.json"));
+  assert.doesNotMatch(routineUpload, /admin-\*-evidence|performance-evidence|visual-evidence|storefront-variant-evidence|studio-compositions/u);
+  assert.match(routineUpload, /retention-days: 1/);
 });
 
 test("full storefront screenshot gallery is retained only for manual QA dispatch", () => {

@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-
-const playwrightModule=process.env.PLAYWRIGHT_MODULE;
-if(!playwrightModule)throw new Error("PLAYWRIGHT_MODULE is required");
-const {chromium}=await import(pathToFileURL(resolve(playwrightModule)).href);
+const { chromium } = await import("playwright");
 const args=process.argv.slice(2);
 const readArg=(name,fallback)=>{const value=args.find(arg=>arg.startsWith("--"+name+"="));return value?value.slice(name.length+3):fallback;};
 const baseUrl=new URL(readArg("url",process.env.TARGET_URL||"http://127.0.0.1:8787/"));
@@ -37,6 +33,7 @@ const routes=[
   {key:"reports",panel:"home",owner:"home"},
   {key:"settings",panel:"settings",owner:"settings"},
   {key:"security",panel:"security",owner:"security"},
+  {key:"creative",panel:"creative",owner:"creative"},
 ];
 const result={schemaVersion:1,target:baseUrl.origin,viewports:[],checks:[],runtimeErrors:[],failures:[],passed:false};
 const assertCheck=(name,details={})=>result.checks.push({name,passed:true,...details});

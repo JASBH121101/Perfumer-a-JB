@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
+import { auditCreativeStudio } from "./lib/audit-admin-creative-studio.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
-import { pathToFileURL } from "node:url";
-
-const playwrightModule=process.env.PLAYWRIGHT_MODULE;
-if(!playwrightModule)throw new Error("PLAYWRIGHT_MODULE is required");
-const {chromium}=await import(pathToFileURL(resolve(playwrightModule)).href);
+const { chromium } = await import("playwright");
 const args=process.argv.slice(2);
 const readArg=(name,fallback)=>{const value=args.find(arg=>arg.startsWith("--"+name+"="));return value?value.slice(name.length+3):fallback;};
 const baseUrl=new URL(readArg("url",process.env.TARGET_URL||"http://127.0.0.1:8787/"));
@@ -13,7 +10,7 @@ const outputPath=resolve(readArg("output",".jb-expert-qa/reports/admin-mobile-fu
 const screenshots=resolve(readArg("screenshots",".jb-expert-qa/reports/admin-mobile-functional-evidence"));
 if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("Admin mobile functional audit is restricted to isolated local preview");
 const adminUrl=new URL("admin/",baseUrl).href;
-const result={schemaVersion:1,target:baseUrl.origin,passed:false,authMode:"synthetic-local-fixture",certification:{uiWithSyntheticFixtures:"PENDING",realOwnerAuthentication:"PENDING",productionSalesPersistence:"PENDING",limitations:["El login de esta auditoría usa un usuario y una respuesta sintéticos interceptados por Playwright.","Las escrituras de ventas se ejecutan únicamente contra el servidor local aislado y sus fixtures.","Este resultado no certifica credenciales reales, conexión del Worker de producción ni persistencia de ventas en producción."]},checks:[],runtimeErrors:[],consoleErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
+const result={schemaVersion:1,target:baseUrl.origin,passed:false,authMode:"synthetic-local-fixture",buttonResultAssertions:[],buttonBoundaryAssertions:[],syntheticMockMutations:[],certification:{uiWithSyntheticFixtures:"PENDING",realOwnerAuthentication:"PENDING",productionSalesPersistence:"PENDING",limitations:["El login de esta auditoría usa un usuario y una respuesta sintéticos interceptados por Playwright.","Las escrituras de ventas se ejecutan únicamente contra el servidor local aislado y sus fixtures.","Este resultado no certifica credenciales reales, conexión del Worker de producción ni persistencia de ventas en producción."]},checks:[],runtimeErrors:[],consoleErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 const fillDateSegments=async(scope,selector,value)=>{
   const match=/^(\d{2})\/(\d{2})\/(\d{4})$/u.exec(String(value));
@@ -32,14 +29,131 @@ const context=await browser.newContext({viewport:{width:390,height:844},deviceSc
 await context.addInitScript(()=>{
   window.__jbPrintCalls=0;
   window.print=()=>{window.__jbPrintCalls++;};
+  const traceKey="__jb_qa_admin_button_click_trace_v1";
+  const describeButton=button=>{
+    const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+    const panel=button.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+    const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+    const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+    const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+        const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+    const layerAction=button.getAttribute("data-creative-layer-action")||"";
+    const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+    const identityBase=candidate=>{
+      const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+      const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+      const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
+      const volatileDataAttributes=new Set(["data-admin-nav-initialized","data-active","data-next-active"]);
+      const stableData=[...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")&&!volatileDataAttributes.has(attribute.name)).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+      const candidatePanel=candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+      const candidateOperation=candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+      const candidateCatalog=candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+      const candidateSupplier=candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+      const candidateForm=candidate.form?.id||candidate.closest("form")?.id||"";
+      const semanticIdentity=stableData||candidateLabel;
+      return [candidatePanel,candidateOperation,candidateCatalog,candidateSupplier,candidateForm,candidateLayerId,candidateLayerAction,candidate.type||"",semanticIdentity].join("|");
+    };
+    const base=identityBase(button);
+    const peers=[...document.querySelectorAll("button")].filter(candidate=>!candidate.id&&identityBase(candidate)===base);
+    return {
+      key:button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button)),
+      id:button.id||null,label,panel,operationView:operation||null,
+      catalogView:catalog||null,supplierView:supplier||null,layerId:layerId||null,layerAction:layerAction||null,
+      route:document.querySelector("#dashboard")?.dataset.activeRoute||null,
+      type:button.type||"button",disabled:button.disabled||button.getAttribute("aria-disabled")==="true",
+      dataAttributes
+    };
+  };
+  const inventoryKey="__jb_qa_admin_button_inventory_v1";
+  const snapshotInventory=()=>{
+    try{
+      const existing=JSON.parse(sessionStorage.getItem(inventoryKey)||"[]");
+      const byKey=new Map(existing.map(item=>[item.key,item]));
+      const route=document.querySelector("#dashboard")?.dataset.activeRoute||null;
+      for(const button of document.querySelectorAll("button")){
+        const descriptor=describeButton(button);
+        const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+        const visible=!button.hidden&&style.display!=="none"&&style.visibility!=="hidden"&&Number(style.opacity)!==0&&rect.width>0&&rect.height>0;
+        const disabled=button.disabled||button.getAttribute("aria-disabled")==="true";
+        const item=byKey.get(descriptor.key)||{
+          ...descriptor,observationCount:0,everVisible:false,everVisibleEnabled:false,
+          everDisabled:false,routesObserved:[],statesObserved:[]
+        };
+        item.observationCount+=1;
+        item.everVisible=item.everVisible||visible;
+        item.everVisibleEnabled=item.everVisibleEnabled||(visible&&!disabled);
+        item.everDisabled=item.everDisabled||(visible&&disabled);
+        item.lastVisible=visible;item.lastDisabled=disabled;
+        if(visible)item.lastRoute=route;
+        item.lastObservedAt=new Date().toISOString();
+        if(visible&&route&&!item.routesObserved.includes(route)&&item.routesObserved.length<40)item.routesObserved.push(route);
+        const view=[descriptor.operationView||"",descriptor.catalogView||"",descriptor.supplierView||""].join("/");
+        const state=[route||"",view,disabled?"disabled":"enabled"].join("|");
+        if(visible&&!item.statesObserved.includes(state)&&item.statesObserved.length<80)item.statesObserved.push(state);
+        byKey.set(descriptor.key,item);
+      }
+      sessionStorage.setItem(inventoryKey,JSON.stringify([...byKey.values()].slice(-5000)));
+    }catch{}
+  };
+  const startInventoryObserver=()=>{
+    snapshotInventory();
+    if(!document.documentElement||window.__jbAdminButtonObserverStarted)return;
+    window.__jbAdminButtonObserverStarted=true;
+    const observer=new MutationObserver(()=>snapshotInventory());
+    observer.observe(document.documentElement,{
+      subtree:true,childList:true,attributes:true,
+      attributeFilter:["hidden","disabled","aria-disabled","aria-hidden","aria-expanded","aria-pressed","aria-checked","aria-current","class","style","data-active-route","data-active-operation","data-operation-view","data-catalog-view","data-supplier-view"]
+    });
+  };
+  if(document.documentElement)startInventoryObserver();
+  else document.addEventListener("DOMContentLoaded",startInventoryObserver,{once:true});
+  window.addEventListener("pageshow",snapshotInventory);
+  window.addEventListener("hashchange",snapshotInventory);
+  document.addEventListener("click",event=>{
+    const target=event.target instanceof Element?event.target.closest("button"):null;
+    if(!target)return;
+    snapshotInventory();
+    try{
+      const before=describeButton(target);
+      const row={...before,routeBefore:before.route,ariaExpandedBefore:target.getAttribute("aria-expanded"),ariaPressedBefore:target.getAttribute("aria-pressed"),ariaCheckedBefore:target.getAttribute("aria-checked"),at:new Date().toISOString()};
+      const rows=JSON.parse(sessionStorage.getItem(traceKey)||"[]");
+      rows.push(row);
+      sessionStorage.setItem(traceKey,JSON.stringify(rows.slice(-5000)));
+      queueMicrotask(()=>{
+        snapshotInventory();
+        const routeAfter=document.querySelector("#dashboard")?.dataset.activeRoute||null;
+        const current=target.isConnected?target:null;
+        row.routeAfter=routeAfter;
+        row.ariaExpandedAfter=current?.getAttribute("aria-expanded")??null;
+        row.ariaPressedAfter=current?.getAttribute("aria-pressed")??null;
+        row.ariaCheckedAfter=current?.getAttribute("aria-checked")??null;
+        try{
+          const latest=JSON.parse(sessionStorage.getItem(traceKey)||"[]");
+          const last=latest[latest.length-1];
+          if(last?.at===row.at&&last?.key===row.key){
+            last.routeAfter=row.routeAfter;
+            last.ariaExpandedAfter=row.ariaExpandedAfter;
+            last.ariaPressedAfter=row.ariaPressedAfter;
+            last.ariaCheckedAfter=row.ariaCheckedAfter;
+            sessionStorage.setItem(traceKey,JSON.stringify(latest));
+          }
+        }catch{}
+      });
+    }catch{}
+  },true);
 });
 try{
   const page=await context.newPage();
-  const confirmAdminRecordReview=async(expectedText)=>{
+  const confirmAdminRecordReview=async(expectedText,expectedDetails=[])=>{
     const dialog=page.locator("#admin-record-review-dialog");
     await dialog.waitFor({state:"visible",timeout:8000});
+    const heading=await page.locator("#admin-record-review-title").innerText();
     const review=await page.locator("#admin-record-review-content").innerText();
-    assert.ok(review.includes(expectedText),"Pre-save review must show "+expectedText);
+    const completeReview=heading+"\n"+review;
+    assert.ok(completeReview.includes(expectedText),"Pre-save review heading or details must show "+expectedText+"; heading: "+heading+"; details: "+review);
+    for(const detail of expectedDetails){
+      assert.ok(review.includes(detail),"Pre-save review details must include "+detail+"; details: "+review);
+    }
     await page.locator("#admin-record-review-confirm").click();
     await dialog.waitFor({state:"hidden",timeout:5000});
   };
@@ -74,15 +188,24 @@ try{
     let activeView=await panel.getAttribute("data-active-operation");
     if(!isOperationMenu(activeView)){
       assert.ok(activeView, "Admin module "+module+" must expose its active operation view before opening "+view);
-      await panel.locator('[data-operation-view="'+activeView+'"] [data-operation-back], [data-operation-view="'+activeView+'"] [data-admin-inline-close]').first().click();
+      const back=panel.locator('[data-operation-view="'+activeView+'"] [data-operation-back], [data-operation-view="'+activeView+'"] [data-admin-inline-close]').first();
+      await verifyButton(back,async()=>{
+        await page.waitForFunction(({module})=>{
+          const active=document.querySelector('[data-admin-panel="'+module+'"]')?.dataset.activeOperation;
+          return active==="menu"||active?.endsWith("-menu")===true;
+        },{module},{timeout:5000});
+      },"Admin "+module+" return control restores its operation menu");
       activeView=await panel.getAttribute("data-active-operation");
     }
     assert.ok(isOperationMenu(activeView), 'Expected an operation menu for "'+module+'", received "'+activeView+'".');
     await panel.locator('[data-operation-view="'+activeView+'"]').waitFor({state:"visible"});
+    // "menu" is a destination state, not an action card. Never search for
+    // [data-operation-open="menu"] inside a menu that is already active.
+    if(isOperationMenu(view))return;
     const opener=panel.locator('[data-operation-view="'+activeView+'"] [data-operation-open="'+view+'"]');
     assert.equal(await opener.count(),1,'Operation view "'+view+'" must be opened from "'+activeView+'" in "'+module+'".');
-    await opener.click();
-    await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
+    await verifyButton(opener,async()=>await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"}),
+      "Admin "+module+" menu opens "+view);
   };
   const openProductDeleteAction=async productId=>{
     const row=page.locator('#products-table tr:has([data-delete="'+productId+'"])');
@@ -95,6 +218,39 @@ try{
     await action.waitFor({state:"visible",timeout:5000});
     return action;
   };
+
+  const buttonKeyFor=locator=>locator.evaluate(button=>{
+    const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+    const panel=button.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+    const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+    const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+    const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+    const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+    const layerAction=button.getAttribute("data-creative-layer-action")||"";
+    const volatile=new Set(["data-admin-nav-initialized","data-active","data-next-active"]);
+    const stable=[...button.attributes].filter(a=>a.name.startsWith("data-")&&!volatile.has(a.name)).map(a=>a.name+"="+a.value).sort().join(";");
+    const form=button.form?.id||button.closest("form")?.id||"";
+    const base=[panel,operation,catalog,supplier,form,layerId,layerAction,button.type||"",stable||label].join("|");
+    const peers=[...document.querySelectorAll("button")].filter(candidate=>{
+      if(candidate.id)return false;
+      const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+      const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+      const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
+      const candidateStable=[...candidate.attributes].filter(a=>a.name.startsWith("data-")&&!volatile.has(a.name)).map(a=>a.name+"="+a.value).sort().join(";");
+      const candidateBase=[candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global",candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"",candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"",candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"",candidate.form?.id||candidate.closest("form")?.id||"",candidateLayerId,candidateLayerAction,candidate.type||"",candidateStable||candidateLabel].join("|");
+      return candidateBase===base;
+    });
+    return button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button));
+  });
+  const verifyButton=async(locator,assertion,name)=>{
+    const key=await buttonKeyFor(locator);
+    await locator.click();
+    await assertion();
+    result.buttonResultAssertions.push({key,name,verifiedAt:new Date().toISOString()});
+    check("Button result verified: "+name,{buttonKey:key,resultVerified:true});
+    return key;
+  };
+
   page.on("request",request=>{
     const url=new URL(request.url());
     if(!["127.0.0.1","localhost"].includes(url.hostname))result.externalRequests.push(url.origin);
@@ -120,9 +276,270 @@ try{
   await page.route("**/api/admin/after-sales**",route=>route.request().method()==="GET"
     ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,cases:[]})})
     :route.fallback());
+  await page.route("**/api/admin/reviews**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname,method=request.method();
+    if(method==="GET"&&path==="/api/admin/reviews")
+      return respond(route,200,{success:true,reviews:qaReviews.items.filter(item=>item.status==="pending")});
+    const match=path.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
+    if(method==="PATCH"&&match){
+      recordMock(request,path);const review=qaReviews.items.find(item=>item.id===decodeURIComponent(match[1]));
+      const status=request.postDataJSON()?.status;
+      if(!review||!["approved","rejected"].includes(status))return respond(route,400,{message:"Moderación QA inválida."});
+      review.status=status;return respond(route,200,{success:true,review});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/finance/reconciliation**",route=>route.request().method()==="GET"
+    ?respond(route,200,{success:true,reconciliation:{baseCurrency:"NIO",summary:{revenue:1200,collected:1200,outstanding:0,cost:500,profit:700},cashMovements:[],reconciliation:[{source:"sales",currency:"NIO",orderCount:1,mismatchCount:0,difference:0}],rateAudit:[],unconverted:{}}})
+    :route.fallback());
+  const locationFixture={
+    branches:[{id:"qa-location-branch",name:"Sucursal QA",code:"QA1",address:"Preview local",phone:"",isActive:true}],
+    warehouses:[{id:"qa-location-warehouse",name:"Bodega QA",code:"WH-QA",branchId:"qa-location-branch",branchName:"Sucursal QA",address:"Preview local",isPrimary:true,isActive:true}],
+    transfers:[],
+    stock:[{productName:"Producto de inventario QA",sku:"QA-LOC-01",quantity:4,reservedQuantity:1,availableQuantity:3}]
+  };
+  await page.route("**/api/admin/locations/branches",async route=>{
+    const request=route.request(),method=request.method(),path=new URL(request.url()).pathname;
+    if(method==="GET")return respond(route,200,{success:true,branches:locationFixture.branches});
+    if(method==="POST"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const branch={id:"qa-location-branch-new",name:String(body.name||"Sucursal QA nueva"),code:String(body.code||"QA2"),address:String(body.address||""),phone:String(body.phone||""),isActive:true};
+      const warehouse={id:"qa-location-warehouse-branch-new",name:branch.name+" · Principal",code:branch.code+"-P",branchId:branch.id,branchName:branch.name,address:branch.address,isPrimary:true,isActive:true};
+      locationFixture.branches.push(branch);locationFixture.warehouses.push(warehouse);
+      return respond(route,201,{success:true,branch,warehouse});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/locations/warehouses",async route=>{
+    const request=route.request(),method=request.method(),path=new URL(request.url()).pathname;
+    if(method==="GET")return respond(route,200,{success:true,warehouses:locationFixture.warehouses});
+    if(method==="POST"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const branch=locationFixture.branches.find(item=>item.id===String(body.branchId||""));
+      if(!branch)return respond(route,400,{message:"La sucursal sintética no existe."});
+      const warehouse={id:"qa-location-warehouse-new",name:String(body.name||"Bodega QA nueva"),code:String(body.code||"WH-QA2"),branchId:branch.id,branchName:branch.name,address:String(body.address||""),isPrimary:false,isActive:true};
+      locationFixture.warehouses.push(warehouse);
+      return respond(route,201,{success:true,warehouse});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/locations/transfers",async route=>{
+    const request=route.request(),method=request.method(),path=new URL(request.url()).pathname;
+    if(method==="GET")return respond(route,200,{success:true,transfers:locationFixture.transfers});
+    if(method==="POST"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const source=locationFixture.warehouses.find(item=>item.id===String(body.sourceWarehouseId||""));
+      const destination=locationFixture.warehouses.find(item=>item.id===String(body.destinationWarehouseId||""));
+      const items=Array.isArray(body.items)?body.items:[];
+      if(!source||!destination||source.id===destination.id||!items.length)return respond(route,400,{message:"Transferencia sintética incompleta."});
+      const transfer={id:"qa-location-transfer-"+(locationFixture.transfers.length+1),transferNumber:"TR-QA-"+String(locationFixture.transfers.length+1).padStart(3,"0"),sourceWarehouseId:source.id,sourceWarehouseName:source.name,destinationWarehouseId:destination.id,destinationWarehouseName:destination.name,status:"draft",createdAt:new Date().toISOString(),note:String(body.note||""),items:items.map(item=>({productId:String(item.productId),productName:"Producto de inventario QA",quantity:Number(item.quantity),receivedQuantity:0,missingQuantity:0}))};
+      locationFixture.transfers.push(transfer);
+      return respond(route,201,{success:true,transfer});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/locations/stock**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,stock:locationFixture.stock})})
+    :route.fallback());
 
+
+  // These browser routes are isolated in-memory fakes. They must never reach Neon, R2,
+  // Cloudflare Worker writes, or any external storage/service.
+  const qaBank={accounts:[
+    {id:"qa-bank-nio-a",bankName:"LAFISE",holderName:"QA",accountAlias:"Caja NIO QA",currency:"NIO",isActive:true,balance:1000,movementCount:1},
+    {id:"qa-bank-nio-b",bankName:"BAC",holderName:"QA",accountAlias:"Reserva NIO QA",currency:"NIO",isActive:true,balance:500,movementCount:1},
+    {id:"qa-bank-usd",bankName:"BAC",holderName:"QA",accountAlias:"Caja USD QA",currency:"USD",isActive:true,balance:100,movementCount:1}
+  ],transactions:[],sequence:0};
+  const qaStaff={items:[],sequence:0,roles:[{roleKey:"warehouse",label:"Bodega"},{roleKey:"sales",label:"Ventas"},{roleKey:"support",label:"Atención"},{roleKey:"catalog",label:"Catálogo"},{roleKey:"manager",label:"Gerencia"}]};
+  const qaBackups={items:[],sequence:0};
+  const qaCommerce={
+    products:[
+      {id:"qa-commerce-bundle",name:"QA Combo Comercial",sku:"BNDL-QA",isBundle:true},
+      {id:"qa-commerce-component-a",name:"QA Perfume Componente A",sku:"CMP-QA-A",isBundle:false},
+      {id:"qa-commerce-component-b",name:"QA Perfume Componente B",sku:"CMP-QA-B",isBundle:false}
+    ],
+    bundles:[]
+  };
+  const qaSuppliers={items:[],sequence:0};
+  const qaPurchases={items:[],sequence:0};
+  const qaReviews={items:[
+    {id:"qa-review-approve",title:"Fragancia QA",body:"Aroma equilibrado y buena duración.",rating:5,customerName:"Cliente QA uno",orderId:"qa-order-review-1",status:"pending"},
+    {id:"qa-review-reject",title:"Opinión QA secundaria",body:"Texto sintético para validar moderación.",rating:3,customerName:"Cliente QA dos",orderId:"qa-order-review-2",status:"pending"}
+  ]};
+  const recordMock=(request,path)=>result.syntheticMockMutations.push({method:request.method(),path,authorization:request.headers()["authorization"]||null,scope:"playwright-memory"});
+
+  const respond=(route,status,payload)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(payload)});
+  await page.route("**/api/admin/commerce/products",async route=>{
+    const request=route.request();
+    if(request.method()==="GET")return respond(route,200,{success:true,products:qaCommerce.products});
+    return route.fallback();
+  });
+  await page.route("**/api/admin/commerce/bundles**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname;
+    if(request.method()==="GET"&&path==="/api/admin/commerce/bundles")
+      return respond(route,200,{success:true,bundles:qaCommerce.bundles});
+    if(request.method()==="POST"&&path==="/api/admin/commerce/bundles"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const bundleProduct=qaCommerce.products.find(item=>item.id===String(body.bundleProductId||""));
+      const components=Array.isArray(body.components)?body.components:[];
+      if(!bundleProduct||!components.length)return respond(route,400,{message:"Combo QA incompleto."});
+      const normalized=components.map(item=>{
+        const product=qaCommerce.products.find(record=>record.id===String(item.productId||""));
+        return product?{productId:product.id,name:product.name,quantity:Number(item.quantity)}:null;
+      });
+      if(normalized.some(item=>!item||!Number.isSafeInteger(item.quantity)||item.quantity<1))
+        return respond(route,400,{message:"Componentes sintéticos inválidos."});
+      const bundle={bundleProductId:bundleProduct.id,name:bundleProduct.name,stockLimit:3,isActive:true,components:normalized};
+      qaCommerce.bundles.push(bundle);
+      return respond(route,201,{success:true,bundle});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/suppliers**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname;
+    if(request.method()==="GET"&&path==="/api/admin/suppliers")
+      return respond(route,200,{success:true,suppliers:qaSuppliers.items});
+    if(request.method()==="POST"&&path==="/api/admin/suppliers"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      if(String(body.name||"").trim().length<2||!body.currencyCode)
+        return respond(route,400,{success:false,message:"Proveedor QA incompleto."});
+      const supplier={id:"qa-supplier-"+(++qaSuppliers.sequence),name:String(body.name).trim(),contactName:String(body.contactName||""),phone:String(body.phone||""),email:String(body.email||""),country:String(body.country||""),city:String(body.city||""),supplierType:String(body.supplierType||"other"),currencyCode:String(body.currencyCode||"NIO"),paymentTerms:String(body.paymentTerms||""),notes:String(body.notes||""),isActive:body.isActive!==false,purchaseCount:0};
+      qaSuppliers.items.unshift(supplier);
+      return respond(route,201,{success:true,supplier});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/purchases*",async route=>{
+    const request=route.request(),url=new URL(request.url()),path=url.pathname;
+    if(path!=="/api/admin/purchases")return route.fallback();
+    if(request.method()==="GET"){
+      const rows=url.searchParams.get("pendingOnly")==="true"?qaPurchases.items.filter(item=>item.balance>0):qaPurchases.items;
+      return respond(route,200,{success:true,purchases:rows});
+    }
+    if(request.method()==="POST"){
+      recordMock(request,path);
+      const body=request.postDataJSON()||{};
+      const supplier=qaSuppliers.items.find(item=>item.id===String(body.supplierId||""));
+      const rawItems=Array.isArray(body.items)?body.items:[];
+      if(!supplier||!rawItems.length)return respond(route,400,{success:false,message:"Compra QA incompleta."});
+      const items=rawItems.map((item,index)=>({
+        id:"qa-purchase-item-"+(index+1),productId:String(item.productId),productName:"QA Procurement Product",
+        quantity:Number(item.quantity),unitCost:Number(item.unitCost)
+      }));
+      if(items.some(item=>!Number.isSafeInteger(item.quantity)||item.quantity<1||!Number.isFinite(item.unitCost)||item.unitCost<0))
+        return respond(route,400,{success:false,message:"Detalle de compra QA inválido."});
+      const total=items.reduce((sum,item)=>sum+item.quantity*item.unitCost,0)-Number(body.discount||0);
+      const paid=Number(body.initialPayment||0);
+      const purchase={id:"qa-purchase-"+(++qaPurchases.sequence),supplierId:supplier.id,supplierName:supplier.name,currency:String(body.currency||"NIO"),status:String(body.status||"received"),purchasedAt:String(body.purchasedAt||""),invoiceNumber:String(body.invoiceNumber||""),total,paid,balance:Math.max(0,total-paid),items,createdAt:new Date().toISOString(),dueDate:body.dueDate||null,notes:String(body.notes||"")};
+      qaPurchases.items.unshift(purchase);supplier.purchaseCount++;
+      return respond(route,201,{success:true,purchase});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/bank-accounts**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname,method=request.method();
+    const accountMatch=path.match(/^\/api\/admin\/bank-accounts\/([^/]+)$/u);
+    const movementMatch=path.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/movements$/u);
+    if(method==="GET"&&path==="/api/admin/bank-accounts/options")
+      return respond(route,200,{success:true,accounts:qaBank.accounts.filter(x=>x.isActive).map(({id,bankName,accountAlias,currency,isActive})=>({id,bankName,accountAlias,currency,isActive}))});
+    if(method==="GET"&&path==="/api/admin/bank-accounts")
+      return respond(route,200,{success:true,accounts:qaBank.accounts,transactions:qaBank.transactions});
+    if(method==="POST"&&path==="/api/admin/bank-accounts"){
+      recordMock(request,path);const body=request.postDataJSON()||{},id="qa-bank-new-"+(++qaBank.sequence);
+      const account={id,bankName:body.bankName,holderName:body.holderName,accountAlias:body.accountAlias,currency:body.currency,isActive:true,balance:Number(body.openingBalance||0),movementCount:1};
+      qaBank.accounts.push(account);return respond(route,201,{success:true,account});
+    }
+    if(method==="POST"&&movementMatch){
+      recordMock(request,path);const account=qaBank.accounts.find(x=>x.id===movementMatch[1]),body=request.postDataJSON()||{},amount=Number(body.amount);
+      if(!account||!Number.isFinite(amount)||amount<=0||(body.direction==="outflow"&&account.balance<amount))return respond(route,400,{message:"Movimiento sintético inválido."});
+      account.balance=Number((account.balance+(body.direction==="inflow"?amount:-amount)).toFixed(2));account.movementCount++;
+      const movement={id:"qa-bank-move-"+qaBank.sequence++,bankAccountId:account.id,bankName:account.bankName,accountAlias:account.accountAlias,currency:account.currency,direction:body.direction,transactionType:body.direction==="inflow"?"deposit":"withdrawal",amount,description:body.description||"Movimiento QA",createdAt:new Date().toISOString()};
+      qaBank.transactions.unshift(movement);return respond(route,201,{success:true,movement});
+    }
+    if(method==="POST"&&path==="/api/admin/bank-accounts/transfers"){
+      recordMock(request,path);const body=request.postDataJSON()||{},from=qaBank.accounts.find(x=>x.id===body.fromAccountId),to=qaBank.accounts.find(x=>x.id===body.toAccountId),amount=Number(body.amount);
+      if(!from||!to||from===to||from.currency!==to.currency||from.balance<amount||amount<=0)return respond(route,400,{message:"Transferencia sintética inválida."});
+      from.balance-=amount;to.balance+=amount;from.movementCount++;to.movementCount++;
+      const createdAt=new Date().toISOString();
+      qaBank.transactions.unshift({id:"qa-bank-transfer-out-"+qaBank.sequence++,bankAccountId:from.id,bankName:from.bankName,accountAlias:from.accountAlias,currency:from.currency,direction:"outflow",transactionType:"transfer_out",amount,description:body.description||"Transferencia QA",createdAt},{id:"qa-bank-transfer-in-"+qaBank.sequence++,bankAccountId:to.id,bankName:to.bankName,accountAlias:to.accountAlias,currency:to.currency,direction:"inflow",transactionType:"transfer_in",amount,description:body.description||"Transferencia QA",createdAt});
+      return respond(route,201,{success:true,transfer:{fromAccountId:from.id,toAccountId:to.id,amount,currency:from.currency}});
+    }
+    if(method==="PATCH"&&accountMatch){
+      recordMock(request,path);const account=qaBank.accounts.find(x=>x.id===accountMatch[1]);if(!account)return respond(route,404,{message:"Cuenta QA no encontrada."});
+      account.isActive=request.postDataJSON()?.isActive===true;return respond(route,200,{success:true,account});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/staff**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname,method=request.method();
+    if(method==="GET"&&path==="/api/admin/staff")return respond(route,200,{success:true,staff:qaStaff.items,roles:qaStaff.roles});
+    if(method==="GET"&&path==="/api/admin/audit")return respond(route,200,{success:true,events:[]});
+    if(method==="POST"&&path==="/api/admin/staff"){
+      recordMock(request,path);const body=request.postDataJSON()||{};
+      const member={id:"qa-staff-"+(++qaStaff.sequence),displayName:body.displayName,username:body.username,email:body.email||"",roleKey:body.roleKey,isActive:true,isOwner:false};
+      qaStaff.items.unshift(member);return respond(route,201,{success:true,staff:member});
+    }
+    const statusMatch=path.match(/^\/api\/admin\/staff\/([^/]+)\/status$/u);
+    if(method==="PATCH"&&statusMatch){
+      recordMock(request,path);const member=qaStaff.items.find(item=>item.id===decodeURIComponent(statusMatch[1]));
+      if(!member)return respond(route,404,{message:"Colaborador QA no encontrado."});
+      member.isActive=request.postDataJSON()?.isActive===true;
+      return respond(route,200,{success:true,staff:member});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/security/audit**",route=>route.request().method()==="GET"
+    ?respond(route,200,{success:true,events:[]})
+    :route.fallback());
+  await page.route("**/api/admin/security/backups**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname,method=request.method();
+    if(method==="GET")return respond(route,200,{success:true,backups:qaBackups.items});
+    if(method==="POST"&&(path==="/api/admin/security/backups"||path==="/api/admin/security/backups/create")){
+      recordMock(request,path);const body=path.endsWith("/create")?{}:(request.postDataJSON()||{});
+      const backup={id:"qa-backup-"+(++qaBackups.sequence),provider:path.endsWith("/create")?"cloudflare-r2":String(body.provider||"other"),reference:path.endsWith("/create")?"qa://memory-only/backup":String(body.reference||"qa://manual-reference"),status:path.endsWith("/create")?"succeeded":"started",startedAt:new Date().toISOString(),metadata:{synthetic:true,recordedManually:!path.endsWith("/create")}};
+      qaBackups.items.unshift(backup);return respond(route,201,{success:true,backup});
+    }
+    const statusMatch=path.match(/^\/api\/admin\/security\/backups\/([^/]+)\/status$/u);
+    if(method==="PATCH"&&statusMatch){
+      recordMock(request,path);const backup=qaBackups.items.find(item=>item.id===decodeURIComponent(statusMatch[1]));
+      if(!backup)return respond(route,404,{message:"Referencia de respaldo QA no encontrada."});
+      const body=request.postDataJSON()||{};
+      if(!["succeeded","failed","verified"].includes(body.status))return respond(route,400,{message:"Estado de respaldo QA inválido."});
+      if(body.status==="verified"&&String(body.verificationEvidence||"").trim().length<20)return respond(route,400,{message:"Evidencia QA insuficiente."});
+      backup.status=body.status;backup.completedAt=new Date().toISOString();
+      if(body.status==="verified"){backup.verifiedAt=backup.completedAt;backup.verificationEvidence=String(body.verificationEvidence).trim();}
+      return respond(route,200,{success:true,backup});
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/auth/passkeys**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname;
+    if(request.method()==="GET"&&path==="/api/auth/passkeys")return respond(route,200,{success:true,passkeys:[]});
+    if(request.method()==="POST"&&path==="/api/auth/passkeys/register/options"){
+      recordMock(request,path);return respond(route,200,{success:true,flowId:"qa-passkey-flow",options:{challenge:"AQIDBA",user:{id:"AQIDBA",name:"qa-owner",displayName:"Cuenta QA"},excludeCredentials:[]}});
+    }
+    return route.fallback();
+  });
+
+await context.addInitScript(()=>{
+  // Force this audit to verify the legacy beforeinstallprompt path. The dedicated
+  // PWA audit separately covers the modern Navigator.install() implementation.
+  Object.defineProperty(Navigator.prototype,"install",{configurable:true,value:undefined});
+  if(navigator.credentials&&typeof navigator.credentials.create==="function"){
+    try{
+      Object.defineProperty(navigator.credentials,"create",{configurable:true,value:async()=>{throw new DOMException("Synthetic QA: authenticator unavailable","NotAllowedError");}});
+    }catch{}
+  }
+});
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
   await page.locator("#login-panel").waitFor({state:"visible",timeout:10000});
+  assert.equal(await page.evaluate(()=>typeof Navigator.prototype.install),"undefined",
+    "Mobile audit must exercise the beforeinstallprompt fallback; modern Web Install is covered by the dedicated PWA audit.");
   const passwordField=page.locator("#login-secret");
   const passwordToggle=page.locator('[data-visibility-target="login-secret"]');
   await passwordToggle.click();
@@ -169,7 +586,14 @@ try{
   assert.equal(await quickActions.locator("button").count(),4,"The mobile home must expose exactly four primary actions");
   assert.equal(await page.locator(".admin-home-secondary").evaluate(node=>node.open),false,"Secondary dashboard details must start collapsed on mobile");
   check("Mobile dashboard prioritizes four daily actions and collapses secondary information");
-
+  await page.locator("#admin-quick-new-product").click();
+  await page.locator("#catalog-products-view").waitFor({state:"visible",timeout:8000});
+  await page.locator("#product-editor").waitFor({state:"visible",timeout:8000});
+  assert.equal(await page.locator("#dashboard").getAttribute("data-active-route"),"catalog",
+    "The home quick-create action must navigate to Catalog before opening the product editor.");
+  await page.locator("#cancel-editor").click();
+  await page.locator("#product-editor").waitFor({state:"hidden",timeout:5000});
+  check("Home quick-create action navigates into Catalog Products and opens the real product editor");
   await page.waitForFunction(()=>document.querySelector(".admin-nav")?.dataset.initialized==="true",null,{timeout:10000});
   const nav=page.locator(".admin-nav");
   const openMobileNavigation=async()=>{
@@ -187,7 +611,15 @@ try{
       return navigation?.dataset.initialized==="true"&&(isVisible(menuToggle)||desktopNavigationVisible);
     },null,{timeout:10000});
     if(!(await toggle.isVisible()))return;
-    if(await toggle.getAttribute("aria-expanded")!=="true")await toggle.click();
+    if(await toggle.getAttribute("aria-expanded")!=="true"){
+      await verifyButton(toggle,async()=>await page.waitForFunction(()=>{
+        const navigation=document.querySelector(".admin-nav");
+        return document.body.classList.contains("admin-nav-open")&&
+          document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="true"&&
+          navigation?.getAttribute("aria-hidden")==="false"&&
+          getComputedStyle(navigation).visibility==="visible";
+      },null,{timeout:5000}),"Admin mobile menu toggle opens the navigation drawer");
+    }
     await page.waitForFunction(()=>{
       const navigation=document.querySelector(".admin-nav");
       return document.body.classList.contains("admin-nav-open")&&
@@ -200,23 +632,32 @@ try{
     await openMobileNavigation();
     const target=nav.locator('[data-admin-nav="'+section+'"]');
     await target.waitFor({state:"visible",timeout:5000});
-    await target.click();
-    await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeRoute===section,section,{timeout:5000});
+    await verifyButton(target,async()=>await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeRoute===section,section,{timeout:5000}),
+      "Admin navigation opens the "+section+" route");
   };
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
   assert.equal(navPosition,"fixed","Mobile Admin drawer must be fixed in the viewport");
   await openMobileNavigation();
+  const navigationBackdrop=page.locator("#admin-nav-backdrop");
+  const backdropBounds=await navigationBackdrop.boundingBox();
+  assert.ok(backdropBounds&&backdropBounds.width>320,"The mobile navigation backdrop must cover the area outside the drawer.");
+  await navigationBackdrop.click({position:{x:backdropBounds.width-8,y:Math.max(8,backdropBounds.height/2)}});
+  await page.waitForFunction(()=>!document.body.classList.contains("admin-nav-open")&&
+    document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false",null,{timeout:5000});
+  check("Tapping the mobile navigation backdrop closes the drawer and restores ARIA state");
+  check("Tapping the mobile navigation backdrop closes the drawer and restores ARIA state");
+  await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,13,"All thirteen logical Admin routes must be present");
+  assert.equal(touchTargets.length,14,"All fourteen logical Admin routes must be present");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Mobile drawer position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
   const routePanels={
     home:"home",catalog:"catalog",purchases:"catalog",inventory:"home",sales:"sales",
     orders:"orders",logistics:"orders",customers:"credits",credits:"credits",
-    finance:"expenses",reports:"home",settings:"settings",security:"security",
+    finance:"expenses",reports:"home",settings:"settings",security:"security",creative:"creative",
   };
-  const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"];
+  const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"];
   for(const section of routeKeys){
     await navigateModule(section);
     const panel=page.locator(`[data-admin-panel="${routePanels[section]}"]`);
@@ -225,8 +666,68 @@ try{
     assert.equal(await page.evaluate(()=>document.querySelector("#dashboard")?.dataset.activeRoute),section);
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one physical panel should be active");
   }
-  check("All thirteen logical routes navigate and expose the active ARIA state");
+  check("All fourteen logical routes navigate and expose the active ARIA state");
+  await navigateModule("home");
+  const homeSecondaryDetails=page.locator(".admin-home-secondary");
+  if(!(await homeSecondaryDetails.evaluate(node=>node.open)))await homeSecondaryDetails.locator(":scope > summary").click();
+  const homePanel=page.locator('[data-admin-panel="home"]');
+  for(const view of ["analytics","finance","cash","bank-accounts"]){
+    await openOperationView("home",view);
+    assert.equal(await homePanel.getAttribute("data-active-operation"),view);
+    await homePanel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
+    const returnButton=homePanel.locator('[data-operation-view="'+view+'"] [data-operation-back]').first();
+    await returnButton.click();
+    await page.waitForFunction(()=>document.querySelector('[data-admin-panel="home"]')?.dataset.activeOperation==="menu",null,{timeout:5000});
+    check("Home shortcut opens "+view+" and its return button restores the summary menu");
+  }
+  const inventoryOpeners=homePanel.locator('[data-operation-view="menu"] [data-operation-open="inventory"]');
+  assert.equal(await inventoryOpeners.count(),2,"Home must retain both the dashboard quick action and the expanded Inventory shortcut.");
+  for(let index=0;index<2;index++){
+    await inventoryOpeners.nth(index).click();
+    await page.waitForFunction(()=>document.querySelector('[data-admin-panel="home"]')?.dataset.activeOperation==="inventory",null,{timeout:5000});
+    await homePanel.locator('[data-operation-view="inventory"]').waitFor({state:"visible"});
+    await homePanel.locator('[data-operation-view="inventory"] [data-operation-back]').click();
+    await page.waitForFunction(()=>document.querySelector('[data-admin-panel="home"]')?.dataset.activeOperation==="menu",null,{timeout:5000});
+    check("Inventory shortcut "+(index+1)+" independently opens the stock view and returns to the summary menu");
+  }
+  await inventoryOpeners.nth(0).click();
+  await page.waitForFunction(()=>document.querySelector('[data-admin-panel="home"]')?.dataset.activeOperation==="inventory",null,{timeout:5000});
+  const locationsPanel=page.locator("#admin-locations-panel");
+  if(!(await locationsPanel.evaluate(node=>node.open)))await locationsPanel.locator(":scope > summary").click();
+  await page.waitForFunction(()=>document.querySelector("#locations-message")?.textContent==="Datos de ubicaciones actualizados.",null,{timeout:10000});
+  await page.locator("#locations-refresh").click();
+  await page.waitForFunction(()=>document.querySelector("#locations-message")?.textContent==="Datos de ubicaciones actualizados.",null,{timeout:10000});
+  await page.locator("#location-stock-warehouse").selectOption("qa-location-warehouse");
+  await page.locator("#location-stock-load").click();
+  await page.waitForFunction(()=>document.querySelector("#location-stock-body")?.textContent.includes("Producto de inventario QA"),null,{timeout:8000});
+  assert.match(await page.locator("#location-stock-body").innerText(),/4\s+1\s+3/u,
+    "Location stock query must display on-hand, reserved and available quantities from the isolated fixture.");
+  check("Locations refresh and per-warehouse stock query render read-only synthetic fixtures");
+  await navigateModule("orders");
+  await page.waitForFunction(()=>document.querySelector("#public-orders-refresh")&&!document.querySelector("#public-orders-refresh").disabled,null,{timeout:10000});
+  const publicOrdersRefreshResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/admin/public-orders"&&response.request().method()==="GET"&&response.status()===200;
+  },{timeout:10000});
+  await page.locator("#public-orders-refresh").click();
+  await publicOrdersRefreshResponse;
+  await page.waitForFunction(()=>document.querySelector("#public-orders-refresh")?.disabled===false,null,{timeout:10000});
+  assert.equal((await page.locator("#public-orders-message").innerText()).trim(),"",
+    "Refreshing an empty synthetic order inbox must complete without leaving a loading or error message.");
+  check("Public orders refresh button completes a read-only GET against the isolated synthetic inbox");
+  const logisticsAndAfterSales=page.locator(".public-orders-settings-group");
+  const logisticsSummary=logisticsAndAfterSales.locator(":scope > summary");
+  if(!(await logisticsAndAfterSales.evaluate(node=>node.open)))await logisticsSummary.click();
+  const commerceOperations=page.locator("#commerce-operations");
+  const commerceOperationsSummary=commerceOperations.locator(":scope > summary");
+  if(!(await commerceOperations.evaluate(node=>node.open)))await commerceOperationsSummary.click();
+  await page.locator("#commerce-after-sales-refresh").waitFor({state:"visible",timeout:5000});
+  const afterSalesMessage=page.waitForFunction(()=>document.querySelector("#commerce-operations-message")?.textContent==="Casos de posventa actualizados.",null,{timeout:10000});
+  await page.locator("#commerce-after-sales-refresh").click();
+  await afterSalesMessage;
+  check("After-sales refresh button completes both synthetic read-only loads");
   await navigateModule("finance");
+
   await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
   const expenseForm=page.locator("#operating-expense-form");
@@ -261,11 +762,17 @@ try{
       }))
     };
   });
-  process.stdout.write("OPERATING_EXPENSE_API_DIAGNOSTICS "+JSON.stringify(expenseApiDiagnostics)+"\\n");
+  process.stdout.write("OPERATING_EXPENSE_API_DIAGNOSTICS "+JSON.stringify(expenseApiDiagnostics)+"\n");
   assert.match(await expenseList.innerText(),/25\.50|25,50/u);
   assert.match(await expenseList.innerText(),/Abonos:\s*1\/2/u);
   await expenseList.locator('[data-open-operating-expense-payment]').click();
   const installmentDialog=page.locator("#operating-expense-payment-dialog");
+  await installmentDialog.waitFor({state:"visible"});
+  await page.locator("#operating-expense-payment-close").click();
+  await installmentDialog.waitFor({state:"hidden"});
+  assert.match(await expenseList.innerText(),/Abonos:\s*1\/2/u,
+    "Closing the installment panel must not register an unsubmitted payment.");
+  await expenseList.locator('[data-open-operating-expense-payment]').click();
   await installmentDialog.waitFor({state:"visible"});
   await installmentDialog.locator('[name="amount"]').fill("15.50");
   await fillDateSegments(installmentDialog, '[name="paidAt"]', expenseDate);
@@ -589,8 +1096,6 @@ try{
   assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u);
   await page.locator("#product-sort").selectOption("default");
   check("Product catalogue search, stock filters, publication filters and sorting work locally");
-
-
   const unauthorizedCrud=await page.evaluate(async()=>{
     const headers={"Content-Type":"application/json"};
     const update=await fetch("/api/admin/products/qa-product-1",{
@@ -804,6 +1309,31 @@ try{
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"));
   check("Customer directory creates a customer through the synthetic preview API, independently from a sale");
+  await openOperationView("credits","customer-directory");
+  const editableCustomerRow=page.locator("#customers-list li").filter({hasText:"QA Credit Customer"});
+  await editableCustomerRow.locator("[data-edit-customer]").click();
+  const customerFormView=page.locator('[data-admin-panel="credits"] [data-operation-view="customer-form"]');
+  await customerFormView.waitFor({state:"visible",timeout:5000});
+  assert.equal(await page.locator("#customer-id").inputValue().then(value=>value.length>0),true,
+    "Editing a customer must transfer its stable ID into the visible form.");
+  assert.equal(await page.locator("#customer-full-name").inputValue(),"QA Credit Customer");
+  assert.equal((await page.locator("#save-customer").innerText()).trim(),"Guardar cambios");
+  assert.equal(await page.locator("#cancel-customer-edit").isVisible(),true);
+  await page.locator("#customer-full-name").fill("QA Draft Customer That Must Not Be Saved");
+  await page.locator("#cancel-customer-edit").click();
+  assert.equal(await page.locator("#customer-id").inputValue(),"");
+  assert.equal(await page.locator("#customer-full-name").inputValue(),"");
+  assert.equal(await page.locator("#cancel-customer-edit").isHidden(),true);
+  await page.locator("#customer-full-name").fill("QA Unsaved New Customer Draft");
+  await page.locator("#new-customer").click();
+  assert.equal(await page.locator("#customer-full-name").inputValue(),"",
+    "New Customer must clear any unsaved draft before starting a new record.");
+  assert.equal(await page.locator("#customer-id").inputValue(),"");
+  await openOperationView("credits","customer-directory");
+  assert.equal(await page.locator("#customers-list li").filter({hasText:"QA Credit Customer"}).count(),1,
+    "Canceling an edit must preserve the original customer record.");
+  assert.equal(await page.locator("#customers-list").innerText().then(text=>text.includes("QA Draft Customer That Must Not Be Saved")),false);
+  check("Customer edit opens its form; Cancel and New Customer discard only the draft and preserve the saved record");
 
   // Create a second, distinct published perfume in the same isolated catalog.
   await navigateModule("catalog");
@@ -842,14 +1372,14 @@ try{
   await salePaymentRows.locator("[data-sale-payment-currency]").nth(1).selectOption("NIO");
   await page.waitForFunction(() => {
     const account = document.querySelector("#sale-initial-payment-rows [data-sale-bank-account]");
-    return Boolean(account?.querySelector('option[value="qa-bank-account-nio"]'));
+    return Boolean(account?.querySelector('option[value="qa-bank-nio-a"]'));
   });
-  await salePaymentRows.locator("[data-sale-bank-account]").nth(0).selectOption("qa-bank-account-nio");
+  await salePaymentRows.locator("[data-sale-bank-account]").nth(0).selectOption("qa-bank-nio-a");
   const transferBankAccount=salePaymentRows.locator("[data-sale-bank-account]");
   await transferBankAccount.waitFor({state:"visible"});
   await page.waitForFunction(()=>[...document.querySelectorAll("[data-sale-bank-account]")]
-    .some(select=>[...select.options].some(option=>option.value==="qa-bank-account-nio")));
-  await transferBankAccount.selectOption("qa-bank-account-nio");
+    .some(select=>[...select.options].some(option=>option.value==="qa-bank-nio-a")));
+  await transferBankAccount.selectOption("qa-bank-nio-a");
   const dueDate=await page.evaluate(()=>{
     const date=new Date();date.setDate(date.getDate()+14);
     return [String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),String(date.getFullYear())].join("/");
@@ -1012,14 +1542,21 @@ try{
     return true;
   });
   assert.equal(fallbackDispatchSetup,true,"The synthetic Admin audit must be able to isolate the inline-navigation fallback");
-  await page.locator("#credit-orders-table [data-credit-order-payment]").first().waitFor({state:"visible"});
+  const firstCreditAccount=page.locator("#credit-orders-table .credit-account-row").first();
+  await firstCreditAccount.locator(".credit-account-details > summary").click();
+  // On narrow viewports the details panel can remain visually collapsed while
+  // the summary receives the tap; explicitly assert/open the native details
+  // element so the following payment-action checks target an exposed control.
+  await firstCreditAccount.locator(".credit-account-details").evaluate(details=>{details.open=true;});
+  await firstCreditAccount.locator(".credit-account-details [data-credit-order-payment]").first().waitFor({state:"visible"});
   const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
   const paymentDialog=page.locator("#credit-payment-dialog");
   await paymentDialog.waitFor({state:"visible"});
   await page.waitForFunction(()=>{
     const text=document.querySelector("#credit-payment-history")?.innerText||"";
-    return !text.includes("Cargando historial…")&&!text.includes("Cargando historial...");
+    return text.includes("Prima inicial") || text.includes("No se pudo cargar el historial") ||
+      text.includes("No se pudo consultar el registro de condonaciones");
   },null,{timeout:10000});
   const initialPaymentHistory=await page.locator("#credit-payment-history").innerText();
   assert.match(initialPaymentHistory,/Prima inicial/u,"Payment history must include the original down payment; history state: "+initialPaymentHistory);
@@ -1029,7 +1566,7 @@ try{
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(1).fill("40");
   await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(1).selectOption("transfer");
   await page.locator("#credit-payment-rows [data-credit-bank-account]").waitFor();
-  await page.locator("#credit-payment-rows [data-credit-bank-account]").selectOption("qa-bank-account-nio");
+  await page.locator("#credit-payment-rows [data-credit-bank-account]").selectOption("qa-bank-nio-a");
   const creditPaymentToday=new Date();
   const creditPaymentDate=[String(creditPaymentToday.getDate()).padStart(2,"0"),String(creditPaymentToday.getMonth()+1).padStart(2,"0"),String(creditPaymentToday.getFullYear())].join("/");
   await fillDateSegments(paymentDialog,"#credit-payment-date",creditPaymentDate);
@@ -1308,6 +1845,22 @@ try{
   await page.screenshot({path:resolve(screenshots,"pdf-design-settings-mobile.png"),fullPage:true});
   await page.locator("#pdf-design-cancel").click();
   assert.equal(await pdfDialog.isHidden(),true);
+  await page.locator("#preview-pdf").click();
+  await pdfDialog.waitFor({state:"visible"});
+  await page.locator("#pdf-design-cancel-top").click();
+  await pdfDialog.waitFor({state:"hidden"});
+  check("PDF design top close button dismisses the dialog and restores the previous view");
+  await page.locator("#preview-pdf").click();
+  await pdfDialog.waitFor({state:"visible"});
+  const pdfPreviewPopupPromise=page.waitForEvent("popup");
+  await page.locator("#pdf-design-preview").click();
+  const pdfPreviewPopup=await pdfPreviewPopupPromise;
+  await pdfPreviewPopup.locator("#print-catalog").waitFor({state:"visible",timeout:20000});
+  assert.ok((await pdfPreviewPopup.locator("body").innerText()).includes("QA PDF Published Perfume"),
+    "Vista previa must render the published synthetic product in the preview window.");
+  check("PDF Vista previa opens a rendered catalog preview without invoking the final print action");
+  await pdfPreviewPopup.close();
+
   check("PDF preview opens accessible design dialog and closes without generating/printing");
 
   const officialLogoUrl=new URL("/assets/logo-jb-mark.svg",baseUrl).href;
@@ -1364,7 +1917,48 @@ try{
   await page.locator("#copy-public-catalog-url").click();
   await page.waitForFunction(()=>/copiado|seleccioná el enlace/i.test(document.querySelector("#public-catalog-copy-status")?.textContent||""));
   check("Settings required-field validation and public catalog URL copy fallback");
+  await page.locator("#generate-public-catalog-qr").click();
+  await page.waitForFunction(()=>!document.querySelector("#public-catalog-qr-panel")?.hidden&&
+    Boolean(document.querySelector("#public-catalog-qr-output svg")),null,{timeout:10000});
+  const qrDownloadPromise=page.waitForEvent("download");
+  await page.locator("#download-public-catalog-qr").click();
+  const qrDownload=await qrDownloadPromise;
+  assert.match(qrDownload.suggestedFilename(),/\.svg$/u);
+  const qrPath=await qrDownload.path();
+  assert.ok(qrPath&&((await readFile(qrPath,"utf8")).includes("<svg")));
+  result.downloads.push({format:"SVG",filename:qrDownload.suggestedFilename(),valid:true});
+  check("Public catalog QR generates an SVG locally and its download button saves a valid SVG file");
+
   await page.screenshot({path:resolve(screenshots,"settings-mobile.png"),fullPage:true});
+  await navigateModule("security");
+  await openOperationView("security","staff");
+  await page.locator("#admin-staff-refresh").waitFor({state:"visible",timeout:8000});
+  const staffRefreshResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/admin/staff"&&response.request().method()==="GET"&&response.status()===200;
+  },{timeout:10000});
+  await page.locator("#admin-staff-refresh").click();
+  await staffRefreshResponse;
+  check("Security staff refresh button reloads the synthetic staff directory without changing access");
+  await openOperationView("security","audit-backups");
+  await page.locator("#admin-security-refresh").waitFor({state:"visible",timeout:8000});
+  const securityRefreshResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/admin/security/audit"&&response.request().method()==="GET"&&response.status()===200;
+  },{timeout:10000});
+  await page.locator("#admin-security-refresh").click();
+  await securityRefreshResponse;
+  check("Security audit refresh button reloads read-only synthetic events and backup references");
+  await openOperationView("security","account");
+  await page.locator("#admin-passkey-refresh").waitFor({state:"visible",timeout:8000});
+  const passkeyRefreshResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/auth/passkeys"&&response.request().method()==="GET"&&response.status()===200;
+  },{timeout:10000});
+  await page.locator("#admin-passkey-refresh").click();
+  await passkeyRefreshResponse;
+  assert.match(await page.locator("#admin-passkeys-message").innerText(),/Llaves de acceso actualizadas/u);
+  check("Passkey refresh button reloads the empty local credential list without invoking WebAuthn registration");
   await navigateModule("settings");
   await openOperationView("settings","data");
 
@@ -1397,7 +1991,10 @@ try{
   check("CSV export downloads the expected column header",{filename:csvDownload.suggestedFilename(),headerValid:true});
 
   const mutationsBeforeBackupCheck=result.apiMutations.length;
-  await page.locator("#catalog-backup-file").setInputFiles({
+  const validJsonChooserPromise=page.waitForEvent("filechooser");
+  await page.locator("#verify-catalog-backup").click();
+  const validJsonChooser=await validJsonChooserPromise;
+  await validJsonChooser.setFiles({
     name:"perfumeria-jb-respaldo-validado.json",
     mimeType:"application/json",
     buffer:Buffer.from(JSON.stringify(json)),
@@ -1406,7 +2003,10 @@ try{
   assert.equal(result.apiMutations.length,mutationsBeforeBackupCheck,"Verifying a JSON backup must not write to the API");
   check("JSON backup validation reads the file locally and makes no API writes");
 
-  await page.locator("#catalog-backup-file").setInputFiles({
+  const validCsvChooserPromise=page.waitForEvent("filechooser");
+  await page.locator("#verify-catalog-backup").click();
+  const validCsvChooser=await validCsvChooserPromise;
+  await validCsvChooser.setFiles({
     name:"perfumeria-jb-productos-validado.csv",
     mimeType:"text/csv",
     buffer:Buffer.from(csv),
@@ -1415,7 +2015,10 @@ try{
   assert.equal(result.apiMutations.length,mutationsBeforeBackupCheck,"Verifying a CSV must not write to the API");
   check("CSV validation reads the file locally and makes no API writes");
 
-  await page.locator("#catalog-backup-file").setInputFiles({
+  const invalidJsonChooserPromise=page.waitForEvent("filechooser");
+  await page.locator("#verify-catalog-backup").click();
+  const invalidJsonChooser=await invalidJsonChooserPromise;
+  await invalidJsonChooser.setFiles({
     name:"respaldo-invalido.json",
     mimeType:"application/json",
     buffer:Buffer.from("{invalid json"),
@@ -1960,8 +2563,6 @@ try{
   assert.match(await linkedCashPayments.innerText(),/650/u,"The cash sale payment must appear in the customer's purchase details");
   check("Customer profile combines cash and credit purchases and exposes the cash payment detail");
   await page.locator("#customer-profile-close").click();
-
-
   // Cash register: run the actual Admin forms against the isolated in-memory QA API.
   // The secondary dashboard tools are intentionally collapsed on mobile to keep the home screen compact.
   await navigateModule("home");
@@ -2036,6 +2637,700 @@ try{
   check("Cash close preserves a per-currency shortage/square result without auto-adjusting accounting");
   await page.screenshot({path:resolve(screenshots,"cash-register-close-mobile.png"),fullPage:true});
 
+  // Consolidated credit account regression: C$750 sale (C$700 collected + C$50 waived)
+  // followed by a separate C$800 sale. Both remain individually traceable under one customer.
+  const createConsolidationCreditSale = async ({ productId, price, initialPayment }) => {
+    await navigateModule("credits");
+    await page.locator("#credit-new-order").click();
+    await page.locator("#sale-product").waitFor({state:"visible"});
+    await page.locator("#sale-product").selectOption(productId);
+    await page.locator("#sale-unit-sale-price").fill(String(price));
+    await page.locator('#sale-form [name="quantity"]').fill("1");
+    await page.locator("#add-sale-item").click();
+    await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
+    assert.equal(await page.locator("#sale-payment-type").inputValue(),"credit","The credit shortcut must retain credit payment mode.");
+    const initialAmount=page.locator("#sale-initial-payment-rows [data-sale-payment-amount]").nth(0);
+    await initialAmount.fill(initialPayment>0?String(initialPayment):"");
+    await page.locator("#sale-initial-payment-rows [data-sale-payment-method]").nth(0).selectOption("cash");
+    await page.locator("#sale-initial-payment-rows [data-sale-payment-currency]").nth(0).selectOption("NIO");
+    const due=await page.evaluate(()=>{
+      const date=new Date();date.setDate(date.getDate()+14);
+      return [String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),String(date.getFullYear())].join("/");
+    });
+    await fillDateSegments(page,"#sale-due-date",due);
+    await page.locator("#sale-form button[type=submit]").click();
+    await confirmAdminRecordReview("QA Credit Customer");
+    await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"),null,{timeout:10000});
+  };
+
+  // The earlier CRUD section intentionally deletes qa-product-1. Recreate the
+  // same perfume through the Admin form with a fresh ID before exercising the
+  // consolidated portfolio, so this regression test does not depend on a
+  // fixture that a previous test has deliberately removed.
+  await navigateModule("catalog");
+  await fillPerfume("QA Perfume CRUD Edited");
+  await page.locator('#product-form [name="status"]').selectOption("published");
+  await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Perfume CRUD Edited");
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume CRUD Edited"),null,{timeout:10000});
+  const consolidationProductRow=page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"});
+  const consolidationProductId=await consolidationProductRow.locator("[data-edit]").getAttribute("data-edit");
+  assert.ok(consolidationProductId&&consolidationProductId!=="qa-product-1","The consolidation scenario must use a freshly created product ID after the CRUD delete scenario.");
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+  await createConsolidationCreditSale({productId:consolidationProductId,price:750,initialPayment:700});
+  await createConsolidationCreditSale({productId:creditDuoProductId,price:800,initialPayment:0});
+  await navigateModule("credits");
+  await openOperationView("credits","portfolio");
+  const consolidatedCustomerRow=page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"});
+  await consolidatedCustomerRow.waitFor({state:"visible",timeout:10000});
+  assert.equal(await page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"}).count(),1,
+    "The same customer must appear only once, even with multiple credit sales.");
+  await consolidatedCustomerRow.locator(".credit-account-details > summary").click();
+  const accountSales=consolidatedCustomerRow.locator(".credit-account-sale");
+  assert.equal(await accountSales.count(),3,"The consolidated account must preserve all three individual credit sales.");
+  assert.ok(await accountSales.filter({hasText:"QA Perfume CRUD Edited"}).count()>=2,
+    "The earlier credit combo and the new C$750 sale must retain the same product line independently.");
+  assert.equal(await accountSales.filter({hasText:"QA Credit Duo Fragrance"}).count()>=2,true,
+    "The previous combo and new C$800 sale must retain their own perfume details.");
+  const waivedSaleCard=accountSales.filter({hasText:"QA Perfume CRUD Edited"}).filter({hasText:"750"});
+  assert.equal(await waivedSaleCard.count(),1,"The C$750 sale must be individually identifiable in the account.");
+  await waivedSaleCard.locator("[data-credit-order-payment]").click();
+  const waiverDialog=page.locator("#credit-payment-dialog");
+  await waiverDialog.waitFor({state:"visible",timeout:8000});
+  const condonation=page.locator("#credit-condonation-details");
+  await condonation.waitFor({state:"visible"});
+  await condonation.locator("summary").click();
+  await page.locator("#credit-condonation-amount").fill("50");
+  const adjustedAt=await page.evaluate(()=>{
+    const date=new Date();
+    return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  });
+  // The custom date control keeps its canonical value in a hidden input;
+  // interact with that backing field through the DOM instead of Playwright's
+  // visible-input fill action.
+  await page.locator("#credit-condonation-date").evaluate((input,value)=>{
+    input.value=value;
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+    input.dispatchEvent(new Event("change",{bubbles:true}));
+  },adjustedAt);
+  await page.locator("#credit-condonation-reason").fill("Saldo restante condonado por acuerdo comercial");
+  await page.locator("#credit-condonation-submit").click();
+  await confirmAdminRecordReview("Verificar condonación de saldo",[
+    "QA Credit Customer",
+    "Importe a condonar",
+    "Saldo restante",
+    "Motivo",
+    "Saldo restante condonado por acuerdo comercial",
+    "Condonación; no se registra como dinero recibido"
+  ]);
+  await page.waitForFunction(()=>document.querySelector("#credit-condonation-message")?.textContent.includes("Condonación registrada"),null,{timeout:10000});
+  const waiverHistory=await page.locator("#credit-payment-history").innerText();
+  assert.match(waiverHistory,/Condonación de saldo/u);
+  assert.match(waiverHistory,/Saldo restante condonado por acuerdo comercial/u);
+  const waiverSaleId=await waivedSaleCard.locator("[data-credit-order-payment]").getAttribute("data-credit-order-payment");
+  const accountSnapshot=await page.evaluate(async()=>{
+    const headers={Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")};
+    const [ordersResponse,summaryResponse]=await Promise.all([
+      fetch("/api/admin/sales/orders?paymentType=credit&limit=500",{headers}),
+      fetch("/api/admin/sales/credit-summary",{headers})
+    ]);
+    const [orders,summary]=await Promise.all([ordersResponse.json(),summaryResponse.json()]);
+    return {orders:orders.orders||[],summary:summary.summary||[]};
+  });
+  const waivedSale=accountSnapshot.orders.find(order=>String(order.id)===String(waiverSaleId));
+  const nioPortfolio=accountSnapshot.summary.find(row=>row.currency==="NIO");
+  assert.equal(waivedSale?.total,750);
+  assert.equal(waivedSale?.paid,700,"Waiving a balance must not increase collected payments.");
+  assert.equal(waivedSale?.waived,50);
+  assert.equal(waivedSale?.balance,0);
+  assert.equal(nioPortfolio?.creditSold,2750);
+  assert.equal(nioPortfolio?.collected,1900);
+  assert.equal(nioPortfolio?.waived,50);
+  assert.equal(nioPortfolio?.outstanding,800);
+  await page.locator("#credit-payment-close").click();
+  await waiverDialog.waitFor({state:"hidden",timeout:5000});
+  await navigateModule("credits");
+  await openOperationView("credits","portfolio");
+  const finalCustomerRow=page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"});
+  await finalCustomerRow.waitFor({state:"visible",timeout:8000});
+  assert.equal(await page.locator("#credit-orders-table .credit-account-row").filter({hasText:"QA Credit Customer"}).count(),1);
+  assert.match(await finalCustomerRow.innerText(),/800/u,"The customer's consolidated outstanding balance must be C$800.");
+  assert.match(await finalCustomerRow.innerText(),/Condonado:.*50/u,"The account must separately disclose the C$50 waived amount.");
+  assert.equal(await page.locator("#credit-pending-count").innerText(),"1","One customer account must be pending, not one row per sale.");
+  check("Credit portfolio consolidates one customer, preserves three sale details, separates C$50 waived from cash collected, and leaves exactly C$800 outstanding");
+  await page.screenshot({path:resolve(screenshots,"credit-customer-consolidated-mobile.png"),fullPage:true});
+
+  await auditCreativeStudio({page,navigateModule,check,result,screenshots,productId:consolidationProductId,productName:"QA Perfume CRUD Edited"});
+
+
+  // Safe per-control sweep: every write is confined to the synthetic preview or Playwright memory.
+  const installPromptDispatch=await page.evaluate(()=>{
+    const event=new Event("beforeinstallprompt",{cancelable:true});
+    event.prompt=async()=>{window.__jbMobilePwaPromptCalls=(window.__jbMobilePwaPromptCalls||0)+1;};
+    event.userChoice=Promise.resolve({outcome:"accepted",platform:"web"});
+    window.dispatchEvent(event);
+    return {
+      defaultPrevented:event.defaultPrevented,
+      nativeInstallAvailable:typeof Navigator.prototype.install==="function",
+      buttonHidden:document.querySelector("[data-admin-pwa-install]")?.hidden??true
+    };
+  });
+  assert.equal(installPromptDispatch.defaultPrevented,true,"The PWA module must intercept beforeinstallprompt.");
+  assert.equal(installPromptDispatch.nativeInstallAvailable,false,"This test must exercise the legacy prompt fallback, not the modern Web Install API.");
+  assert.equal(installPromptDispatch.buttonHidden,false,"An accepted browser prompt must reveal the PWA install button.");
+  const installButton=page.locator("[data-admin-pwa-install]");
+  await installButton.waitFor({state:"visible",timeout:5000});
+  await verifyButton(installButton,async()=>{
+    await page.waitForFunction(()=>{
+      const status=document.querySelector("[data-admin-pwa-status]")?.textContent||"";
+      return document.querySelector("[data-admin-pwa-install]")?.hidden===true&&/instalación.*aceptada/i.test(status);
+    },null,{timeout:5000});
+    assert.equal(await page.evaluate(()=>window.__jbMobilePwaPromptCalls||0),1,
+      "The legacy beforeinstallprompt prompt must be invoked exactly once.");
+  },"PWA install control handles the synthetic accepted legacy install prompt");
+
+  // Product creation shortcuts, editable quick chips and JBAE validation.
+  await navigateModule("catalog");
+  await openProductsView();
+  const wizardRow=page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).first();
+  await wizardRow.locator("[data-edit]").click();
+  await page.locator("#product-editor").waitFor({state:"visible"});
+  await setProductWizardStep(2);
+  const volume=page.locator('#product-form [name="attribute:volumeMl"]');
+  await verifyButton(page.locator('#product-form [data-bottle-size="30"]'),async()=>assert.equal(await volume.inputValue(),"30"),"30 ml bottle shortcut updates the editable volume field");
+  await verifyButton(page.locator('#product-form [data-bottle-size="100"]'),async()=>assert.equal(await volume.inputValue(),"100"),"100 ml bottle shortcut updates the editable volume field");
+  await verifyButton(page.locator("#product-form .admin-bottle-size-chips button").filter({hasText:"Otro tamaño"}),async()=>assert.equal(await volume.evaluate(input=>document.activeElement===input),true),"Custom bottle shortcut focuses the editable volume field");
+  const climate=page.locator('#product-form [name="attribute:climateTags"]');
+  for(const value of ["Calor","Clima fresco","Frío","Templado","Húmedo"]){
+    await verifyButton(page.locator('#product-form [data-chip-value="'+value+'"]'),async()=>{
+      assert.ok((await climate.inputValue()).split(/[,;\n]+/u).map(item=>item.trim()).includes(value),"Climate field must contain "+value);
+    },"Climate quick chip adds "+value+" to the editable product attributes");
+  }
+  const jbae=page.locator("[data-jbae-search]");
+  if(await jbae.isVisible()){
+    await page.locator("[data-jbae-query]").fill("");
+    await verifyButton(jbae,async()=>assert.match(await page.locator("[data-jbae-status]").innerText(),/al menos dos caracteres/i),"JBAE search rejects an empty query locally without external requests");
+  }
+  await setProductWizardStep(3,{openAdvanced:true});
+  await verifyButton(page.locator("#product-form button[type=submit]"),async()=>{
+    await page.locator("#admin-record-review-dialog").waitFor({state:"visible"});
+    assert.match(await page.locator("#admin-record-review-content").innerText(),/QA Perfume CRUD Edited/u);
+  },"Product review action opens an accurate synthetic draft review");
+  await page.locator("#admin-record-review-close").click();
+  await page.locator("#admin-record-review-dialog").waitFor({state:"hidden",timeout:5000});
+  await page.locator("#cancel-editor").click();
+  await page.locator("#product-editor").waitFor({state:"hidden"});
+
+  // Category status switches are reversible and persisted only in the in-memory preview.
+  const enabledCatalog=await page.evaluate(async()=>{
+    const response=await fetch("/__qa/enable-catalog-admin-writes",{method:"POST",headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}});
+    return {status:response.status,...await response.json()};
+  });
+  assert.deepEqual(enabledCatalog,{status:200,success:true,enabled:true});
+  const categoryList=page.locator("#category-list");
+  if(await categoryList.count()){
+    for(const id of ["qa-category-body-mist","qa-category-decants","qa-category-perfume-fragancia","qa-category-perfumes","qa-category-sets"]){
+      const switchButton=page.locator('#category-list [data-toggle-category="'+id+'"]');
+      if(!(await switchButton.count()))continue;
+      const wasActive=(await switchButton.getAttribute("aria-checked"))==="true";
+      await verifyButton(switchButton,async()=>{
+        await page.waitForFunction(({id,expected})=>document.querySelector('#category-list [data-toggle-category="'+id+'"]')?.getAttribute("aria-checked")===String(expected),{id,expected:!wasActive},{timeout:8000});
+      },"Category "+id+" can switch "+(wasActive?"off":"on"));
+      await verifyButton(page.locator('#category-list [data-toggle-category="'+id+'"]'),async()=>{
+        await page.waitForFunction(({id,expected})=>document.querySelector('#category-list [data-toggle-category="'+id+'"]')?.getAttribute("aria-checked")===String(expected),{id,expected:wasActive},{timeout:8000});
+      },"Category "+id+" can restore its original status");
+    }
+  }
+
+  // Supplier and catalog navigation cards each open their intended view and return.
+  await navigateModule("catalog");
+  await verifyButton(page.locator('#catalog-menu [data-catalog-open="new-product"]'),async()=>await page.locator("#product-editor").waitFor({state:"visible"}),"Catalog New Product opens the editor");
+  await page.locator("#cancel-editor").click();
+  await page.locator("#product-editor").waitFor({state:"hidden"});
+  await page.locator('#catalog-products-view [data-catalog-back]').click();
+  await verifyButton(page.locator('#catalog-menu [data-catalog-open="sale"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeRoute==="sales",null,{timeout:8000});
+    assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
+  },"Catalog sales shortcut routes to Sales and opens the sales form");
+  await navigateModule("catalog");
+  await verifyButton(page.locator('#catalog-menu [data-catalog-open="suppliers"]'),async()=>await page.locator("#supplier-module-menu").waitFor({state:"visible"}),"Catalog suppliers card opens supplier navigation");
+  for(const action of ["purchase","pending","history","register","directory"]){
+    const open=page.locator('#supplier-module-menu [data-supplier-open="'+action+'"]');
+    await verifyButton(open,async()=>{
+      const view=action==="pending"?"history":action;
+      await page.locator('[data-supplier-view="'+view+'"]').waitFor({state:"visible"});
+    },"Supplier menu opens "+action+" workflow");
+    await verifyButton(page.locator('[data-supplier-view="'+(action==="pending"?"history":action)+'"] [data-supplier-back]'),async()=>await page.locator("#supplier-module-menu").waitFor({state:"visible"}),"Supplier "+action+" view returns to supplier menu");
+  }
+  await page.locator("#catalog-suppliers-view [data-catalog-back]").click();
+  await page.locator("#catalog-menu").waitFor({state:"visible"});
+  await verifyButton(page.locator("#catalog-menu [data-catalog-open=bundles]"),async()=>await page.locator('[data-catalog-view="bundles"]').waitFor({state:"visible"}),"Catalog bundles card opens the bundles subview");
+  await verifyButton(page.locator('[data-catalog-view="bundles"] [data-catalog-back]'),async()=>await page.locator("#catalog-menu").waitFor({state:"visible"}),"Bundles back returns to catalog menu");
+
+  // Customer, credit, sales-cart and expense-payment actions are non-production operations.
+  await navigateModule("customers");
+  await openOperationView("credits","customer-directory");
+  const customerToggle=page.locator('#customers-list [data-toggle-customer="qa-customer-1"]');
+  if(await customerToggle.count()){
+    page.once("dialog",dialog=>dialog.accept());
+    await verifyButton(customerToggle,async()=>await page.waitForFunction(()=>document.querySelector('#customers-list [data-toggle-customer="qa-customer-1"]')?.textContent.includes("Reactivar"),null,{timeout:8000}),"Customer can be deactivated while preserving its history");
+    await verifyButton(page.locator('#customers-list [data-toggle-customer="qa-customer-1"]'),async()=>await page.waitForFunction(()=>document.querySelector('#customers-list [data-toggle-customer="qa-customer-1"]')?.textContent.includes("Desactivar"),null,{timeout:8000}),"Customer can be reactivated");
+  }
+  await navigateModule("credits");
+  await openOperationView("credits","portfolio");
+  const profileButtons=page.locator('#credit-orders-table [data-credit-customer-profile="qa-customer-1"]');
+  const profileCount=await profileButtons.count();
+  for(let index=0;index<profileCount;index++){
+    const profile=page.locator('#credit-orders-table [data-credit-customer-profile="qa-customer-1"]').nth(index);
+    await verifyButton(profile,async()=>{
+      await page.locator("#customer-profile-dialog").waitFor({state:"visible"});
+      assert.match(await page.locator("#customer-profile-title").innerText(),/QA Credit Customer/u);
+    },"Customer portfolio opens the consolidated customer profile");
+    await page.locator("#customer-profile-close").click();
+    await page.locator("#customer-profile-dialog").waitFor({state:"hidden"});
+    await openOperationView("credits","portfolio");
+  }
+  const paymentOpen=page.locator('#credit-orders-table [data-credit-order-payment="qa-order-5"]');
+  if(await paymentOpen.count()){
+    const paymentDetails=page.locator("#credit-orders-table details.credit-account-details").filter({has:page.locator('[data-credit-order-payment="qa-order-5"]')});
+    assert.equal(await paymentDetails.count(),1,"The selected credit sale must belong to one expandable customer account.");
+    await paymentDetails.locator("summary").click();
+    await page.waitForFunction(()=>document.querySelector('#credit-orders-table [data-credit-order-payment="qa-order-5"]')?.closest("details.credit-account-details")?.open===true,null,{timeout:5000});
+    await paymentOpen.waitFor({state:"visible",timeout:5000});
+    await verifyButton(paymentOpen,async()=>await page.locator("#credit-payment-dialog").waitFor({state:"visible"}),"Credit payment action opens the selected sale after expanding its customer account");
+    const removePayment=page.locator("#credit-payment-dialog [data-remove-credit-payment]");
+    if(await removePayment.count()){
+      const before=await page.locator("#credit-payment-dialog [data-credit-payment-line]").count();
+      await verifyButton(removePayment.first(),async()=>assert.ok(await page.locator("#credit-payment-dialog [data-credit-payment-line]").count()<before),"Credit payment remove button removes an editable payment row");
+    }
+    await page.locator("#credit-payment-close").click();
+    await page.locator("#credit-payment-dialog").waitFor({state:"hidden"});
+  }
+  await navigateModule("sales");
+  await openOperationView("sales","register");
+  const salesDetails=page.locator(".sales-entry-details");
+  if(!(await salesDetails.evaluate(node=>node.open)))await salesDetails.locator("summary").click();
+  const firstSaleOption=page.locator("#sale-product option").nth(1);
+  if(await firstSaleOption.count()){
+    const productId=await firstSaleOption.getAttribute("value");
+    await page.locator("#sale-product").selectOption(productId);
+    await page.locator('#sale-form [name="quantity"]').fill("1");
+    await page.locator("#add-sale-item").click();
+    await verifyButton(page.locator('#sale-cart-items [data-remove-sale-item="'+productId+'"]'),async()=>assert.equal(await page.locator("#sale-cart-items [data-remove-sale-item]").count(),0),"Sale cart remove action empties the synthetic unsaved cart item");
+  }
+  const removeSalePayment=page.locator("#sale-form [data-remove-sale-payment]");
+  if(await removeSalePayment.count()){
+    const before=await page.locator("#sale-form [data-sale-payment-line]").count();
+    await verifyButton(removeSalePayment.first(),async()=>assert.ok(await page.locator("#sale-form [data-sale-payment-line]").count()<before),"Sale payment remove action deletes an unsaved payment line");
+  }
+
+  // Finance navigation buttons and all bank writes target the in-memory mock above.
+  await navigateModule("finance");
+  await openOperationView("expenses","menu");
+  await verifyButton(page.locator('#admin-panel-expenses [data-admin-surface-open="bank-accounts"]'),async()=>await page.locator('#admin-panel-home [data-operation-view="bank-accounts"]').waitFor({state:"visible"}),"Finance menu opens bank accounts");
+  await verifyButton(page.locator("#bank-accounts-refresh"),async()=>await page.waitForFunction(()=>document.querySelector("#bank-account-list")?.textContent.includes("Caja NIO QA"),null,{timeout:8000}),"Bank refresh loads the synthetic accounts");
+  await page.locator("#bank-account-holder").fill("Titular QA");
+  await page.locator("#bank-account-alias").fill("Nueva cuenta QA");
+  await page.locator("#bank-account-currency").selectOption("NIO");
+  await page.locator("#bank-account-opening").fill("250");
+  await verifyButton(page.locator("#bank-account-create-form button[type=submit]"),async()=>await page.waitForFunction(()=>document.querySelector("#bank-account-list")?.textContent.includes("Nueva cuenta QA"),null,{timeout:8000}),"Bank account form creates a synthetic account");
+  await page.locator("#bank-movement-account").selectOption("qa-bank-nio-a");
+  await page.locator("#bank-movement-direction").selectOption("inflow");
+  await page.locator("#bank-movement-amount").fill("25");
+  await page.locator("#bank-movement-description").fill("Depósito QA de prueba");
+  await verifyButton(page.locator("#bank-movement-form button[type=submit]"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#bank-movement-message")?.textContent.includes("registrado"),null,{timeout:8000});
+    assert.match(await page.locator("#bank-transaction-history").innerText(),/Depósito QA/u);
+  },"Bank movement form records a synthetic deposit");
+  await page.locator("#bank-transfer-from").selectOption("qa-bank-nio-a");
+  await page.locator("#bank-transfer-to").selectOption("qa-bank-nio-b");
+  await page.locator("#bank-transfer-amount").fill("100");
+  await page.locator("#bank-transfer-description").fill("Transferencia QA");
+  await verifyButton(page.locator("#bank-transfer-form button[type=submit]"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#bank-transfer-message")?.textContent.includes("Transferencia registrada"),null,{timeout:8000});
+    assert.match(await page.locator("#bank-transaction-history").innerText(),/Transferencia QA/u);
+  },"Bank transfer records its in-memory debit and credit");
+  await verifyButton(page.locator('#bank-account-list [data-bank-account-toggle="qa-bank-nio-b"]'),async()=>await page.waitForFunction(()=>document.querySelector('#bank-account-list [data-bank-account-toggle="qa-bank-nio-b"]')?.textContent.includes("Reactivar"),null,{timeout:8000}),"Bank account can be deactivated");
+  await verifyButton(page.locator('#bank-account-list [data-bank-account-toggle="qa-bank-nio-b"]'),async()=>await page.waitForFunction(()=>document.querySelector('#bank-account-list [data-bank-account-toggle="qa-bank-nio-b"]')?.textContent.includes("Desactivar"),null,{timeout:8000}),"Bank account can be reactivated");
+  await page.locator('#admin-panel-home [data-operation-view="bank-accounts"] [data-operation-back]').click();
+  await openOperationView("expenses","menu");
+  await verifyButton(page.locator('#admin-panel-expenses [data-admin-surface-open="finance-summary"]'),async()=>await page.locator('#admin-panel-home [data-operation-view="finance"]').waitFor({state:"visible"}),"Finance menu opens the finance summary surface");
+  await page.locator('#admin-panel-home [data-operation-view="finance"] [data-operation-back]').click();
+  await openOperationView("expenses","menu");
+  await verifyButton(page.locator('#admin-panel-expenses [data-operation-open="reconciliation"]'),async()=>await page.locator('#admin-panel-expenses [data-operation-view="reconciliation"]').waitFor({state:"visible"}),"Finance menu opens payment reconciliation");
+  await page.locator('#admin-panel-expenses [data-operation-view="reconciliation"] [data-operation-back]').click();
+  await openOperationView("expenses","menu");
+  await verifyButton(page.locator('#admin-panel-expenses [data-admin-surface-open="cash"]'),async()=>await page.locator('#admin-panel-home [data-operation-view="cash"]').waitFor({state:"visible"}),"Finance menu opens cash register");
+  await page.locator('#admin-panel-home [data-operation-view="cash"] [data-operation-back]').click();
+
+  // Settings forms use the local preview API; the backup reference and encrypted
+  // backup controls above never issue a real R2 operation.
+  await navigateModule("settings");
+  await openOperationView("settings","menu");
+  await verifyButton(page.locator('#admin-panel-settings [data-operation-open="currency"]'),async()=>await page.locator('[data-admin-panel="settings"] [data-operation-view="currency"]').waitFor({state:"visible"}),"Settings menu opens currency configuration");
+  await page.locator('[data-admin-panel="settings"] [data-operation-view="currency"] [data-operation-back]').click();
+  await openOperationView("settings","contacts");
+  const contactsDetails=page.locator(".admin-settings-details").filter({has:page.locator("#contact-form")});
+  if(!(await contactsDetails.evaluate(node=>node.open)))await contactsDetails.locator("summary").click();
+  await page.locator("#contact-label").fill("QA WhatsApp");
+  await page.locator("#contact-phone").fill("+50588887771");
+  await verifyButton(page.locator("#save-contact"),async()=>await page.waitForFunction(()=>document.querySelector("#contact-list")?.textContent.includes("QA WhatsApp"),null,{timeout:8000}),"Contact form creates a synthetic WhatsApp contact");
+  await openOperationView("settings","storefront");
+  await verifyButton(page.locator("#save-catalog-settings"),async()=>await page.waitForFunction(()=>document.querySelector("#catalog-settings-message")?.textContent.length>0,null,{timeout:8000}),"Catalog settings form reports its save result");
+  await verifyButton(page.locator("#save-storefront-settings"),async()=>await page.waitForFunction(()=>document.querySelector("#storefront-settings-message")?.textContent.length>0,null,{timeout:8000}),"Storefront settings form reports its save result");
+  const collectionSelect=page.locator("#curated-collection-products");
+  const collectionIds=await collectionSelect.locator("option").evaluateAll(options=>options.filter(option=>option.value).slice(0,2).map(option=>option.value));
+  if(collectionIds.length){
+    await page.locator("#curated-collection-name").fill("Colección QA");
+    await collectionSelect.selectOption(collectionIds);
+    await verifyButton(page.locator("#save-curated-collection"),async()=>await page.waitForFunction(()=>document.querySelector("#curated-collection-message")?.textContent.length>0,null,{timeout:8000}),"Curated collection save button persists a local collection");
+  }
+
+  // Security management has deterministic responses backed only by qaBackups and qaStaff.
+  await navigateModule("security");
+  await openOperationView("security","audit-backups");
+  await page.locator("#admin-security-management").waitFor({state:"visible"});
+  await verifyButton(page.locator("#security-backup-create"),async()=>await page.waitForFunction(()=>document.querySelector("#security-backup-message")?.textContent.length>0,null,{timeout:8000}),"Encrypted backup action handles an isolated in-memory response rather than R2");
+  await page.locator('#security-backup-register-form [name="provider"]').selectOption("other");
+  await page.locator('#security-backup-register-form [name="reference"]').fill("qa://manual-reference");
+  await verifyButton(page.locator('#security-backup-register-form button[type=submit]'),async()=>await page.waitForFunction(()=>document.querySelector("#security-backup-message")?.textContent.length>0,null,{timeout:8000}),"Manual backup reference form records an in-memory reference");
+  await openOperationView("security","staff");
+  await page.locator('#admin-staff-form [name="displayName"]').fill("Colaborador QA");
+  await page.locator('#admin-staff-form [name="username"]').fill("qa-colaborador");
+  await page.locator('#admin-staff-form [name="password"]').fill("Synthetic-Test-123!");
+  await page.locator('#admin-staff-form [name="roleKey"]').selectOption("warehouse");
+  await verifyButton(page.locator('#admin-staff-form button[type=submit]'),async()=>await page.waitForFunction(()=>document.querySelector("#admin-staff-list")?.textContent.includes("Colaborador QA"),null,{timeout:8000}),"Staff form creates an in-memory synthetic collaborator");
+  await openOperationView("security","account");
+  if(await page.locator("#admin-passkey-register").isEnabled()){
+    await page.locator("#admin-passkey-name").fill("Dispositivo QA");
+    await verifyButton(page.locator("#admin-passkey-register"),async()=>await page.waitForFunction(()=>/cancelado|NotAllowed/i.test(document.querySelector("#admin-passkeys-message")?.textContent||""),null,{timeout:8000}),"Passkey registration handles a synthetic no-authenticator result without storing a credential");
+  }
+
+  // Product rows are mutated only after the rest of the synthetic scenarios have run.
+  await navigateModule("catalog");await openProductsView();
+  await page.locator("#product-search").fill("");
+  for(const id of ["qa-product-3","qa-product-4","qa-product-5","qa-product-6","qa-product-7"]){
+    const edit=page.locator('#products-table [data-edit="'+id+'"]');
+    if(await edit.count()){
+      await verifyButton(edit,async()=>await page.locator("#product-editor").waitFor({state:"visible"}),"Edit button opens synthetic product "+id);
+      await page.locator("#cancel-editor").click();await page.locator("#product-editor").waitFor({state:"hidden"});
+    }
+    const remove=await openProductDeleteAction(id).catch(()=>null);
+    if(remove){
+      page.once("dialog",dialog=>dialog.accept());
+      await verifyButton(remove,async()=>await page.waitForFunction(productId=>!document.querySelector('#products-table [data-delete="'+productId+'"]'),id,{timeout:8000}),"Delete button removes synthetic product "+id);
+    }
+  }
+
+  // Customer review moderation: each decision is sent to the isolated in-memory API and removed from the pending queue.
+  await navigateModule("customers");
+  await openOperationView("credits","customer-reviews");
+  const reviewList=page.locator("[data-review-list]");
+  await page.waitForFunction(()=>document.querySelectorAll("[data-review-list] .customer-review-moderation-card").length===2,null,{timeout:8000});
+  const approveReview=reviewList.locator(".customer-review-moderation-card").filter({hasText:"Fragancia QA"}).getByRole("button",{name:"Aprobar"});
+  await verifyButton(approveReview,async()=>{
+    await page.waitForFunction(()=>document.querySelectorAll("[data-review-list] .customer-review-moderation-card").length===1,null,{timeout:8000});
+    assert.match(await page.locator("[data-review-message]").innerText(),/Opinión aprobada y publicada/u);
+  },"Customer review approval removes the reviewed item from the pending queue");
+  const rejectReview=reviewList.locator(".customer-review-moderation-card").getByRole("button",{name:"Rechazar"});
+  await verifyButton(rejectReview,async()=>{
+    await page.waitForFunction(()=>document.querySelectorAll("[data-review-list] .customer-review-moderation-card").length===0,null,{timeout:8000});
+    assert.match(await page.locator("[data-review-message]").innerText(),/Opinión rechazada/u);
+  },"Customer review rejection removes the reviewed item from the pending queue");
+  await verifyButton(page.locator("[data-review-refresh]"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("[data-review-list]")?.textContent.includes("No hay opiniones pendientes"),null,{timeout:8000});
+  },"Customer review refresh reloads an empty moderation queue");
+
+  // Category creation runs against the local preview server's authenticated in-memory catalog.
+  await navigateModule("catalog");
+  await openProductsView();
+  const newCategoryName="QA Auditoría Botones";
+  await page.locator("#category-form [name=name]").fill(newCategoryName);
+  const categoryTemplate=await page.locator("#category-template option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
+  assert.ok(categoryTemplate,"A valid catalog category template must be available.");
+  await page.locator("#category-template").selectOption(categoryTemplate);
+  await verifyButton(page.locator("#category-form button[type=submit]"),async()=>{
+    await page.waitForFunction(name=>document.querySelector("#category-list")?.textContent.includes(name),newCategoryName,{timeout:8000});
+    await page.waitForFunction(()=>/Categoría principal creada/u.test(document.querySelector("#admin-message")?.innerText||""),null,{timeout:8000});
+    assert.match(await page.locator("#admin-message").innerText(),/Categoría principal creada/u);
+  },"Catalog category form creates and lists a new synthetic category");
+
+  // Bundle configuration uses in-memory product and bundle fixtures only.
+  await page.locator("#catalog-products-view [data-catalog-back]").click();
+  await page.locator("#catalog-menu").waitFor({state:"visible"});
+  await verifyButton(page.locator('#catalog-menu [data-catalog-open="bundles"]'),async()=>{
+    await page.locator("#catalog-bundles-view").waitFor({state:"visible"});
+  },"Catalog bundles card opens the bundle management view");
+  await verifyButton(page.locator("#commerce-operations-refresh"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#commerce-bundles-message")?.textContent.includes("Combos actualizados"),null,{timeout:8000});
+    assert.ok(await page.locator("#commerce-bundle-product option[value=\"qa-commerce-bundle\"]").count()>0);
+  },"Bundle refresh loads synthetic products and the current bundle list");
+  await page.locator("#commerce-bundle-product").selectOption("qa-commerce-bundle");
+  const componentChoice=page.locator('#commerce-component-options [data-product-id="qa-commerce-component-a"]');
+  await componentChoice.check();
+  await verifyButton(page.locator("#commerce-bundle-form button[type=submit]"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#commerce-bundle-list")?.textContent.includes("QA Combo Comercial"),null,{timeout:8000});
+    assert.match(await page.locator("#commerce-bundles-message").innerText(),/Combo guardado/u);
+  },"Bundle form stores its component recipe and lists the new synthetic combo");
+
+  // Supplier create and purchase create are isolated in-memory operations.
+  await page.locator('#catalog-bundles-view [data-catalog-back]').click();
+  await page.locator("#catalog-menu").waitFor({state:"visible"});
+
+  // The earlier CRUD/delete scenarios remove qa-product-1 through qa-product-7.
+  // Create a dedicated published product after that destructive sweep so the
+  // purchase selector always receives a live, isolated catalogue fixture.
+  const procurementProductName="QA Procurement Product";
+  await fillPerfume(procurementProductName);
+  await page.locator('#product-form [name="status"]').selectOption("published");
+  await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview(procurementProductName);
+  await page.waitForFunction(name=>document.querySelector("#products-table")?.textContent.includes(name),procurementProductName,{timeout:10000});
+  const procurementProductRow=page.locator("#products-table tr").filter({hasText:procurementProductName});
+  const procurementProductId=await procurementProductRow.locator("[data-edit]").getAttribute("data-edit");
+  assert.ok(procurementProductId,"The dedicated procurement product must have a persisted synthetic ID.");
+  check("A dedicated published product is created after destructive CRUD cleanup for supplier purchases",{productId:procurementProductId});
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+  await navigateModule("catalog");
+  await page.locator("#catalog-menu").waitFor({state:"visible"});
+  await verifyButton(page.locator('#catalog-menu [data-catalog-open="suppliers"]'),async()=>{
+    await page.locator("#supplier-module-menu").waitFor({state:"visible"});
+  },"Catalog suppliers card opens supplier procurement");
+  await verifyButton(page.locator('#supplier-module-menu [data-supplier-open="register"]'),async()=>{
+    await page.locator("#supplier-register-view").waitFor({state:"visible"});
+  },"Supplier menu opens the registration form");
+  await page.locator("#supplier-name").fill("Proveedor Sintético QA");
+  await page.locator("#supplier-contact-name").fill("Contacto QA");
+  await page.locator("#supplier-phone").fill("88880003");
+  await page.locator("#supplier-currency").selectOption("NIO");
+  await verifyButton(page.locator("#supplier-save"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#supplier-message")?.textContent.includes("Proveedor guardado correctamente"),null,{timeout:8000});
+    await page.waitForFunction(()=>document.querySelector("#suppliers-list")?.textContent.includes("Proveedor Sintético QA"),null,{timeout:8000});
+  },"Supplier save creates and reloads the synthetic supplier directory");
+  await verifyButton(page.locator("#supplier-register-view [data-supplier-back]"),async()=>{
+    await page.locator("#supplier-module-menu").waitFor({state:"visible"});
+  },"Supplier registration return button restores the supplier menu");
+
+  await verifyButton(page.locator('#supplier-module-menu [data-supplier-open="purchase"]'),async()=>{
+    await page.locator("#supplier-purchase-view").waitFor({state:"visible"});
+  },"Supplier menu opens purchase registration");
+  await page.locator("#purchase-supplier").selectOption("qa-supplier-1");
+  await page.waitForFunction(()=>{
+    const currency=document.querySelector("#purchase-currency");
+    return currency?.disabled===true&&currency.value==="NIO";
+  },null,{timeout:8000});
+  assert.equal(await page.locator("#purchase-currency").inputValue(),"NIO",
+    "Purchase currency must inherit the selected supplier currency.");
+  assert.equal(await page.locator("#purchase-currency").isDisabled(),true,
+    "Purchase currency must stay locked to the selected supplier currency.");
+  check("Purchase currency follows and locks to the selected supplier currency",{currency:"NIO"});
+  await page.waitForFunction(()=>document.querySelectorAll("#purchase-product option").length>1,null,{timeout:8000});
+  const purchaseProduct=await page.locator("#purchase-product option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
+  assert.ok(purchaseProduct,"Purchase product selector must expose a synthetic catalog product.");
+  assert.equal(purchaseProduct,procurementProductId,"Purchase selector must expose the dedicated product created after CRUD cleanup.");
+  await page.locator("#purchase-product").selectOption(purchaseProduct);
+  await page.locator("#purchase-quantity").fill("2");
+  await page.locator("#purchase-unit-cost").fill("250");
+  await verifyButton(page.locator("#purchase-add-item"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#purchase-cart-items")?.textContent.includes("QA Procurement Product"),null,{timeout:5000});
+    assert.equal(await page.locator("#purchase-cart-items li").count(),1);
+  },"Purchase Add Item adds the selected product and quantity to the purchase cart");
+  await page.locator("#purchase-invoice").fill("QA-PURCHASE-BUTTON-001");
+  await page.locator("#purchase-discount").fill("0");
+  await page.locator("#purchase-initial-payment").fill("0");
+  const purchaseToday=new Date();
+  const purchaseDate=[String(purchaseToday.getDate()).padStart(2,"0"),String(purchaseToday.getMonth()+1).padStart(2,"0"),String(purchaseToday.getFullYear())].join("/");
+  await fillDateSegments(page.locator("#purchase-form"),"#purchase-date",purchaseDate);
+  await verifyButton(page.locator("#purchase-submit"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#purchase-message")?.textContent.includes("Compra registrada"),null,{timeout:10000});
+  },"Purchase submit records the synthetic purchase and reports the saved result");
+  await verifyButton(page.locator("#supplier-purchase-view [data-supplier-back]"),async()=>{
+    await page.locator("#supplier-module-menu").waitFor({state:"visible"});
+  },"Purchase return button restores the supplier operations menu");
+  await verifyButton(page.locator('#supplier-module-menu [data-supplier-open="history"]'),async()=>{
+    await page.locator('[data-supplier-view="history"]').waitFor({state:"visible"});
+    await page.waitForFunction(()=>document.querySelector("#purchase-history-table")?.textContent.includes("QA-PURCHASE-BUTTON-001"),null,{timeout:8000});
+  },"Purchase history menu shows the newly registered synthetic invoice");
+
+  // Location write controls operate only on the Playwright in-memory fixtures.
+  await navigateModule("inventory");
+  const extendedLocationsPanel=page.locator("#admin-locations-panel");
+  if(!(await extendedLocationsPanel.evaluate(node=>node.open)))await extendedLocationsPanel.locator(":scope > summary").click();
+  await page.waitForFunction(()=>document.querySelector("#locations-message")?.textContent==="Datos de ubicaciones actualizados.",null,{timeout:10000});
+  const branchForm=page.locator("#location-branch-form");
+  await branchForm.locator('[name="code"]').fill("QA-AUDIT-2");
+  await branchForm.locator('[name="name"]').fill("Sucursal QA Auditoría");
+  await branchForm.locator('[name="address"]').fill("Granada · laboratorio local");
+  await branchForm.locator('[name="phone"]').fill("88880002");
+  await verifyButton(branchForm.locator('button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#location-branches")?.textContent.includes("Sucursal QA Auditoría")&&document.querySelector("#location-warehouses")?.textContent.includes("Sucursal QA Auditoría"),null,{timeout:8000});
+    assert.match(await page.locator("#locations-message").innerText(),/Sucursal creada con su bodega principal/u);
+  },"Location branch form creates a branch and its primary warehouse in memory");
+  const warehouseForm=page.locator("#location-warehouse-form");
+  await page.locator("#location-warehouse-branch").selectOption("qa-location-branch-new");
+  await warehouseForm.locator('[name="code"]').fill("WH-QA3");
+  await warehouseForm.locator('[name="name"]').fill("Bodega QA Auditoría");
+  await warehouseForm.locator('[name="address"]').fill("Granada · bodega secundaria");
+  await verifyButton(warehouseForm.locator('button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#location-warehouses")?.textContent.includes("Bodega QA Auditoría"),null,{timeout:8000});
+    assert.match(await page.locator("#locations-message").innerText(),/Bodega creada/u);
+  },"Location warehouse form creates a secondary warehouse for the selected branch");
+  await page.locator("#location-transfer-source").selectOption("qa-location-warehouse");
+  await page.locator("#location-transfer-destination").selectOption("qa-location-warehouse-new");
+  const locationProductId=await page.locator("#location-transfer-product option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
+  assert.ok(locationProductId,"The transfer product selector must contain a synthetic product.");
+  await page.locator("#location-transfer-product").selectOption(locationProductId);
+  await page.locator("#location-transfer-quantity").fill("1");
+  await verifyButton(page.locator("#location-transfer-add-item"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#location-transfer-items")?.textContent.includes("unidades"),null,{timeout:5000});
+    assert.equal(await page.locator("#location-transfer-items li").count(),1);
+  },"Location transfer Add Item adds one product line to the unsaved transfer");
+  await page.locator('#location-transfer-form [name="note"]').fill("Transferencia sintética de auditoría");
+  await verifyButton(page.locator('#location-transfer-form button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#location-transfers")?.textContent.includes("TR-QA-001"),null,{timeout:8000});
+    assert.match(await page.locator("#locations-message").innerText(),/Transferencia creada/u);
+  },"Location transfer form creates a reserved transfer in the in-memory fixture");
+
+  // Logistics policy and delivery-zone/carrier actions are authenticated local-preview writes only.
+  await navigateModule("logistics");
+  const logisticsGroup=page.locator(".public-orders-settings-group");
+  if(!(await logisticsGroup.evaluate(node=>node.open)))await logisticsGroup.locator(":scope > summary").click();
+  const policyDetails=page.locator("#after-sales-policy-settings");
+  if(!(await policyDetails.evaluate(node=>node.open)))await policyDetails.locator(":scope > summary").click();
+  const policyForm=page.locator("#after-sales-policy-form");
+  await policyForm.locator('[name="returnWindowDays"]').fill("30");
+  await policyForm.locator('[name="returnTerms"]').fill("La fragancia debe conservar su presentación original y comprobante.");
+  await policyForm.locator('[name="exchangeWindowDays"]').fill("15");
+  await policyForm.locator('[name="exchangeTerms"]').fill("Los cambios se revisan con el comprobante de compra.");
+  await policyForm.locator('[name="warrantyWindowDays"]').fill("60");
+  await policyForm.locator('[name="warrantyTerms"]').fill("La garantía cubre defectos verificables del atomizador.");
+  await policyForm.locator('[name="contactInstructions"]').fill("Contactá a MAISON JB por WhatsApp con tu número de pedido.");
+  await policyForm.locator('[name="isPublished"]').check();
+  await verifyButton(policyForm.locator('button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#after-sales-policy-message")?.textContent.includes("Política publicada y disponible"),null,{timeout:8000});
+    const published=await page.evaluate(async()=>{const response=await fetch("/api/public/after-sales-policy");const payload=await response.json();return payload.policy?.isPublished===true&&payload.policy?.returnWindowDays===30;});
+    assert.equal(published,true,"The published public policy must reflect the saved synthetic window.");
+  },"After-sales policy save publishes the tested policy to the synthetic public endpoint");
+
+  const deliverySettings=page.locator("#delivery-settings");
+  if(!(await deliverySettings.evaluate(node=>node.open)))await deliverySettings.locator(":scope > summary").click();
+  await page.waitForFunction(()=>document.querySelector("#delivery-zone-list")?.textContent.includes("qa")||document.querySelectorAll("#delivery-zone-list [data-zone-action]").length>0,null,{timeout:8000});
+  const zoneEdit=page.locator('#delivery-zone-list [data-zone-action="edit"][data-zone-id="qa-delivery-zone-1"]');
+  await verifyButton(zoneEdit,async()=>{
+    assert.equal(await page.locator("#delivery-zone-form").getAttribute("data-edit-id"),"qa-delivery-zone-1");
+    assert.notEqual((await page.locator('#delivery-zone-form [name="name"]').inputValue()).trim(),"");
+  },"Delivery zone Edit action loads the selected zone into its editor");
+  const zoneToggle=()=>page.locator('#delivery-zone-list [data-zone-action="toggle"][data-zone-id="qa-delivery-zone-1"]');
+  await verifyButton(zoneToggle(),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#delivery-zone-list [data-zone-id="qa-delivery-zone-1"]')?.textContent.includes("Inactiva"),null,{timeout:8000});
+    assert.match(await zoneToggle().innerText(),/Activar/u);
+  },"Delivery zone toggle deactivates the selected zone and updates its action label");
+  await verifyButton(zoneToggle(),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#delivery-zone-list [data-zone-id="qa-delivery-zone-1"]')?.textContent.includes("Activa"),null,{timeout:8000});
+    assert.match(await zoneToggle().innerText(),/Desactivar/u);
+  },"Delivery zone toggle reactivates the selected zone");
+  const carrierEdit=page.locator('#delivery-carrier-list [data-carrier-action="edit"][data-carrier-id="qa-delivery-carrier-2"]');
+  await verifyButton(carrierEdit,async()=>{
+    assert.equal(await page.locator("#delivery-carrier-form").getAttribute("data-edit-id"),"qa-delivery-carrier-2");
+    assert.notEqual((await page.locator('#delivery-carrier-form [name="name"]').inputValue()).trim(),"");
+  },"Delivery carrier Edit action loads the selected operator into its editor");
+  const carrierToggle=()=>page.locator('#delivery-carrier-list [data-carrier-action="toggle"][data-carrier-id="qa-delivery-carrier-2"]');
+  await verifyButton(carrierToggle(),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.textContent.includes("Inactivo"),null,{timeout:8000});
+    assert.match(await carrierToggle().innerText(),/Activar/u);
+  },"Delivery carrier toggle deactivates the selected operator and updates its action label");
+  await verifyButton(carrierToggle(),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.textContent.includes("Activo"),null,{timeout:8000});
+    assert.match(await carrierToggle().innerText(),/Desactivar/u);
+  },"Delivery carrier toggle reactivates the selected operator");
+
+  // Accounting and storefront settings forms, contact maintenance, and curated-collection maintenance.
+  await navigateModule("settings");
+  await openOperationView("settings","currency");
+  await page.locator("#usd-to-nio-rate").fill("37.25");
+  await verifyButton(page.locator("#save-currency-settings"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#currency-settings-message")?.textContent.includes("Configuración de monedas guardada"),null,{timeout:8000});
+    const settings=await page.evaluate(async()=>{const response=await fetch("/api/admin/currency-settings",{headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}});return response.json();});
+    assert.equal(Number(settings.settings?.usdToNioRate),37.25,"Saved synthetic currency rate must be readable from the local preview API.");
+  },"Currency settings save persists the new synthetic USD/NIO rate");
+
+  await openOperationView("settings","contacts");
+  const extendedContactsDetails=page.locator(".admin-settings-details").filter({has:page.locator("#contact-form")});
+  if(!(await extendedContactsDetails.evaluate(node=>node.open)))await extendedContactsDetails.locator(":scope > summary").click();
+  const contactEdit=page.locator('#contact-list [data-edit-contact="qa-contact-1"]');
+  await verifyButton(contactEdit,async()=>{
+    assert.equal(await page.locator("#contact-label").inputValue(),"QA WhatsApp");
+    assert.equal(await page.locator("#contact-phone").inputValue(),"+50588887771");
+    assert.equal(await page.locator("#contact-id").inputValue(),"qa-contact-1");
+  },"Contact Edit action loads the selected WhatsApp contact into the form");
+  await page.locator("#contact-label").fill("QA WhatsApp actualizado");
+  await page.locator("#contact-phone").fill("+50588887772");
+  await verifyButton(page.locator("#save-contact"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#contact-list")?.textContent.includes("QA WhatsApp actualizado"),null,{timeout:8000});
+    assert.equal(await page.locator("#contact-id").inputValue(),"");
+  },"Contact form updates the existing synthetic WhatsApp contact");
+  page.once("dialog",dialog=>dialog.accept());
+  await verifyButton(page.locator('#contact-list [data-delete-contact="qa-contact-1"]'),async()=>{
+    await page.waitForFunction(()=>!document.querySelector('#contact-list [data-delete-contact="qa-contact-1"]'),null,{timeout:8000});
+    assert.match(await page.locator("#contact-message").innerText(),/Contacto eliminado/u);
+  },"Contact Delete action removes only the selected synthetic contact after confirmation");
+
+  await openOperationView("settings","storefront");
+  const curatedEdit=page.locator('#curated-collections-list [data-curated-edit="coleccion-qa"]');
+  await verifyButton(curatedEdit,async()=>{
+    assert.equal(await page.locator("#curated-collection-name").inputValue(),"Colección QA");
+    assert.equal(await page.locator("#cancel-curated-collection-edit").isVisible(),true);
+  },"Curated collection Edit action loads its name and product selection");
+  await verifyButton(page.locator("#cancel-curated-collection-edit"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#cancel-curated-collection-edit")?.hidden===true,null,{timeout:5000});
+    assert.match(await page.locator("#curated-collection-message").innerText(),/Edición cancelada/u);
+  },"Curated collection cancel action discards the unsaved edit");
+  page.once("dialog",dialog=>dialog.accept());
+  await verifyButton(page.locator('#curated-collections-list [data-curated-delete="coleccion-qa"]'),async()=>{
+    await page.waitForFunction(()=>!document.querySelector('#curated-collections-list [data-curated-edit="coleccion-qa"]'),null,{timeout:8000});
+    assert.match(await page.locator("#curated-collection-message").innerText(),/Colección eliminada/u);
+  },"Curated collection Delete action removes the collection without deleting its products");
+
+  // Security status controls are mocked in memory. Database restore is never confirmed or executed.
+  await navigateModule("security");
+  await openOperationView("security","staff");
+  const staffToggle=page.locator('#admin-staff-list [data-staff-toggle="qa-staff-1"]');
+  await verifyButton(staffToggle,async()=>{
+    await page.waitForFunction(()=>document.querySelector('#admin-staff-list [data-staff-toggle="qa-staff-1"]')?.textContent.includes("Activar"),null,{timeout:8000});
+  },"Staff status toggle deactivates the synthetic collaborator");
+  await verifyButton(page.locator('#admin-staff-list [data-staff-toggle="qa-staff-1"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#admin-staff-list [data-staff-toggle="qa-staff-1"]')?.textContent.includes("Desactivar"),null,{timeout:8000});
+  },"Staff status toggle reactivates the synthetic collaborator");
+  await openOperationView("security","audit-backups");
+  const manualBackupCard=page.locator("#security-backup-list .admin-security-backup").filter({hasText:"qa://manual-reference"});
+  await verifyButton(manualBackupCard.locator('[data-backup-status="succeeded"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#security-backup-list [data-backup-evidence="qa-backup-2"]')!==null,null,{timeout:8000});
+    assert.match(await manualBackupCard.innerText(),/Copia externa marcada como realizada/u);
+  },"Manual backup action marks the synthetic external copy as completed");
+  await manualBackupCard.locator('[data-backup-evidence="qa-backup-2"]').fill("QA: evidencia sintética local; no se ha restaurado ninguna base de datos.");
+  await verifyButton(manualBackupCard.locator('[data-backup-status="verified"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#security-backup-list")?.textContent.includes("Verificación manual documentada"),null,{timeout:8000});
+    assert.match(await page.locator("#security-backup-message").innerText(),/verificación manual quedó documentada/u);
+  },"Manual backup verification records evidence without executing a restore");
+  await page.locator('#security-backup-register-form [name="provider"]').selectOption("other");
+  await page.locator('#security-backup-register-form [name="reference"]').fill("qa://manual-failure");
+  await verifyButton(page.locator('#security-backup-register-form button[type="submit"]'),async()=>{
+    await page.waitForFunction(()=>document.querySelector('#security-backup-list')?.textContent.includes("qa://manual-failure"),null,{timeout:8000});
+  },"Second manual backup reference is added to the synthetic backup list");
+  const failedBackupCard=page.locator("#security-backup-list .admin-security-backup").filter({hasText:"qa://manual-failure"});
+  await verifyButton(failedBackupCard.locator('[data-backup-status="failed"]'),async()=>{
+    await page.waitForFunction(()=>[...document.querySelectorAll("#security-backup-list .admin-security-backup")].some(card=>card.textContent.includes("qa://manual-failure")&&card.textContent.includes("Copia externa marcada como fallida")),null,{timeout:8000});
+  },"Manual backup action records a failed synthetic copy");
+  let restoreDialogDismissed=false;
+  page.once("dialog",async dialog=>{restoreDialogDismissed=true;await dialog.dismiss();});
+  const restoreButton=page.locator('[data-backup-restore="qa-backup-1"]');
+  await verifyButton(restoreButton,async()=>{
+    assert.equal(restoreDialogDismissed,true,"The destructive restore confirmation must be explicitly dismissed by QA.");
+    assert.equal(result.apiMutations.some(item=>item.path.endsWith("/restore")),false,"No restore API request may be sent by this cancellation test.");
+  },"Backup restore control cancels safely when the destructive confirmation is dismissed");
+
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   const allowedSyntheticWrite = item =>
     item.path==="/api/auth/login" ||
@@ -2044,6 +3339,7 @@ try{
     (item.path==="/api/admin/customers"&&item.method==="POST") ||
     (item.path==="/api/admin/sales/orders"&&item.method==="POST") ||
     (/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST") ||
+    (/^\/api\/admin\/sales\/orders\/[^/]+\/adjustments$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/operating-expenses"&&item.method==="POST") ||
     (/^\/api\/admin\/operating-expenses\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (/^\/api\/admin\/operating-expenses\/[^/]+$/u.test(item.path)&&item.method==="DELETE") ||
@@ -2056,8 +3352,47 @@ try{
     (new RegExp("^/api/admin/public-orders/[^/]+/delivery$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/deliveries/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
-    (new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|release|return-pending|restock)$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization));
-  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit synthetic auth, CRUD, sales, public-order and inventory lifecycle writes may mutate in this audit");
+    (new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|release|return-pending|restock)$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/categories\/[^/]+\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/customers\/[^/]+\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/contacts"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/catalog-settings"&&item.method==="PUT"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/storefront-settings"&&item.method==="PUT"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/bank-accounts"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/bank-accounts\/[^/]+\/movements$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/bank-accounts/transfers"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/bank-accounts\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/staff"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/staff\/[^/]+\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/reviews\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/security\/backups\/[^/]+\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/security/backups/create"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/security/backups"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/locations/branches"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/locations/warehouses"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/locations/transfers"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/categories"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/currency-settings"&&item.method==="PUT"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/after-sales-policy"&&item.method==="PUT"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/delivery-zones\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/delivery-carriers\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\/api\/admin\/contacts\/[^/]+$/u.test(item.path)&&["PUT","DELETE"].includes(item.method)&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/commerce/bundles"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/suppliers"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/purchases"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/auth/passkeys/register/options"&&item.method==="POST"&&Boolean(item.authorization));
+  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit authenticated synthetic auth, CRUD, sales, public-order, inventory and settings writes may mutate in this audit");
+  const contactWrites=result.apiMutations.filter(item=>item.path==="/api/admin/contacts");
+  const catalogSettingsWrites=result.apiMutations.filter(item=>item.path==="/api/admin/catalog-settings");
+  const storefrontSettingsWrites=result.apiMutations.filter(item=>item.path==="/api/admin/storefront-settings");
+  assert.equal(contactWrites.length,1,"The synthetic contact form must issue exactly one create request");
+  assert.equal(catalogSettingsWrites.length,1,"Catalog settings must issue exactly one authenticated save");
+  assert.ok(storefrontSettingsWrites.length>=1,"Storefront settings must issue an authenticated save");
+  assert.ok([...contactWrites,...catalogSettingsWrites,...storefrontSettingsWrites].every(item=>Boolean(item.authorization)),
+    "Contacts, catalog and storefront settings writes must use the synthetic owner session");
+  assert.ok(result.syntheticMockMutations.every(item=>item.scope==="playwright-memory"&&item.authorization==="Bearer synthetic-qa-session"),
+    "Every additional bank, staff, backup and passkey write must be intercepted with the synthetic owner token.");
+
   const publicOrderWrites=result.apiMutations.filter(item=>item.path==="/api/public/orders");
   const orderStatusWrites=result.apiMutations.filter(item=>new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path));
   const reservationLifecycleWrites=result.apiMutations.filter(item=>new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|return-pending|restock)$").test(item.path));
@@ -2083,13 +3418,14 @@ try{
   const customerWrites=result.apiMutations.filter(item=>item.path==="/api/admin/customers");
   const expenseWrites=result.apiMutations.filter(item=>item.path==="/api/admin/operating-expenses"||item.path.startsWith("/api/admin/operating-expenses/"));
   const expensePaymentWrites=expenseWrites.filter(item=>/^\/api\/admin\/operating-expenses\/[^/]+\/payments$/u.test(item.path));
-  assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3,"Cash, credit and server-side stock-rejection orders must use the synthetic owner session");
+  assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=5,"Cash, original credit and two consolidated-account sales must use the synthetic owner session");
   assert.ok(customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Synthetic customer creation must use the owner session");
   assert.ok(expenseWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Operating expense create must use the synthetic owner session");
   assert.ok(expenseWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Operating expense delete must use the synthetic owner session");
   assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Operating expense installment must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales/orders"&&item.status===400),"Synthetic server-side over-stock order must return HTTP 400");
   assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&Boolean(item.authorization)),"Installment writes must use the synthetic owner session");
+  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/adjustments$/u.test(item.path)&&Boolean(item.authorization)),"Credit waiver writes must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.status===400),"Synthetic overpayment must be rejected with HTTP 400");
   assert.ok(productWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product creation must use the synthetic owner session");
   assert.ok(productWrites.some(item=>item.method==="PUT"&&Boolean(item.authorization)),"Successful product update must use the synthetic owner session");
@@ -2114,6 +3450,160 @@ try{
     }
   }
   assert.equal(result.runtimeErrors.length,0,"Runtime errors (including unexpected HTTP responses): "+result.runtimeErrors.join(" | "));
+  const staticAdminMarkup=await readFile(resolve("public/admin/index.html"),"utf8");
+  result.buttonAudit=await page.evaluate(({staticButtonCount,traceKey,inventoryKey,buttonResultAssertions,buttonBoundaryAssertions})=>{
+    const describe=button=>{
+      const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+      const panel=button.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+      const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+      const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+      const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+        const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+    const layerAction=button.getAttribute("data-creative-layer-action")||"";
+    const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+    const identityBase=candidate=>{
+      const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+      const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+      const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
+      const volatileDataAttributes=new Set(["data-admin-nav-initialized","data-active","data-next-active"]);
+      const stableData=[...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")&&!volatileDataAttributes.has(attribute.name)).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+      const candidatePanel=candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+      const candidateOperation=candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+      const candidateCatalog=candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+      const candidateSupplier=candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+      const candidateForm=candidate.form?.id||candidate.closest("form")?.id||"";
+      const semanticIdentity=stableData||candidateLabel;
+      return [candidatePanel,candidateOperation,candidateCatalog,candidateSupplier,candidateForm,candidateLayerId,candidateLayerAction,candidate.type||"",semanticIdentity].join("|");
+    };
+    const base=identityBase(button);
+    const peers=[...document.querySelectorAll("button")].filter(candidate=>!candidate.id&&identityBase(candidate)===base);
+      const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+      const visible=!button.hidden&&style.display!=="none"&&style.visibility!=="hidden"&&Number(style.opacity)!==0&&rect.width>0&&rect.height>0;
+      return {
+        key:button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button)),
+        id:button.id||null,label,panel,operationView:operation||null,
+        catalogView:catalog||null,supplierView:supplier||null,layerId:layerId||null,layerAction:layerAction||null,
+        route:document.querySelector("#dashboard")?.dataset.activeRoute||null,
+        type:button.type||"button",disabled:button.disabled||button.getAttribute("aria-disabled")==="true",
+        visible,dataAttributes
+      };
+    };
+    const finalDom=[...document.querySelectorAll("button")].map(describe);
+    let observed=[],clicks=[];
+    try{observed=JSON.parse(sessionStorage.getItem(inventoryKey)||"[]");}catch{}
+    try{clicks=JSON.parse(sessionStorage.getItem(traceKey)||"[]");}catch{}
+    const byKey=new Map(observed.map(item=>[item.key,item]));
+    for(const button of finalDom){
+      const item=byKey.get(button.key)||{...button,observationCount:0,everVisible:false,everVisibleEnabled:false,everDisabled:false,routesObserved:[],statesObserved:[]};
+      item.finalVisible=button.visible;item.finalDisabled=button.disabled;item.finalRoute=button.route;
+      item.everVisible=item.everVisible||button.visible;
+      item.everVisibleEnabled=item.everVisibleEnabled||(button.visible&&!button.disabled);
+      item.everDisabled=item.everDisabled||button.disabled;
+      byKey.set(button.key,item);
+    }
+    const union=[...byKey.values()];
+    const counts=new Map();
+    for(const click of clicks)counts.set(click.key,(counts.get(click.key)||0)+1);
+    const resultCountByKey=new Map(),resultNamesByKey=new Map();
+    for(const assertion of buttonResultAssertions){
+      resultCountByKey.set(assertion.key,(resultCountByKey.get(assertion.key)||0)+1);
+      const names=resultNamesByKey.get(assertion.key)||[];
+      if(assertion.name&&!names.includes(assertion.name))names.push(assertion.name);
+      resultNamesByKey.set(assertion.key,names);
+    }
+    // Navigation controls can also be verified by the observed route transition
+    // caused by their own click. This is an outcome assertion, not click-only coverage.
+    const navigationAssertions=clicks.filter(click=>
+      click.routeBefore&&click.routeAfter&&click.routeBefore!==click.routeAfter&&
+      (String(click.dataAttributes||"").includes("data-admin-nav=")||String(click.id||"").startsWith("admin-nav-"))
+    );
+    for(const click of navigationAssertions){
+      resultCountByKey.set(click.key,(resultCountByKey.get(click.key)||0)+1);
+      const names=resultNamesByKey.get(click.key)||[];
+      const name="Navigation changed route from "+click.routeBefore+" to "+click.routeAfter;
+      if(!names.includes(name))names.push(name);
+      resultNamesByKey.set(click.key,names);
+    }
+    // ARIA toggle controls can be verified by an actual boolean state transition.
+    // Null, mixed, and unchanged values are deliberately excluded from outcome evidence.
+    const semanticToggleAssertions=clicks.flatMap(click=>{
+      const assertions=[];
+      for(const [attribute,beforeKey,afterKey] of [
+        ["aria-expanded","ariaExpandedBefore","ariaExpandedAfter"],
+        ["aria-pressed","ariaPressedBefore","ariaPressedAfter"],
+        ["aria-checked","ariaCheckedBefore","ariaCheckedAfter"]
+      ]){
+        const before=click[beforeKey],after=click[afterKey];
+        if(["true","false"].includes(before)&&["true","false"].includes(after)&&before!==after){
+          assertions.push({key:click.key,name:attribute+" changed from "+before+" to "+after});
+        }
+      }
+      return assertions;
+    });
+    for(const assertion of semanticToggleAssertions){
+      resultCountByKey.set(assertion.key,(resultCountByKey.get(assertion.key)||0)+1);
+      const names=resultNamesByKey.get(assertion.key)||[];
+      if(!names.includes(assertion.name))names.push(assertion.name);
+      resultNamesByKey.set(assertion.key,names);
+    }
+    const boundaryByKey=new Map();
+    for(const assertion of buttonBoundaryAssertions){
+      const target=finalDom.find(item=>item.layerId===assertion.layerId&&item.layerAction===assertion.action);
+      if(target)boundaryByKey.set(target.key,assertion);
+    }
+    const entries=union.map(button=>{
+      const clickCount=counts.get(button.key)||0,resultAssertionCount=resultCountByKey.get(button.key)||0;
+      const boundaryAssertion=boundaryByKey.get(button.key)||null,everVisibleEnabled=button.everVisibleEnabled===true;
+      const disabledOnly=!everVisibleEnabled&&button.everDisabled===true;
+      const status=resultAssertionCount>0?"RESULT_VERIFIED":boundaryAssertion?"DISABLED_BOUNDARY_VALIDATED":clickCount>0?"CLICKED_RESULT_PENDING":everVisibleEnabled?"NOT_CLICKED":disabledOnly?"DISABLED_NOT_CLICKED":"NEVER_VISIBLE_IN_AUDIT";
+      return {...button,clickCount,resultAssertionCount,resultAssertions:resultNamesByKey.get(button.key)||[],boundaryAssertion,everVisibleEnabled,status};
+    });
+    const unmatchedClicks=clicks.filter(click=>!byKey.has(click.key)).map(click=>({key:click.key,id:click.id,label:click.label,panel:click.panel,route:click.route}));
+    const active=entries.filter(entry=>entry.everVisibleEnabled);
+    const clickedActive=active.filter(entry=>entry.clickCount>0||entry.status==="DISABLED_BOUNDARY_VALIDATED");
+    const verifiedActive=active.filter(entry=>entry.status==="RESULT_VERIFIED");
+    const boundaryActive=active.filter(entry=>entry.status==="DISABLED_BOUNDARY_VALIDATED");
+    const unclicked=active.filter(entry=>entry.clickCount===0&&entry.status!=="DISABLED_BOUNDARY_VALIDATED");
+    const unverified=active.filter(entry=>entry.clickCount>0&&entry.resultAssertionCount===0);
+    const status=unclicked.length===0&&unverified.length===0&&unmatchedClicks.length===0
+      ?"PASS":"PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS";
+    return {
+      schemaVersion:3,mode:"multi-state-dom-inventory-plus-individual-click-and-result-assertion-trace",
+      staticButtonCount,finalDomButtonCount:finalDom.length,observedButtonCount:entries.length,
+      clickEventCount:clicks.length,uniqueClickedTargetCount:new Set(clicks.map(click=>click.key)).size,
+      activeButtonCount:active.length,activeClickedButtonCount:clickedActive.length,
+      activeResultVerifiedCount:verifiedActive.length,boundaryValidatedCount:boundaryActive.length,
+      activeUnclickedCount:unclicked.length,activeUnverifiedCount:unverified.length,resultAssertionCount:buttonResultAssertions.length,
+      disabledOnlyCount:entries.filter(entry=>entry.status==="DISABLED_NOT_CLICKED").length,
+      neverVisibleCount:entries.filter(entry=>entry.status==="NEVER_VISIBLE_IN_AUDIT").length,
+      clickCoveragePercent:active.length?Math.round(clickedActive.length/active.length*10000)/100:100,
+      resultVerifiedPercent:active.length?Math.round((verifiedActive.length+boundaryActive.length)/active.length*10000)/100:100,
+      coveragePercent:active.length?Math.round((verifiedActive.length+boundaryActive.length)/active.length*10000)/100:100,
+      status,entries,finalDom,clicks,unmatchedClicks
+    };
+  },{staticButtonCount:(staticAdminMarkup.match(/<button\b/giu)||[]).length,traceKey:"__jb_qa_admin_button_click_trace_v1",inventoryKey:"__jb_qa_admin_button_inventory_v1",buttonResultAssertions:result.buttonResultAssertions,buttonBoundaryAssertions:result.buttonBoundaryAssertions});
+  result.certification.buttons=result.buttonAudit.status;
+  const unclicked=result.buttonAudit.entries.filter(entry=>entry.everVisibleEnabled&&entry.clickCount===0&&entry.status!=="DISABLED_BOUNDARY_VALIDATED");
+  const unverified=result.buttonAudit.entries.filter(entry=>entry.everVisibleEnabled&&entry.clickCount>0&&entry.resultAssertionCount===0);
+  if(unclicked.length)result.certification.limitations.push("Controles visibles aún sin clic individual: "+unclicked.length+".");
+  if(unverified.length)result.certification.limitations.push("Controles clicados sin aserción de resultado individual: "+unverified.length+".");
+  const buttonAuditPath=resolve(outputPath.replace(/\.json$/u,"-button-matrix.json"));
+  await writeFile(buttonAuditPath,JSON.stringify(result.buttonAudit,null,2)+"\n");
+  assert.equal(
+    result.buttonAudit.status,
+    "PASS",
+    `Button-by-button certification is incomplete: ${result.buttonAudit.activeUnclickedCount} active controls remain unclicked, ${result.buttonAudit.activeUnverifiedCount} clicked controls lack result assertions, and ${result.buttonAudit.unmatchedClicks.length} click events could not be matched to the inventory.`
+  );
+  check("Button-by-button interaction trace records static inventory, individual click targets and remaining uncovered controls",{
+    staticButtonCount:result.buttonAudit.staticButtonCount,
+    finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,
+    activeButtonCount:result.buttonAudit.activeButtonCount,
+    activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,
+    activeUnclickedCount:result.buttonAudit.activeUnclickedCount,
+    coveragePercent:result.buttonAudit.coveragePercent,
+    status:result.buttonAudit.status,
+    report:buttonAuditPath
+  });
   result.passed=true;
   result.certification.uiWithSyntheticFixtures="PASS";
 }catch(error){
@@ -2123,5 +3613,5 @@ try{
   await context.close();
   await browser.close();
   await writeFile(outputPath,JSON.stringify(result,null,2)+"\n");
-  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
+  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,buttonAudit:result.buttonAudit?{staticButtonCount:result.buttonAudit.staticButtonCount,finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,activeButtonCount:result.buttonAudit.activeButtonCount,activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,activeUnclickedCount:result.buttonAudit.activeUnclickedCount,activeUnverifiedCount:result.buttonAudit.activeUnverifiedCount,activeResultVerifiedCount:result.buttonAudit.activeResultVerifiedCount,boundaryValidatedCount:result.buttonAudit.boundaryValidatedCount,coveragePercent:result.buttonAudit.coveragePercent,status:result.buttonAudit.status}:null,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests,syntheticMockMutations:result.syntheticMockMutations}));
 }

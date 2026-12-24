@@ -14,11 +14,12 @@
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3&passkeys=20261212-passkeys-ui-v1&inventory-profit=20261212-v1&family-pricing=20261214-v1">
   <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261216-multi-occasion-picker-v1&row-refine=20261215-v3&inline-operations=20261215-v2&mobile-controls=20261223-v1&jbae-evidence=20261217-v1&forms=20261218-unified-v1&credit-customer-groups=20261223-v1">
   <link rel="stylesheet" href="../assets/admin-product-duplicate-advisor.css?v=20261221-jb-collection-adapt-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&navigation-13=20261221-v2&forms=20261218-aroma-selected-v6&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261218-expanded-taxonomy-v1&studio-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&navigation-13=20261221-v2&forms=20261218-aroma-selected-v6&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261218-expanded-taxonomy-v1&studio-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&inventory-filter-grid=20261223-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa-navigation.css?v=20261221-drawer-13-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1&visual-remediation=20261217-v1&dashboard-orders-density=20261217-v1&form-a11y=20261220-v1&master-compact=20261221-v1&category-hierarchy=20261221-v1&form-density=20261222-v5">
-  <link rel="stylesheet" href="../assets/admin-mobile-ux-category-hierarchy.css?v=20261221-category-hierarchy-v1&button-wrap=20261223-v1">
-  <link rel="stylesheet" href="../assets/admin-credit-status.css?v=20261218-credit-status-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-ux-category-hierarchy.css?v=20261221-category-hierarchy-v1&button-wrap=20261223-v1&inventory-filter-grid=20261223-v1">
+  <link rel="stylesheet" href="../assets/admin-credit-status.css?v=20261218-credit-status-v1&credit-accounts=20261223-v1">
+  <link rel="stylesheet" href="../assets/admin-creative-studio.css?v=20261222-initial-editor-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1">
   <script src="../assets/runtime-config.js"></script>
   <script defer src="../assets/admin-auth-watchdog.js?v=20261217-bootstrap-watchdog-v1"></script>
@@ -70,6 +71,7 @@
           <button id="admin-nav-reports" type="button" data-admin-nav="reports" aria-controls="admin-panel-home"><span aria-hidden="true">▥</span><strong>Analítica</strong></button>
           <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Configuración</strong></button>
           <button id="admin-nav-security" type="button" data-admin-nav="security" aria-controls="admin-panel-security"><span aria-hidden="true">◈</span><strong>Seguridad</strong></button>
+          <button id="admin-nav-creative" type="button" data-admin-nav="creative" aria-controls="admin-panel-creative"><span aria-hidden="true">✧</span><strong>Creative Studio</strong></button>
         </div>
       </nav>
       <section id="operating-expense-payment-dialog" class="admin-inline-operation credit-payment-dialog" data-admin-inline-module="expenses" data-operation-view="expense-payment" role="region" tabindex="-1" aria-labelledby="operating-expense-payment-title" hidden>
@@ -131,7 +133,7 @@
           <article class="admin-card credits-overview-card"><span>Crédito vendido</span><strong id="credits-credit-sold">—</strong><small id="credits-credit-count">Ventas a crédito</small></article>
           <article class="admin-card credits-overview-card"><span>Saldo por cobrar</span><strong id="credits-credit-outstanding">—</strong><small id="credits-overdue-count">Sin vencimientos cargados</small></article>
         </div><section class="admin-card credits-order-history" aria-labelledby="credits-order-history-title">
-          <div class="card-heading"><div><p class="eyebrow">CARTERA</p><h2 id="credits-order-history-title">Ventas a crédito</h2></div><span id="credit-orders-count" class="muted">—</span></div>
+          <div class="card-heading"><div><p class="eyebrow">CARTERA</p><h2 id="credits-order-history-title">Cartera por cliente</h2><p class="muted">Cada cliente aparece una sola vez. Abrí el detalle para revisar cada venta y gestionar sus abonos.</p></div><span id="credit-orders-count" class="muted">—</span></div>
           <div class="credit-orders-filters" role="group" aria-label="Filtrar ventas por estado de pago">
             <button class="button button-outline" type="button" data-credit-orders-filter="pending" aria-pressed="true">
               Pendientes <span class="credit-orders-filter-count" id="credit-pending-count">0</span>
@@ -174,8 +176,23 @@
               <button id="credit-payment-submit" class="button button-dark" type="submit">Registrar abono</button>
             </div>
           </form>
+          <details id="credit-condonation-details" class="credit-condonation" hidden>
+            <summary>Condonar parte del saldo</summary>
+            <p class="muted">La condonación reduce la deuda, pero nunca se registra como dinero recibido.</p>
+            <form id="credit-condonation-form" class="stack-form">
+              <div class="credit-payment-form-grid">
+                <label>Importe a condonar<input id="credit-condonation-amount" name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
+                <label>Fecha de condonación<input id="credit-condonation-date" name="adjustedAt" type="text" data-date-format="dmy" inputmode="numeric" autocomplete="off" required></label>
+                <label class="field-wide">Motivo<textarea id="credit-condonation-reason" name="reason" rows="2" minlength="3" maxlength="300" required></textarea></label>
+              </div>
+              <p id="credit-condonation-message" class="form-message" role="status" aria-live="polite"></p>
+              <div class="credit-payment-dialog__actions">
+                <button id="credit-condonation-submit" class="button button-outline" type="submit">Registrar condonación</button>
+              </div>
+            </form>
+          </details>
           <section class="credit-payment-history" aria-labelledby="credit-payment-history-title">
-            <div class="card-heading"><h3 id="credit-payment-history-title">Historial de pagos</h3></div>
+            <div class="card-heading"><h3 id="credit-payment-history-title">Historial de movimientos</h3></div>
             <ul id="credit-payment-history" class="credit-payment-history__list"><li class="muted">Cargando pagos…</li></ul>
           </section>
         </section>
@@ -541,7 +558,6 @@
           <div class="card-heading"><div><p class="eyebrow">MOVIMIENTOS DEL MES</p><h3 id="operating-expense-history-title">Gastos registrados</h3></div><span id="operating-expenses-count" class="muted">—</span></div>
           <div id="operating-expenses-list" class="operating-expenses-list" aria-live="polite"><p class="muted">Cargando gastos…</p></div>
         </section></section>
-      </section>
         <section class="admin-operation-view" data-operation-view="reconciliation" hidden role="region" aria-labelledby="finance-reconciliation-title">
           <header class="admin-operation-subview-heading">
             <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Finanzas">← Volver</button>
@@ -557,6 +573,7 @@
           <div id="payment-reconciliation-results" aria-live="polite"><p class="muted">Seleccioná un período para consultar pagos recibidos.</p></div>
         </details>
         </section>
+      </section>
       <section id="admin-panel-home" class="admin-module admin-home-dashboard" data-admin-panel="home" role="region" aria-labelledby="admin-nav-home"><section class="admin-operation-view admin-operation-menu admin-home-summary-menu" data-operation-view="menu" role="region" aria-labelledby="home-summary-menu-title">
 
         <div class="admin-home-heading">
@@ -1152,6 +1169,7 @@
           <ul id="purchase-payment-history" class="purchase-payment-history"></ul>
         </section>
       </section>
+      <section id="admin-panel-creative" class="admin-module creative-studio-module" data-admin-panel="creative" role="region" aria-labelledby="creative-studio-title" hidden></section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
 <details id="admin-locations-panel" class="admin-card admin-locations-module">
         <summary class="admin-locations-summary"><strong>Administrar sucursales, bodegas y transferencias</strong><span class="muted">Abrir gestión de inventario multiubicación</span></summary>
@@ -1655,7 +1673,7 @@
 <script type="module" src="../assets/admin-navigation.js?v=20261221-security-panel-v3"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261221-purchases-pdf-bundles-v2"></script>
 <script type="module" src="../assets/admin-password-visibility.js?v=20261217-independent-v1"></script>
-  <script id="admin-core-module" type="module" src="../assets/admin-v2.js?v=20261221-stock-only-sales-v1&procurement-route-rbac=20261221-v2&category-hierarchy=20261221-persisted-two-level-v1&jb-collection-admin=20261221-v1&jbae-autofill=20261217-research-cache-b3-v1&forms=20261218-spanish-empty-search-v5&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&saved-photo-cleanup=20261216-v1&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261217-commercial-family-rules-v1&jbae-locale=20261218-v3&jbae-source-rights=20261215-v2&credits-payment-action=20261215-v1&jbae-first=20261215-v1&photo-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&credit-inline-fallback=20261215-v2&registration-ux=20261215-v3&forms=20261218-unified-v1&admin-boot-recovery=20261217-v1&password-visibility=20261217-independent-v1&auth-ui=20261217-independent-login-v3&boot-watchdog=20261217-v1&bootstrap-diagnostics=20261217-v1&aromatic-profile-taxonomy=20261217-spanish-v1&jbae-spanish-normalization=20261217-v1&credit-status=20261218-v1&setup-session-guard=20261218-v1&photo-upload-original=20261221-v1&photo-background-white-cream=20261222-v1&audience-terminology=20261222-v1&credit-customer-groups=20261223-v1&mobile-controls=20261223-v1"></script>
+  <script id="admin-core-module" type="module" src="../assets/admin-v2.js?v=20261221-stock-only-sales-v1&credit-portfolio=20261223-v1&procurement-route-rbac=20261221-v2&category-hierarchy=20261221-persisted-two-level-v1&jb-collection-admin=20261221-v1&jbae-autofill=20261217-research-cache-b3-v1&forms=20261218-spanish-empty-search-v5&jbae-indexeddb=20261217-b2-cache-v2&product-photo-roles=20261214-v1&saved-photo-review=20261213-v5&saved-photo-cleanup=20261216-v1&centered-framing=20261213-v1&cutout-fidelity=20261213-v2&studio-quality=20261213-v2&aromatic-profiles=20261214-v4&visual-picker=20261214-v1&visual-viewport-save=20261214-v1&family-pricing=20261214-v1&hero-carousel-modes=20261215-v1&jbae-fragrance-assistant=20261217-commercial-family-rules-v1&jbae-locale=20261218-v3&jbae-source-rights=20261215-v2&credits-payment-action=20261215-v1&jbae-first=20261215-v1&photo-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&credit-inline-fallback=20261215-v2&registration-ux=20261215-v3&forms=20261218-unified-v1&admin-boot-recovery=20261217-v1&password-visibility=20261217-independent-v1&auth-ui=20261217-independent-login-v3&boot-watchdog=20261217-v1&bootstrap-diagnostics=20261217-v1&aromatic-profile-taxonomy=20261217-spanish-v1&jbae-spanish-normalization=20261217-v1&credit-status=20261218-v1&setup-session-guard=20261218-v1&photo-upload-original=20261221-v1&photo-background-white-cream=20261222-v1&audience-terminology=20261222-v1&credit-customer-groups=20261223-v1&mobile-controls=20261223-v1"></script>
   <script type="module" src="../assets/admin-product-wizard.js?v=20261221-no-auto-keyboard-v1"></script>
   <script type="module" src="../assets/admin-passkeys.js?v=20261218-dual-rp-network-diagnostics-v5"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261221-lazy-account-options-v1&async-form-reset=20261221-v1"></script>
@@ -1663,5 +1681,6 @@
 <script type="module" src="../assets/admin-locations.js?v=20261221-inventory-write-permissions-v2"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261221-split-security-routes-rbac-v7"></script>
 <script type="module" src="../assets/admin-security-management.js?v=20261221-security-panel-v2"></script>
+<script type="module" src="../assets/admin-creative-studio.js?v=20261223-inventory-refresh-v2"></script>
 </body>
 </html>

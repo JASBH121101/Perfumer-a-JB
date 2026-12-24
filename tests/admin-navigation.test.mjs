@@ -10,8 +10,8 @@ const historyScript = await readFile(new URL("../public/assets/product-history-n
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
-const routes = ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security"];
-const physicalPanels = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings", "security"];
+const routes = ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"];
+const physicalPanels = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings", "security", "creative"];
 const existingHooks = [
   "setup-panel", "login-panel", "dashboard", "admin-panel-security", "admin-security-management", "admin-staff-form", "admin-passkeys-card", "remember-session-setting", "export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file", "logout-button",
   "pdf-availability", "pdf-classification", "pdf-product-type", "pdf-category", "preview-pdf",
@@ -26,7 +26,7 @@ const existingHooks = [
   "product-image-gallery", "image-upload-status", "retry-photo-uploads", "editor-message"
 ];
 
-test("Admin exposes thirteen logical routes over nine physical panels, with Security separated", () => {
+test("Admin exposes fourteen logical routes over ten physical panels, with Security separated", () => {
   for (const route of routes) assert.match(html, new RegExp('data-admin-nav="' + route + '"'));
   for (const panel of physicalPanels) assert.match(html, new RegExp('data-admin-panel="' + panel + '"'));
   assert.match(html, /aria-label="Secciones de administración"/);

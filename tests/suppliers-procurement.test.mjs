@@ -119,6 +119,14 @@ test("Purchase supplier selection synchronizes invoice currency and conversion p
   assert.match(js, /syncPurchaseSupplier\(\)/u);
 });
 
+test("Purchase history displays the escaped supplier invoice/reference", () => {
+  const purchases = js.slice(js.indexOf("function renderPurchases()"),js.indexOf("async function refreshProcurement()"));
+  assert.match(purchases, /const invoiceReference=item\.invoiceNumber\?/u);
+  assert.match(purchases, /purchase-invoice-number/u);
+  assert.match(purchases, /escapeHtml\(item\.invoiceNumber\)/u);
+  assert.match(purchases, /invoiceReference\+detail/u);
+});
+
 test("Purchase conversion UI displays exchange rate and inventory base total", () => {
   assert.match(html, /id="purchase-fx-summary"/u);
   assert.match(html, /id="purchase-base-total"/u);
@@ -247,7 +255,7 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?[^"]*forms=20261218-unified-v1/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v118/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v120/u);
 });
 
 

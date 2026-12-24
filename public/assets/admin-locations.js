@@ -51,7 +51,7 @@ if (panel) {
 
   function node(tag, text, className = "") {
     const element = document.createElement(tag);
-    if (className) element.className = className;
+    if (className) element.classList.add(...String(className).split(/\s+/u).filter(Boolean));
     if (text !== undefined && text !== null) element.textContent = String(text);
     return element;
   }
@@ -244,7 +244,7 @@ if (panel) {
     renderStock(result.stock || []);
   }
 
-  async function loadAll() {
+  async function loadAll(successMessage = "Datos de ubicaciones actualizados.") {
     syncInventoryWritePermissions();
     if (loaded && !readAdminSessionToken()) return;
     setMessage("Actualizando sucursales, bodegas e inventario…");
@@ -278,10 +278,12 @@ if (panel) {
         id: String(item.id), label: item.name + (item.sku ? " · " + item.sku : ""),
       })), "Seleccioná un producto");
       loaded = true;
-      setMessage("Datos de ubicaciones actualizados.");
       if ($("#location-stock-warehouse").value) await loadStock();
+      setMessage(successMessage);
+      return true;
     } catch (error) {
       setMessage(error.message, true);
+      return false;
     }
   }
 
@@ -291,9 +293,8 @@ if (panel) {
       await api("/api/admin/locations/transfers/" + encodeURIComponent(id) + "/" + action, {
         method: "POST", body,
       });
-      setMessage(action === "dispatch" ? "Transferencia despachada." :
+      await loadAll(action === "dispatch" ? "Transferencia despachada." :
         action === "receive" ? "Recepción registrada." : "Transferencia cancelada.");
-      await loadAll();
     } catch (error) {
       setMessage(error.message, true);
     }
@@ -307,8 +308,7 @@ if (panel) {
     try {
       await api("/api/admin/locations/branches", { method: "POST", body: data });
       form.reset();
-      setMessage("Sucursal creada con su bodega principal.");
-      await loadAll();
+      await loadAll("Sucursal creada con su bodega principal.");
     } catch (error) { setMessage(error.message, true); }
   });
 
@@ -320,8 +320,7 @@ if (panel) {
     try {
       await api("/api/admin/locations/warehouses", { method: "POST", body: data });
       form.reset();
-      setMessage("Bodega creada. Ingresá existencias mediante una transferencia.");
-      await loadAll();
+      await loadAll("Bodega creada. Ingresá existencias mediante una transferencia.");
     } catch (error) { setMessage(error.message, true); }
   });
 
@@ -366,12 +365,11 @@ if (panel) {
       form.reset();
       transferItems = [];
       renderTransferItems();
-      setMessage("Transferencia creada. Las cantidades quedaron reservadas en origen.");
-      await loadAll();
+      await loadAll("Transferencia creada. Las cantidades quedaron reservadas en origen.");
     } catch (error) { setMessage(error.message, true); }
   });
 
-  $("#locations-refresh").addEventListener("click", loadAll);
+  $("#locations-refresh").addEventListener("click", () => loadAll());
   $("#location-stock-load").addEventListener("click", async () => {
     try { await loadStock(); setMessage("Existencias consultadas."); }
     catch (error) { setMessage(error.message, true); }
