@@ -3099,7 +3099,13 @@ await context.addInitScript(()=>{
     await page.locator("#supplier-purchase-view").waitFor({state:"visible"});
   },"Supplier menu opens purchase registration");
   await page.locator("#purchase-supplier").selectOption("qa-supplier-1");
-  await page.locator("#purchase-currency").selectOption("NIO");
+  await page.waitForFunction(()=>{
+    const currency=document.querySelector("#purchase-currency");
+    return currency?.disabled===true&&currency.value==="NIO";
+  },null,{timeout:8000});
+  assert.equal(await page.locator("#purchase-currency").inputValue(),"NIO",
+    "Purchase currency must inherit the selected supplier currency.");
+  await assertDisabled(page.locator("#purchase-currency"),"Purchase currency is locked to the selected supplier currency");
   await page.waitForFunction(()=>document.querySelectorAll("#purchase-product option").length>1,null,{timeout:8000});
   const purchaseProduct=await page.locator("#purchase-product option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
   assert.ok(purchaseProduct,"Purchase product selector must expose a synthetic catalog product.");
