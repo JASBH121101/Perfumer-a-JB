@@ -120,6 +120,48 @@ function initializeAdminNavigation() {
     }));
   };
 
+  let creativeStudioLoadPromise = null;
+  const loadCreativeStudio = () => {
+    const creativePanel = dashboard.querySelector("#admin-panel-creative");
+    if (!creativePanel) return Promise.resolve(false);
+    if (creativePanel.dataset.initialized === "true") return Promise.resolve(true);
+    if (creativeStudioLoadPromise) return creativeStudioLoadPromise;
+
+    creativePanel.dataset.moduleLoading = "true";
+    creativeStudioLoadPromise = import("./admin-creative-studio.js?v=20261224-lazy-init-v4")
+      .then(() => {
+        delete creativePanel.dataset.moduleLoading;
+        if (creativePanel.dataset.initialized !== "true") {
+          throw new Error("El módulo se descargó, pero no pudo inicializar el editor.");
+        }
+        return true;
+      })
+      .catch(error => {
+        creativeStudioLoadPromise = null;
+        delete creativePanel.dataset.moduleLoading;
+        creativePanel.replaceChildren();
+        const notice = document.createElement("section");
+        notice.className = "creative-studio-load-error";
+        notice.setAttribute("role", "alert");
+        const title = document.createElement("h2");
+        title.textContent = "No se pudo abrir Creative Studio";
+        const detail = document.createElement("p");
+        detail.textContent = error instanceof Error
+          ? error.message
+          : "Falló la carga del editor. Revisá la conexión e intentá de nuevo.";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "button button-outline";
+        retry.textContent = "Recargar administración";
+        retry.addEventListener("click", () => window.location.reload());
+        notice.append(title, detail, retry);
+        creativePanel.append(notice);
+        console.error("[MAISON JB] Creative Studio failed to load:", error);
+        return false;
+      });
+    return creativeStudioLoadPromise;
+  };
+
   const openOperationView = (owner, view) => {
     dashboard.dispatchEvent(new CustomEvent("jb:admin-operation-open", {
       detail: { module: owner, view },
@@ -145,6 +187,7 @@ function initializeAdminNavigation() {
 
     if (updateLocation) writeModuleLocation(key, { replace: replaceLocation });
     dispatchModuleChange(route.owner, key);
+    if (key === "creative") void loadCreativeStudio();
 
     if (route.operationView) openOperationView(route.owner, route.operationView);
     if (route.logistics) {
