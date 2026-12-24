@@ -160,7 +160,7 @@ try {
       syntheticAnalyticsResponses.push({ status: response.status(), body: response.status() === 202 ? "accepted" : "unexpected" });
     }
   });
-  await page.route("**/assets/qa-test.svg", route => route.fulfill({
+  await page.route(url => url.origin === target.origin && url.pathname === "/assets/qa-test.svg", route => route.fulfill({
     status: 200,
     contentType: "image/svg+xml",
     body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#30242A"/><rect x="35" y="18" width="30" height="64" rx="8" fill="#D4AF37"/><rect x="43" y="9" width="14" height="12" fill="#A8893A"/></svg>',
