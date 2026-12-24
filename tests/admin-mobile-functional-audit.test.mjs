@@ -37,6 +37,11 @@ test("Location success feedback is set only after the full refresh for every mut
   assert.match(transfer, /await loadAll\("Transferencia creada\. Las cantidades quedaron reservadas en origen\."\)/u);
 });
 
+test("Locations refresh click does not pass the DOM event as a success message", () => {
+  assert.match(locationsModule, /\$\("#locations-refresh"\)\.addEventListener\("click",\s*\(\)\s*=>\s*loadAll\(\)\);/u);
+  assert.doesNotMatch(locationsModule, /\$\("#locations-refresh"\)\.addEventListener\("click",\s*loadAll\s*\);/u);
+});
+
 test("Mobile CRUD and catalog settings audits enter the new Products subview before accessing product controls", async () => {
   const mobileAudit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
   const catalogAudit = await readFile(new URL("../scripts/audit-admin-catalog-settings.mjs", import.meta.url), "utf8");
