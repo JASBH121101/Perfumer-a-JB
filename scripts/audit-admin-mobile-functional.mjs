@@ -2785,7 +2785,7 @@ await context.addInitScript(()=>{
   await navigateModule("settings");
   await openOperationView("settings","menu");
   await verifyButton(page.locator('#admin-panel-settings [data-operation-open="currency"]'),async()=>await page.locator('[data-admin-panel="settings"] [data-operation-view="currency"]').waitFor({state:"visible"}),"Settings menu opens currency configuration");
-  await page.locator('[data-admin-panel="settings"] [data-operation-back]').click();
+  await page.locator('[data-admin-panel="settings"] [data-operation-view="currency"] [data-operation-back]').click();
   await openOperationView("settings","contacts");
   const contactsDetails=page.locator(".admin-settings-details").filter({has:page.locator("#contact-form")});
   if(!(await contactsDetails.evaluate(node=>node.open)))await contactsDetails.locator("summary").click();
