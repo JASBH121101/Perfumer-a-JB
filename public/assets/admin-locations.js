@@ -369,7 +369,7 @@ if (panel) {
     } catch (error) { setMessage(error.message, true); }
   });
 
-  $("#locations-refresh").addEventListener("click", loadAll);
+  $("#locations-refresh").addEventListener("click", () => loadAll());
   $("#location-stock-load").addEventListener("click", async () => {
     try { await loadStock(); setMessage("Existencias consultadas."); }
     catch (error) { setMessage(error.message, true); }
