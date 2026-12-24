@@ -75,6 +75,7 @@ const report = {
   syntheticReviewResponses: [],
   pageErrors: [],
   consoleErrors: [],
+  resourceErrors: [],
   syntheticReviewRequests: [],
 };
 const check = (condition, name, details = {}) => {
@@ -149,6 +150,9 @@ try {
   page.on("response", response => {
     const request = response.request();
     const url = new URL(response.url());
+    if (response.status() >= 400) {
+      report.resourceErrors.push({ status: response.status(), method: request.method(), url: response.url() });
+    }
     if (request.method() === "GET" && url.pathname.startsWith("/api/catalog/") && url.pathname.endsWith("/reviews")) {
       report.syntheticReviewResponses.push({ status: response.status(), path: url.pathname });
     }
@@ -1108,6 +1112,7 @@ try {
   check(report.syntheticReviewRequests.length > 0 && report.syntheticReviewResponses.length === report.syntheticReviewRequests.length && report.syntheticReviewResponses.every(response => response.status === 200), "Public product reviews GET uses an isolated empty fixture", { requests: report.syntheticReviewRequests, responses: report.syntheticReviewResponses });
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
   check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });
+  check(report.resourceErrors.length === 0, "Navigation flow has no failed HTTP resources", { resourceErrors: report.resourceErrors });
   report.measurements.catalogScrollY = catalogScrollY;
   report.measurements.persistedDetailScroll = persistedDetailScroll;
   report.measurements.restoredDetailScroll = restoredDetailScroll;
