@@ -517,14 +517,6 @@ test("Mobile Admin button sweep isolates and verifies the legacy PWA install bra
   assert.ok(audit.includes('assert.equal(await page.evaluate(()=>window.__jbMobilePwaPromptCalls||0),1'));
   assert.match(audit, /PWA install control handles the synthetic accepted legacy install prompt/u);
 });
-  assert.match(audit, /#credit-new-order/);
-  assert.match(audit, /Credits shortcut must preselect credit as the payment type/);
-  assert.match(audit, /credit-payment-history/);
-  assert.match(audit, /Successful product update must use the synthetic owner session/);
-  assert.match(audit, /Successful product deletion must use the synthetic owner session/);
-  assert.match(audit, /Unauthenticated PUT must return HTTP 401/);
-  assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
-});
 
 test("Contacts, catalog and storefront writes stay inside the synthetic local preview", async () => {
   const preview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
