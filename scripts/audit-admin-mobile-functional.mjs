@@ -3214,7 +3214,7 @@ await context.addInitScript(()=>{
   const contactEdit=page.locator('#contact-list [data-edit-contact="qa-contact-1"]');
   await verifyButton(contactEdit,async()=>{
     assert.equal(await page.locator("#contact-label").inputValue(),"QA WhatsApp");
-    assert.equal(await page.locator("#contact-phone").inputValue(),"+50588887771");
+    assert.equal(await page.locator("#contact-phone").inputValue(),"50588887771","The local preview normalizes a saved WhatsApp phone to country-code digits.");
     assert.equal(await page.locator("#contact-id").inputValue(),"qa-contact-1");
   },"Contact Edit action loads the selected WhatsApp contact into the form");
   await page.locator("#contact-label").fill("QA WhatsApp actualizado");
