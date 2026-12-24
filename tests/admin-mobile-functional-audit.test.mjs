@@ -517,16 +517,6 @@ test("Mobile Admin button sweep isolates and verifies the legacy PWA install bra
   assert.ok(audit.includes('assert.equal(await page.evaluate(()=>window.__jbMobilePwaPromptCalls||0),1'));
   assert.match(audit, /PWA install control handles the synthetic accepted legacy install prompt/u);
 });
-));
-  assert.ok(audit.includes('customers\\/[^/]+\\/status
-  assert.match(audit,/contactWrites=result\.apiMutations\.filter\(item=>item\.path==="\/api\/admin\/contacts"\)/u);
-  assert.match(audit,/catalogSettingsWrites=result\.apiMutations\.filter\(item=>item\.path==="\/api\/admin\/catalog-settings"\)/u);
-  assert.match(audit,/storefrontSettingsWrites=result\.apiMutations\.filter\(item=>item\.path==="\/api\/admin\/storefront-settings"\)/u);
-  assert.ok(audit.includes("Installment writes must use the synthetic owner session"));
-  assert.ok(audit.includes("Operating expense create must use the synthetic owner session"));
-  assert.ok(audit.includes("Operating expense delete must use the synthetic owner session"));
-  assert.ok(audit.includes("Operating expense create must use the synthetic owner session"));
-  assert.ok(audit.includes("Operating expense delete must use the synthetic owner session"));
   assert.match(audit, /#credit-new-order/);
   assert.match(audit, /Credits shortcut must preselect credit as the payment type/);
   assert.match(audit, /credit-payment-history/);
