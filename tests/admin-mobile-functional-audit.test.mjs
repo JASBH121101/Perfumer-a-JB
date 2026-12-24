@@ -15,14 +15,26 @@ const locationsModule = await readFile(new URL("../public/assets/admin-locations
 const qaWorkflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const apiSmokeWorkflow = await readFile(new URL("../.github/workflows/api-smoke-diagnostics.yml", import.meta.url), "utf8");
 
-test("Location success feedback remains visible after refreshing branch and warehouse lists", () => {
+test("Location success feedback is set only after the full refresh for every mutation", () => {
+  const loadStart = locationsModule.indexOf("async function loadAll(");
+  const transitionStart = locationsModule.indexOf("async function transition(");
   const branchStart = locationsModule.indexOf('$("#location-branch-form").addEventListener("submit"');
   const warehouseStart = locationsModule.indexOf('$("#location-warehouse-form").addEventListener("submit"');
   const transferStart = locationsModule.indexOf('$("#location-transfer-add-item").addEventListener("click"');
+  const loadAll = locationsModule.slice(loadStart, transitionStart);
+  const transition = locationsModule.slice(transitionStart, branchStart);
   const branch = locationsModule.slice(branchStart, warehouseStart);
   const warehouse = locationsModule.slice(warehouseStart, transferStart);
-  assert.ok(branch.indexOf("await loadAll()") < branch.indexOf('setMessage("Sucursal creada con su bodega principal.")'));
-  assert.ok(warehouse.indexOf("await loadAll()") < warehouse.indexOf('setMessage("Bodega creada. Ingresá existencias mediante una transferencia.")'));
+  const transfer = locationsModule.slice(transferStart);
+
+  assert.ok(loadAll.indexOf("await loadStock()") < loadAll.indexOf("setMessage(successMessage)"),
+    "The success message must follow all refresh work, including stock.");
+  assert.match(loadAll, /return true;/u);
+  assert.match(loadAll, /return false;/u);
+  assert.match(transition, /await loadAll\(action === "dispatch" \? "Transferencia despachada\." :[\s\S]*?"Recepción registrada\." : "Transferencia cancelada\."\)/u);
+  assert.match(branch, /await loadAll\("Sucursal creada con su bodega principal\."\)/u);
+  assert.match(warehouse, /await loadAll\("Bodega creada\. Ingresá existencias mediante una transferencia\."\)/u);
+  assert.match(transfer, /await loadAll\("Transferencia creada\. Las cantidades quedaron reservadas en origen\."\)/u);
 });
 
 test("Mobile CRUD and catalog settings audits enter the new Products subview before accessing product controls", async () => {
