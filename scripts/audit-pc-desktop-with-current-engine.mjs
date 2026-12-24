@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { auditViewports } from "@jb/expert-qa";
 
 const packageRoot = process.env.JB_EXPERT_QA_DESKTOP_PACKAGE;
 const outputPath = resolve(process.env.PC_DESKTOP_OUTPUT ??
@@ -94,8 +94,6 @@ const syntheticAdminPageSetup = {
   }
 };
 
-const entry = resolve(packageRoot, "src/index.js");
-const { auditViewports } = await import(pathToFileURL(entry).href);
 assert.equal(typeof auditViewports, "function",
   "The isolated current JB Expert QA package must export auditViewports.");
 
