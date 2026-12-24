@@ -10,6 +10,11 @@ test("storefront preconnects to the photo and API origin", () => {
   assert.match(html, /<link rel="preconnect" href="https:\/\/perfumeria-jb-stage\.jaredblancoh19\.workers\.dev" crossorigin>/u);
 });
 
+test("catalog module URLs are versioned to bypass stale browser-cached image logic", () => {
+  assert.match(html, /image-delivery=20261224-v1/u);
+  assert.match(store, /responsive-images=20261224-v1/u);
+});
+
 test("catalog cards request a compact rendition but preserve the original for zoom", () => {
   assert.match(store, /card: publicImageUrl\(image, "card"\)/u);
   assert.match(store, /imageOpen\.dataset\.imagePreview = originalCover/u);
