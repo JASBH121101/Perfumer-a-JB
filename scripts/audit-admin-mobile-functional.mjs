@@ -3067,8 +3067,11 @@ await context.addInitScript(()=>{
   await page.locator("#supplier-currency").selectOption("NIO");
   await verifyButton(page.locator("#supplier-save"),async()=>{
     await page.waitForFunction(()=>document.querySelector("#supplier-message")?.textContent.includes("Proveedor guardado correctamente"),null,{timeout:8000});
-    await page.waitForFunction(()=>document.querySelector("#suppliers-list-summary")?.textContent.includes("Proveedor"),null,{timeout:8000});
+    await page.waitForFunction(()=>document.querySelector("#suppliers-list")?.textContent.includes("Proveedor Sintético QA"),null,{timeout:8000});
   },"Supplier save creates and reloads the synthetic supplier directory");
+  await verifyButton(page.locator("#supplier-register-view [data-supplier-back]"),async()=>{
+    await page.locator("#supplier-module-menu").waitFor({state:"visible"});
+  },"Supplier registration return button restores the supplier menu");
 
   await verifyButton(page.locator('#supplier-module-menu [data-supplier-open="purchase"]'),async()=>{
     await page.locator("#supplier-purchase-view").waitFor({state:"visible"});
