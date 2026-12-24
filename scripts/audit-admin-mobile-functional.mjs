@@ -2857,6 +2857,9 @@ await context.addInitScript(()=>{
     (new RegExp("^/api/admin/deliveries/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|release|return-pending|restock)$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/contacts"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/catalog-settings"&&item.method==="PUT"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/storefront-settings"&&item.method==="PUT"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/bank-accounts"&&item.method==="POST"&&Boolean(item.authorization)) ||
     (/^\/api\/admin\/bank-accounts\/[^/]+\/movements$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/bank-accounts/transfers"&&item.method==="POST"&&Boolean(item.authorization)) ||
@@ -2865,7 +2868,15 @@ await context.addInitScript(()=>{
     (item.path==="/api/admin/security/backups/create"&&item.method==="POST"&&Boolean(item.authorization)) ||
     (item.path==="/api/admin/security/backups"&&item.method==="POST"&&Boolean(item.authorization)) ||
     (item.path==="/api/auth/passkeys/register/options"&&item.method==="POST"&&Boolean(item.authorization));
-  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit synthetic auth, CRUD, sales, public-order and inventory lifecycle writes may mutate in this audit");
+  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit authenticated synthetic auth, CRUD, sales, public-order, inventory and settings writes may mutate in this audit");
+  const contactWrites=result.apiMutations.filter(item=>item.path==="/api/admin/contacts");
+  const catalogSettingsWrites=result.apiMutations.filter(item=>item.path==="/api/admin/catalog-settings");
+  const storefrontSettingsWrites=result.apiMutations.filter(item=>item.path==="/api/admin/storefront-settings");
+  assert.equal(contactWrites.length,1,"The synthetic contact form must issue exactly one create request");
+  assert.equal(catalogSettingsWrites.length,1,"Catalog settings must issue exactly one authenticated save");
+  assert.ok(storefrontSettingsWrites.length>=1,"Storefront settings must issue an authenticated save");
+  assert.ok([...contactWrites,...catalogSettingsWrites,...storefrontSettingsWrites].every(item=>Boolean(item.authorization)),
+    "Contacts, catalog and storefront settings writes must use the synthetic owner session");
   assert.ok(result.syntheticMockMutations.every(item=>item.scope==="playwright-memory"&&item.authorization==="Bearer synthetic-qa-session"),
     "Every additional bank, staff, backup and passkey write must be intercepted with the synthetic owner token.");
 

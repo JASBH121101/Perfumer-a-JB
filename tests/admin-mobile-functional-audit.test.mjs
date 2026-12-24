@@ -33,7 +33,10 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /serviceWorkers:"block"/);
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
-  assert.ok(audit.includes("Only explicit synthetic auth, CRUD, sales, public-order and inventory lifecycle writes may mutate in this audit"));
+  assert.ok(audit.includes("Only explicit authenticated synthetic auth, CRUD, sales, public-order, inventory and settings writes may mutate in this audit"));
+  assert.match(audit,/contactWrites=result\.apiMutations\.filter\(item=>item\.path==="\/api\/admin\/contacts"\)/u);
+  assert.match(audit,/catalogSettingsWrites=result\.apiMutations\.filter\(item=>item\.path==="\/api\/admin\/catalog-settings"\)/u);
+  assert.match(audit,/storefrontSettingsWrites=result\.apiMutations\.filter\(item=>item\.path==="\/api\/admin\/storefront-settings"\)/u);
   assert.ok(audit.includes("Installment writes must use the synthetic owner session"));
   assert.ok(audit.includes("Operating expense create must use the synthetic owner session"));
   assert.ok(audit.includes("Operating expense delete must use the synthetic owner session"));
@@ -46,6 +49,15 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /Successful product deletion must use the synthetic owner session/);
   assert.match(audit, /Unauthenticated PUT must return HTTP 401/);
   assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
+});
+
+test("Contacts, catalog and storefront writes stay inside the synthetic local preview", async () => {
+  const preview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
+  assert.match(preview, /request\.method === "POST" && pathname === "\/api\/admin\/contacts"[\s\S]{0,180}?isSyntheticAdminRequest\(request\)/u);
+  assert.match(preview, /request\.method === "PUT" && pathname === "\/api\/admin\/catalog-settings"[\s\S]{0,180}?isSyntheticAdminRequest\(request\)/u);
+  assert.match(preview, /request\.method === "PUT" && pathname === "\/api\/admin\/storefront-settings"[\s\S]{0,180}?isSyntheticAdminRequest\(request\)/u);
+  assert.match(preview, /Catalog configuration writes are synthetic and isolated to this preview process/u);
+  assert.match(preview, /Storefront settings is also a synthetic, in-memory write; no Neon\/R2 access/u);
 });
 
 test("Customer edit action opens the correct form view and its cancel action resets the draft", () => {
