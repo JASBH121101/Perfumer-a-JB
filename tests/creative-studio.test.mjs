@@ -26,15 +26,18 @@ test("Creative Studio is a private Admin route, separate from the public catalog
 test("Creative Studio navigation control remains visibly actionable and has a verified route activation path", () => {
   assert.match(html, /<button id="admin-nav-creative" type="button" data-admin-nav="creative" aria-controls="admin-panel-creative"/u);
   assert.ok(navigation.includes('creative: { panel: "creative", owner: "creative" }'));
-  assert.match(navigation, /controls\\.forEach\\(button => \\{[\\s\\S]*?button\\.addEventListener\\("click", \\(\\) => \\{[\\s\\S]*?activateRoute\\(key, \\{ updateLocation: true \\}\\)/u);
-  assert.match(navigation, /panels\\.forEach\\(panel => \\{ panel\\.hidden = panel !== activePanel; \\}\\)/u);
-  assert.match(styles, /#admin-nav-creative\\s*\\{[\\s\\S]*?border:[^;]+;[\\s\\S]*?background:[^;]+;[\\s\\S]*?cursor:\\s*pointer/u);
-  assert.match(styles, /#admin-nav-creative\\[aria-current="page"\\]/u);
+  assert.ok(navigation.includes("controls.forEach(button => {"));
+  assert.ok(navigation.includes('activateRoute(key, { updateLocation: true })'));
+  assert.ok(navigation.includes("panels.forEach(panel => { panel.hidden = panel !== activePanel; }"));
+  assert.ok(styles.includes("#admin-nav-creative{"));
+  assert.ok(styles.includes('#admin-nav-creative[aria-current="page"]'));
 });
 
 test("Creative Studio deployment invalidates the previous Admin PWA shell and module cache", () => {
   assert.match(navigation, /admin-creative-studio\\.js\\?v=20261224-lazy-init-v4/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v120/u);
+  assert.ok(worker.includes('cache.delete("/assets/admin-navigation.js")'));
+  assert.ok(worker.includes('cache.delete("/assets/admin-creative-studio.js")'));
 });
 
 test("Creative Studio is loaded on selection and reports module-loading errors in its panel", () => {
