@@ -399,7 +399,6 @@ jobs:
         # A stage outage must remain visible but must not skip isolated Chromium/Playwright certification.
         # The independent API smoke-test job keeps its own failing status.
         continue-on-error: true
-        env:
         run: |
           set -euo pipefail
           node scripts/measure-live-storefront.mjs \
