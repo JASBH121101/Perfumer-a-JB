@@ -383,7 +383,6 @@ jobs:
       - name: Comparar rendimiento y accesibilidad con Chromium
         if: steps.qa_scope.outputs.run_performance == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           AXE_SCRIPT: ${{ runner.temp }}/jb-expert-qa/node_modules/axe-core/axe.min.js
         run: |
           set -euo pipefail
@@ -400,7 +399,6 @@ jobs:
         # The independent API smoke-test job keeps its own failing status.
         continue-on-error: true
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
           set -euo pipefail
           node scripts/measure-live-storefront.mjs \
@@ -442,7 +440,6 @@ jobs:
       - name: Medir centrado geométrico del hero MAISON JB con Chromium
         if: steps.qa_scope.outputs.run_storefront_layout == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -455,7 +452,6 @@ jobs:
       - name: Render visual de escenarios MAISON JB — cuatro pedestales y dos tonos de frasco
         if: steps.qa_scope.outputs.run_storefront_layout == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -483,7 +479,6 @@ jobs:
       - name: Auditoría funcional del hero de marca estático — PC, tablet y móvil (PR)
         if: steps.qa_scope.outputs.run_storefront_visual == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -511,7 +506,6 @@ jobs:
       - name: Matriz responsive de las catorce rutas Admin (PR)
         if: steps.qa_scope.outputs.run_admin_responsive == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -524,7 +518,6 @@ jobs:
       - name: Auditoría funcional de navegación fija — Admin (PR)
         if: steps.qa_scope.outputs.run_admin_navigation == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -537,7 +530,6 @@ jobs:
       - name: Auditoría PWA instalable y fallback offline — Admin (PR)
         if: steps.qa_scope.outputs.run_admin_pwa == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -548,7 +540,6 @@ jobs:
       - name: Prueba funcional Admin — configuración de tienda sintética (PR)
         if: steps.qa_scope.outputs.run_admin_storefront_settings == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -561,7 +552,6 @@ jobs:
       - name: Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)
         if: steps.qa_scope.outputs.run_admin_mobile_functional == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -574,7 +564,6 @@ jobs:
       - name: Matriz visual de plantillas y campañas del catálogo (PR)
         if: steps.qa_scope.outputs.run_storefront_variants == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -587,7 +576,6 @@ jobs:
       - name: Auditoría funcional del catálogo, configuraciones y contactos (PR)
         if: steps.qa_scope.outputs.run_admin_catalog_settings == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -600,7 +588,6 @@ jobs:
       - name: Auditoría de navegación e historial del catálogo público (PR)
         if: steps.qa_scope.outputs.run_catalog_navigation == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -611,7 +598,6 @@ jobs:
       - name: Auditoría funcional del visor de imágenes (PR)
         if: steps.qa_scope.outputs.run_product_image_viewer == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -622,7 +608,6 @@ jobs:
       - name: Auditoría de foco del asesor público (PR)
         if: steps.qa_scope.outputs.run_public_advisor_focus == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
@@ -633,7 +618,6 @@ jobs:
       - name: Auditoría comercial del catálogo público — pedido WhatsApp y PDF
         if: steps.qa_scope.outputs.run_public_commercial_flow == 'true'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
