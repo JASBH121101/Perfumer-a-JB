@@ -387,6 +387,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         addAudit("adminResponsive");
         continue;
       }
+
+      if (path === "scripts/audit-pc-desktop-with-current-engine.mjs") {
+        areas.add("pc-desktop-visual-audit");
+        addTests("tests/qa-scope-selector.test.mjs");
+        addAudit("remote");
+        continue;
+      }
       if (path === "scripts/audit-admin-fixed-navigation.mjs") {
         areas.add("admin-navigation-audit");
         addTests(TEST_GROUPS.adminNavigation);
