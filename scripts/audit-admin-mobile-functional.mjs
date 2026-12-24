@@ -428,7 +428,7 @@ try{
       const rawItems=Array.isArray(body.items)?body.items:[];
       if(!supplier||!rawItems.length)return respond(route,400,{success:false,message:"Compra QA incompleta."});
       const items=rawItems.map((item,index)=>({
-        id:"qa-purchase-item-"+(index+1),productId:String(item.productId),productName:"QA Perfume CRUD Edited",
+        id:"qa-purchase-item-"+(index+1),productId:String(item.productId),productName:"QA Procurement Product",
         quantity:Number(item.quantity),unitCost:Number(item.unitCost)
       }));
       if(items.some(item=>!Number.isSafeInteger(item.quantity)||item.quantity<1||!Number.isFinite(item.unitCost)||item.unitCost<0))
@@ -3077,6 +3077,24 @@ await context.addInitScript(()=>{
   // Supplier create and purchase create are isolated in-memory operations.
   await page.locator('#catalog-bundles-view [data-catalog-back]').click();
   await page.locator("#catalog-menu").waitFor({state:"visible"});
+
+  // The earlier CRUD/delete scenarios remove qa-product-1 through qa-product-7.
+  // Create a dedicated published product after that destructive sweep so the
+  // purchase selector always receives a live, isolated catalogue fixture.
+  const procurementProductName="QA Procurement Product";
+  await fillPerfume(procurementProductName);
+  await page.locator('#product-form [name="status"]').selectOption("published");
+  await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview(procurementProductName);
+  await page.waitForFunction(name=>document.querySelector("#products-table")?.textContent.includes(name),procurementProductName,{timeout:10000});
+  const procurementProductRow=page.locator("#products-table tr").filter({hasText:procurementProductName});
+  const procurementProductId=await procurementProductRow.locator("[data-edit]").getAttribute("data-edit");
+  assert.ok(procurementProductId,"The dedicated procurement product must have a persisted synthetic ID.");
+  check("A dedicated published product is created after destructive CRUD cleanup for supplier purchases",{productId:procurementProductId});
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+  await navigateModule("catalog");
+  await page.locator("#catalog-menu").waitFor({state:"visible"});
   await verifyButton(page.locator('#catalog-menu [data-catalog-open="suppliers"]'),async()=>{
     await page.locator("#supplier-module-menu").waitFor({state:"visible"});
   },"Catalog suppliers card opens supplier procurement");
@@ -3111,11 +3129,12 @@ await context.addInitScript(()=>{
   await page.waitForFunction(()=>document.querySelectorAll("#purchase-product option").length>1,null,{timeout:8000});
   const purchaseProduct=await page.locator("#purchase-product option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
   assert.ok(purchaseProduct,"Purchase product selector must expose a synthetic catalog product.");
+  assert.equal(purchaseProduct,procurementProductId,"Purchase selector must expose the dedicated product created after CRUD cleanup.");
   await page.locator("#purchase-product").selectOption(purchaseProduct);
   await page.locator("#purchase-quantity").fill("2");
   await page.locator("#purchase-unit-cost").fill("250");
   await verifyButton(page.locator("#purchase-add-item"),async()=>{
-    await page.waitForFunction(()=>document.querySelector("#purchase-cart-items")?.textContent.includes("QA Perfume CRUD Edited"),null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector("#purchase-cart-items")?.textContent.includes("QA Procurement Product"),null,{timeout:5000});
     assert.equal(await page.locator("#purchase-cart-items li").count(),1);
   },"Purchase Add Item adds the selected product and quantity to the purchase cart");
   await page.locator("#purchase-invoice").fill("QA-PURCHASE-BUTTON-001");
