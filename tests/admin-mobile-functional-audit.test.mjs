@@ -1,3 +1,13 @@
+test("Location success feedback remains visible after refreshing branch and warehouse lists", () => {
+  const branchStart = locationsModule.indexOf('$("#location-branch-form").addEventListener("submit"');
+  const warehouseStart = locationsModule.indexOf('$("#location-warehouse-form").addEventListener("submit"');
+  const transferStart = locationsModule.indexOf('$("#location-transfer-add-item").addEventListener("click"');
+  const branch = locationsModule.slice(branchStart, warehouseStart);
+  const warehouse = locationsModule.slice(warehouseStart, transferStart);
+  assert.ok(branch.indexOf("await loadAll()") < branch.indexOf('setMessage("Sucursal creada con su bodega principal.")'));
+  assert.ok(warehouse.indexOf("await loadAll()") < warehouse.indexOf('setMessage("Bodega creada. Ingresá existencias mediante una transferencia.")'));
+});
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -11,6 +21,7 @@ const adminHtml = await readFile(new URL("../public/admin/index.html", import.me
 const creativeAudit = await readFile(new URL("../scripts/lib/audit-admin-creative-studio.mjs", import.meta.url), "utf8");
 const publicOrdersModule = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
 const deliverySettingsModule = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
+const locationsModule = await readFile(new URL("../public/assets/admin-locations.js", import.meta.url), "utf8");
 const qaWorkflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const apiSmokeWorkflow = await readFile(new URL("../.github/workflows/api-smoke-diagnostics.yml", import.meta.url), "utf8");
 
