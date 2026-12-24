@@ -3034,6 +3034,69 @@ await context.addInitScript(()=>{
     assert.match(await page.locator("#admin-message").innerText(),/Categoría principal creada/u);
   },"Catalog category form creates and lists a new synthetic category");
 
+  // Bundle configuration uses in-memory product and bundle fixtures only.
+  await page.locator("#catalog-products-view [data-catalog-back]").click();
+  await page.locator("#catalog-menu").waitFor({state:"visible"});
+  await verifyButton(page.locator('#catalog-menu [data-catalog-open="bundles"]'),async()=>{
+    await page.locator("#catalog-bundles-view").waitFor({state:"visible"});
+  },"Catalog bundles card opens the bundle management view");
+  await verifyButton(page.locator("#commerce-operations-refresh"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#commerce-bundles-message")?.textContent.includes("Combos actualizados"),null,{timeout:8000});
+    assert.ok(await page.locator("#commerce-bundle-product option[value=\"qa-commerce-bundle\"]").count()>0);
+  },"Bundle refresh loads synthetic products and the current bundle list");
+  await page.locator("#commerce-bundle-product").selectOption("qa-commerce-bundle");
+  const componentChoice=page.locator('#commerce-component-options [data-product-id="qa-commerce-component-a"]');
+  await componentChoice.check();
+  await verifyButton(page.locator("#commerce-bundle-form button[type=submit]"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#commerce-bundle-list")?.textContent.includes("QA Combo Comercial"),null,{timeout:8000});
+    assert.match(await page.locator("#commerce-bundles-message").innerText(),/Combo guardado/u);
+  },"Bundle form stores its component recipe and lists the new synthetic combo");
+
+  // Supplier create and purchase create are isolated in-memory operations.
+  await page.locator('#catalog-bundles-view [data-catalog-back]').click();
+  await page.locator("#catalog-menu").waitFor({state:"visible"});
+  await verifyButton(page.locator('#catalog-menu [data-catalog-open="suppliers"]'),async()=>{
+    await page.locator("#supplier-module-menu").waitFor({state:"visible"});
+  },"Catalog suppliers card opens supplier procurement");
+  await verifyButton(page.locator('#supplier-module-menu [data-supplier-open="register"]'),async()=>{
+    await page.locator("#supplier-register-view").waitFor({state:"visible"});
+  },"Supplier menu opens the registration form");
+  await page.locator("#supplier-name").fill("Proveedor Sintético QA");
+  await page.locator("#supplier-contact-name").fill("Contacto QA");
+  await page.locator("#supplier-phone").fill("88880003");
+  await page.locator("#supplier-currency").selectOption("NIO");
+  await verifyButton(page.locator("#supplier-save"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#supplier-message")?.textContent.includes("Proveedor guardado correctamente"),null,{timeout:8000});
+    await page.waitForFunction(()=>document.querySelector("#suppliers-list-summary")?.textContent.includes("Proveedor"),null,{timeout:8000});
+  },"Supplier save creates and reloads the synthetic supplier directory");
+
+  await verifyButton(page.locator('#supplier-module-menu [data-supplier-open="purchase"]'),async()=>{
+    await page.locator("#supplier-purchase-view").waitFor({state:"visible"});
+  },"Supplier menu opens purchase registration");
+  await page.locator("#purchase-supplier").selectOption("qa-supplier-1");
+  await page.locator("#purchase-currency").selectOption("NIO");
+  await page.waitForFunction(()=>document.querySelectorAll("#purchase-product option").length>1,null,{timeout:8000});
+  const purchaseProduct=await page.locator("#purchase-product option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
+  assert.ok(purchaseProduct,"Purchase product selector must expose a synthetic catalog product.");
+  await page.locator("#purchase-product").selectOption(purchaseProduct);
+  await page.locator("#purchase-quantity").fill("2");
+  await page.locator("#purchase-unit-cost").fill("250");
+  await verifyButton(page.locator("#purchase-add-item"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#purchase-cart-items")?.textContent.includes("QA Perfume CRUD Edited"),null,{timeout:5000});
+    assert.equal(await page.locator("#purchase-cart-items li").count(),1);
+  },"Purchase Add Item adds the selected product and quantity to the purchase cart");
+  await page.locator("#purchase-invoice").fill("QA-PURCHASE-BUTTON-001");
+  await page.locator("#purchase-discount").fill("0");
+  await page.locator("#purchase-initial-payment").fill("0");
+  const purchaseToday=new Date();
+  const purchaseDate=[String(purchaseToday.getDate()).padStart(2,"0"),String(purchaseToday.getMonth()+1).padStart(2,"0"),String(purchaseToday.getFullYear())].join("/");
+  await fillDateSegments(page.locator("#purchase-form"),"#purchase-date",purchaseDate);
+  await verifyButton(page.locator("#purchase-submit"),async()=>{
+    await page.waitForFunction(()=>document.querySelector("#purchase-message")?.textContent.includes("Compra registrada"),null,{timeout:10000});
+    await page.locator("#supplier-module-menu [data-supplier-open=\"history\"]").click();
+    await page.waitForFunction(()=>document.querySelector("#purchases-list")?.textContent.includes("QA-PURCHASE-BUTTON-001"),null,{timeout:8000});
+  },"Purchase submit records the synthetic purchase and surfaces it in purchase history");
+
   // Location write controls operate only on the Playwright in-memory fixtures.
   await navigateModule("inventory");
   const locationsPanel=page.locator("#admin-locations-panel");
@@ -3257,6 +3320,9 @@ await context.addInitScript(()=>{
     (/^\/api\/admin\/delivery-zones\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (/^\/api\/admin\/delivery-carriers\/[^/]+$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (/^\/api\/admin\/contacts\/[^/]+$/u.test(item.path)&&["PUT","DELETE"].includes(item.method)&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/commerce/bundles"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/suppliers"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/purchases"&&item.method==="POST"&&Boolean(item.authorization)) ||
     (item.path==="/api/auth/passkeys/register/options"&&item.method==="POST"&&Boolean(item.authorization));
   assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit authenticated synthetic auth, CRUD, sales, public-order, inventory and settings writes may mutate in this audit");
   const contactWrites=result.apiMutations.filter(item=>item.path==="/api/admin/contacts");
