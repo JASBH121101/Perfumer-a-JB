@@ -40,7 +40,59 @@ for (const target of targets) {
   const isLocal = ["127.0.0.1", "localhost"].includes(parsed.hostname);
   assert.equal(target.allowPrivateNetworks === true, isLocal,
     "Private-network access is permitted only for the local synthetic preview.");
+  assert.ok(target.pageSetup === undefined || target.pageSetup === "synthetic-admin-login",
+    "Only the approved synthetic Admin login fixture is supported.");
+  if (target.pageSetup === "synthetic-admin-login") {
+    assert.equal(isLocal, true, "Synthetic Admin authentication is restricted to the local isolated preview.");
+    assert.equal(target.name, "admin-authenticated-preview",
+      "The synthetic login fixture is reserved for the authenticated Admin preview target.");
+  }
 }
+
+const syntheticAdminPageSetup = {
+  beforeNavigate: async ({ page }) => {
+    await page.route("**/api/auth/login", async (route) => {
+      let body = {};
+      try { body = route.request().postDataJSON() || {}; } catch {}
+      if (body.username === "qa-owner" && body.password === "Synthetic-Password-123!") {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            sessionToken: "synthetic-qa-session",
+            user: { id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba" }
+          })
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "Credenciales inválidas en laboratorio." })
+      });
+    });
+  },
+  afterNavigate: async ({ page }) => {
+    await page.locator("#login-panel").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator('#login-form [name="username"]').fill("qa-owner");
+    await page.locator('#login-form [name="password"]').fill("Synthetic-Password-123!");
+    await page.locator('#login-form button[type="submit"]').click();
+    await page.waitForFunction(() =>
+      Boolean(document.querySelector("#dashboard") &&
+        !document.querySelector("#dashboard").hidden), null, { timeout: 15000 });
+    await page.waitForFunction(() => {
+      const dashboard = document.querySelector("#dashboard");
+      const navigation = document.querySelector(".admin-nav");
+      return navigation?.dataset.initialized === "true" &&
+        dashboard?.dataset.operationNavigationInitialized === "true" &&
+        dashboard?.dataset.activeRoute === "home" &&
+        dashboard?.dataset.activeModule === "home";
+    }, null, { timeout: 10000 });
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("jb_session_token")),
+      "synthetic-qa-session", "Admin audit must use only the local synthetic session fixture.");
+  }
+};
 
 const entry = resolve(packageRoot, "src/index.js");
 const { auditViewports } = await import(pathToFileURL(entry).href);
@@ -62,6 +114,7 @@ for (const target of targets) {
     preserveTerms,
     allowPrivateNetworks: target.allowPrivateNetworks === true,
     interactionExploration: false,
+    pageSetup: target.pageSetup === "synthetic-admin-login" ? syntheticAdminPageSetup : null,
     timeout: 30000
   });
 
@@ -92,6 +145,8 @@ for (const target of targets) {
       textNodeScan: item.evidence?.textNodeScan ?? null,
       wordWrapMetrics: item.evidence?.wordWrapMetrics ?? [],
       buttonLabelMetrics: item.evidence?.buttonLabelMetrics ?? [],
+      interactiveTargetMetrics: item.evidence?.interactiveTargetMetrics ?? [],
+      sidebarViewportMetrics: item.evidence?.sidebarViewportMetrics ?? [],
       typographyMetrics: item.evidence?.typographyMetrics ?? [],
       viewportOverflow: item.evidence?.viewportOverflow ?? null,
       containerMetrics: item.evidence?.containerMetrics ?? [],
@@ -119,6 +174,11 @@ for (const target of targets) {
     failedViewports: report.summary?.failedViewports ?? viewportsReport.filter((item) => !item.passed).length,
     totalFindings: report.summary?.totalFindings ??
       viewportsReport.reduce((sum, item) => sum + item.findings.length, 0),
+    sidebarViewportIssues: viewportsReport.reduce((sum, item) =>
+      sum + (item.findings ?? []).filter((finding) =>
+        finding.id?.startsWith("UIUX-029-") || finding.title?.toLowerCase().includes("sidebar")).length, 0),
+    undersizedInteractiveTargets: viewportsReport.reduce((sum, item) =>
+      sum + (item.evidence?.interactiveTargetMetrics?.length ?? 0), 0),
     screenshots: screenshotDir
   }));
 }
@@ -128,7 +188,7 @@ const output = {
   generatedAt: new Date().toISOString(),
   engineSource: {
     repository: "JASBH121101/JB-Expert-QA",
-    commit: "c455f6188fd3fa737dd508f796d6f6a937cd96de",
+    commit: "db498bad7085a3e4b467e2c908401015886df1f2",
     monorepoVersion: "0.8.0",
     packageVersion: "0.4.0"
   },
