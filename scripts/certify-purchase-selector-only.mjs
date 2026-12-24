@@ -88,7 +88,7 @@ try {
       .some(option => option.value === id),
   productId, { timeout: 8_000 });
 
-  const productOption = page.locator("#purchase-product option").filter({ hasValue: productId });
+  const productOption = page.locator('#purchase-product option[value="qa-product-multicurrency"]');
   const productName = (await productOption.textContent())?.trim() || "";
   assert.equal(productName, "Fragancia multimoneda QA",
     "The supplier purchase selector must expose the seeded catalog product");
