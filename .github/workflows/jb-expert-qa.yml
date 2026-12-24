@@ -343,13 +343,13 @@ jobs:
             "$playwright_cli" install chromium
           fi
 
-      # This diagnostic package is built from the newly merged visual engine in a separate temp tree.
+      # Build the isolated visual engine directly from the fully tested text/sidebar hardening PR.
       # The project's existing 0.8.1 integration pin above remains unchanged.
       - name: Preparar paquete aislado JB Expert QA actual para auditoría PC
         id: prepare_pc_desktop_engine
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224'
         env:
-          DESKTOP_ENGINE_SHA: c455f6188fd3fa737dd508f796d6f6a937cd96de
+          DESKTOP_ENGINE_SHA: db498bad7085a3e4b467e2c908401015886df1f2
           DESKTOP_ENGINE_VERSION: "0.8.0"
           DESKTOP_PACKAGE_VERSION: "0.4.0"
         run: |
@@ -423,7 +423,7 @@ jobs:
           PC_DESKTOP_OUTPUT: .jb-expert-qa/reports/pc-desktop-visual-audit.json
           PC_DESKTOP_EVIDENCE: .jb-expert-qa/reports/pc-desktop-visual-evidence
           PC_DESKTOP_TARGETS_JSON: >-
-            [{"name":"storefront-production","url":"https://perfumeria-jb.pages.dev/","allowPrivateNetworks":false},{"name":"storefront-preview","url":"http://127.0.0.1:8787/","allowPrivateNetworks":true},{"name":"admin-login-preview","url":"http://127.0.0.1:8787/admin/","allowPrivateNetworks":true}]
+            [{"name":"storefront-production","url":"https://perfumeria-jb.pages.dev/","allowPrivateNetworks":false},{"name":"storefront-preview","url":"http://127.0.0.1:8787/","allowPrivateNetworks":true},{"name":"admin-login-preview","url":"http://127.0.0.1:8787/admin/","allowPrivateNetworks":true},{"name":"admin-authenticated-preview","url":"http://127.0.0.1:8787/admin/","allowPrivateNetworks":true,"pageSetup":"synthetic-admin-login"}]
         run: |
           set -euo pipefail
           node scripts/audit-pc-desktop-with-current-engine.mjs
