@@ -5813,7 +5813,7 @@ $("#product-form").addEventListener("submit",async event=>{
       previewUrls.forEach(url=>URL.revokeObjectURL(url));
     });
     if(productEditorHistoryOpen){productEditorHistoryOpen=false;history.back();}
-    $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
+    $("#product-editor").hidden=true;$("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-product-editor-close"));editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
     try{
       await refresh();
       message("#admin-message","Producto guardado correctamente.");
