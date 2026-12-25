@@ -918,11 +918,11 @@ await context.addInitScript(()=>{
   const wizardStepStatus=await page.locator("[data-product-wizard-status]").innerText();
   assert.match(wizardStepStatus,/Paso 3 de 3/u);
   check("Product editor advances through all three steps with visible progress",{wizardStepStatus});
-  // Approximate Android's software-keyboard resize by reducing the emulated visual viewport.
-  // The workflow runs this only against the isolated synthetic API preview.
+  // Simulate the shorter viewport produced by the Android software keyboard.
+  // The product editor is a full Catalog page, so the document scrolls naturally;
+  // fields are not trapped in a modal-only inner scroller.
   await page.locator('#product-form [name="priceAmount"]').focus();
   await page.setViewportSize({width:390,height:430});
-  await page.waitForFunction(()=>Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--admin-visual-viewport-height"))>0);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const keyboardViewportGeometry=await page.evaluate(()=>{
     const panel=document.querySelector("#product-editor");
@@ -932,37 +932,40 @@ await context.addInitScript(()=>{
     const focused=document.activeElement;
     if(!panel||!scroller||!actions||!save)return null;
     const panelRect=panel.getBoundingClientRect();
-    const scrollRect=scroller.getBoundingClientRect();
-    const footerRect=actions.getBoundingClientRect();
-    const saveRect=save.getBoundingClientRect();
+    const scrollStyle=getComputedStyle(scroller);
     const focusedRect=focused instanceof HTMLElement?focused.getBoundingClientRect():null;
     const viewportHeight=window.visualViewport?.height||window.innerHeight;
     return {
       viewportHeight,
       panelTop:panelRect.top,
       panelBottom:panelRect.bottom,
-      panelInsideViewport:panelRect.top>=0&&panelRect.bottom<=viewportHeight+1,
-      footerBottom:footerRect.bottom,
-      footerInsideViewport:footerRect.top>=panelRect.top&&footerRect.bottom<=panelRect.bottom+1&&footerRect.bottom<=viewportHeight+1,
-      saveButtonInsideViewport:saveRect.bottom<=viewportHeight+1&&saveRect.top>=0&&getComputedStyle(save).display!=="none",
-      fieldsRemainScrollable:scroller.scrollHeight>scroller.clientHeight+24,
-      focusedFieldVisible:Boolean(focusedRect&&focusedRect.top>=scrollRect.top-1&&focusedRect.bottom<=scrollRect.bottom+1),
-      visualViewportVariable:getComputedStyle(document.documentElement).getPropertyValue("--admin-visual-viewport-height").trim()
+      panelUsesDocumentFlow:scrollStyle.position!=="fixed"&&scrollStyle.overflowY==="visible",
+      documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24,
+      focusedFieldVisible:Boolean(focusedRect&&focusedRect.top>=0&&focusedRect.bottom<=viewportHeight+1),
+      saveButtonExists:getComputedStyle(save).display!=="none"&&save.getBoundingClientRect().height>0,
+      editorRole:panel.getAttribute("role"),
+      editorView:panel.getAttribute("data-catalog-view"),
+      modalBackdropVisible:getComputedStyle(document.querySelector("#dashboard"),"::after").display!=="none"&&getComputedStyle(document.querySelector("#dashboard"),"::after").content!=="none"
     };
   });
   assert.ok(keyboardViewportGeometry,"Reduced visual viewport geometry must be measurable");
-  assert.equal(keyboardViewportGeometry.panelInsideViewport,true,"Product editor must fit inside the reduced viewport while the software keyboard is open");
-  assert.equal(keyboardViewportGeometry.footerInsideViewport,true,"Save actions must remain inside the visible product editor with the keyboard open");
-  assert.equal(keyboardViewportGeometry.saveButtonInsideViewport,true,"Save button must remain visible above the software keyboard");
-  assert.equal(keyboardViewportGeometry.fieldsRemainScrollable,true,"Product fields must remain independently scrollable with the keyboard open");
-  assert.equal(keyboardViewportGeometry.focusedFieldVisible,true,"The focused product field must be scrolled into the visible field area");
-  check("Android keyboard viewport keeps the editor footer visible and focused fields reachable",keyboardViewportGeometry);
+  assert.equal(keyboardViewportGeometry.panelUsesDocumentFlow,true,"Product fields must use normal document flow, not a modal inner scroller");
+  assert.equal(keyboardViewportGeometry.documentCanScroll,true,"The full product page must remain scrollable with the shorter viewport");
+  assert.equal(keyboardViewportGeometry.focusedFieldVisible,true,"The focused product field must remain visible after the mobile viewport shrinks");
+  assert.equal(keyboardViewportGeometry.saveButtonExists,true,"The Save action must remain present in the full-page form");
+  assert.equal(keyboardViewportGeometry.editorRole,"region","Product editor must remain a semantic page region");
+  assert.equal(keyboardViewportGeometry.editorView,"product-editor","Product editor must remain the active Catalog page");
+  assert.equal(keyboardViewportGeometry.modalBackdropVisible,false,"No obsolete modal backdrop may cover the full-page editor");
+  await page.locator('#product-form button[type="submit"]').scrollIntoViewIfNeeded();
+  assert.equal(await page.locator('#product-form button[type="submit"]').isVisible(),true,"Save must be reachable by scrolling the document");
+  check("Android keyboard viewport keeps focused fields and the normal-flow Save action reachable",keyboardViewportGeometry);
   await page.screenshot({path:resolve(screenshots,"product-editor-keyboard-mobile.png"),fullPage:true});
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 
-  assert.equal(await editor.getAttribute("role"),"dialog");
-  assert.equal(await editor.getAttribute("aria-modal"),"true");
+  assert.equal(await editor.getAttribute("role"),"region");
+  assert.equal(await editor.getAttribute("data-catalog-view"),"product-editor");
+  assert.equal(await editor.getAttribute("aria-modal"),null);
   const invalidProduct=await page.locator("#product-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
   assert.equal(invalidProduct,true,"Incomplete product data must be blocked by native required-field validation");
   assert.equal(await page.locator('[data-product-wizard-step="3"]').isVisible(),true,"The final step must remain visible when its required price fields are incomplete");
