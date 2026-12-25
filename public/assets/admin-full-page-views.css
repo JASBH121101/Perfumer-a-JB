@@ -144,3 +144,11 @@
     transition: none !important;
   }
 }
+
+
+/* The previous modal backdrop is obsolete for a full-page Catalog view.
+   Disable only the editor backdrop; the Admin navigation drawer retains its own backdrop. */
+#dashboard:has(#product-editor:not([hidden]))::after {
+  content: none !important;
+  display: none !important;
+}
