@@ -8,6 +8,7 @@ const adminScript = script;
 const storeScript = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const historyScript = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
+const analyticsAdminScript = await readFile(new URL("../public/assets/jb-analytics-admin.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const fullPageStyles = await readFile(new URL("../public/assets/admin-full-page-views.css", import.meta.url), "utf8");
 
@@ -279,4 +280,12 @@ test("Home dashboard exposes the current inventory value-by-type chart and binds
   assert.match(script, /renderInventoryCapitalChart\(\)/u);
   assert.match(styles, /\.inventory-capital-chart-layout/u);
   assert.match(styles, /\.inventory-capital-legend/u);
+});
+
+
+test("JB Analytics loads whenever its home operation view opens, not only through the reports route", () => {
+  assert.match(html, /jb-analytics-admin\\.js\\?v=20261225-home-route-load-v2/u);
+  assert.match(analyticsAdminScript, /event\\.detail\\?\\.module === "home" && event\\.detail\\?\\.view === "analytics"/u);
+  assert.doesNotMatch(analyticsAdminScript, /event\\.detail\\?\\.view === "analytics" &&[\\s\\S]{0,160}activeRoute === "reports"/u);
+  assert.match(analyticsAdminScript, /home && !home\\.hidden &&[\\s\\S]{0,100}analyticsView && !analyticsView\\.hidden/u);
 });
