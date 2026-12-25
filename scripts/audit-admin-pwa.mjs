@@ -271,7 +271,8 @@ assert.equal(await standalonePage.evaluate(()=>sessionStorage.getItem("jb_sessio
     const standaloneAddButton=standalonePage.locator("#new-product");
     assert.equal(await standaloneAddButton.getAttribute("type"),"button","PWA product editor trigger must not submit a form");
     assert.equal(await standaloneAddButton.isEnabled(),true,"PWA product editor trigger must remain enabled");
-    assert.equal(await editor.getAttribute("role"),"dialog");
+    assert.equal(await editor.getAttribute("role"),"region");
+    assert.equal(await editor.getAttribute("data-catalog-view"),"product-editor");
     const form=standalonePage.locator("#product-form");
     await standalonePage.locator("#template-category").selectOption("qa-category-perfume-fragancia");
     await form.locator('[name="name"]').fill("QA PWA Product Create Success");
@@ -294,7 +295,7 @@ assert.equal(await standalonePage.evaluate(()=>sessionStorage.getItem("jb_sessio
     await standalonePage.locator("#product-form button[type=submit]").click();
     const recordReview=standalonePage.locator("#admin-record-review-dialog");
     await recordReview.waitFor({state:"visible",timeout:5000});
-    assert.equal(await editor.isVisible(),false,"Product editor must be suspended while its inline review is active");
+    assert.equal(await editor.isVisible(),false,"Product editor must be suspended while its full-page review is active");
     assert.match(await recordReview.locator("#admin-record-review-title").innerText(),/Verificar nuevo producto/u);
     assert.ok((await recordReview.locator("#admin-record-review-content").innerText()).includes("QA PWA Product Create Success"));
     await recordReview.locator("#admin-record-review-confirm").click();
