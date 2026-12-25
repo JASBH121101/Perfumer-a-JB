@@ -7,6 +7,8 @@ function initializeAdminCatalogNavigation() {
   const supplierHost = catalog.querySelector("#catalog-suppliers-view");
   const productEditor = dashboard?.querySelector("#product-editor");
   if (productEditor && !catalog.contains(productEditor)) catalog.append(productEditor);
+  const productReview = dashboard?.querySelector("#admin-record-review-dialog");
+  if (productReview && !catalog.contains(productReview)) catalog.append(productReview);
   dashboard?.querySelectorAll("[data-admin-inline-catalog-supplier]").forEach(section => {
     supplierHost?.append(section);
   });
@@ -53,6 +55,8 @@ function initializeAdminCatalogNavigation() {
 
   dashboard?.addEventListener("jb:admin-product-editor-open", () => setCatalogView("product-editor"));
   dashboard?.addEventListener("jb:admin-product-editor-close", () => setCatalogView("products"));
+  dashboard?.addEventListener("jb:admin-product-review-open", () => setCatalogView("product-review"));
+  dashboard?.addEventListener("jb:admin-product-review-close", () => setCatalogView("product-editor"));
 
   catalog.querySelectorAll("[data-catalog-open]").forEach(button => {
     button.addEventListener("click", () => {
