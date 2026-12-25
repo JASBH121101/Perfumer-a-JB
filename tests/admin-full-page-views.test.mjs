@@ -48,7 +48,8 @@ test("Product editor uses normal page flow on desktop and mobile", () => {
   assert.match(styles, /overflow: visible !important/u);
   assert.match(styles, /product-form-actions[\s\S]*?position: static !important/u);
   assert.match(styles, /@media \(max-width: 650px\)/u);
-  assert.match(styles, /#dashboard:has\(#product-editor:not\(\[hidden\]\)\)::after\s*\{[\s\S]*?display: none !important/u);
+  assert.match(styles, /#dashboard::after\s*\{[\s\S]*?display: none !important/u);
+  assert.match(styles, /box-shadow: none !important/u);
 });
 test("Auxiliary operational panels are page regions, not dialog overlays", () => {
   for (const id of ["operating-expense-payment-dialog","credit-payment-dialog","admin-record-review-dialog","customer-profile-dialog","pdf-design-dialog","supplier-profile-dialog","purchase-receive-dialog","purchase-payment-dialog"]) {
@@ -81,7 +82,7 @@ test("Mobile quick-create audit follows full-page Catalog routing and restores P
 });
 
 test("PWA offline shell precaches and refreshes the full-page stylesheet", () => {
-  assert.match(html, /admin-full-page-views\.css\?v=20261225-full-page-views-v2/u);
+  assert.match(html, /admin-full-page-views\.css\?v=20261225-full-page-views-v3/u);
   assert.match(serviceWorker, /"\/assets\/admin-full-page-views.css"/u);
   assert.match(serviceWorker, /cache\.delete\("\/assets\/admin-full-page-views.css"\)/u);
   assert.match(serviceWorker, /cache\.addAll\(STATIC_ASSETS\)/u);
