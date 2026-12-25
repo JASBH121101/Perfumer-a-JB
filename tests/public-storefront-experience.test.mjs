@@ -824,7 +824,9 @@ test("Admin customer and sale records show an integrated pre-save review before 
   assert.ok(adminJs.includes("confirmAdminRecordReview("));
   assert.match(adminJs, /Verificar nuevo cliente/u);
   assert.match(adminJs, /Verificar datos de la venta/u);
-  assert.ok(adminJs.includes('openAdminInlineOperation(panel,{module:$("#dashboard")?.dataset.activeModule||"credits",view:"record-review"}'));
+  assert.ok(adminJs.includes('if(!restoreProductEditor)openAdminInlineOperation(panel,{module:dashboard?.dataset.activeModule||"credits",view:"record-review"}'));
+  assert.ok(adminJs.includes('dashboard?.dispatchEvent(new CustomEvent("jb:admin-product-review-open"))'));
+  assert.ok(adminJs.includes('dashboard?.dispatchEvent(new CustomEvent("jb:admin-product-review-close"))'));
   assert.ok(adminJs.includes("jb:admin-inline-operation-open"));
 });
 
