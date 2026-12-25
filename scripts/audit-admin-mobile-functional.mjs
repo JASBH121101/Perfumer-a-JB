@@ -823,29 +823,26 @@ await context.addInitScript(()=>{
     const button=actions?.querySelector('[data-product-wizard-next]')||actions?.querySelector('button[type="submit"]');
     if(!panel||!form||!scroller||!actions||!button)return null;
     const panelRect=panel.getBoundingClientRect();
-    const before=actions.getBoundingClientRect();
-    const originalScroll=scroller.scrollTop;
-    scroller.scrollTop=scroller.scrollHeight;
-    const after=actions.getBoundingClientRect();
     const buttonRect=button.getBoundingClientRect();
     const actionVisible=getComputedStyle(button).display!=="none"&&button.getBoundingClientRect().height>0;
-    scroller.scrollTop=originalScroll;
+    const scrollerStyle=getComputedStyle(scroller);
     return {
       footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form,
-      fieldsCanScroll:scroller.scrollHeight>scroller.clientHeight+24,
-      footerVisible:after.top>=panelRect.top&&after.bottom<=panelRect.bottom+1,
-      footerPositionStable:Math.abs(before.top-after.top)<=1,
+      fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed",
+      footerWithinEditor:actions.getBoundingClientRect().top>=panelRect.top&&actions.getBoundingClientRect().bottom<=panelRect.bottom+1,
       primaryActionVisible:actionVisible,
       primaryActionHeight:buttonRect.height
     };
   });
   assert.ok(saveActionGeometry,"Product editor save action geometry must be measurable");
-  assert.equal(saveActionGeometry.footerOutsideScroller,true,"Save action must remain outside the fields scroller");
-  assert.equal(saveActionGeometry.footerVisible,true,"Save action must remain visible inside the editor");
-  assert.equal(saveActionGeometry.footerPositionStable,true,"Save action must not move when product fields scroll");
+  assert.equal(saveActionGeometry.footerOutsideScroller,true,"Save actions must remain in the form's normal flow");
+  assert.equal(saveActionGeometry.fieldsUseDocumentFlow,true,"Product fields must use document scrolling instead of an inner modal scroller");
+  assert.equal(saveActionGeometry.footerWithinEditor,true,"Save actions must remain inside the complete product page");
   assert.equal(saveActionGeometry.primaryActionVisible,true,"The active wizard action must be visible");
   assert.ok(saveActionGeometry.primaryActionHeight>=44,"The active wizard action must remain comfortably touchable");
-  check("Product editor keeps the save action visible while fields scroll",saveActionGeometry);
+  await page.locator("#product-form button[type=submit]").scrollIntoViewIfNeeded();
+  assert.equal(await page.locator("#product-form button[type=submit]").isVisible(),true,"Save must remain reachable by scrolling the document");
+  check("Product editor keeps Save in normal document flow and reachable by page scrolling",saveActionGeometry);
 
   // Force a deterministic first-step state so the validation assertion never
   // depends on values retained by a previous product editor session.
