@@ -171,11 +171,11 @@ test("Functional audit covers fourteen logical routes, full-page views, forms, P
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
   assert.match(audit, /fieldsUseDocumentFlow/);
   assert.match(audit, /footerWithinEditor/);
-  assert.match(audit, /documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24/);
+  assert.ok(audit.includes("documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24"));
   assert.match(audit, /editor.getAttribute\("role"\),"region"/);
   assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /panelUsesDocumentFlow:scrollStyle.position!=="fixed"&&scrollStyle.overflowY==="visible"/);
-  assert.match(audit, /documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24/);
+  assert.ok(audit.includes("documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24"));
   assert.match(audit, /editor.getAttribute\("role"\),"region"/);
   assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
@@ -647,7 +647,7 @@ test("Functional audit covers fourteen logical routes, full-page product editor,
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
   assert.match(audit, /fieldsUseDocumentFlow/);
   assert.match(audit, /footerWithinEditor/);
-  assert.match(audit, /documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24/);
+  assert.ok(audit.includes("documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24"));
   assert.match(audit, /editor.getAttribute\("role"\),"region"/);
   assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
@@ -1118,7 +1118,7 @@ test("Functional audit covers fourteen logical routes, full-page product editor,
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
   assert.match(audit, /fieldsUseDocumentFlow/);
   assert.match(audit, /footerWithinEditor/);
-  assert.match(audit, /documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24/);
+  assert.ok(audit.includes("documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24"));
   assert.match(audit, /editor.getAttribute\("role"\),"region"/);
   assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
