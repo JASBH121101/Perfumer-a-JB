@@ -5496,6 +5496,16 @@ $("#cancel-editor").addEventListener("click",()=>{
   }
   closeProductEditorUI();
 });
+document.addEventListener("keydown",event=>{
+  const editor=$("#product-editor");
+  if(!editor||editor.hidden)return;
+  if(event.key==="Escape"){
+    const nestedDialogOpen=[...document.querySelectorAll("dialog[open]")].some(dialog=>!editor.contains(dialog));
+    if(nestedDialogOpen)return;
+    event.preventDefault();
+    $("#cancel-editor").click();
+  }
+});
 $("#template-category").addEventListener("change",()=>{
   syncTemplateCategoryFields();
   const bottleModelField=$("#product-bottle-model-field");
