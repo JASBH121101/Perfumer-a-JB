@@ -46,6 +46,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.ok(worker.includes('if(url.pathname==="/assets/admin-auth-ui.js")return;'));
   assert.ok(worker.includes('"/assets/admin-fragrance-assistant.mjs"'));
   assert.ok(worker.includes('"/assets/maison-jb-admin-compact.css"'));
+  assert.ok(worker.includes('"/assets/admin-full-page-views.css"'));
   assert.ok(worker.includes('"/assets/jbae-research-cache.mjs"'));
   assert.match(worker, /"\/assets\/admin-session\.js"/);
   assert.match(worker, /"\/assets\/admin-date-format\.js"/);
@@ -118,8 +119,10 @@ test("Install UI communicates dismissed and failed native prompt states", () => 
 });
 
 
-test("PWA audit contract checks the product editor is suspended during inline review", () => {
-  assert.match(pwaAudit, /Product editor must be suspended while its inline review is active/u);
+test("PWA audit contract validates full-page product editor and review navigation", () => {
+  assert.match(pwaAudit, /editor.getAttribute\("role"\),"region"/u);
+  assert.match(pwaAudit, /data-catalog-view"\),"product-editor"/u);
+  assert.match(pwaAudit, /Product editor must be suspended while its full-page review is active/u);
 });
 
 test("Admin PWA keeps a usable login surface visible while session discovery is pending", () => {
