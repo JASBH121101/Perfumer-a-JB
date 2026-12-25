@@ -456,16 +456,22 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
   if(!panel||!host)return Promise.resolve(window.confirm(title+"\\n\\n"+rows.map(row=>row[0]+": "+row[1]).join("\\n")));
   $("#admin-record-review-title").textContent=title;
   host.innerHTML='<dl>'+rows.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value==null||value===""?"—":value)+'</dd></div>').join("")+'</dl>'+String(extraContent||"");
-  // The review is an inline operation. Suspend the product editor while it is
-  // active so its modal layer cannot cover the review controls or intercept taps.
-  // Keep the form and its pending image state in the DOM; do not call the normal
-  // editor-close routine because that intentionally discards the draft.
+  // The review becomes a dedicated Catalog subview when invoked from the product editor.
+  // Keep the form and its pending image state in the DOM; do not close the editor
+  // through its normal discard routine while the review is active.
   const productEditor=$("#product-editor");
+  const dashboard=$("#dashboard");
   const restoreProductEditor=Boolean(productEditor&&!productEditor.hidden);
   const reviewReturnFocus=restoreProductEditor&&document.activeElement instanceof HTMLElement
     ?document.activeElement
     :null;
-  if(restoreProductEditor)productEditor.hidden=true;
+  if(restoreProductEditor){
+    productEditor.hidden=true;
+    const catalogPanel=dashboard?.querySelector("#admin-panel-catalog");
+    if(catalogPanel&&!catalogPanel.contains(panel))catalogPanel.append(panel);
+    dashboard?.dispatchEvent(new CustomEvent("jb:admin-product-review-open"));
+    if(panel.hidden)panel.hidden=false;
+  }
   return new Promise(resolve=>{
     let settled=false;
     const cleanup=()=>{
@@ -477,13 +483,16 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
       if(settled)return;
       settled=true;
       cleanup();
-      closeAdminInlineOperation(panel);
       if(restoreProductEditor){
+        dashboard?.dispatchEvent(new CustomEvent("jb:admin-product-review-close"));
+        panel.hidden=true;
         productEditor.hidden=false;
         const target=reviewReturnFocus instanceof HTMLElement&&reviewReturnFocus.isConnected&&productEditor.contains(reviewReturnFocus)
           ?reviewReturnFocus
           :$("#product-form button[type=submit]");
         if(target instanceof HTMLElement)target.focus({preventScroll:true});
+      }else{
+        closeAdminInlineOperation(panel);
       }
       resolve(value);
     };
@@ -493,7 +502,7 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
     panel.__adminInlineEscape=onEscape;
     $("#admin-record-review-confirm")?.addEventListener("click",onConfirm,{once:true});
     $("#admin-record-review-close")?.addEventListener("click",onCancel,{once:true});
-    openAdminInlineOperation(panel,{module:$("#dashboard")?.dataset.activeModule||"credits",view:"record-review"});
+    if(!restoreProductEditor)openAdminInlineOperation(panel,{module:dashboard?.dataset.activeModule||"credits",view:"record-review"});
   });
 }
 
@@ -3240,7 +3249,7 @@ function closeProductEditorUI(){
   editingId=null;
   const returnTarget=editorReturnFocus;
   editorReturnFocus=null;
-  if(returnTarget instanceof HTMLElement&&returnTarget.isConnected)returnTarget.focus();
+  if(returnTarget instanceof HTMLElement&&returnTarget.isConnected&&returnTarget.getClientRects().length)returnTarget.focus();
   else $("#new-product")?.focus();
 }
 
