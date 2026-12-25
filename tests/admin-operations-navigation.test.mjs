@@ -252,8 +252,10 @@ test("Bundle API loads are isolated from the Orders and Logistics routes",()=>{
   assert.match(commerce,/const route=event\.detail\?\.route;[\s\S]*?route==="orders"\|\|route==="logistics"[\s\S]*?refreshAfterSales/u);
 });
 
-test("Analytics data loads only when the Reports route and analytics subview are active",()=>{
-  assert.match(analytics,/dashboard\.dataset\.activeRoute === "reports"/u);
+test("Analytics data loads when its subview is visible from Home or Reports",()=>{
+  assert.doesNotMatch(analytics,/dashboard\.dataset\.activeRoute === "reports"/u);
+  assert.match(analytics,/home && !home\.hidden/u);
+  assert.match(analytics,/analyticsView && !analyticsView\.hidden/u);
   assert.match(analytics,/event\.detail\?\.route === "reports"/u);
   assert.match(analytics,/event\.detail\?\.view === "analytics"/u);
   assert.doesNotMatch(analytics,/event\.detail\?\.route === "inventory"/u);
@@ -284,5 +286,5 @@ test("PWA shell precaches the operation controller and rotates its shell cache",
   assert.match(worker,/perfumeria-jb-admin-shell-v120/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/"\/assets\/admin-public-orders\.js"/u);
-  assert.match(worker,/cache\.addAll\(STATIC_ASSETS\)/u);
+  assert.match(worker,/cache\.addAll\(STATIC_ASSETS\.filter\(asset=>asset!==analyticsAsset\)\)/u);
 });
