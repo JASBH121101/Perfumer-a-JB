@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/admin-mobile-ux.css", import.meta.url), "utf8");
+const fullPageCss = await readFile(new URL("../public/assets/admin-full-page-views.css", import.meta.url), "utf8");
 const wizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
 const adminJs = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
@@ -69,18 +70,18 @@ test("Mobile dashboard keeps transient PWA errors visually quiet and the install
   assert.ok(css.includes("[data-admin-pwa-install]") && css.includes("flex:0 0 auto"), "Install action stays compact");
 });
 
-test("Escape closes the product editor from document focus while Tab trapping stays scoped to the editor", () => {
+test("Escape returns from the product editor while normal Tab navigation remains available", () => {
   assert.ok(adminJs.includes('document.addEventListener("keydown",event=>'));
   assert.ok(adminJs.includes('if(event.key==="Escape"){'));
   assert.ok(adminJs.includes('$("#cancel-editor").click();'));
-  assert.ok(adminJs.includes('if(event.key!=="Tab"||!editor.contains(document.activeElement))return;'));
+  assert.doesNotMatch(adminJs, /if\(event\.key!=="Tab"\|\|!editor\.contains\(document\.activeElement\)\)return;/u);
 });
 
-test("Mobile product editor fills the visual viewport and keeps actions reachable", () => {
+test("Mobile product editor uses a full-width page layout and reachable actions", () => {
   assert.match(css, /@media\(max-width:767px\)/u);
   assert.ok(css.includes(".admin-home-mobile-actions{display:grid"));
   assert.equal(css.includes("\\n"),false,"Stylesheet must not contain escaped newline tokens");
-  assert.match(css, /height:var\(--admin-visual-viewport-height,100dvh\)!important/u);
-  assert.match(css, /product-wizard-actions/u);
-  assert.match(css, /admin-home-mobile-actions/u);
+  assert.match(fullPageCss, /@media \(max-width: 650px\)/u);
+  assert.match(fullPageCss, /\.product-editor-close\s*\{[\s\S]*?width: 100%/u);
+  assert.match(fullPageCss, /product-form-actions[\s\S]*?grid-template-columns: minmax\(0, 1fr\) !important/u);
 });
