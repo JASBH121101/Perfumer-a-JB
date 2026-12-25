@@ -14,9 +14,9 @@
   padding: clamp(14px, 2.2vw, 24px) !important;
   overflow: visible !important;
   overscroll-behavior: auto !important;
-  /* Sit above the legacy dashboard backdrop while remaining a normal page view. */
-  z-index: 110 !important;
+  z-index: auto !important;
   pointer-events: auto;
+  box-shadow: none !important;
   border-radius: 14px;
 }
 .admin-body #product-editor .product-form {
@@ -148,9 +148,9 @@
 }
 
 
-/* The previous modal backdrop is obsolete for a full-page Catalog view.
-   Disable only the editor backdrop; the Admin navigation drawer retains its own backdrop. */
-#dashboard:has(#product-editor:not([hidden]))::after {
+/* The Dashboard pseudo-element was the old modal backdrop. Full-page views
+   must not leave a fixed layer above the Catalog controls. */
+#dashboard::after {
   content: none !important;
   display: none !important;
   opacity: 0 !important;
