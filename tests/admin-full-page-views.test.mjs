@@ -95,5 +95,5 @@ test("PWA offline shell precaches and refreshes the full-page stylesheet", () =>
   assert.match(html, /admin-full-page-views\.css\?v=20261225-full-page-views-v3/u);
   assert.match(serviceWorker, /"\/assets\/admin-full-page-views.css"/u);
   assert.match(serviceWorker, /cache\.delete\("\/assets\/admin-full-page-views.css"\)/u);
-  assert.match(serviceWorker, /cache\.addAll\(STATIC_ASSETS\)/u);
+  assert.match(serviceWorker, /cache\.addAll\(STATIC_ASSETS\.filter\(asset=>asset!==analyticsAsset\)\)/u);
 });
