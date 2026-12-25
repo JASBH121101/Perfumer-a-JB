@@ -72,7 +72,12 @@ test("Mobile quick-create audit follows full-page Catalog routing and restores P
   assert.match(mobileAudit, /data-catalog-view"\),"product-editor"/u);
   assert.match(mobileAudit, /catalog-products-view"\)\.isVisible\(\),false/u);
   assert.match(mobileAudit, /catalog-products-view"\)\.waitFor\(\{state:"visible",timeout:5000\}\)/u);
-  assert.doesNotMatch(mobileAudit, /#admin-quick-new-product[\s\S]*?#catalog-products-view[\s\S]*?waitFor\(\{state:"visible",timeout:8000\}\)/u);
+  const quickCreateStart = mobileAudit.indexOf('await page.locator("#admin-quick-new-product").click();');
+  const quickCreateEnd = mobileAudit.indexOf('await page.waitForFunction(()=>document.querySelector(".admin-nav")', quickCreateStart);
+  assert.ok(quickCreateStart >= 0 && quickCreateEnd > quickCreateStart, "The mobile quick-create route must be explicitly auditable.");
+  const quickCreateFlow = mobileAudit.slice(quickCreateStart, quickCreateEnd);
+  assert.ok(quickCreateFlow.indexOf('quickCreateEditor.waitFor({state:"visible"') < quickCreateFlow.indexOf('catalog-products-view").waitFor({state:"visible"'),
+    "The dedicated editor page must open before Products is restored on Back.");
 });
 
 test("PWA offline shell precaches and refreshes the full-page stylesheet", () => {
