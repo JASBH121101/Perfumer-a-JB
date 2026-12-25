@@ -66,6 +66,15 @@ test("Back controls communicate navigation instead of closing floating windows",
   assert.match(html, /← Volver/u);
   assert.match(html, /Volver a productos/u);
 });
+test("Mobile quick-create audit follows full-page Catalog routing and restores Products on return", async () => {
+  const mobileAudit = await read("scripts/audit-admin-mobile-functional.mjs");
+  assert.match(mobileAudit, /quickCreateEditor\.getAttribute\("role"\),"region"/u);
+  assert.match(mobileAudit, /data-catalog-view"\),"product-editor"/u);
+  assert.match(mobileAudit, /catalog-products-view"\)\.isVisible\(\),false/u);
+  assert.match(mobileAudit, /catalog-products-view"\)\.waitFor\(\{state:"visible",timeout:5000\}\)/u);
+  assert.doesNotMatch(mobileAudit, /#admin-quick-new-product[\s\S]*?#catalog-products-view[\s\S]*?waitFor\(\{state:"visible",timeout:8000\}\)/u);
+});
+
 test("PWA offline shell precaches and refreshes the full-page stylesheet", () => {
   assert.match(html, /admin-full-page-views\.css\?v=20261225-full-page-views-v2/u);
   assert.match(serviceWorker, /"\/assets\/admin-full-page-views.css"/u);
