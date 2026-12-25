@@ -73,7 +73,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(catalogPdf, /campaign-templates\.js\?v=20261216-maison-jb-flat-gold-v1/u);
   assert.ok(adminJs.includes("admin-session.js?v=20261122-remember-me-v2"));
   assert.match(worker, /"\/assets\/pwa-admin-apple-touch-icon\.png"/);
-  assert.match(worker, /cache\.addAll\(STATIC_ASSETS\)/);
+  assert.match(worker, /cache\.addAll\(STATIC_ASSETS\.filter\(asset=>asset!==analyticsAsset\)\)/);
   assert.match(worker, /self\.skipWaiting\(\)/);
   assert.match(worker, /self\.clients\.claim\(\)/);
 });
