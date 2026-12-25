@@ -343,8 +343,9 @@ test("Browser audit verifies the product editor uses document flow and keeps Sav
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
+  assert.match(audit, /const activeFormAction=await page\.locator\("\[data-product-wizard-next\]"\)\.isVisible\(\)/u);
   assert.ok(audit.includes('fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed"'));
-  assert.match(audit, /Product editor keeps Save in normal document flow and reachable by page scrolling/u);
+  assert.match(audit, /Product editor keeps the active step action in normal document flow and reachable by page scrolling/u);
 });
 
 test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
@@ -815,8 +816,9 @@ test("Browser audit verifies the product editor uses document flow and keeps Sav
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
+  assert.match(audit, /const activeFormAction=await page\.locator\("\[data-product-wizard-next\]"\)\.isVisible\(\)/u);
   assert.ok(audit.includes('fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed"'));
-  assert.match(audit, /Product editor keeps Save in normal document flow and reachable by page scrolling/u);
+  assert.match(audit, /Product editor keeps the active step action in normal document flow and reachable by page scrolling/u);
 });
 
 test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
@@ -1286,8 +1288,9 @@ test("Browser audit verifies the product editor uses document flow and keeps Sav
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
+  assert.match(audit, /const activeFormAction=await page\.locator\("\[data-product-wizard-next\]"\)\.isVisible\(\)/u);
   assert.ok(audit.includes('fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed"'));
-  assert.match(audit, /Product editor keeps Save in normal document flow and reachable by page scrolling/u);
+  assert.match(audit, /Product editor keeps the active step action in normal document flow and reachable by page scrolling/u);
 });
 
 test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
