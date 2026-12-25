@@ -840,9 +840,12 @@ await context.addInitScript(()=>{
   assert.equal(saveActionGeometry.footerWithinEditor,true,"Save actions must remain inside the complete product page");
   assert.equal(saveActionGeometry.primaryActionVisible,true,"The active wizard action must be visible");
   assert.ok(saveActionGeometry.primaryActionHeight>=44,"The active wizard action must remain comfortably touchable");
-  await page.locator("#product-form button[type=submit]").scrollIntoViewIfNeeded();
-  assert.equal(await page.locator("#product-form button[type=submit]").isVisible(),true,"Save must remain reachable by scrolling the document");
-  check("Product editor keeps Save in normal document flow and reachable by page scrolling",saveActionGeometry);
+  const activeFormAction=await page.locator("[data-product-wizard-next]").isVisible()
+    ?page.locator("[data-product-wizard-next]")
+    :page.locator("#product-form button[type=submit]");
+  await activeFormAction.scrollIntoViewIfNeeded();
+  assert.equal(await activeFormAction.isVisible(),true,"The current wizard action must be reachable by scrolling the page");
+  check("Product editor keeps the active step action in normal document flow and reachable by page scrolling",saveActionGeometry);
 
   // Force a deterministic first-step state so the validation assertion never
   // depends on values retained by a previous product editor session.
