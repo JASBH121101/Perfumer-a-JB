@@ -169,6 +169,11 @@ test("Functional audit covers fourteen logical routes, full-page views, forms, P
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
+  assert.match(audit, /fieldsUseDocumentFlow/);
+  assert.match(audit, /footerWithinEditor/);
+  assert.match(audit, /documentCanScroll:true/);
+  assert.match(audit, /editor.getAttribute\("role"\),"region"/);
+  assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /panelUsesDocumentFlow:true/);
   assert.match(audit, /documentCanScroll:true/);
   assert.match(audit, /editor.getAttribute\("role"\),"region"/);
@@ -640,6 +645,11 @@ test("Functional audit covers fourteen logical routes, full-page product editor,
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
+  assert.match(audit, /fieldsUseDocumentFlow/);
+  assert.match(audit, /footerWithinEditor/);
+  assert.match(audit, /documentCanScroll:true/);
+  assert.match(audit, /editor.getAttribute\("role"\),"region"/);
+  assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
   assert.match(audit, /CSV export downloads the expected column header/);
@@ -1100,12 +1110,17 @@ test("Home quick-create and Admin auxiliary refresh controls have real browser a
   assert.match(audit,/Public catalog QR generates an SVG locally/u);
 });
 
-test("Functional audit covers fourteen logical routes, modal, forms, PDF and exports", () => {
+test("Functional audit covers fourteen logical routes, full-page product editor, forms, PDF and exports", () => {
   for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
+  assert.match(audit, /fieldsUseDocumentFlow/);
+  assert.match(audit, /footerWithinEditor/);
+  assert.match(audit, /documentCanScroll:true/);
+  assert.match(audit, /editor.getAttribute\("role"\),"region"/);
+  assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
   assert.match(audit, /CSV export downloads the expected column header/);
