@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+const read = path => readFile(new URL(path, root), "utf8");
+const [html, catalogNavigation, adminJs, styles, serviceWorker] = await Promise.all([
+  read("public/admin/index.html"),
+  read("public/assets/admin-catalog-navigation.js"),
+  read("public/assets/admin-v2.js"),
+  read("public/assets/admin-full-page-views.css"),
+  read("public/admin/sw.js")
+]);
+
+test("Product creation and editing are a complete Catalog view, not a modal", () => {
+  const start = html.indexOf('<section id="product-editor"');
+  assert.ok(start >= 0);
+  const opening = html.slice(start, html.indexOf(">", start) + 1);
+  assert.match(opening, /data-catalog-view="product-editor"/u);
+  assert.match(opening, /role="region"/u);
+  assert.doesNotMatch(opening, /aria-modal|role="dialog"/u);
+  assert.doesNotMatch(html, /aria-haspopup="dialog"/u);
+  assert.match(html, /data-product-editor-back/u);
+});
+
+test("Catalog navigation mounts and routes the product editor as a first-class subview", () => {
+  assert.match(catalogNavigation, /const productEditor = dashboard\?\.querySelector\("#product-editor"\)/u);
+  assert.match(catalogNavigation, /catalog\.append\(productEditor\)/u);
+  assert.match(catalogNavigation, /jb:admin-product-editor-open/u);
+  assert.match(catalogNavigation, /jb:admin-product-editor-close/u);
+  assert.match(catalogNavigation, /setCatalogView\("product-editor"\)/u);
+  assert.match(catalogNavigation, /setCatalogView\("products"\)/u);
+});
+
+test("Opening and returning from the editor preserve existing form lifecycle and history behavior", () => {
+  assert.match(adminJs, /jb:admin-product-editor-open/u);
+  assert.match(adminJs, /jb:admin-product-editor-close/u);
+  assert.match(adminJs, /history\.pushState\(\{\.\.\.history\.state,jbProductEditor:true\}/u);
+  assert.match(adminJs, /history\.back\(\)/u);
+  assert.match(adminJs, /discardNewProductImages\(\)/u);
+  assert.doesNotMatch(adminJs, /const focusable=\[\.\.\.editor\.querySelectorAll/u);
+});
+
+test("Product editor uses normal page flow on desktop and mobile", () => {
+  assert.match(styles, /position: relative !important/u);
+  assert.match(styles, /height: auto !important/u);
+  assert.match(styles, /max-height: none !important/u);
+  assert.match(styles, /overflow: visible !important/u);
+  assert.match(styles, /product-form-actions[\s\S]*?position: static !important/u);
+  assert.match(styles, /@media \(max-width: 650px\)/u);
+});
+
+test("Auxiliary operational panels are page regions, not dialog overlays", () => {
+  for (const id of [
+    "operating-expense-payment-dialog",
+    "credit-payment-dialog",
+    "admin-record-review-dialog",
+    "customer-profile-dialog",
+    "pdf-design-dialog",
+    "supplier-profile-dialog",
+    "purchase-receive-dialog",
+    "purchase-payment-dialog"
+  ]) {
+    const opening = html.match(new RegExp('<section id="' + id + '"[^>]*>', "u"))?.[0] || "";
+    assert.ok(opening, "Missing operational view " + id);
+    assert.match(opening, /role="region"/u, id + " must be a page region");
+    assert.doesNotMatch(opening, /aria-modal|role="dialog"/u, id + " must not be modal");
+  }
+  assert.doesNotMatch(html, /<dialog\b|role="dialog"|aria-modal="true"/u);
+});
+
+test("Back controls communicate navigation rather than closing floating windows", () => {
+  for (const id of [
+    "operating-expense-payment-close",
+    "credit-payment-close",
+    "customer-profile-close",
+    "pdf-design-cancel-top",
+    "supplier-profile-close",
+    "purchase-receive-close",
+    "purchase-payment-close",
+    "cancel-editor"
+  ]) assert.ok(html.includes('id="' + id + '"'));
+  assert.match(html, /← Volver/u);
+  assert.match(html, /Volver a productos/u);
+});
+
+test("Offline Admin shell includes and refreshes the full-page stylesheet", () => {
+  assert.match(html, /admin-full-page-views\.css\?v=20261224-full-page-views-v1/u);
+  assert.match(serviceWorker, /"\/assets\/admin-full-page-views.css"/u);
+  assert.match(serviceWorker, /cache\.delete\("\/assets\/admin-full-page-views.css"\)/u);
+  assert.match(serviceWorker, /cache\.addAll\(STATIC_ASSETS\)/u);
+});
