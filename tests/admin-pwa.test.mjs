@@ -43,8 +43,12 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.ok(worker.includes('"/assets/admin-auth-watchdog.js"'));
   const staticAssets = worker.match(/const STATIC_ASSETS=\[([\s\S]*?)\];/)?.[1] ?? "";
   assert.ok(staticAssets.includes('"/assets/jb-analytics-admin.js"'), "JB Analytics must be part of the Admin PWA shell");
-  assert.ok(worker.includes('await cache.delete("/assets/jb-analytics-admin.js",{ignoreSearch:true})'));
-  assert.ok(worker.indexOf('await cache.delete("/assets/jb-analytics-admin.js",{ignoreSearch:true})') < worker.indexOf("await cache.addAll(STATIC_ASSETS)"), "Old query-string variants must be removed before precaching the current analytics module");
+  assert.ok(worker.includes('await cache.delete(analyticsAsset,{ignoreSearch:true})'));
+  assert.ok(worker.includes('const analyticsCacheUrl=analyticsAsset+"?v=20261225-home-route-load-v2"'));
+  assert.ok(worker.includes('new Request(analyticsCacheUrl,{cache:"reload"})'), "PWA must bypass stale HTTP cache for the current analytics file");
+  assert.ok(worker.includes('await cache.put(analyticsRequest,analyticsResponse.clone())'));
+  assert.ok(worker.includes('await cache.addAll(STATIC_ASSETS.filter(asset=>asset!==analyticsAsset))'), "Generic pre-cache must not overwrite the freshly fetched analytics asset");
+  assert.ok(worker.indexOf('await cache.delete(analyticsAsset,{ignoreSearch:true})') < worker.indexOf('await cache.put(analyticsRequest,analyticsResponse.clone())'));
   assert.ok(!staticAssets.includes('"/assets/admin-auth-ui.js"'));
   assert.ok(worker.includes('if(url.pathname==="/assets/admin-auth-ui.js")return;'));
   assert.ok(worker.includes('"/assets/admin-fragrance-assistant.mjs"'));
