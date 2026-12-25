@@ -14,7 +14,9 @@
   padding: clamp(14px, 2.2vw, 24px) !important;
   overflow: visible !important;
   overscroll-behavior: auto !important;
-  z-index: auto !important;
+  /* Sit above the legacy dashboard backdrop while remaining a normal page view. */
+  z-index: 110 !important;
+  pointer-events: auto;
   border-radius: 14px;
 }
 .admin-body #product-editor .product-form {
@@ -151,4 +153,6 @@
 #dashboard:has(#product-editor:not([hidden]))::after {
   content: none !important;
   display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
