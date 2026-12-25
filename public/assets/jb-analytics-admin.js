@@ -308,7 +308,6 @@ if (root) {
       const analyticsView = home?.querySelector('[data-operation-view="analytics"]');
       if (
         !dashboard.hidden &&
-        dashboard.dataset.activeRoute === "reports" &&
         home && !home.hidden &&
         analyticsView && !analyticsView.hidden
       ) void loadDashboard();
@@ -325,8 +324,7 @@ if (root) {
       if (event.detail?.route === "reports") maybeLoad();
     });
     dashboard.addEventListener("jb:admin-operation-view-change", event => {
-      if (event.detail?.module === "home" && event.detail?.view === "analytics" &&
-          dashboard.dataset.activeRoute === "reports") maybeLoad();
+      if (event.detail?.module === "home" && event.detail?.view === "analytics") maybeLoad();
     });
     maybeLoad();
   }

@@ -93,7 +93,15 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/product-image-studio.js");
     await cache.delete("/assets/product-image-background-removal.js");
     await cache.delete("/assets/inventory-metrics.js");
-    await cache.addAll(STATIC_ASSETS);
+    // Replace all cached variants of JB Analytics with a network-revalidated version.
+    const analyticsAsset="/assets/jb-analytics-admin.js";
+    const analyticsCacheUrl=analyticsAsset+"?v=20261225-home-route-load-v2";
+    await cache.delete(analyticsAsset,{ignoreSearch:true});
+    const analyticsRequest=new Request(analyticsCacheUrl,{cache:"reload"});
+    const analyticsResponse=await fetch(analyticsRequest);
+    if(!analyticsResponse.ok)throw new Error("No se pudo actualizar JB Analytics en la caché PWA.");
+    await cache.put(analyticsRequest,analyticsResponse.clone());
+    await cache.addAll(STATIC_ASSETS.filter(asset=>asset!==analyticsAsset));
     await self.skipWaiting();
   })());
 });
