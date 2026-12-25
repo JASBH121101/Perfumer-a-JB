@@ -25,12 +25,17 @@ test("Catalog navigation mounts and routes the product editor as a first-class s
   assert.match(catalogNavigation, /catalog\.append\(productEditor\)/u);
   assert.match(catalogNavigation, /jb:admin-product-editor-open/u);
   assert.match(catalogNavigation, /jb:admin-product-editor-close/u);
+  assert.match(catalogNavigation, /jb:admin-product-review-open/u);
+  assert.match(catalogNavigation, /jb:admin-product-review-close/u);
   assert.match(catalogNavigation, /setCatalogView\("product-editor"\)/u);
   assert.match(catalogNavigation, /setCatalogView\("products"\)/u);
 });
 test("Editor opening and return preserve form lifecycle and history behavior", () => {
   assert.match(adminJs, /jb:admin-product-editor-open/u);
   assert.match(adminJs, /jb:admin-product-editor-close/u);
+  assert.match(adminJs, /jb:admin-product-review-open/u);
+  assert.match(adminJs, /jb:admin-product-review-close/u);
+  assert.match(adminJs, /getClientRects\(\)\.length/u);
   assert.match(adminJs, /history\.pushState\(\{\.\.\.history\.state,jbProductEditor:true\}/u);
   assert.match(adminJs, /history\.back\(\)/u);
   assert.match(adminJs, /discardNewProductImages\(\)/u);
@@ -52,6 +57,8 @@ test("Auxiliary operational panels are page regions, not dialog overlays", () =>
     assert.doesNotMatch(opening, /aria-modal|role="dialog"/u);
   }
   assert.doesNotMatch(html, /<dialog\b|role="dialog"|aria-modal="true"/u);
+  const review = html.match(/<section id="admin-record-review-dialog"[^>]*>/u)?.[0] || "";
+  assert.match(review, /data-catalog-view="product-review"/u);
 });
 test("Back controls communicate navigation instead of closing floating windows", () => {
   for (const id of ["operating-expense-payment-close","credit-payment-close","customer-profile-close","pdf-design-cancel-top","supplier-profile-close","purchase-receive-close","purchase-payment-close","cancel-editor"]) assert.ok(html.includes('id="' + id + '"'));
