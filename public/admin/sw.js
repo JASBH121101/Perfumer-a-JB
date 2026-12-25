@@ -6,6 +6,7 @@ const STATIC_ASSETS=[
   "/assets/styles.css",
   "/assets/admin-mobile-pwa.css",
   "/assets/admin-mobile-pwa-navigation.css",
+  "/assets/admin-full-page-views.css",
   "/assets/admin-mobile-ux.css",
   "/assets/admin-mobile-ux-category-hierarchy.css",
   "/assets/admin-product-wizard.js",
@@ -76,6 +77,7 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/admin-creative-studio.css");
     // Refresh Admin navigation, JBAE evidence diagnostics, local research cache, duplicate advisor, product photo studio, and the original-preserving photo editor before precaching the shell.
     await cache.delete("/assets/admin-mobile-pwa.css");
+    await cache.delete("/assets/admin-full-page-views.css");
     // Refresh compact form density and flexible five-filter catalog grid rules.
     await cache.delete("/assets/admin-mobile-ux.css");
     await cache.delete("/assets/admin-mobile-ux-category-hierarchy.css");
