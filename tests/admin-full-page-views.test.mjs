@@ -40,6 +40,11 @@ test("Editor opening and return preserve form lifecycle and history behavior", (
   assert.match(adminJs, /history\.back\(\)/u);
   assert.match(adminJs, /discardNewProductImages\(\)/u);
   assert.doesNotMatch(adminJs, /const focusable=\[\.\.\.editor\.querySelectorAll/u);
+  const saveStart = adminJs.indexOf('if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");');
+  const saveEnd = adminJs.indexOf('}catch(error){', saveStart);
+  assert.ok(saveStart >= 0 && saveEnd > saveStart, "The successful product-save path must remain auditable.");
+  const successfulSavePath = adminJs.slice(saveStart, saveEnd);
+  assert.match(successfulSavePath, /\$\("#product-editor"\)\.hidden=true;\$\("#dashboard"\)\?\.dispatchEvent\(new CustomEvent\("jb:admin-product-editor-close"\)\)/u);
 });
 test("Product editor uses normal page flow on desktop and mobile", () => {
   assert.match(styles, /position: relative !important/u);
