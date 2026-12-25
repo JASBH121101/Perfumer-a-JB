@@ -122,7 +122,7 @@ test("Catalog section and its supplier dialogs retain balanced semantic section 
 test("Catalog and supplier subviews move keyboard focus forward and restore it on back navigation", () => {
   assert.match(controller, /catalogReturnFocus = button/u);
   assert.match(controller, /supplierReturnFocus = button/u);
-  assert.match(controller, /focus\(target\?\.querySelector\("\[data-catalog-back\]"\)\)/u);
+  assert.match(controller, /focus\(target\?\.querySelector\("\[data-catalog-back\], \[data-product-editor-back\]"\) \|\| target\)/u);
   assert.match(controller, /focus\(target\?\.querySelector\("\[data-supplier-back\], \[data-admin-inline-close\]"\) \|\| target\)/u);
   assert.match(controller, /focus\(catalogReturnFocus \|\| menu\.querySelector\("\[data-catalog-open\]"\)\)/u);
   assert.match(controller, /focus\(supplierReturnFocus \|\| target\?\.querySelector\("\[data-supplier-open\]"\)\)/u);
