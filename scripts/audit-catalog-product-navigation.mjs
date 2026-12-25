@@ -75,6 +75,7 @@ const report = {
   syntheticReviewResponses: [],
   pageErrors: [],
   consoleErrors: [],
+  resourceErrors: [],
   syntheticReviewRequests: [],
 };
 const check = (condition, name, details = {}) => {
@@ -149,6 +150,9 @@ try {
   page.on("response", response => {
     const request = response.request();
     const url = new URL(response.url());
+    if (response.status() >= 400) {
+      report.resourceErrors.push({ status: response.status(), method: request.method(), url: response.url() });
+    }
     if (request.method() === "GET" && url.pathname.startsWith("/api/catalog/") && url.pathname.endsWith("/reviews")) {
       report.syntheticReviewResponses.push({ status: response.status(), path: url.pathname });
     }
@@ -156,7 +160,7 @@ try {
       syntheticAnalyticsResponses.push({ status: response.status(), body: response.status() === 202 ? "accepted" : "unexpected" });
     }
   });
-  await page.route("**/assets/qa-test.svg", route => route.fulfill({
+  await page.route(url => url.origin === target.origin && url.pathname === "/assets/qa-test.svg", route => route.fulfill({
     status: 200,
     contentType: "image/svg+xml",
     body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#30242A"/><rect x="35" y="18" width="30" height="64" rx="8" fill="#D4AF37"/><rect x="43" y="9" width="14" height="12" fill="#A8893A"/></svg>',
@@ -1108,6 +1112,7 @@ try {
   check(report.syntheticReviewRequests.length > 0 && report.syntheticReviewResponses.length === report.syntheticReviewRequests.length && report.syntheticReviewResponses.every(response => response.status === 200), "Public product reviews GET uses an isolated empty fixture", { requests: report.syntheticReviewRequests, responses: report.syntheticReviewResponses });
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
   check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });
+  check(report.resourceErrors.length === 0, "Navigation flow has no failed HTTP resources", { resourceErrors: report.resourceErrors });
   report.measurements.catalogScrollY = catalogScrollY;
   report.measurements.persistedDetailScroll = persistedDetailScroll;
   report.measurements.restoredDetailScroll = restoredDetailScroll;

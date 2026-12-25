@@ -56,7 +56,9 @@ test("the same isolated Chromium audit verifies the public Diario carousel copy,
     "noInternalRankingCopyInPublicCarousel", "dailyCarouselNextControlChangesFragrance",
     "dailyCarouselKeyboardArrowNavigation", "inactiveSlidesAreInert",
   ]) assert.ok(audit.includes(check));
-  assert.match(audit, /synthetic-daily-\*\.svg/u);
+  assert.ok(audit.includes("url.origin === targetUrl.origin"), "Synthetic image fixtures must stay on the isolated preview origin");
+  assert.match(audit, /synthetic-daily-\[a-z0-9-\]\+\\\.svg/u);
+  assert.match(audit, /url\.pathname/u, "Synthetic image fixture matching must ignore the card rendition query string");
   assert.match(audit, /maison-occasion-heading h2/u);
   assert.match(audit, /maison-occasion-slide__profiles/u);
   assert.match(audit, /maison-occasion-slide__profile/u);

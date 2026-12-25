@@ -133,7 +133,7 @@ test("public occasion discovery uses one linear fragrance feed with synchronized
   assert.ok(store.includes("position.textContent"));
   assert.ok(store.includes("pause.addEventListener"));
   assert.ok(store.includes("new IntersectionObserver"));
-  assert.ok(store.includes("dataset.imagePreview = cover"));
+  assert.ok(store.includes("dataset.imagePreview = originalCover"));
   assert.ok(store.includes("Ampliar fotografía de "));
   assert.ok(store.includes("4000"));
   assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionTitle|renderGroup|buildOccasionDiscoveryGroups/u);
@@ -364,7 +364,7 @@ test("product photo opens an accessible expanded image view while details remain
   const viewer = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
   const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
   assert.match(store, /const imageOpen = document\.createElement\("button"\)/u);
-  assert.match(store, /imageOpen\.dataset\.imagePreview = cover/u);
+  assert.match(store, /imageOpen\.dataset\.imagePreview = originalCover/u);
   assert.match(store, /const picture = document\.createElement\("picture"\)/u);
   assert.match(store, /picture\.className = "product-image-frame"/u);
   assert.match(store, /const openProduct = document\.createElement\("button"\)/u);
@@ -884,7 +884,8 @@ test("MAISON JB brand Hero preserves the original logo artwork and never becomes
 
 test("product cards prefer an approved transparent image and retain the original fallback", () => {
   assert.match(store, /image\?\.transparentPath \|\| image\?\.path/u);
-  assert.match(store, /map\(publicImageUrl\)\.find\(Boolean\)/u);
+  assert.match(store, /card: publicImageUrl\(image, "card"\)/u);
+  assert.match(store, /const originalCover = imageEntry\?\.original \|\| cover/u);
   assert.match(store, /image\.src = cover/u);
 });
 
@@ -1098,7 +1099,7 @@ test("public WhatsApp contact appears only in La Casa and not in the footer", ()
 
 test("MAISON JB occasion carousel gives the bottle more visual space and opens the shared product image viewer", () => {
   assert.match(store, /maison-occasion-slide__image-open/u);
-  assert.match(store, /dataset\.imagePreview = cover/u);
+  assert.match(store, /dataset\.imagePreview = originalCover/u);
   assert.ok(store.includes('initializeProductImageLightbox({ root: $("#catalogo") })'));
   assert.match(html, /<section class="catalog-section" id="catalogo">[\s\S]*?id="occasion-discovery-sections"/u);
   assert.ok(occasionCarouselCss.includes("grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)"));

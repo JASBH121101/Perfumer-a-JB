@@ -51,9 +51,16 @@
   }
   .admin-body .admin-nav{
     position:sticky;
-    top:12px;
+    top:16px;
     align-self:start;
-    max-height:calc(100dvh - 96px);
+    height:max-content;
+    min-height:0;
+    max-height:calc(100dvh - 320px);
+    box-sizing:border-box;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
     padding:8px;
     border-radius:12px;
   }

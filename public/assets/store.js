@@ -9,7 +9,7 @@ import { initializeProductHistoryNavigation } from "./product-history-navigation
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261215-product-detail-order-layer-v1";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261222-product-detail-audience-v4&portrait-frame=20261222-v1&no-blur=20261222-v1";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261222-product-detail-audience-v4&portrait-frame=20261222-v1&no-blur=20261222-v1&responsive-images=20261224-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-customer-username-auth-v1";
 import {
@@ -186,12 +186,14 @@ function priceText(product) {
   if (prices.length) return prices.map(item => money(item.amount, item.currency)).join(" · ");
   return product.price ? money(product.price.amount, product.price.currency) : "Consultar precio";
 }
-function publicImageUrl(image) {
+function publicImageUrl(image, variant = "") {
   const path = typeof image === "string" ? image : (image?.transparentPath || image?.path);
   if (typeof path !== "string" || !path.trim()) return null;
   try {
     const url = new URL(path, API_ROOT.origin);
-    return url.origin === API_ROOT.origin ? url.href : null;
+    if (url.origin !== API_ROOT.origin) return null;
+    if (variant === "card" || variant === "thumb") url.searchParams.set("v", variant);
+    return url.href;
   } catch {
     return null;
   }
@@ -517,7 +519,12 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
     const concentration = String(attributes.concentration || "").trim();
     const volumeMl = String(attributes.volumeMl || "").trim();
     const availability = getAvailabilityPresentation(product.availability);
-    const cover = (product.images || []).map(publicImageUrl).find(Boolean);
+    const imageEntry = (product.images || []).map(image => ({
+      original: publicImageUrl(image),
+      card: publicImageUrl(image, "card"),
+    })).find(entry => entry.original);
+    const cover = imageEntry?.card || imageEntry?.original || null;
+    const originalCover = imageEntry?.original || cover;
 
     const article = document.createElement("article");
     article.className = "product-card product-card--sensory";
@@ -532,7 +539,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
       const imageOpen = document.createElement("button");
       imageOpen.type = "button";
       imageOpen.className = "product-image-open";
-      imageOpen.dataset.imagePreview = cover;
+      imageOpen.dataset.imagePreview = originalCover;
       imageOpen.dataset.imageAlt = String(product.name || "Fotografía del producto");
       imageOpen.setAttribute("aria-label", "Ampliar fotografía de " + String(product.name || "producto"));
 
@@ -902,12 +909,17 @@ function renderOccasionDiscoverySections(products) {
     media.className = "maison-occasion-slide__media";
     media.dataset.qaLayoutSide = "media";
     media.dataset.aromaticScene = getPrimaryAromaticScene(attributes);
-    const cover = (Array.isArray(product?.images) ? product.images : []).map(publicImageUrl).find(Boolean);
+    const occasionImage = (Array.isArray(product?.images) ? product.images : []).map(image => ({
+      original: publicImageUrl(image),
+      card: publicImageUrl(image, "card"),
+    })).find(entry => entry.original);
+    const cover = occasionImage?.card || occasionImage?.original || null;
+    const originalCover = occasionImage?.original || cover;
     if (cover) {
       const imageOpen = document.createElement("button");
       imageOpen.type = "button";
       imageOpen.className = "maison-occasion-slide__image-open";
-      imageOpen.dataset.imagePreview = cover;
+      imageOpen.dataset.imagePreview = originalCover;
       imageOpen.dataset.imageAlt = "Fotografía de " + String(product.name || "la fragancia");
       imageOpen.setAttribute("aria-label", "Ampliar fotografía de " + String(product.name || "la fragancia"));
       // Use one original product photo only. The media stage supplies a solid

@@ -19,6 +19,7 @@ import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustome
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit, checkPublicCustomerAuthRateLimit } from "./security-guard.mjs";
+import { getOriginalPublicMediaUrl, resolvePublicMediaImageTransform } from "./public-media-image-variants.mjs";
 import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
 import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repository.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
@@ -2086,6 +2087,39 @@ export async function handleRequest(request, env, { clock } = {}) {
     if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     const key = decodeURIComponent(url.pathname.slice("/media/".length));
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
+
+    // Fixed, bounded renditions for public product photos. Any transformation
+    // failure falls through to the original R2 object so images remain available.
+    const imageTransform = resolvePublicMediaImageTransform(request.url, request.headers);
+    if (imageTransform) {
+      try {
+        const sourceUrl = getOriginalPublicMediaUrl(request.url);
+        const transformHeaders = new Headers();
+        const accept = request.headers.get("Accept");
+        if (accept) transformHeaders.set("Accept", accept);
+        const transformed = await fetch(
+          new Request(sourceUrl, { method: "GET", headers: transformHeaders }),
+          { cf: { image: imageTransform } },
+        );
+        const contentType = transformed.headers.get("Content-Type") || "";
+        if (transformed.ok && /^image\//iu.test(contentType)) {
+          const headers = new Headers(transformed.headers);
+          headers.set("Cache-Control", "public, max-age=31536000, immutable");
+          headers.set("X-Content-Type-Options", "nosniff");
+          const vary = new Set((headers.get("Vary") || "").split(",").map(value => value.trim()).filter(Boolean));
+          vary.add("Accept");
+          headers.set("Vary", [...vary].join(", "));
+          return new Response(transformed.body, {
+            status: transformed.status,
+            statusText: transformed.statusText,
+            headers,
+          });
+        }
+      } catch {
+        // Transformation is an optimization only; original delivery remains the fallback.
+      }
+    }
+
     const object = await env.PHOTOS.get(key);
     if (!object) throw new HttpError(404, "photo_not_found", "La imagen no existe.");
     const headers = new Headers();
@@ -2250,7 +2284,8 @@ export default {
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
-      if (request.method === "GET" && url.pathname.startsWith("/media/")) {
+      if (request.method === "GET" && url.pathname.startsWith("/media/") &&
+          !/image-resizing/iu.test(request.headers.get("Via") || "")) {
         const rateLimitResponse = await checkPublicMediaRateLimit(request, env || {});
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }

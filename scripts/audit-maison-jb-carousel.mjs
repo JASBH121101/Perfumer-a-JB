@@ -53,7 +53,7 @@ try {
       contentType: "application/javascript; charset=utf-8",
       body: "window.PERFUMERIA_CONFIG = Object.freeze({ apiBaseUrl: window.location.origin + '/api/' });",
     }));
-    await page.route("**/assets/synthetic-daily-*.svg", route => route.fulfill({
+    await page.route(url => url.origin === targetUrl.origin && /^\/assets\/synthetic-daily-[a-z0-9-]+\.svg$/iu.test(url.pathname), route => route.fulfill({
       status: 200,
       contentType: "image/svg+xml",
       body: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 600\"><defs><linearGradient id=\"b\" x2=\"0\" y2=\"1\"><stop stop-color=\"#D4AF37\"/><stop offset=\"1\" stop-color=\"#5A0D1C\"/></linearGradient></defs><rect width=\"400\" height=\"600\" fill=\"#171417\"/><path d=\"M150 120h100v70l35 40v260q-85 35-170 0V230l35-40z\" fill=\"url(#b)\" stroke=\"#E6C96F\" stroke-width=\"8\"/><rect x=\"170\" y=\"70\" width=\"60\" height=\"55\" rx=\"8\" fill=\"#D4AF37\"/><path d=\"M170 300h60\" stroke=\"#171417\" stroke-width=\"8\"/></svg>"
