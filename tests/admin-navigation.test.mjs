@@ -284,8 +284,8 @@ test("Home dashboard exposes the current inventory value-by-type chart and binds
 
 
 test("JB Analytics loads whenever its home operation view opens, not only through the reports route", () => {
-  assert.match(html, /jb-analytics-admin\\.js\\?v=20261225-home-route-load-v2/u);
-  assert.match(analyticsAdminScript, /event\\.detail\\?\\.module === "home" && event\\.detail\\?\\.view === "analytics"/u);
-  assert.doesNotMatch(analyticsAdminScript, /event\\.detail\\?\\.view === "analytics" &&[\\s\\S]{0,160}activeRoute === "reports"/u);
-  assert.match(analyticsAdminScript, /home && !home\\.hidden &&[\\s\\S]{0,100}analyticsView && !analyticsView\\.hidden/u);
+  assert.match(html, /jb-analytics-admin\.js\?v=20261225-home-route-load-v2/u);
+  assert.match(analyticsAdminScript, /event\.detail\?\.module === "home" && event\.detail\?\.view === "analytics"/u);
+  assert.doesNotMatch(analyticsAdminScript, /event\.detail\?\.view === "analytics" &&[\s\S]{0,160}activeRoute === "reports"/u);
+  assert.match(analyticsAdminScript, /home && !home\.hidden &&[\s\S]{0,100}analyticsView && !analyticsView\.hidden/u);
 });
