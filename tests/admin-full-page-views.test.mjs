@@ -50,6 +50,11 @@ test("Product editor uses normal page flow on desktop and mobile", () => {
   assert.match(styles, /@media \(max-width: 650px\)/u);
   assert.match(styles, /#dashboard::after\s*\{[\s\S]*?display: none !important/u);
   assert.match(styles, /box-shadow: none !important/u);
+  assert.match(adminJs, /function ensureProductEditorFocusedFieldVisible\(\)/u);
+  assert.match(adminJs, /document\.scrollingElement\|\|document\.documentElement/u);
+  assert.match(adminJs, /visualViewport\?\.addEventListener\("resize",scheduleProductEditorFocusViewportSync/u);
+  assert.match(adminJs, /document\.addEventListener\("focusin"/u);
+  assert.doesNotMatch(adminJs, /scroller\.scrollTop\s*[+]?=/u);
 });
 test("Auxiliary operational panels are page regions, not dialog overlays", () => {
   for (const id of ["operating-expense-payment-dialog","credit-payment-dialog","admin-record-review-dialog","customer-profile-dialog","pdf-design-dialog","supplier-profile-dialog","purchase-receive-dialog","purchase-payment-dialog"]) {
