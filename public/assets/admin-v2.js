@@ -456,16 +456,22 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
   if(!panel||!host)return Promise.resolve(window.confirm(title+"\\n\\n"+rows.map(row=>row[0]+": "+row[1]).join("\\n")));
   $("#admin-record-review-title").textContent=title;
   host.innerHTML='<dl>'+rows.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value==null||value===""?"—":value)+'</dd></div>').join("")+'</dl>'+String(extraContent||"");
-  // The review is an inline operation. Suspend the product editor while it is
-  // active so its modal layer cannot cover the review controls or intercept taps.
-  // Keep the form and its pending image state in the DOM; do not call the normal
-  // editor-close routine because that intentionally discards the draft.
+  // The review becomes a dedicated Catalog subview when invoked from the product editor.
+  // Keep the form and its pending image state in the DOM; do not close the editor
+  // through its normal discard routine while the review is active.
   const productEditor=$("#product-editor");
+  const dashboard=$("#dashboard");
   const restoreProductEditor=Boolean(productEditor&&!productEditor.hidden);
   const reviewReturnFocus=restoreProductEditor&&document.activeElement instanceof HTMLElement
     ?document.activeElement
     :null;
-  if(restoreProductEditor)productEditor.hidden=true;
+  if(restoreProductEditor){
+    productEditor.hidden=true;
+    const catalogPanel=dashboard?.querySelector("#admin-panel-catalog");
+    if(catalogPanel&&!catalogPanel.contains(panel))catalogPanel.append(panel);
+    dashboard?.dispatchEvent(new CustomEvent("jb:admin-product-review-open"));
+    if(panel.hidden)panel.hidden=false;
+  }
   return new Promise(resolve=>{
     let settled=false;
     const cleanup=()=>{
@@ -477,13 +483,16 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
       if(settled)return;
       settled=true;
       cleanup();
-      closeAdminInlineOperation(panel);
       if(restoreProductEditor){
+        dashboard?.dispatchEvent(new CustomEvent("jb:admin-product-review-close"));
+        panel.hidden=true;
         productEditor.hidden=false;
         const target=reviewReturnFocus instanceof HTMLElement&&reviewReturnFocus.isConnected&&productEditor.contains(reviewReturnFocus)
           ?reviewReturnFocus
           :$("#product-form button[type=submit]");
         if(target instanceof HTMLElement)target.focus({preventScroll:true});
+      }else{
+        closeAdminInlineOperation(panel);
       }
       resolve(value);
     };
@@ -493,7 +502,7 @@ function confirmAdminRecordReview(title, rows, extraContent = "") {
     panel.__adminInlineEscape=onEscape;
     $("#admin-record-review-confirm")?.addEventListener("click",onConfirm,{once:true});
     $("#admin-record-review-close")?.addEventListener("click",onCancel,{once:true});
-    openAdminInlineOperation(panel,{module:$("#dashboard")?.dataset.activeModule||"credits",view:"record-review"});
+    if(!restoreProductEditor)openAdminInlineOperation(panel,{module:dashboard?.dataset.activeModule||"credits",view:"record-review"});
   });
 }
 
@@ -3236,47 +3245,50 @@ function closeProductEditorUI(){
   if(editor.hidden)return;
   void discardNewProductImages();
   editor.hidden=true;
+  $("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-product-editor-close"));
   editingId=null;
   const returnTarget=editorReturnFocus;
   editorReturnFocus=null;
-  if(returnTarget instanceof HTMLElement&&returnTarget.isConnected)returnTarget.focus();
+  if(returnTarget instanceof HTMLElement&&returnTarget.isConnected&&returnTarget.getClientRects().length)returnTarget.focus();
   else $("#new-product")?.focus();
 }
 
-function alignFocusedProductEditorField(){
+
+let productEditorFocusViewportFrame=0;
+function ensureProductEditorFocusedFieldVisible(){
   const editor=$("#product-editor");
-  const scroller=$("#product-form-scroll");
-  const target=document.activeElement;
-  if(!editor||editor.hidden||!scroller||!(target instanceof HTMLElement)||!editor.contains(target)||!scroller.contains(target))return;
-  const containerRect=scroller.getBoundingClientRect();
-  const targetRect=target.getBoundingClientRect();
-  const inset=12;
-  if(targetRect.bottom>containerRect.bottom-inset){
-    scroller.scrollTop+=targetRect.bottom-(containerRect.bottom-inset);
-  }else if(targetRect.top<containerRect.top+inset){
-    scroller.scrollTop-=containerRect.top+inset-targetRect.top;
+  const focused=document.activeElement;
+  if(!editor||editor.hidden||!(focused instanceof HTMLElement)||!editor.contains(focused))return;
+  const viewport=window.visualViewport;
+  const viewportTop=Math.max(0,Number(viewport?.offsetTop)||0);
+  const viewportHeight=Math.max(0,Number(viewport?.height)||window.innerHeight||document.documentElement.clientHeight);
+  const margin=12;
+  const focusedBounds=focused.getBoundingClientRect();
+  const visibleTop=viewportTop+margin;
+  const visibleBottom=viewportTop+viewportHeight-margin;
+  let scrollDelta=0;
+  if(focusedBounds.bottom>visibleBottom)scrollDelta=focusedBounds.bottom-visibleBottom;
+  else if(focusedBounds.top<visibleTop)scrollDelta=focusedBounds.top-visibleTop;
+  if(Math.abs(scrollDelta)>1){
+    const scrollRoot=document.scrollingElement||document.documentElement;
+    scrollRoot.scrollTop=Math.max(0,scrollRoot.scrollTop+scrollDelta);
   }
 }
-function syncAdminVisualViewport(){
-  const viewport=window.visualViewport;
-  const height=Number(viewport?.height)||window.innerHeight||document.documentElement.clientHeight;
-  const offsetTop=Math.max(0,Number(viewport?.offsetTop)||0);
-  const layoutHeight=Math.max(0,Number(document.documentElement.clientHeight)||window.innerHeight||height);
-  const bottomInset=Math.max(0,layoutHeight-(offsetTop+height));
-  document.documentElement.style.setProperty("--admin-visual-viewport-height",Math.round(height*100)/100+"px");
-  document.documentElement.style.setProperty("--admin-visual-viewport-offset-top",Math.round(offsetTop*100)/100+"px");
-  document.documentElement.style.setProperty("--admin-visual-viewport-bottom-inset",Math.round(bottomInset*100)/100+"px");
-  requestAnimationFrame(()=>requestAnimationFrame(alignFocusedProductEditorField));
+function scheduleProductEditorFocusViewportSync(){
+  if(productEditorFocusViewportFrame)cancelAnimationFrame(productEditorFocusViewportFrame);
+  productEditorFocusViewportFrame=requestAnimationFrame(()=>{
+    productEditorFocusViewportFrame=0;
+    ensureProductEditorFocusedFieldVisible();
+  });
 }
-window.addEventListener("resize",syncAdminVisualViewport,{passive:true});
-window.visualViewport?.addEventListener("resize",syncAdminVisualViewport,{passive:true});
-window.visualViewport?.addEventListener("scroll",syncAdminVisualViewport,{passive:true});
+window.addEventListener("resize",scheduleProductEditorFocusViewportSync,{passive:true});
+window.visualViewport?.addEventListener("resize",scheduleProductEditorFocusViewportSync,{passive:true});
+window.visualViewport?.addEventListener("scroll",scheduleProductEditorFocusViewportSync,{passive:true});
 document.addEventListener("focusin",event=>{
   if(event.target instanceof HTMLElement&&event.target.closest("#product-editor")){
-    requestAnimationFrame(alignFocusedProductEditorField);
+    scheduleProductEditorFocusViewportSync();
   }
 });
-syncAdminVisualViewport();
 window.addEventListener("popstate",()=>{
   if(productEditorBackRestorePending){
     productEditorBackRestorePending=false;
@@ -3363,6 +3375,7 @@ function openEditor(product=null) {
     productEditorHistoryOpen=true;
   }
   editor.hidden=false;
+  $("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-product-editor-open"));
   $("#product-form-scroll").scrollTop=0;
   editor.scrollIntoView({behavior:"smooth",block:"start"});
   const firstField=form.querySelector('input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])');
@@ -5527,15 +5540,7 @@ document.addEventListener("keydown",event=>{
     if(nestedDialogOpen)return;
     event.preventDefault();
     $("#cancel-editor").click();
-    return;
   }
-  if(event.key!=="Tab"||!editor.contains(document.activeElement))return;
-  const focusable=[...editor.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
-    .filter(element=>element.getClientRects().length>0);
-  if(!focusable.length){event.preventDefault();editor.focus();return;}
-  const first=focusable[0],last=focusable[focusable.length-1];
-  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
-  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 });
 $("#template-category").addEventListener("change",()=>{
   syncTemplateCategoryFields();
@@ -5808,7 +5813,7 @@ $("#product-form").addEventListener("submit",async event=>{
       previewUrls.forEach(url=>URL.revokeObjectURL(url));
     });
     if(productEditorHistoryOpen){productEditorHistoryOpen=false;history.back();}
-    $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
+    $("#product-editor").hidden=true;$("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-product-editor-close"));editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
     try{
       await refresh();
       message("#admin-message","Producto guardado correctamente.");

@@ -1,0 +1,158 @@
+/* MAISON JB — full-page Admin views (no floating product editor). */
+.admin-body #product-editor:not([hidden]) {
+  position: relative !important;
+  inset: auto !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  width: min(100%, 1180px) !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 auto 24px !important;
+  padding: clamp(14px, 2.2vw, 24px) !important;
+  overflow: visible !important;
+  overscroll-behavior: auto !important;
+  z-index: auto !important;
+  pointer-events: auto;
+  box-shadow: none !important;
+  border-radius: 14px;
+}
+.admin-body #product-editor .product-form {
+  display: grid !important;
+  gap: 16px !important;
+  min-width: 0;
+}
+.admin-body #product-editor .product-form-scroll {
+  flex: initial !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: clamp(10px, 1.6vw, 18px) 2px !important;
+  overflow: visible !important;
+  overscroll-behavior: auto !important;
+  -webkit-overflow-scrolling: auto !important;
+  scroll-padding-block-end: 16px !important;
+}
+.admin-body #product-editor .product-form-actions {
+  position: static !important;
+  inset: auto !important;
+  z-index: auto !important;
+  display: grid !important;
+  flex: initial !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 8px 0 0 !important;
+  padding: 14px 0 0 !important;
+  border-top: 1px solid rgba(212,175,55,.22);
+  background: transparent !important;
+}
+.admin-body #product-editor .product-form-actions .product-wizard-actions__spacer {
+  display: none !important;
+}
+.admin-body #product-editor .product-form-actions button[type="submit"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 48px;
+}
+.admin-body #product-editor .product-form-actions .form-message {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.admin-body #product-editor .product-editor-header {
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(212,175,55,.2);
+}
+.admin-body #product-editor .product-editor-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-width: 170px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid rgba(212,175,55,.42);
+  border-radius: 9px;
+  background: #30242A;
+  color: #F3EEE9;
+  font: inherit;
+  font-weight: 700;
+}
+.admin-body #product-editor .product-editor-close:hover,
+.admin-body #product-editor .product-editor-close:focus-visible {
+  border-color: #D4AF37;
+  outline: 2px solid rgba(212,175,55,.35);
+  outline-offset: 2px;
+}
+.admin-body #product-editor .product-form-fields {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-body .admin-inline-operation:not([hidden]) {
+  position: static !important;
+  width: min(100%, 1120px);
+  max-width: 100%;
+  max-height: none;
+  margin-inline: auto;
+  overflow: visible;
+  scroll-margin-top: 18px;
+}
+.admin-body .admin-inline-operation [data-admin-inline-close] {
+  min-width: 112px;
+  min-height: 44px;
+  white-space: normal;
+}
+@media (max-width: 650px) {
+  .admin-body #product-editor:not([hidden]) {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 18px !important;
+    padding: 12px !important;
+  }
+  .admin-body #product-editor .product-editor-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .admin-body #product-editor .product-editor-close {
+    width: 100%;
+  }
+  .admin-body #product-editor .product-form-fields,
+  .admin-body #product-editor .product-form-fields .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-body #product-editor .product-form-actions {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .admin-body #product-editor .product-form-actions button {
+    width: 100%;
+    min-height: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-body #product-editor,
+  .admin-body .admin-inline-operation {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+
+
+/* The Dashboard pseudo-element was the old modal backdrop. Full-page views
+   must not leave a fixed layer above the Catalog controls. */
+#dashboard::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

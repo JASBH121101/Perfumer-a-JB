@@ -9,6 +9,7 @@ const storeScript = await readFile(new URL("../public/assets/store.js", import.m
 const historyScript = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+const fullPageStyles = await readFile(new URL("../public/assets/admin-full-page-views.css", import.meta.url), "utf8");
 
 const routes = ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"];
 const physicalPanels = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings", "security", "creative"];
@@ -35,7 +36,7 @@ test("Admin exposes fourteen logical routes over ten physical panels, with Secur
   assert.match(html, /id="admin-nav-security"[^>]*data-admin-nav="security"[^>]*aria-controls="admin-panel-security"/u);
   assert.match(html, /id="admin-panel-security"[^>]*data-admin-panel="security"[^>]*role="region"/u);
   assert.match(html, /admin-navigation\.js\?v=20261224-creative-lazy-v1&security-panel=20261221-security-panel-v3/u);
-  assert.match(html, /admin-catalog-navigation\.js\?v=20261221-purchases-pdf-bundles-v2/u);
+  assert.match(html, /admin-catalog-navigation\.js\?v=20261225-full-page-navigation-v2/u);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -154,19 +155,22 @@ test("Module navigation provides working catalog-to-sales and sales-to-inventory
   assert.match(script, /jb:admin-module-change[\s\S]*?ensureSalesLoaded\(\)/u);
 });
 
-test("Compact navigation adapts to mobile and keeps the product editor in an overlay", () => {
+test("Compact navigation adapts to mobile while the product editor uses normal page flow", () => {
   assert.match(styles, /\.admin-nav\{[^}]*position:sticky/s);
   assert.match(styles, /@media\(max-width:650px\)/);
   assert.match(styles, /\.admin-nav\{[^}]*position:fixed/s);
-  assert.match(styles, /#product-editor:not\(\[hidden\]\)\{[^}]*position:fixed/s);
+  assert.match(fullPageStyles, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position: relative !important/u);
+  assert.match(fullPageStyles, /height: auto !important[\s\S]*?max-height: none !important/u);
+  assert.doesNotMatch(fullPageStyles, /#product-editor:not\(\[hidden\]\)[^}]*position: fixed/u);
 });
 
-test("Product editor exposes dialog semantics, traps Tab and returns focus on close", () => {
-  assert.match(html, /id="product-editor"[^>]*role="dialog" aria-modal="true" aria-labelledby="editor-title"/);
+test("Product editor exposes accessible Catalog subview semantics and returns focus on close", () => {
+  assert.match(html, /id="product-editor"[^>]*data-catalog-view="product-editor" role="region" aria-labelledby="editor-title"/u);
+  assert.doesNotMatch(html, /id="product-editor"[^>]*aria-modal="true"/u);
   assert.match(script, /editorReturnFocus=document\.activeElement/);
   assert.match(script, /event\.key==="Escape"/);
-  assert.match(script, /event\.shiftKey&&document\.activeElement===first/);
-  assert.match(script, /returnTarget\.focus\(\)/);
+  assert.doesNotMatch(script, /event\.shiftKey&&document\.activeElement===first/);
+  assert.match(script, /returnTarget\.getClientRects\(\)\.length/);
   assert.match(script, /restoreProductEditorFocus\(\);[\s\S]*?await refresh\(\);/);
   assert.match(script, /catch\(refreshError\)[\s\S]*?Producto guardado, pero no se pudo actualizar la lista/u);
   assert.match(script, /focus\(\{preventScroll:true\}\)/);
@@ -247,7 +251,8 @@ test("Admin defers PDF code and sales requests until their sections are used", (
 
 
 test("Add-product trigger is an explicit, guarded action registered beside the editor", () => {
-  assert.match(html, /<button id="new-product" type="button"[^>]*aria-haspopup="dialog" aria-controls="product-editor"/u);
+  assert.match(html, /<button id="new-product" type="button"[^>]*aria-controls="product-editor"/u);
+  assert.doesNotMatch(html, /id="new-product"[^>]*aria-haspopup="dialog"/u);
   assert.match(script, /function handleNewProductClick\(event\)[\s\S]*?event\.preventDefault\(\)[\s\S]*?openEditor\(\)[\s\S]*?catch \(error\)/u);
   assert.match(script, /const newProductButton = \$\("#new-product"\);[\s\S]*?newProductButton\.addEventListener\("click", handleNewProductClick\)/u);
   assert.ok(script.indexOf("function openEditor(") < script.indexOf("function handleNewProductClick("));

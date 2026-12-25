@@ -152,7 +152,7 @@ test("Home navigation, local QR/backup controls and security read-only refreshes
 
 test("Home quick-create and Admin auxiliary refresh controls have real browser assertions", () => {
   assert.match(productWizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
-  assert.match(audit,/Home quick-create action navigates into Catalog Products/u);
+  assert.match(audit,/Home quick-create navigates into Catalog, opens the full-page product editor and restores Products on return/u);
   assert.match(audit,/Tapping the mobile navigation backdrop closes the drawer/u);
   assert.match(audit,/Public orders refresh button completes a read-only GET/u);
   assert.match(audit,/After-sales refresh button completes both synthetic read-only loads/u);
@@ -163,12 +163,21 @@ test("Home quick-create and Admin auxiliary refresh controls have real browser a
   assert.match(audit,/Public catalog QR generates an SVG locally/u);
 });
 
-test("Functional audit covers fourteen logical routes, modal, forms, PDF and exports", () => {
+test("Functional audit covers fourteen logical routes, full-page views, forms, PDF and exports", () => {
   for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
+  assert.match(audit, /fieldsUseDocumentFlow/);
+  assert.match(audit, /footerWithinEditor/);
+  assert.ok(audit.includes("documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24"));
+  assert.match(audit, /editor.getAttribute\("role"\),"region"/);
+  assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
+  assert.match(audit, /panelUsesDocumentFlow:scrollStyle.position!=="fixed"&&scrollStyle.overflowY==="visible"/);
+  assert.ok(audit.includes("documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24"));
+  assert.match(audit, /editor.getAttribute\("role"\),"region"/);
+  assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
   assert.match(audit, /CSV export downloads the expected column header/);
@@ -330,12 +339,13 @@ test("Browser audit permits only authenticated operating expense installment wri
   assert.ok(audit.includes('assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
-test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
+test("Browser audit verifies the product editor uses document flow and keeps Save reachable", () => {
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
-  assert.ok(audit.includes("footerPositionStable:Math.abs(before.top-after.top)<=1"));
-  assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
+  assert.match(audit, /const activeFormAction=await page\.locator\("\[data-product-wizard-next\]"\)\.isVisible\(\)/u);
+  assert.ok(audit.includes('fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed"'));
+  assert.match(audit, /Product editor keeps the active step action in normal document flow and reachable by page scrolling/u);
 });
 
 test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
@@ -619,7 +629,7 @@ test("Home navigation, local QR/backup controls and security read-only refreshes
 
 test("Home quick-create and Admin auxiliary refresh controls have real browser assertions", () => {
   assert.match(productWizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
-  assert.match(audit,/Home quick-create action navigates into Catalog Products/u);
+  assert.match(audit,/Home quick-create navigates into Catalog, opens the full-page product editor and restores Products on return/u);
   assert.match(audit,/Tapping the mobile navigation backdrop closes the drawer/u);
   assert.match(audit,/Public orders refresh button completes a read-only GET/u);
   assert.match(audit,/After-sales refresh button completes both synthetic read-only loads/u);
@@ -630,12 +640,17 @@ test("Home quick-create and Admin auxiliary refresh controls have real browser a
   assert.match(audit,/Public catalog QR generates an SVG locally/u);
 });
 
-test("Functional audit covers fourteen logical routes, modal, forms, PDF and exports", () => {
+test("Functional audit covers fourteen logical routes, full-page product editor, forms, PDF and exports", () => {
   for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
+  assert.match(audit, /fieldsUseDocumentFlow/);
+  assert.match(audit, /footerWithinEditor/);
+  assert.ok(audit.includes("documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24"));
+  assert.match(audit, /editor.getAttribute\("role"\),"region"/);
+  assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
   assert.match(audit, /CSV export downloads the expected column header/);
@@ -797,12 +812,13 @@ test("Browser audit permits only authenticated operating expense installment wri
   assert.ok(audit.includes('assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
-test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
+test("Browser audit verifies the product editor uses document flow and keeps Save reachable", () => {
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
-  assert.ok(audit.includes("footerPositionStable:Math.abs(before.top-after.top)<=1"));
-  assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
+  assert.match(audit, /const activeFormAction=await page\.locator\("\[data-product-wizard-next\]"\)\.isVisible\(\)/u);
+  assert.ok(audit.includes('fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed"'));
+  assert.match(audit, /Product editor keeps the active step action in normal document flow and reachable by page scrolling/u);
 });
 
 test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
@@ -1085,7 +1101,7 @@ test("Home navigation, local QR/backup controls and security read-only refreshes
 
 test("Home quick-create and Admin auxiliary refresh controls have real browser assertions", () => {
   assert.match(productWizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
-  assert.match(audit,/Home quick-create action navigates into Catalog Products/u);
+  assert.match(audit,/Home quick-create navigates into Catalog, opens the full-page product editor and restores Products on return/u);
   assert.match(audit,/Tapping the mobile navigation backdrop closes the drawer/u);
   assert.match(audit,/Public orders refresh button completes a read-only GET/u);
   assert.match(audit,/After-sales refresh button completes both synthetic read-only loads/u);
@@ -1096,12 +1112,17 @@ test("Home quick-create and Admin auxiliary refresh controls have real browser a
   assert.match(audit,/Public catalog QR generates an SVG locally/u);
 });
 
-test("Functional audit covers fourteen logical routes, modal, forms, PDF and exports", () => {
+test("Functional audit covers fourteen logical routes, full-page product editor, forms, PDF and exports", () => {
   for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
+  assert.match(audit, /fieldsUseDocumentFlow/);
+  assert.match(audit, /footerWithinEditor/);
+  assert.ok(audit.includes("documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24"));
+  assert.match(audit, /editor.getAttribute\("role"\),"region"/);
+  assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
   assert.match(audit, /CSV export downloads the expected column header/);
@@ -1263,12 +1284,13 @@ test("Browser audit permits only authenticated operating expense installment wri
   assert.ok(audit.includes('assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
-test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
+test("Browser audit verifies the product editor uses document flow and keeps Save reachable", () => {
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
-  assert.ok(audit.includes("footerPositionStable:Math.abs(before.top-after.top)<=1"));
-  assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
+  assert.match(audit, /const activeFormAction=await page\.locator\("\[data-product-wizard-next\]"\)\.isVisible\(\)/u);
+  assert.ok(audit.includes('fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed"'));
+  assert.match(audit, /Product editor keeps the active step action in normal document flow and reachable by page scrolling/u);
 });
 
 test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
