@@ -295,6 +295,8 @@ assert.equal(await standalonePage.evaluate(()=>sessionStorage.getItem("jb_sessio
     await standalonePage.locator("#product-form button[type=submit]").click();
     const recordReview=standalonePage.locator("#admin-record-review-dialog");
     await recordReview.waitFor({state:"visible",timeout:5000});
+    assert.equal(await recordReview.getAttribute("role"),"region","Product review must use full-page region semantics");
+    assert.equal(await recordReview.getAttribute("data-catalog-view"),"product-review");
     assert.equal(await editor.isVisible(),false,"Product editor must be suspended while its full-page review is active");
     assert.match(await recordReview.locator("#admin-record-review-title").innerText(),/Verificar nuevo producto/u);
     assert.ok((await recordReview.locator("#admin-record-review-content").innerText()).includes("QA PWA Product Create Success"));
