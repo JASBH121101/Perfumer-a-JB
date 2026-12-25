@@ -93,6 +93,8 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/product-image-studio.js");
     await cache.delete("/assets/product-image-background-removal.js");
     await cache.delete("/assets/inventory-metrics.js");
+    // Remove every cached query-string variant so installed PWAs fetch the refreshed analytics module.
+    await cache.delete("/assets/jb-analytics-admin.js",{ignoreSearch:true});
     await cache.addAll(STATIC_ASSETS);
     await self.skipWaiting();
   })());
