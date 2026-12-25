@@ -587,13 +587,20 @@ await context.addInitScript(()=>{
   assert.equal(await page.locator(".admin-home-secondary").evaluate(node=>node.open),false,"Secondary dashboard details must start collapsed on mobile");
   check("Mobile dashboard prioritizes four daily actions and collapses secondary information");
   await page.locator("#admin-quick-new-product").click();
-  await page.locator("#catalog-products-view").waitFor({state:"visible",timeout:8000});
-  await page.locator("#product-editor").waitFor({state:"visible",timeout:8000});
+  const quickCreateEditor=page.locator("#product-editor");
+  await quickCreateEditor.waitFor({state:"visible",timeout:8000});
   assert.equal(await page.locator("#dashboard").getAttribute("data-active-route"),"catalog",
     "The home quick-create action must navigate to Catalog before opening the product editor.");
+  assert.equal(await quickCreateEditor.getAttribute("role"),"region",
+    "The quick-create editor must be a full-page region, not a modal.");
+  assert.equal(await quickCreateEditor.getAttribute("data-catalog-view"),"product-editor",
+    "The quick-create action must open the dedicated full-page Catalog editor subview.");
+  assert.equal(await page.locator("#catalog-products-view").isVisible(),false,
+    "The Products list must be hidden while the full-page product editor is active.");
   await page.locator("#cancel-editor").click();
-  await page.locator("#product-editor").waitFor({state:"hidden",timeout:5000});
-  check("Home quick-create action navigates into Catalog Products and opens the real product editor");
+  await quickCreateEditor.waitFor({state:"hidden",timeout:5000});
+  await page.locator("#catalog-products-view").waitFor({state:"visible",timeout:5000});
+  check("Home quick-create navigates into Catalog, opens the full-page product editor and restores Products on return");
   await page.waitForFunction(()=>document.querySelector(".admin-nav")?.dataset.initialized==="true",null,{timeout:10000});
   const nav=page.locator(".admin-nav");
   const openMobileNavigation=async()=>{
