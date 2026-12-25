@@ -152,7 +152,7 @@ test("Home navigation, local QR/backup controls and security read-only refreshes
 
 test("Home quick-create and Admin auxiliary refresh controls have real browser assertions", () => {
   assert.match(productWizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
-  assert.match(audit,/Home quick-create action navigates into Catalog Products/u);
+  assert.match(audit,/Home quick-create navigates into Catalog, opens the full-page product editor and restores Products on return/u);
   assert.match(audit,/Tapping the mobile navigation backdrop closes the drawer/u);
   assert.match(audit,/Public orders refresh button completes a read-only GET/u);
   assert.match(audit,/After-sales refresh button completes both synthetic read-only loads/u);
@@ -163,7 +163,7 @@ test("Home quick-create and Admin auxiliary refresh controls have real browser a
   assert.match(audit,/Public catalog QR generates an SVG locally/u);
 });
 
-test("Functional audit covers fourteen logical routes, modal, forms, PDF and exports", () => {
+test("Functional audit covers fourteen logical routes, full-page views, forms, PDF and exports", () => {
   for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
@@ -619,7 +619,7 @@ test("Home navigation, local QR/backup controls and security read-only refreshes
 
 test("Home quick-create and Admin auxiliary refresh controls have real browser assertions", () => {
   assert.match(productWizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
-  assert.match(audit,/Home quick-create action navigates into Catalog Products/u);
+  assert.match(audit,/Home quick-create navigates into Catalog, opens the full-page product editor and restores Products on return/u);
   assert.match(audit,/Tapping the mobile navigation backdrop closes the drawer/u);
   assert.match(audit,/Public orders refresh button completes a read-only GET/u);
   assert.match(audit,/After-sales refresh button completes both synthetic read-only loads/u);
@@ -1085,7 +1085,7 @@ test("Home navigation, local QR/backup controls and security read-only refreshes
 
 test("Home quick-create and Admin auxiliary refresh controls have real browser assertions", () => {
   assert.match(productWizard,/admin-quick-new-product[\s\S]*?data-admin-nav="catalog"[\s\S]*?data-catalog-open="products"[\s\S]*?#new-product/u);
-  assert.match(audit,/Home quick-create action navigates into Catalog Products/u);
+  assert.match(audit,/Home quick-create navigates into Catalog, opens the full-page product editor and restores Products on return/u);
   assert.match(audit,/Tapping the mobile navigation backdrop closes the drawer/u);
   assert.match(audit,/Public orders refresh button completes a read-only GET/u);
   assert.match(audit,/After-sales refresh button completes both synthetic read-only loads/u);
