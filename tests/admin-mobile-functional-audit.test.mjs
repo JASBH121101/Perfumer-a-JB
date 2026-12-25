@@ -171,11 +171,11 @@ test("Functional audit covers fourteen logical routes, full-page views, forms, P
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
   assert.match(audit, /fieldsUseDocumentFlow/);
   assert.match(audit, /footerWithinEditor/);
-  assert.match(audit, /documentCanScroll:true/);
+  assert.match(audit, /documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24/);
   assert.match(audit, /editor.getAttribute\("role"\),"region"/);
   assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
-  assert.match(audit, /panelUsesDocumentFlow:true/);
-  assert.match(audit, /documentCanScroll:true/);
+  assert.match(audit, /panelUsesDocumentFlow:scrollStyle.position!=="fixed"&&scrollStyle.overflowY==="visible"/);
+  assert.match(audit, /documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24/);
   assert.match(audit, /editor.getAttribute\("role"\),"region"/);
   assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
@@ -339,12 +339,12 @@ test("Browser audit permits only authenticated operating expense installment wri
   assert.ok(audit.includes('assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
-test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
+test("Browser audit verifies the product editor uses document flow and keeps Save reachable", () => {
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
-  assert.ok(audit.includes("footerPositionStable:Math.abs(before.top-after.top)<=1"));
-  assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
+  assert.ok(audit.includes("fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed""));
+  assert.match(audit, /Product editor keeps Save in normal document flow and reachable by page scrolling/u);
 });
 
 test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
@@ -647,7 +647,7 @@ test("Functional audit covers fourteen logical routes, full-page product editor,
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
   assert.match(audit, /fieldsUseDocumentFlow/);
   assert.match(audit, /footerWithinEditor/);
-  assert.match(audit, /documentCanScroll:true/);
+  assert.match(audit, /documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24/);
   assert.match(audit, /editor.getAttribute\("role"\),"region"/);
   assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
@@ -811,12 +811,12 @@ test("Browser audit permits only authenticated operating expense installment wri
   assert.ok(audit.includes('assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
-test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
+test("Browser audit verifies the product editor uses document flow and keeps Save reachable", () => {
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
-  assert.ok(audit.includes("footerPositionStable:Math.abs(before.top-after.top)<=1"));
-  assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
+  assert.ok(audit.includes("fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed""));
+  assert.match(audit, /Product editor keeps Save in normal document flow and reachable by page scrolling/u);
 });
 
 test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
@@ -1118,7 +1118,7 @@ test("Functional audit covers fourteen logical routes, full-page product editor,
   assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
   assert.match(audit, /fieldsUseDocumentFlow/);
   assert.match(audit, /footerWithinEditor/);
-  assert.match(audit, /documentCanScroll:true/);
+  assert.match(audit, /documentCanScroll:document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight+24/);
   assert.match(audit, /editor.getAttribute\("role"\),"region"/);
   assert.match(audit, /editor.getAttribute\("data-catalog-view"\),"product-editor"/);
   assert.match(audit, /PDF preview opens accessible design dialog/);
@@ -1282,12 +1282,12 @@ test("Browser audit permits only authenticated operating expense installment wri
   assert.ok(audit.includes('assert.ok(expensePaymentWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
-test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
+test("Browser audit verifies the product editor uses document flow and keeps Save reachable", () => {
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
-  assert.ok(audit.includes("footerPositionStable:Math.abs(before.top-after.top)<=1"));
-  assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
+  assert.ok(audit.includes("fieldsUseDocumentFlow:scrollerStyle.overflowY==="visible"&&scrollerStyle.position!=="fixed""));
+  assert.match(audit, /Product editor keeps Save in normal document flow and reachable by page scrolling/u);
 });
 
 test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
