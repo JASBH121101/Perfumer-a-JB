@@ -3253,6 +3253,42 @@ function closeProductEditorUI(){
   else $("#new-product")?.focus();
 }
 
+
+let productEditorFocusViewportFrame=0;
+function ensureProductEditorFocusedFieldVisible(){
+  const editor=$("#product-editor");
+  const focused=document.activeElement;
+  if(!editor||editor.hidden||!(focused instanceof HTMLElement)||!editor.contains(focused))return;
+  const viewport=window.visualViewport;
+  const viewportTop=Math.max(0,Number(viewport?.offsetTop)||0);
+  const viewportHeight=Math.max(0,Number(viewport?.height)||window.innerHeight||document.documentElement.clientHeight);
+  const margin=12;
+  const focusedBounds=focused.getBoundingClientRect();
+  const visibleTop=viewportTop+margin;
+  const visibleBottom=viewportTop+viewportHeight-margin;
+  let scrollDelta=0;
+  if(focusedBounds.bottom>visibleBottom)scrollDelta=focusedBounds.bottom-visibleBottom;
+  else if(focusedBounds.top<visibleTop)scrollDelta=focusedBounds.top-visibleTop;
+  if(Math.abs(scrollDelta)>1){
+    const scrollRoot=document.scrollingElement||document.documentElement;
+    scrollRoot.scrollTop=Math.max(0,scrollRoot.scrollTop+scrollDelta);
+  }
+}
+function scheduleProductEditorFocusViewportSync(){
+  if(productEditorFocusViewportFrame)cancelAnimationFrame(productEditorFocusViewportFrame);
+  productEditorFocusViewportFrame=requestAnimationFrame(()=>{
+    productEditorFocusViewportFrame=0;
+    ensureProductEditorFocusedFieldVisible();
+  });
+}
+window.addEventListener("resize",scheduleProductEditorFocusViewportSync,{passive:true});
+window.visualViewport?.addEventListener("resize",scheduleProductEditorFocusViewportSync,{passive:true});
+window.visualViewport?.addEventListener("scroll",scheduleProductEditorFocusViewportSync,{passive:true});
+document.addEventListener("focusin",event=>{
+  if(event.target instanceof HTMLElement&&event.target.closest("#product-editor")){
+    scheduleProductEditorFocusViewportSync();
+  }
+});
 window.addEventListener("popstate",()=>{
   if(productEditorBackRestorePending){
     productEditorBackRestorePending=false;
