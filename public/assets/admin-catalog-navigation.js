@@ -5,6 +5,8 @@ function initializeAdminCatalogNavigation() {
   const dashboard = document.querySelector("#dashboard");
   const menu = catalog.querySelector("#catalog-menu");
   const supplierHost = catalog.querySelector("#catalog-suppliers-view");
+  const productEditor = dashboard?.querySelector("#product-editor");
+  if (productEditor && !catalog.contains(productEditor)) catalog.append(productEditor);
   dashboard?.querySelectorAll("[data-admin-inline-catalog-supplier]").forEach(section => {
     supplierHost?.append(section);
   });
@@ -44,10 +46,13 @@ function initializeAdminCatalogNavigation() {
       catalogReturnFocus = null;
     } else {
       const target = catalog.querySelector('[data-catalog-view="' + view + '"]');
-      focus(target?.querySelector("[data-catalog-back]"));
+      focus(target?.querySelector("[data-catalog-back], [data-product-editor-back]") || target);
     }
     catalog.scrollIntoView({ block: "start", behavior: "auto" });
   };
+
+  dashboard?.addEventListener("jb:admin-product-editor-open", () => setCatalogView("product-editor"));
+  dashboard?.addEventListener("jb:admin-product-editor-close", () => setCatalogView("products"));
 
   catalog.querySelectorAll("[data-catalog-open]").forEach(button => {
     button.addEventListener("click", () => {
