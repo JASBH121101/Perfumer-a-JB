@@ -3236,6 +3236,7 @@ function closeProductEditorUI(){
   if(editor.hidden)return;
   void discardNewProductImages();
   editor.hidden=true;
+  $("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-product-editor-close"));
   editingId=null;
   const returnTarget=editorReturnFocus;
   editorReturnFocus=null;
@@ -3243,40 +3244,6 @@ function closeProductEditorUI(){
   else $("#new-product")?.focus();
 }
 
-function alignFocusedProductEditorField(){
-  const editor=$("#product-editor");
-  const scroller=$("#product-form-scroll");
-  const target=document.activeElement;
-  if(!editor||editor.hidden||!scroller||!(target instanceof HTMLElement)||!editor.contains(target)||!scroller.contains(target))return;
-  const containerRect=scroller.getBoundingClientRect();
-  const targetRect=target.getBoundingClientRect();
-  const inset=12;
-  if(targetRect.bottom>containerRect.bottom-inset){
-    scroller.scrollTop+=targetRect.bottom-(containerRect.bottom-inset);
-  }else if(targetRect.top<containerRect.top+inset){
-    scroller.scrollTop-=containerRect.top+inset-targetRect.top;
-  }
-}
-function syncAdminVisualViewport(){
-  const viewport=window.visualViewport;
-  const height=Number(viewport?.height)||window.innerHeight||document.documentElement.clientHeight;
-  const offsetTop=Math.max(0,Number(viewport?.offsetTop)||0);
-  const layoutHeight=Math.max(0,Number(document.documentElement.clientHeight)||window.innerHeight||height);
-  const bottomInset=Math.max(0,layoutHeight-(offsetTop+height));
-  document.documentElement.style.setProperty("--admin-visual-viewport-height",Math.round(height*100)/100+"px");
-  document.documentElement.style.setProperty("--admin-visual-viewport-offset-top",Math.round(offsetTop*100)/100+"px");
-  document.documentElement.style.setProperty("--admin-visual-viewport-bottom-inset",Math.round(bottomInset*100)/100+"px");
-  requestAnimationFrame(()=>requestAnimationFrame(alignFocusedProductEditorField));
-}
-window.addEventListener("resize",syncAdminVisualViewport,{passive:true});
-window.visualViewport?.addEventListener("resize",syncAdminVisualViewport,{passive:true});
-window.visualViewport?.addEventListener("scroll",syncAdminVisualViewport,{passive:true});
-document.addEventListener("focusin",event=>{
-  if(event.target instanceof HTMLElement&&event.target.closest("#product-editor")){
-    requestAnimationFrame(alignFocusedProductEditorField);
-  }
-});
-syncAdminVisualViewport();
 window.addEventListener("popstate",()=>{
   if(productEditorBackRestorePending){
     productEditorBackRestorePending=false;
@@ -3363,6 +3330,7 @@ function openEditor(product=null) {
     productEditorHistoryOpen=true;
   }
   editor.hidden=false;
+  $("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-product-editor-open"));
   $("#product-form-scroll").scrollTop=0;
   editor.scrollIntoView({behavior:"smooth",block:"start"});
   const firstField=form.querySelector('input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])');
@@ -5518,24 +5486,6 @@ $("#cancel-editor").addEventListener("click",()=>{
     return;
   }
   closeProductEditorUI();
-});
-document.addEventListener("keydown",event=>{
-  const editor=$("#product-editor");
-  if(!editor||editor.hidden)return;
-  if(event.key==="Escape"){
-    const nestedDialogOpen=[...document.querySelectorAll("dialog[open]")].some(dialog=>!editor.contains(dialog));
-    if(nestedDialogOpen)return;
-    event.preventDefault();
-    $("#cancel-editor").click();
-    return;
-  }
-  if(event.key!=="Tab"||!editor.contains(document.activeElement))return;
-  const focusable=[...editor.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
-    .filter(element=>element.getClientRects().length>0);
-  if(!focusable.length){event.preventDefault();editor.focus();return;}
-  const first=focusable[0],last=focusable[focusable.length-1];
-  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
-  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 });
 $("#template-category").addEventListener("change",()=>{
   syncTemplateCategoryFields();
