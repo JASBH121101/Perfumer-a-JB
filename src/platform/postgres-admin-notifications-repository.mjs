@@ -127,6 +127,22 @@ export class PostgresAdminNotificationsRepository {
     `).bind(id).run();
   }
 
+  async listOperationalRecipientIds() {
+    const rows = await this.database.prepare(`
+      SELECT DISTINCT u.id
+      FROM admin_users u
+      LEFT JOIN admin_user_roles ur ON ur.user_id = u.id
+      LEFT JOIN admin_roles r ON r.role_key = ur.role_key
+      WHERE u.is_active = 1
+        AND (
+          u.is_owner = 1
+          OR COALESCE(r.permissions_json, '[]'::jsonb) ? 'orders.read'
+        )
+      ORDER BY u.id
+    `).all();
+    return (rows?.results ?? rows ?? []).map(row => String(row.id)).filter(Boolean);
+  }
+
   async createNotification(input) {
     const allowedTypes = new Set([
       "advisor_requested", "manual_handoff", "complaint", "payment_proof",
