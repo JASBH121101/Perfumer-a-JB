@@ -26,6 +26,8 @@ import { verifyMetaWebhookChallenge, verifyMetaWebhookSignature } from "../autom
 import { processMetaWebhookPayload } from "../automation/meta-webhook-processor.mjs";
 import { PostgresAutomationRepository } from "../platform/postgres-automation-repository.mjs";
 import { PostgresAdminNotificationsRepository, AdminNotificationSubscriptionConflictError } from "../platform/postgres-admin-notifications-repository.mjs";
+import { PostgresAutomationRepository } from "../platform/postgres-automation-repository.mjs";
+import { dispatchPendingAutomationAdminAlerts } from "../platform/automation-admin-alert-dispatcher.mjs";
 import { getWebPushConfig, normalizePushSubscription, sendWebPushNotification } from "../platform/admin-web-push.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
 import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
@@ -2426,7 +2428,52 @@ export async function handleRequest(request, env, { clock } = {}) {
   throw new HttpError(404, "api_route_not_found", "API route was not found");
 }
 
+export async function dispatchScheduledAutomationAlerts(env, { clock } = {}) {
+  const now = nowFrom(clock);
+  let requestEnv = env || {};
+  let client = null;
+  try {
+    if (!requestEnv.DB && requestEnv.DATABASE_URL) {
+      const { Client } = await import("@neondatabase/serverless");
+      client = new Client(requestEnv.DATABASE_URL);
+      await client.connect();
+      requestEnv = { ...requestEnv, DB: new NeonDatabase(client) };
+    }
+    const database = requireDatabase(requestEnv);
+    return await dispatchPendingAutomationAdminAlerts({
+      automationRepository: new PostgresAutomationRepository(database, { clock: () => now }),
+      notificationsRepository: new PostgresAdminNotificationsRepository(database, { clock: () => now }),
+      env: requestEnv,
+      clock: () => now,
+      limit: 25,
+      maxAttempts: 10,
+    });
+  } finally {
+    if (client) {
+      try { await client.end(); } catch {}
+    }
+  }
+}
+
 export default {
+  async scheduled(controller, env) {
+    try {
+      const result = await dispatchScheduledAutomationAlerts(env);
+      console.log(JSON.stringify({
+        level: "info",
+        event: "automation_admin_alert_dispatch",
+        scheduledTime: Number.isFinite(Number(controller?.scheduledTime)) ? Number(controller.scheduledTime) : null,
+        ...result,
+      }));
+    } catch (error) {
+      console.error(JSON.stringify({
+        level: "error",
+        event: "automation_admin_alert_dispatch_failed",
+        message: error instanceof Error ? error.message : "Unknown alert dispatch error",
+      }));
+      throw error;
+    }
+  },
   async fetch(request, env) {
     const requestStartedAt = performance.now();
     const url = new URL(request.url);
