@@ -7,6 +7,41 @@ import {
   sendWebPushNotification,
 } from "../src/platform/admin-web-push.mjs";
 
+function fromBase64Url(value) {
+  const normalized = String(value).replace(/-/gu, "+").replace(/_/gu, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+function concatBytes(...parts) {
+  const size = parts.reduce((sum, part) => sum + part.length, 0);
+  const result = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    result.set(part, offset);
+    offset += part.length;
+  }
+  return result;
+}
+
+async function hkdfExtract(salt, inputKeyMaterial) {
+  const key = await crypto.subtle.importKey("raw", salt, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, inputKeyMaterial));
+}
+
+async function hkdfExpand(prk, info, length) {
+  const key = await crypto.subtle.importKey("raw", prk, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const blocks = [];
+  let previous = new Uint8Array();
+  let total = 0;
+  for (let counter = 1; total < length; counter += 1) {
+    previous = new Uint8Array(await crypto.subtle.sign("HMAC", key, concatBytes(previous, info, new Uint8Array([counter]))));
+    blocks.push(previous);
+    total += previous.length;
+  }
+  return concatBytes(...blocks).slice(0, length);
+}
+
 function toBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -34,6 +69,10 @@ async function fixtures() {
       expirationTime: null,
       keys: { p256dh: toBase64Url(receiverPublic), auth: toBase64Url(auth) },
     },
+    receiverPrivateKey: receiver.privateKey,
+    receiverPublicKey: receiverPublic,
+    receiverAuthSecret: auth,
+    vapidPublicKey: publicKey,
     env: {
       WEB_PUSH_VAPID_PUBLIC_KEY: toBase64Url(publicKey),
       WEB_PUSH_VAPID_PRIVATE_KEY: toBase64Url(privateKey),
@@ -79,6 +118,50 @@ test("Web Push encryption emits an aes128gcm record with salt, record size and e
   assert.deepEqual([...body.slice(16, 20)], [0, 0, 16, 0]);
 });
 
+test("Web Push aes128gcm payload decrypts with the receiving device keys", async () => {
+  const { subscription, receiverPrivateKey, receiverPublicKey, receiverAuthSecret } = await fixtures();
+  const payload = { title: "MAISON JB", body: "Hay una notificación pendiente." };
+  const body = await encryptWebPushPayload(subscription, payload);
+  const salt = body.slice(0, 16);
+  const recordSize = body.slice(16, 20);
+  const keyIdLength = body[20];
+  const serverPublicKey = body.slice(21, 21 + keyIdLength);
+  const cipherText = body.slice(21 + keyIdLength);
+  assert.deepEqual([...recordSize], [0, 0, 16, 0]);
+  assert.equal(keyIdLength, 65);
+
+  const serverKey = await crypto.subtle.importKey(
+    "raw",
+    serverPublicKey,
+    { name: "ECDH", namedCurve: "P-256" },
+    false,
+    [],
+  );
+  const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "ECDH", public: serverKey },
+    receiverPrivateKey,
+    256,
+  ));
+  const context = concatBytes(
+    new TextEncoder().encode("WebPush: info\\0"),
+    receiverPublicKey,
+    serverPublicKey,
+  );
+  const authPrk = await hkdfExtract(receiverAuthSecret, sharedSecret);
+  const inputKeyMaterial = await hkdfExpand(authPrk, context, 32);
+  const contentPrk = await hkdfExtract(salt, inputKeyMaterial);
+  const contentKey = await hkdfExpand(contentPrk, new TextEncoder().encode("Content-Encoding: aes128gcm\\0"), 16);
+  const nonce = await hkdfExpand(contentPrk, new TextEncoder().encode("Content-Encoding: nonce\\0"), 12);
+  const aesKey = await crypto.subtle.importKey("raw", contentKey, { name: "AES-GCM" }, false, ["decrypt"]);
+  const plainText = new Uint8Array(await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: nonce, tagLength: 128 },
+    aesKey,
+    cipherText,
+  ));
+  assert.equal(plainText[plainText.length - 1], 2);
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(plainText.slice(0, -1))), payload);
+});
+
 test("VAPID readiness never reports enabled without a valid public and private key and subject", async () => {
   const { env } = await fixtures();
   assert.equal(getWebPushConfig(env).enabled, true);
@@ -107,6 +190,27 @@ test("Push sender signs VAPID, encrypts payload and uses the standard aes128gcm 
   assert.equal(captured.options.headers["Content-Encoding"], "aes128gcm");
   assert.match(captured.options.headers.Authorization, /^vapid t=[A-Za-z0-9_.-]+, k=[A-Za-z0-9_-]+$/u);
   assert.ok(captured.options.body instanceof Uint8Array);
+  const token = captured.options.headers.Authorization.match(/^vapid t=([^,]+), k=/u)?.[1];
+  assert.ok(token, "VAPID JWT is present");
+  const [encodedHeader, encodedPayload, encodedSignature] = token.split(".");
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(fromBase64Url(encodedHeader))), { typ: "JWT", alg: "ES256" });
+  const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(encodedPayload)));
+  assert.equal(claims.aud, "https://fcm.googleapis.com");
+  assert.equal(claims.sub, env.WEB_PUSH_SUBJECT);
+  assert.equal(claims.exp, 1_800_000_000 + 12 * 60 * 60);
+  const signingKey = await crypto.subtle.importKey(
+    "raw",
+    fromBase64Url(env.WEB_PUSH_VAPID_PUBLIC_KEY),
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["verify"],
+  );
+  assert.equal(await crypto.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" },
+    signingKey,
+    fromBase64Url(encodedSignature),
+    new TextEncoder().encode(encodedHeader + "." + encodedPayload),
+  ), true, "VAPID JWT signature verifies with the advertised public key");
 });
 
 test("Push sender reports expired subscriptions for 404 and 410 cleanup", async () => {
