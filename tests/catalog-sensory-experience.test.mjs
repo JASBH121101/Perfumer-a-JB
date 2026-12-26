@@ -108,14 +108,18 @@ test("Product cards show olfactory family, three principal notes and concentrati
   assert.match(card, /product\.availableQuantity/u);
 });
 
-test("La Casa introduces MAISON JB and explains the three WhatsApp ordering steps", () => {
+test("La Casa displays every valid public WhatsApp contact with the primary first", () => {
   assert.match(html, /id="la-casa"/u);
   assert.match(html, /href="#la-casa"/u);
   assert.match(html, /Elegí tu fragancia/u);
   assert.match(html, /Consultá por WhatsApp/u);
   assert.match(html, /Coordiná tu entrega/u);
-  assert.match(html, /<div id="maison-house-whatsapp" class="maison-house-whatsapp-group"/u);\n  assert.match(store, /for \(const \{ contact, url \} of validContacts\)/u);\n  assert.match(store, /validContacts\.length === 1/u);\n  assert.match(css, /\.maison-house-whatsapp-group\{display:flex;flex-wrap:wrap/u);
+  assert.match(html, /<div id="maison-house-whatsapp" class="maison-house-whatsapp-group"/u);
+  assert.match(store, /for \(const \{ contact, url \} of validContacts\)/u);
+  assert.match(store, /validContacts\.length === 1/u);
+  assert.match(store, /houseGroup\.replaceChildren\(fragment\)/u);
   assert.match(store, /\.sort\(\(a, b\) => Number\(b\.primary\) - Number\(a\.primary\)\)/u);
+  assert.match(css, /\.maison-house-whatsapp-group\{display:flex;flex-wrap:wrap/u);
   assert.match(css, /\.maison-house-howto[\s\S]*?grid-template-columns:repeat\(3/u);
   assert.match(css, /@media\(max-width:650px\)[\s\S]*?maison-house-howto\{grid-template-columns:minmax\(0,1fr\)/u);
 });
