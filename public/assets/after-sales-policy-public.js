@@ -11,11 +11,7 @@ function element(tag, className = "", text = "") {
   return item;
 }
 function renderPolicy(policy) {
-  if (!host) return;
-  if (!policy) {
-    host.replaceChildren(element("p", "muted", "Las políticas posventa todavía no están publicadas. Si necesitás ayuda con un pedido, contactanos por WhatsApp desde el catálogo."));
-    return;
-  }
+  if (!host || !policy) return;
   const sections = [
     ["Devoluciones", policy.returnWindowDays, policy.returnTerms],
     ["Cambios", policy.exchangeWindowDays, policy.exchangeTerms],
@@ -25,8 +21,9 @@ function renderPolicy(policy) {
   for (const [title, days, terms] of sections) {
     const section = element("section", "after-sales-policy-card");
     section.append(element("h2", "", title));
-    section.append(element("p", "after-sales-policy-window",
-      days == null ? "Plazo: consultar condiciones" : "Plazo: " + days + " días"));
+    if (days != null) {
+      section.append(element("p", "after-sales-policy-window", "Plazo informado: " + days + " días"));
+    }
     section.append(element("p", "", terms));
     fragment.append(section);
   }
@@ -48,9 +45,12 @@ async function loadPolicy() {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.message || "No se pudieron cargar las políticas.");
+    // Keep the complete, reviewed public policy in the page when no admin policy is published.
+    // A published admin policy may still replace this fallback through the existing editor.
     renderPolicy(result.policy || null);
   } catch {
-    host.replaceChildren(element("p", "muted", "No fue posible cargar las políticas en este momento. Contactanos por WhatsApp desde el catálogo."));
+    // The page already contains the approved public policy, so a temporary API failure
+    // must never replace it with an empty or generic error message.
   }
 }
 void loadPolicy();
