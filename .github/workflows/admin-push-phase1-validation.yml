@@ -1,0 +1,79 @@
+name: MAISON JB Admin Push — Phase 1 validation
+
+on:
+  push:
+    branches:
+      - feature/maison-jb-admin-push-notifications-phase1
+      - main
+    paths:
+      - "src/platform/admin-web-push.mjs"
+      - "src/platform/admin-notification-events.mjs"
+      - "src/platform/postgres-admin-notifications-repository.mjs"
+      - "src/worker/index.mjs"
+      - "public/admin/sw.js"
+      - "public/assets/admin-push-notifications.*"
+      - "migrations/0045_maison_jb_admin_push_notifications.sql"
+      - "tests/admin-web-push.test.mjs"
+      - "tests/admin-notification-events.test.mjs"
+      - "tests/admin-pwa.test.mjs"
+      - "tests/admin-rbac.test.mjs"
+      - "tests/worker-api.test.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/admin-push-phase1-validation.yml"
+  pull_request:
+    branches:
+      - main
+      - "consolidated/maison-jb-visual-qa-20261225"
+    paths:
+      - "src/platform/admin-web-push.mjs"
+      - "src/platform/admin-notification-events.mjs"
+      - "src/platform/postgres-admin-notifications-repository.mjs"
+      - "src/worker/index.mjs"
+      - "public/admin/sw.js"
+      - "public/assets/admin-push-notifications.*"
+      - "migrations/0045_maison_jb_admin_push_notifications.sql"
+      - "tests/admin-web-push.test.mjs"
+      - "tests/admin-notification-events.test.mjs"
+      - "tests/admin-pwa.test.mjs"
+      - "tests/admin-rbac.test.mjs"
+      - "tests/worker-api.test.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/admin-push-phase1-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maison-jb-admin-push-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  admin-push-tests:
+    name: Admin Push contracts, full suite and Worker dry-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Configure Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Test Admin Push and Automation alert contracts
+        run: node --test tests/admin-web-push.test.mjs tests/admin-notification-events.test.mjs tests/admin-pwa.test.mjs tests/admin-rbac.test.mjs tests/worker-api.test.mjs
+
+      - name: Run complete project test suite
+        run: npm test
+
+      - name: Validate Worker bundle without deploying
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/maison-jb-admin-push-worker" --config wrangler.api.toml
