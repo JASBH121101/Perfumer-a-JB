@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   DuplicateAutomationWebhookEventError,
   PostgresAutomationRepository,
@@ -231,4 +232,28 @@ test("Admin alert outbox increments retry attempts and dead-letters after the co
     "notification_persistence_failed",
     "alert-2",
   ]);
+});
+
+
+test("Automation Engine migration indexes every referencing foreign-key column", async () => {
+  const migration = await readFile(new URL("../migrations/0044_maison_jb_automation_engine.sql", import.meta.url), "utf8");
+  const requiredIndexes = [
+    ["idx_automation_flows_created_by", "automation_flows", "created_by"],
+    ["idx_automation_conversations_assigned_admin", "automation_conversations", "assigned_admin_id"],
+    ["idx_automation_messages_rule", "automation_messages", "rule_id"],
+    ["idx_automation_outbox_conversation", "automation_outbox", "conversation_id"],
+    ["idx_automation_flow_runs_flow", "automation_flow_runs", "flow_id"],
+    ["idx_automation_flow_runs_conversation", "automation_flow_runs", "conversation_id"],
+    ["idx_automation_flow_runs_trigger_message", "automation_flow_runs", "trigger_message_id"],
+    ["idx_automation_admin_alert_events_conversation", "automation_admin_alert_events", "conversation_id"],
+    ["idx_automation_admin_alert_events_message", "automation_admin_alert_events", "message_id"],
+  ];
+
+  for (const [index, table, column] of requiredIndexes) {
+    const statement = new RegExp(
+      "CREATE INDEX IF NOT EXISTS " + index + "\\s+ON " + table + "\\s*\\(" + column + "\\)",
+      "u"
+    );
+    assert.match(migration, statement, index + " must support the " + table + "." + column + " foreign key");
+  }
 });
