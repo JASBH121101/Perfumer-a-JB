@@ -1316,13 +1316,15 @@ html[data-theme="light"] body[data-theme="light"][data-storefront-template][data
   }
   body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 18px;
+    align-items: start;
+    gap: 8px;
+    margin-top: 16px;
     font-size: 15px;
   }
   body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes > div {
     min-width: 0;
-    padding: 10px 12px;
+    align-self: start;
+    padding: 8px 10px;
   }
   body[data-storefront-template][data-storefront-campaign] .product-detail-summary .detail-attributes dt {
     font-size: 12px;
