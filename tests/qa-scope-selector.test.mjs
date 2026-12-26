@@ -11,6 +11,8 @@ const availableTests = [
   "tests/customer-account-ui.test.mjs",
   "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
+  "tests/automation-meta-webhooks.test.mjs",
+  "tests/automation-rule-engine.test.mjs",
   "tests/admin-mobile-functional-audit.test.mjs",
   "tests/admin-auth-ui.test.mjs",
   "tests/admin-password-visibility.test.mjs",
