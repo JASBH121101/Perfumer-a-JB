@@ -734,6 +734,17 @@ test("desktop product details increase type and compact spacing without changing
   assert.match(catalogNavigationAudit, /minimumSameRowChipGap === null \|\|[\s\S]*?>= 8/u);
 });
 
+test("product detail attributes use Spanish labels, millilitre units and compact natural-height cards", () => {
+  assert.match(store, /longevity: "Duración estimada"/u);
+  assert.match(detailPage, /key === "volumeMl" \|\| key === "contentMl"/u);
+  assert.match(detailPage, /text \+ " ml"/u);
+  assert.match(shopifyCss, /\.product-detail-summary \.detail-attributes\{[^}]*align-items:start;[^}]*gap:9px/u);
+  assert.match(shopifyCss, /\.product-detail-summary \.detail-attributes>div\{[^}]*align-self:start;[^}]*padding:9px 10px/u);
+  assert.match(globalThemeCss, /\.product-detail-summary \.detail-attributes \{[^}]*align-items: start;[^}]*gap: 8px;[^}]*margin-top: 16px/u);
+  assert.match(globalThemeCss, /\.product-detail-summary \.detail-attributes > div \{[^}]*align-self: start;[^}]*padding: 8px 10px/u);
+  assert.match(shopifyCss, /@media\(max-width:650px\)[\s\S]*?\.product-detail-summary \.detail-attributes\{[^}]*gap:7px 8px;[^}]*margin-top:15px/u);
+});
+
 test("olfactory notes are inset, structured and responsive instead of touching the left edge", () => {
   assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-notes[\s\S]*?padding: 24px clamp\(18px, 2\.2vw, 28px\) 26px/u);
   assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-note-grid[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/u);
