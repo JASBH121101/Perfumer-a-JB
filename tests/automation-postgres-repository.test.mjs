@@ -195,11 +195,20 @@ test("Admin alert outbox returns only due pending rows and supports safe dispatc
   });
   assert.deepEqual(pending, []);
   assert.match(db.prepared.at(-1).sql, /dispatch_status IN \('pending', 'failed'\)/u);
-  assert.match(db.prepared.at(-1).sql, /next_attempt_at <= \?/u);
-  assert.deepEqual(db.prepared.at(-1).values, ["2026-12-25T18:02:00.000Z", 17]);
+  assert.match(db.prepared.at(-1).sql, /dispatch_status = 'processing' AND lease_expires_at <= \?/u);
+  assert.match(db.prepared.at(-1).sql, /FOR UPDATE SKIP LOCKED/u);
+  assert.match(db.prepared.at(-1).sql, /UPDATE automation_admin_alert_events AS alert SET/u);
+  assert.deepEqual(db.prepared.at(-1).values, [
+    "2026-12-25T18:02:00.000Z",
+    "2026-12-25T18:02:00.000Z",
+    17,
+    "2026-12-25T18:07:00.000Z",
+  ]);
 
   assert.equal(await repository.markAdminAlertDispatched("alert-1", "2026-12-25T18:02:01.000Z"), true);
   assert.match(db.statements.at(-1).sql, /dispatch_status = 'dispatched'/u);
+  assert.match(db.statements.at(-1).sql, /lease_expires_at = NULL/u);
+  assert.match(db.statements.at(-1).sql, /dispatch_status = 'processing'/u);
   assert.deepEqual(db.statements.at(-1).values, ["2026-12-25T18:02:01.000Z", "alert-1"]);
 });
 
@@ -214,6 +223,8 @@ test("Admin alert outbox increments retry attempts and dead-letters after the co
   }), true);
   assert.match(db.statements[0].sql, /attempts = attempts \+ 1/u);
   assert.match(db.statements[0].sql, /THEN 'dead_letter' ELSE 'failed'/u);
+  assert.match(db.statements[0].sql, /lease_expires_at = NULL/u);
+  assert.match(db.statements[0].sql, /dispatch_status = 'processing'/u);
   assert.deepEqual(db.statements[0].values, [
     8,
     "2026-12-25T18:03:00.000Z",
