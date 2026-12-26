@@ -164,9 +164,14 @@ export function initializeProductDetailPage(dependencies) {
         value !== null && value !== "" && !(Array.isArray(value) && value.length === 0) &&
         !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key) &&
         !["topNotes","heartNotes","baseNotes","olfactoryNotes"].includes(key))
-        .map(([key, value]) => [key, key === "audience" ? formatProductAudienceLabel(value)
-          : Array.isArray(value) ? value.join(", ")
-          : typeof value === "boolean" ? (value ? "Sí" : "No") : String(value)]);
+        .map(([key, value]) => {
+          if (key === "audience") return [key, formatProductAudienceLabel(value)];
+          if (Array.isArray(value)) return [key, value.join(", ")];
+          if (typeof value === "boolean") return [key, value ? "Sí" : "No"];
+          const text = String(value).trim();
+          const isVolumeAttribute = key === "volumeMl" || key === "contentMl";
+          return [key, isVolumeAttribute && /^\d+(?:[.,]\d+)?$/u.test(text) ? text + " ml" : text];
+        });
       const publicContacts = (Array.isArray(product.contacts) ? product.contacts : [])
         .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
         .map(contact => ({

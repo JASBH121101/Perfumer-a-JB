@@ -9,7 +9,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function createHarness(request, { safeWhatsAppContactUrl = () => null } = {}) {
+function createHarness(request, { safeWhatsAppContactUrl = () => null, attributeLabels = {} } = {}) {
   const detail = {
     innerHTML: "",
     attributes: new Map(),
@@ -28,7 +28,7 @@ function createHarness(request, { safeWhatsAppContactUrl = () => null } = {}) {
     getCatalogCategoryLabel: () => "Perfume",
     getAvailabilityPresentation: () => ({ key: "available", label: "Disponible" }),
     buildProductInquiryMessage: () => "",
-    attributeLabels: {},
+    attributeLabels,
     safeWhatsAppContactUrl,
     getCatalogProducts: () => [],
     onAddToOrder: () => {},
@@ -132,6 +132,35 @@ test("uses a generic WhatsApp label when only one public contact exists", async 
   assert.equal((detail.innerHTML.match(/class="product-whatsapp-button/g) || []).length, 1);
   assert.match(detail.innerHTML, /Consultar por WhatsApp/u);
   assert.doesNotMatch(detail.innerHTML, /WhatsApp Claro/u);
+});
+
+test("formats perfume volume in millilitres and uses the Spanish estimated-longevity label", async () => {
+  const result = product("invictus");
+  result.product.attributes = { volumeMl: 100, longevity: "8–10 horas", concentration: "EDP" };
+  const { detail, page } = createHarness(async () => result, {
+    attributeLabels: {
+      volumeMl: "Contenido",
+      longevity: "Duración estimada",
+      concentration: "Concentración",
+    },
+  });
+
+  assert.equal(await page.render("invictus"), true);
+  assert.ok(detail.innerHTML.includes("<dt>Contenido</dt><dd>100 ml</dd>"));
+  assert.ok(detail.innerHTML.includes("<dt>Duración estimada</dt><dd>8–10 horas</dd>"));
+  assert.ok(!detail.innerHTML.includes("<dt>Longevity</dt>"));
+});
+
+test("does not duplicate the ml suffix when a legacy volume value already includes its unit", async () => {
+  const result = product("invictus");
+  result.product.attributes = { contentMl: "100 ml" };
+  const { detail, page } = createHarness(async () => result, {
+    attributeLabels: { contentMl: "Contenido" },
+  });
+
+  assert.equal(await page.render("invictus"), true);
+  assert.ok(detail.innerHTML.includes("<dt>Contenido</dt><dd>100 ml</dd>"));
+  assert.doesNotMatch(detail.innerHTML, /100 ml ml/u);
 });
 
 test("shows a recoverable error state without restoring stale product content", async () => {

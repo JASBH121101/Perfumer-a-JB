@@ -719,7 +719,7 @@ test("desktop product details increase type and compact spacing without changing
   assert.match(desktopRules, /\.product-detail-summary \.detail-title\s*\{[^}]*font-size: clamp\(46px, 3\.7vw, 58px\)/u);
   assert.match(desktopRules, /\.product-detail-description\s*\{[^}]*font-size: 16px;[^}]*line-height: 1\.6/u);
   assert.match(desktopRules, /\.product-olfactory-note p\s*\{[^}]*font-size: 15px;[^}]*line-height: 1\.5/u);
-  assert.match(desktopRules, /\.detail-attributes\s*\{[^}]*gap: 10px;[^}]*margin-top: 18px/u);
+  assert.match(desktopRules, /\.detail-attributes\s*\{[^}]*gap: 8px;[^}]*margin-top: 16px/u);
   assert.match(desktopRules, /\.detail-attributes dd\s*\{[^}]*font-size: 15px/u);
   assert.match(desktopRules, /\.product-detail-actions \.button\s*\{[^}]*font-size: 15px !important/u);
   assert.doesNotMatch(desktopRules, /@media \(max-width:\s*(650|900|1100)px\)/u);
@@ -732,6 +732,17 @@ test("desktop product details increase type and compact spacing without changing
   assert.match(catalogNavigationAudit, /profileGeometry\.rowGap === "9px"/u);
   assert.match(catalogNavigationAudit, /minimumSameRowChipGap/u);
   assert.match(catalogNavigationAudit, /minimumSameRowChipGap === null \|\|[\s\S]*?>= 8/u);
+});
+
+test("product detail attributes use Spanish labels, millilitre units and compact natural-height cards", () => {
+  assert.match(store, /longevity: "Duración estimada"/u);
+  assert.match(detailPage, /key === "volumeMl" \|\| key === "contentMl"/u);
+  assert.match(detailPage, /text \+ " ml"/u);
+  assert.match(shopifyCss, /\.product-detail-summary \.detail-attributes\{[^}]*align-items:start;[^}]*gap:9px/u);
+  assert.match(shopifyCss, /\.product-detail-summary \.detail-attributes>div\{[^}]*align-self:start;[^}]*padding:9px 10px/u);
+  assert.match(globalThemeCss, /\.product-detail-summary \.detail-attributes \{[^}]*align-items: start;[^}]*gap: 8px;[^}]*margin-top: 16px/u);
+  assert.match(globalThemeCss, /\.product-detail-summary \.detail-attributes > div \{[^}]*align-self: start;[^}]*padding: 8px 10px/u);
+  assert.match(shopifyCss, /@media\(max-width:650px\)[\s\S]*?\.product-detail-summary \.detail-attributes\{[^}]*gap:7px 8px;[^}]*margin-top:15px/u);
 });
 
 test("olfactory notes are inset, structured and responsive instead of touching the left edge", () => {
