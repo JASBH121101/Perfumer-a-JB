@@ -765,7 +765,8 @@ test("PC desktop visual audit script selects its focused browser contracts", () 
 
 test("PC desktop audit loads the isolated JB Expert QA package instead of the project pin", () => {
   const script = readFileSync(new URL("../scripts/audit-pc-desktop-with-current-engine.mjs", import.meta.url), "utf8");
-  assert.match(script, /pathToFileURL\(resolve\(packageRoot, "src\/index\.js"\)\)\.href/u);
+  assert.match(script, /const isolatedEnginePath = resolve\(packageRoot, "src\/index\.js"\)/u);
+  assert.match(script, /pathToFileURL\(isolatedEnginePath\)\.href/u);
   assert.match(script, /EXPERT_QA_PACKAGE_VERSION/u);
   assert.doesNotMatch(script, /import \{ auditViewports \} from "@jb\/expert-qa"/u);
 });
