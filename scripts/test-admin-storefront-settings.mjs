@@ -130,6 +130,25 @@ try {
   );
   check("Storefront settings audit authenticates through the visible password form");
 
+  const pushPreview = await page.evaluate(async () => {
+    const publicKeyResponse = await fetch("/api/push/public-key");
+    const notificationsResponse = await fetch("/api/admin/notifications?limit=40", {
+      headers: { Authorization: "Bearer " + sessionStorage.getItem("jb_session_token") }
+    });
+    const unauthorizedResponse = await fetch("/api/admin/notifications?limit=40");
+    return {
+      publicKey: { status: publicKeyResponse.status, payload: await publicKeyResponse.json() },
+      notifications: { status: notificationsResponse.status, payload: await notificationsResponse.json() },
+      unauthorizedStatus: unauthorizedResponse.status
+    };
+  });
+  assert.equal(pushPreview.publicKey.status, 200);
+  assert.deepEqual(pushPreview.publicKey.payload, { success: true, enabled: false, publicKey: null });
+  assert.equal(pushPreview.notifications.status, 200);
+  assert.deepEqual(pushPreview.notifications.payload, { success: true, notifications: [], unreadCount: 0 });
+  assert.equal(pushPreview.unauthorizedStatus, 401, "Synthetic notification inbox must still require the Admin session");
+  check("Push preview exposes only disabled synthetic configuration and an empty authenticated inbox; no real delivery is enabled");
+
   const safeBankOptions = await page.evaluate(async () => {
     const response = await fetch("/api/admin/bank-accounts/options", {
       headers: { Authorization: "Bearer synthetic-qa-session" }
