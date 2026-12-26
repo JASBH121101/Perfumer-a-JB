@@ -1,0 +1,49 @@
+# MAISON JB Admin PWA — Notificaciones Push
+
+## Objetivo
+
+El Admin PWA es el destino principal de las notificaciones operativas. La PWA debe poder recibir alertas con el panel cerrado, sujeto a los permisos y capacidades del navegador/dispositivo. El centro de notificaciones mantiene el historial dentro del Admin.
+
+## Alcance de la fase 1
+
+- Registro y revocación de suscripciones Push por usuario administrativo.
+- Persistencia del centro de notificaciones, contador de pendientes y estados leído/resuelto.
+- Web Push estándar (VAPID + cifrado AES-128-GCM, codificación aes128gcm).
+- Notificación de prueba desde el Admin.
+- Click en la notificación abre el Admin PWA.
+- El payload de bloqueo es deliberadamente genérico: no contiene nombre, teléfono, contenido del mensaje ni otros datos del cliente.
+- Compatibilidad progresiva: si el navegador no admite Push, el centro de notificaciones sigue disponible al abrir el Admin.
+
+## Configuración pendiente del Worker
+
+Configurar como secretos/variables del Worker API, nunca en archivos del repositorio:
+
+- WEB_PUSH_VAPID_PUBLIC_KEY: clave pública P-256 en Base64URL.
+- WEB_PUSH_VAPID_PRIVATE_KEY: clave privada PKCS#8 en Base64URL; guardar como secreto.
+- WEB_PUSH_SUBJECT: contacto mailto real o URL HTTPS de MAISON JB.
+
+El endpoint GET /api/push/public-key expone exclusivamente la clave pública y el estado de configuración. La clave privada nunca se devuelve.
+
+## Migración
+
+0045_maison_jb_admin_push_notifications.sql crea tablas para suscripciones y notificaciones. La migración no se ejecuta automáticamente desde esta rama y no se aplica a Neon durante la fase de desarrollo.
+
+## Validación manual cuando se habilite el entorno
+
+1. Fusionar primero las ramas base requeridas y ejecutar la migración aprobada.
+2. Configurar las tres variables VAPID en el Worker de API.
+3. Abrir el Admin PWA en HTTPS e iniciar sesión.
+4. Seleccionar Activar notificaciones y aceptar el permiso del navegador.
+5. Enviar la notificación de prueba.
+6. Confirmar recepción con la PWA en segundo plano y, si el sistema lo permite, cerrada.
+7. Abrir la alerta, confirmar que dirige al Admin y verificar el historial y contador.
+8. Revocar el permiso en el navegador y comprobar el comportamiento de recuperación.
+
+## Restricciones y siguiente fase
+
+- No aplicar migraciones ni configurar secretos desde este PR.
+- No enviar mensajes reales a WhatsApp o Messenger.
+- Las notificaciones reales de JB Automation Engine se conectarán en una fase posterior a los eventos de handoff, queja, comprobante y escalamiento. El motor no debe generar alertas por cada mensaje normal.
+- WhatsApp y Messenger serán destinos adicionales opcionales del aviso administrativo; requieren una integración Meta autorizada y políticas propias de entrega.
+- La expiración HTTP 404/410 elimina la suscripción Push obsoleta.
+- La entrega Push no debe sustituir el registro persistente en el centro del Admin.
