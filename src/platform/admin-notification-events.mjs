@@ -54,8 +54,21 @@ export function buildOperationalAdminAlert(event = {}) {
   const channel = String(event.channel ?? result.channel ?? "");
   if (channel !== "whatsapp" && channel !== "messenger") return null;
 
-  const intent = boundedText(result.intent, 48);
-  const reason = boundedText(result.reason, 80);
+  const allowedIntents = new Set([
+    "human_request", "complaint", "payment_proof", "recommendation",
+    "product_information", "price", "price_and_availability", "availability",
+    "delivery", "payment_methods", "business_hours", "location", "unknown",
+  ]);
+  const allowedReasons = new Set([
+    "intent_requires_human", "manual_takeover", "automation_paused",
+    "custom_rule_handoff", "catalog_price_missing", "catalog_stock_missing",
+    "catalog_details_missing", "business_information_not_configured",
+    "empty_message", "handoff_required",
+  ]);
+  const rawIntent = boundedText(result.intent, 48);
+  const rawReason = boundedText(result.reason, 80);
+  const intent = allowedIntents.has(rawIntent) ? rawIntent : "unknown";
+  const reason = allowedReasons.has(rawReason) ? rawReason : "handoff_required";
   let kind = "bot_escalation";
   if (intent === "complaint") kind = "complaint";
   else if (intent === "payment_proof") kind = "payment_proof";
