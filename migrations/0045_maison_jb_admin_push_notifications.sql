@@ -35,12 +35,17 @@ CREATE TABLE IF NOT EXISTS admin_notifications (
   title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
   body TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 240),
   conversation_id TEXT,
+  source_event_id TEXT,
   status TEXT NOT NULL DEFAULT 'unread' CHECK (status IN ('unread', 'read', 'resolved')),
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(metadata) = 'object'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   read_at TIMESTAMPTZ,
   resolved_at TIMESTAMPTZ
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_notifications_source_event_once
+  ON admin_notifications(admin_user_id, source_event_id)
+  WHERE source_event_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_admin_notifications_user_status_created
   ON admin_notifications(admin_user_id, status, created_at DESC);
