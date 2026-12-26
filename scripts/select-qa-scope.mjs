@@ -308,6 +308,12 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path.startsWith("src/automation/")) {
+        areas.add("automation-engine");
+        addTests("tests/automation-meta-webhooks.test.mjs", "tests/automation-rule-engine.test.mjs");
+        continue;
+      }
+
       if (path === "src/platform/postgres-sales-operations.mjs") {
         areas.add("sales-orders");
         addTests(TEST_GROUPS.sales);
