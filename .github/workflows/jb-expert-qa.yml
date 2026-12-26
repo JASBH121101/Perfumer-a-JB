@@ -374,7 +374,9 @@ jobs:
           test "$installed_version" = "$DESKTOP_PACKAGE_VERSION"
           pc_browser="$(node --input-type=module -e 'const p=process.argv[1]; const {createRequire}=await import("node:module"); const r=createRequire(p); const {chromium}=r("playwright"); process.stdout.write(chromium.executablePath())' "$runtime/node_modules/@jb/expert-qa/package.json")"
           test -x "$pc_browser"
-          node --input-type=module -e 'const p=process.argv[1]; const {pathToFileURL}=await import("node:url"); const m=await import(pathToFileURL(p).href); if(typeof m.auditViewports!=="function") throw new Error("auditViewports export missing"); console.log("Current JB Expert QA desktop API loaded.")' "$runtime/node_modules/@jb/expert-qa/src/index.js"
+          mkdir -p "$GITHUB_WORKSPACE/node_modules/@jb"
+          ln -sfn "$runtime/node_modules/@jb/expert-qa" "$GITHUB_WORKSPACE/node_modules/@jb/expert-qa"
+          node --input-type=module -e 'import { auditViewports } from "@jb/expert-qa"; if(typeof auditViewports!=="function") throw new Error("auditViewports export missing"); console.log("Current JB Expert QA desktop API loaded.")'
           echo "Isolated engine SHA: $actual_sha (monorepo $actual_version; package $installed_version)"
 
       - name: Medir tienda pública con API real (solo GET)
