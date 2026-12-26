@@ -50,6 +50,7 @@ on:
   pull_request:
     branches:
       - main
+      - "consolidated/maison-jb-visual-qa-20261225"
       - "fix/maison-jb-carousel-admin-visual-20261217"
       - "feature/tienda-jb-block-*"
       - "feature/dashboard-inventory-kpis"
