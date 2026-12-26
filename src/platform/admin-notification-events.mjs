@@ -63,6 +63,7 @@ export function buildOperationalAdminAlert(event = {}) {
     "intent_requires_human", "manual_takeover", "automation_paused",
     "custom_rule_handoff", "catalog_price_missing", "catalog_stock_missing",
     "catalog_details_missing", "business_information_not_configured",
+    "attachment_requires_human", "messaging_window_closed",
     "empty_message", "handoff_required",
   ]);
   const rawIntent = boundedText(result.intent, 48);
@@ -81,6 +82,7 @@ export function buildOperationalAdminAlert(event = {}) {
     ...definition,
     channel,
     conversationId,
+    sourceEventId: boundedText(event.sourceEventId ?? event.webhookEventId, 180) || null,
     metadata: Object.freeze({
       source: "jb-automation-engine",
       intent,
@@ -141,6 +143,7 @@ export async function dispatchOperationalAdminAlert({
         title: alert.title,
         body: alert.body,
         conversationId: alert.conversationId,
+        sourceEventId: alert.sourceEventId,
         metadata: alert.metadata,
       });
       if (!notification?.id) throw new Error("Notification persistence returned no id.");
