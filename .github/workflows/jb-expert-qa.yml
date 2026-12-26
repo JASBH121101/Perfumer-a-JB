@@ -348,7 +348,7 @@ jobs:
       # The project's existing 0.8.1 integration pin above remains unchanged.
       - name: Preparar paquete aislado JB Expert QA actual para auditoría PC
         id: prepare_pc_desktop_engine
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'consolidated/maison-jb-visual-qa-20261225'
         env:
           DESKTOP_ENGINE_SHA: 02f9c6b1b0f4631f82383d1119c997c36509fd73
           DESKTOP_ENGINE_VERSION: "0.8.0"
@@ -418,7 +418,7 @@ jobs:
       - name: Auditoría visual PC — tienda real, preview y login Admin con motor actualizado
         id: audit_pc_desktop_visual
         continue-on-error: true
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224' && steps.start_pr_preview.outcome == 'success'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'consolidated/maison-jb-visual-qa-20261225' && steps.start_pr_preview.outcome == 'success'
         env:
           JB_EXPERT_QA_DESKTOP_PACKAGE: ${{ runner.temp }}/jb-expert-qa-pc-runtime/node_modules/@jb/expert-qa
           PC_DESKTOP_OUTPUT: .jb-expert-qa/reports/pc-desktop-visual-audit.json
@@ -679,7 +679,7 @@ jobs:
       - name: Ejecutar auditoría responsive y accesibilidad
         id: audit_remote_browser
         continue-on-error: true
-        if: steps.qa_scope.outputs.run_remote == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224'))
+        if: steps.qa_scope.outputs.run_remote == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'consolidated/maison-jb-visual-qa-20261225'))
         env:
           TARGET_URL: ${{ inputs.target_url || 'https://perfumeria-jb.pages.dev/' }}
         run: |
@@ -820,7 +820,7 @@ jobs:
       # Commercial PDF catalog tests remain; CI intentionally generates no A4 preview/evidence artifacts.
 
       - name: Publicar evidencias visuales PC — motor actualizado
-        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224'
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'consolidated/maison-jb-visual-qa-20261225'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: perfumeria-jb-pc-desktop-visual-evidence
