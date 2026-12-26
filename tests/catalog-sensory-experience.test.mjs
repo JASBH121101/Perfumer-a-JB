@@ -114,8 +114,8 @@ test("La Casa introduces MAISON JB and explains the three WhatsApp ordering step
   assert.match(html, /Elegí tu fragancia/u);
   assert.match(html, /Consultá por WhatsApp/u);
   assert.match(html, /Coordiná tu entrega/u);
-  assert.match(html, /id="maison-house-whatsapp"/u);
-  assert.match(store, /safeWhatsAppContactUrl\(firstValidContact, storefrontBrand\.contactMessage\)/u);
+  assert.match(html, /<div id="maison-house-whatsapp" class="maison-house-whatsapp-group"/u);\n  assert.match(store, /for \(const \{ contact, url \} of validContacts\)/u);\n  assert.match(store, /validContacts\.length === 1/u);\n  assert.match(css, /\.maison-house-whatsapp-group\{display:flex;flex-wrap:wrap/u);
+  assert.match(store, /\.sort\(\(a, b\) => Number\(b\.primary\) - Number\(a\.primary\)\)/u);
   assert.match(css, /\.maison-house-howto[\s\S]*?grid-template-columns:repeat\(3/u);
   assert.match(css, /@media\(max-width:650px\)[\s\S]*?maison-house-howto\{grid-template-columns:minmax\(0,1fr\)/u);
 });
