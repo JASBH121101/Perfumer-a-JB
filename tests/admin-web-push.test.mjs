@@ -143,15 +143,15 @@ test("Web Push aes128gcm payload decrypts with the receiving device keys", async
     256,
   ));
   const context = concatBytes(
-    new TextEncoder().encode("WebPush: info\\0"),
+    new TextEncoder().encode("WebPush: info\0"),
     receiverPublicKey,
     serverPublicKey,
   );
   const authPrk = await hkdfExtract(receiverAuthSecret, sharedSecret);
   const inputKeyMaterial = await hkdfExpand(authPrk, context, 32);
   const contentPrk = await hkdfExtract(salt, inputKeyMaterial);
-  const contentKey = await hkdfExpand(contentPrk, new TextEncoder().encode("Content-Encoding: aes128gcm\\0"), 16);
-  const nonce = await hkdfExpand(contentPrk, new TextEncoder().encode("Content-Encoding: nonce\\0"), 12);
+  const contentKey = await hkdfExpand(contentPrk, new TextEncoder().encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdfExpand(contentPrk, new TextEncoder().encode("Content-Encoding: nonce\0"), 12);
   const aesKey = await crypto.subtle.importKey("raw", contentKey, { name: "AES-GCM" }, false, ["decrypt"]);
   const plainText = new Uint8Array(await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: nonce, tagLength: 128 },
