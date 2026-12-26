@@ -172,22 +172,21 @@ export class PostgresAutomationRepository {
         validateResults: batchResults => {
           if (!asRows(batchResults[0]).length) throw new DuplicateAutomationWebhookEventError();
           if (!asRows(batchResults[1]).length) throw new Error("Automation conversation could not be created");
-          if (!asRows(batchResults[2]).length) {
-            const duplicate = new Error("Meta message already exists in the automation ledger");
-            duplicate.name = "DuplicateAutomationMessageError";
-            throw duplicate;
-          }
         },
       });
     } catch (error) {
-      if (error instanceof DuplicateAutomationWebhookEventError || error?.name === "DuplicateAutomationMessageError") {
+      if (error instanceof DuplicateAutomationWebhookEventError) {
         return { duplicate: true };
       }
       throw error;
     }
 
     const conversation = asRows(results[1])[0];
-    const persistedMessage = asRows(results[2])[0];
+    const persistedMessage = asRows(results[2])[0] ?? await this.queryFirst(
+      "SELECT id, conversation_id FROM automation_messages WHERE channel = ? AND external_message_id = ? LIMIT 1",
+      [channel, externalMessageId],
+    );
+    if (!persistedMessage) throw new Error("Meta inbound message could not be found after persistence");
     return {
       duplicate: false,
       webhookEventId: asRows(results[0])[0].id,
