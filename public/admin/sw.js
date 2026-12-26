@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v121";
+const CACHE_NAME="perfumeria-jb-admin-shell-v122";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -59,6 +59,8 @@ const STATIC_ASSETS=[
   "/assets/catalog-sharing.css",
   "/assets/campaign-templates.js",
   "/assets/admin-pwa-install.js",
+  "/assets/admin-push-notifications.js",
+  "/assets/admin-push-notifications.css",
   "/assets/runtime-config.js",
   "/assets/logo-jb-mark.svg",
   "/assets/pwa-admin-icon.svg",
@@ -144,5 +146,57 @@ self.addEventListener("fetch",event=>{
     }catch{
       return cached||Response.error();
     }
+  })());
+});
+
+
+self.addEventListener("push",event=>{
+  event.waitUntil((async()=>{
+    let payload={};
+    try{
+      payload=event.data?event.data.json():{};
+    }catch{
+      try{payload={body:event.data?.text()||""};}catch{payload={};}
+    }
+    const requestedTitle=String(payload.title||"MAISON JB").slice(0,80);
+    let target="/admin/";
+    try{
+      const candidate=new URL(String(payload.url||"/admin/"),self.location.origin);
+      if(candidate.origin===self.location.origin&&
+        (candidate.pathname==="/admin"||candidate.pathname.startsWith("/admin/"))){
+        target=candidate.pathname+candidate.search+candidate.hash;
+      }
+    }catch{}
+    await self.registration.showNotification(requestedTitle,{
+      body:"Hay una notificación pendiente en tu panel. Abrí MAISON JB Admin para revisarla.",
+      icon:"/assets/pwa-admin-icon.svg",
+      badge:"/assets/pwa-admin-icon.svg",
+      tag:"maison-jb-admin-"+String(payload.notificationId||"alerta").slice(0,100),
+      renotify:false,
+      data:{url:target},
+    });
+  })());
+});
+
+self.addEventListener("notificationclick",event=>{
+  event.notification.close();
+  let target="/admin/";
+  try{
+    const candidate=new URL(String(event.notification.data?.url||"/admin/"),self.location.origin);
+    if(candidate.origin===self.location.origin&&
+      (candidate.pathname==="/admin"||candidate.pathname.startsWith("/admin/"))){
+      target=candidate.pathname+candidate.search+candidate.hash;
+    }
+  }catch{}
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    for(const client of windows){
+      if(new URL(client.url).origin!==self.location.origin)continue;
+      if(!new URL(client.url).pathname.startsWith("/admin"))continue;
+      await client.navigate(target);
+      return client.focus();
+    }
+    if(self.clients.openWindow)return self.clients.openWindow(target);
+    return undefined;
   })());
 });
