@@ -158,6 +158,7 @@ export class PostgresAdminNotificationsRepository {
     const title = String(input.title ?? "").trim();
     const body = String(input.body ?? "").trim();
     const conversationId = input.conversationId ? String(input.conversationId).slice(0, 160) : null;
+    const sourceEventId = input.sourceEventId ? String(input.sourceEventId).slice(0, 180) : null;
     if (!adminUserId || !allowedTypes.has(type) || !allowedChannels.has(channel) ||
         !allowedPriorities.has(priority) || !title || title.length > 120 ||
         !body || body.length > 240) {
@@ -168,8 +169,10 @@ export class PostgresAdminNotificationsRepository {
       : "{}";
     const row = await this.database.prepare(`
       INSERT INTO admin_notifications
-        (id, admin_user_id, type, channel, priority, title, body, conversation_id, status, metadata, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'unread', ?::jsonb, ?)
+        (id, admin_user_id, type, channel, priority, title, body, conversation_id,
+         source_event_id, status, metadata, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread', ?::jsonb, ?)
+      ON CONFLICT (admin_user_id, source_event_id) DO NOTHING
       RETURNING id, type, channel, priority, title, body, conversation_id, status,
         created_at, read_at, resolved_at, metadata
     `).bind(
@@ -181,10 +184,22 @@ export class PostgresAdminNotificationsRepository {
       title,
       body,
       conversationId,
+      sourceEventId,
       metadata,
       this.clock().toISOString(),
     ).first();
-    return mapNotification(row);
+    if (row) return mapNotification(row);
+    if (sourceEventId) {
+      const existing = await this.database.prepare(`
+        SELECT id, type, channel, priority, title, body, conversation_id, status,
+          created_at, read_at, resolved_at, metadata
+        FROM admin_notifications
+        WHERE admin_user_id = ? AND source_event_id = ?
+        LIMIT 1
+      `).bind(adminUserId, sourceEventId).first();
+      if (existing) return mapNotification(existing);
+    }
+    throw new Error("La notificación no pudo persistirse.");
   }
 
   async listNotifications(adminUserId, limit = DEFAULT_NOTIFICATION_LIMIT) {
