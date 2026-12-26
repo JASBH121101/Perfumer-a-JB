@@ -106,3 +106,18 @@ test("custom handoff rules never send an automatic response", () => {
 test("template interpolation does not execute expressions", () => {
   assert.equal(renderAutomationTemplate("Hola {{contact.name}} {{globalThis.process.exit()}}", { contact: { name: "Luis" } }), "Hola Luis {{globalThis.process.exit()}}");
 });
+
+test("recommendation requests ask for useful preferences instead of requiring a product name", () => {
+  const result = evaluateAutomation({ message: "Recomiéndame algo para diario", catalog });
+  assert.equal(result.action, "ask_clarification");
+  assert.equal(result.reason, "recommendation_preferences_needed");
+  assert.match(result.reply, /frescos, dulces, amaderados o intensos/u);
+});
+
+test("template interpolation cannot read inherited or prototype-related properties", () => {
+  const context = { contact: { name: "Ana" } };
+  assert.equal(
+    renderAutomationTemplate("{{contact.name}}|{{contact.constructor}}|{{contact.__proto__}}|{{constructor}}", context),
+    "Ana|||",
+  );
+});
