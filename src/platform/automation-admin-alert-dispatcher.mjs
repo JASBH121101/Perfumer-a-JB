@@ -102,7 +102,8 @@ export async function dispatchPendingAutomationAdminAlerts({
 
       const hasRecipients = Number(result.recipients) > 0;
       const notificationFailures = Number(result.notificationsFailed) || 0;
-      const needsRetry = !hasRecipients || notificationFailures > 0 ||
+      const pushFailures = Number(result.push?.failed) || 0;
+      const needsRetry = !hasRecipients || notificationFailures > 0 || pushFailures > 0 ||
         result.status === "failed" || result.reason === "no_active_admin_recipients";
       if (needsRetry) {
         const attempts = Number(item.attempts) || 0;
@@ -110,7 +111,8 @@ export async function dispatchPendingAutomationAdminAlerts({
         await automationRepository.markAdminAlertRetry(item.id, {
           failedAt: nowIso,
           nextAttemptAt: retryAt(now, attempts),
-          errorCode: !hasRecipients ? "no_active_admin_recipients" : "notification_dispatch_failed",
+          errorCode: !hasRecipients ? "no_active_admin_recipients"
+            : pushFailures > 0 ? "push_delivery_failed" : "notification_dispatch_failed",
           maxAttempts,
         });
         if (deadLetter) summary.deadLettered += 1;
