@@ -22,6 +22,9 @@ import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyt
 import { getOriginalPublicMediaUrl, resolvePublicMediaImageTransform } from "./public-media-image-variants.mjs";
 import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
 import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repository.mjs";
+import { verifyMetaWebhookChallenge, verifyMetaWebhookSignature } from "../automation/meta-webhooks.mjs";
+import { processMetaWebhookPayload } from "../automation/meta-webhook-processor.mjs";
+import { PostgresAutomationRepository } from "../platform/postgres-automation-repository.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
 import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
 import {
@@ -132,6 +135,49 @@ function assertSameOrigin(request, url, env = {}) {
   assertOrigin(request, url, env);
   const contentType = request.headers.get("Content-Type") || "";
   if (!contentType.toLowerCase().startsWith("application/json")) throw new HttpError(415, "json_required", "Content-Type application/json is required");
+}
+
+async function readRawBody(request) {
+  const contentLength = request.headers.get("Content-Length");
+  if (contentLength !== null) {
+    const declaredLength = Number(contentLength);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+      throw new HttpError(413, "payload_too_large", "Webhook body is too large");
+    }
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw new HttpError(400, "invalid_webhook_body", "Webhook body is required");
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+      totalBytes += chunk.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        throw new HttpError(413, "payload_too_large", "Webhook body is too large");
+      }
+      chunks.push(chunk);
+    }
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(400, "invalid_webhook_body", "Webhook body could not be read");
+  } finally {
+    reader.releaseLock?.();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new HttpError(400, "invalid_webhook_body", "Webhook body must be valid UTF-8");
+  }
 }
 
 async function readJson(request) {
@@ -1906,6 +1952,51 @@ async function handleAdmin(request, url, application, database, now, env) {
 export async function handleRequest(request, env, { clock } = {}) {
   const url = new URL(request.url);
   const now = nowFrom(clock);
+
+  if (url.pathname === "/api/webhooks/meta" && request.method === "GET") {
+    const verifyToken = String(env?.META_VERIFY_TOKEN ?? "").trim();
+    if (!verifyToken) throw new HttpError(503, "meta_webhook_not_configured", "Meta webhook verification is not configured");
+    const challenge = verifyMetaWebhookChallenge(url, verifyToken);
+    if (challenge === null) throw new HttpError(403, "meta_webhook_challenge_rejected", "Meta webhook challenge was rejected");
+    return new Response(challenge, {
+      status: 200,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
+
+  if (url.pathname === "/api/webhooks/meta" && request.method === "POST") {
+    const appSecret = String(env?.META_APP_SECRET ?? "");
+    if (!appSecret) throw new HttpError(503, "meta_webhook_not_configured", "Meta webhook signature validation is not configured");
+    const rawBody = await readRawBody(request);
+    const signature = request.headers.get("X-Hub-Signature-256");
+    if (!(await verifyMetaWebhookSignature(rawBody, signature, appSecret))) {
+      throw new HttpError(401, "meta_webhook_signature_invalid", "Meta webhook signature is invalid");
+    }
+    let payload;
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      throw new HttpError(400, "invalid_meta_webhook_payload", "Meta webhook payload must be valid JSON");
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new HttpError(400, "invalid_meta_webhook_payload", "Meta webhook payload must be an object");
+    }
+    const channel = payload.object === "whatsapp_business_account" ? "whatsapp"
+      : payload.object === "page" ? "messenger" : null;
+    if (!channel) throw new HttpError(400, "unsupported_meta_webhook_object", "Unsupported Meta webhook object");
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawBody)));
+    const payloadSha256 = [...digest].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    const database = requireDatabase(env);
+    const stats = await processMetaWebhookPayload({
+      channel,
+      payload,
+      payloadSha256,
+      repository: new PostgresAutomationRepository(database, { clock: () => now }),
+      catalogRepository: new PostgresCatalogRepository(database),
+      clock: () => now,
+    });
+    return json({ success: true, ...stats });
+  }
 
   if (url.pathname === "/api/auth/setup-status" && request.method === "GET") return getSetupStatus(requireDatabase(env));
   if (url.pathname === "/api/auth/setup" && request.method === "POST") return setupOwner(request, requireDatabase(env), now, env);

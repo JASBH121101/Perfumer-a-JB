@@ -11,6 +11,8 @@ const availableTests = [
   "tests/customer-account-ui.test.mjs",
   "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
+  "tests/automation-meta-webhooks.test.mjs",
+  "tests/automation-rule-engine.test.mjs",
   "tests/admin-mobile-functional-audit.test.mjs",
   "tests/admin-auth-ui.test.mjs",
   "tests/admin-password-visibility.test.mjs",
@@ -202,6 +204,23 @@ test("Los controles independientes de autenticación Admin exigen certificación
   assert.equal(result.runDependencies, true);
   assert.equal(result.runBrowser, true);
   assert.equal(result.runProjectAudit, true);
+});
+
+
+test("Automation Engine changes select only their webhook and rule-engine contracts", () => {
+  const result = classifyChangedFiles(
+    ["src/automation/meta-webhooks.mjs", "src/automation/rule-engine.mjs"],
+    { availableTests }
+  );
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.deepEqual(result.tests, [
+    "tests/automation-meta-webhooks.test.mjs",
+    "tests/automation-rule-engine.test.mjs",
+  ]);
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.runWorker, false);
 });
 
 test("El módulo de autenticación por passkey exige certificación integral", () => {
