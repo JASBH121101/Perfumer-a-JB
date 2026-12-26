@@ -22,7 +22,7 @@ import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyt
 import { getOriginalPublicMediaUrl, resolvePublicMediaImageTransform } from "./public-media-image-variants.mjs";
 import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
 import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repository.mjs";
-import { PostgresAdminNotificationsRepository } from "../platform/postgres-admin-notifications-repository.mjs";
+import { PostgresAdminNotificationsRepository, AdminNotificationSubscriptionConflictError } from "../platform/postgres-admin-notifications-repository.mjs";
 import { getWebPushConfig, normalizePushSubscription, sendWebPushNotification } from "../platform/admin-web-push.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
 import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
@@ -505,12 +505,19 @@ async function handleAdmin(request, url, application, database, now, env) {
     } catch (error) {
       throw new HttpError(400, "invalid_push_subscription", error.message);
     }
-    const saved = await notificationsRepository.saveSubscription({
-      adminUserId,
-      subscription,
-      userAgent: request.headers.get("User-Agent") || "",
-    });
-    return json({ success: true, subscriptionId: saved.id });
+    try {
+      const saved = await notificationsRepository.saveSubscription({
+        adminUserId,
+        subscription,
+        userAgent: request.headers.get("User-Agent") || "",
+      });
+      return json({ success: true, subscriptionId: saved.id });
+    } catch (error) {
+      if (error instanceof AdminNotificationSubscriptionConflictError) {
+        throw new HttpError(409, "push_subscription_conflict", error.message);
+      }
+      throw error;
+    }
   }
   if (pathname === "/api/admin/push/subscriptions/current" && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
