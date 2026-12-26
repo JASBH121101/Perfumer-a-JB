@@ -648,3 +648,7 @@ test("Meta webhook endpoints fail closed when verification secrets are missing",
   }), {});
   assert.equal(postResponse.status, 503);
 });
+
+test("Worker exposes a scheduled handler for retryable Automation Admin alert delivery", () => {
+  assert.equal(typeof worker.scheduled, "function");
+});
