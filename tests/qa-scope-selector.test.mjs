@@ -763,10 +763,12 @@ test("PC desktop visual audit script selects its focused browser contracts", () 
   assert.ok(result.areas.includes("pc-desktop-visual-audit"));
 });
 
-test("PC desktop audit loads the isolated JB Expert QA package instead of the project pin", () => {
+test("PC desktop audit loads the isolated JB Expert QA package through a static import", () => {
   const script = readFileSync(new URL("../scripts/audit-pc-desktop-with-current-engine.mjs", import.meta.url), "utf8");
-  assert.match(script, /const isolatedEnginePath = resolve\(packageRoot, "src\/index\.js"\)/u);
-  assert.match(script, /pathToFileURL\(isolatedEnginePath\)\.href/u);
-  assert.match(script, /EXPERT_QA_PACKAGE_VERSION/u);
-  assert.doesNotMatch(script, /import \{ auditViewports \} from "@jb\/expert-qa"/u);
+  const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
+  assert.match(script, /import \\{ auditViewports \\} from "@jb\\/expert-qa"/u);
+  assert.match(script, /readFile\\(resolve\\(packageRoot, "package\\.json"\\), "utf8"\\)/u);
+  assert.match(script, /packageManifest\\.version/u);
+  assert.doesNotMatch(script, /pathToFileURL|import\\(/u);
+  assert.match(workflow, /ln -sfn "\\$runtime\\/node_modules\\/@jb\\/expert-qa" "\\$GITHUB_WORKSPACE\\/node_modules\\/@jb\\/expert-qa"/u);
 });
