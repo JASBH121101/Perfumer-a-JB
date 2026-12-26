@@ -61,6 +61,7 @@ export class PostgresAdminNotificationsRepository {
         updated_at = EXCLUDED.updated_at,
         last_seen_at = EXCLUDED.last_seen_at,
         revoked_at = NULL
+      WHERE admin_push_subscriptions.admin_user_id = EXCLUDED.admin_user_id
       RETURNING id, expiration_time
     `).bind(
       id,
@@ -74,7 +75,8 @@ export class PostgresAdminNotificationsRepository {
       now,
       now,
     ).first();
-    return { id: row?.id ?? id, expirationTime: row?.expiration_time ?? expirationTime };
+    if (!row) throw new Error("Esta suscripción Push ya está asociada a otra cuenta administrativa.");
+    return { id: row.id, expirationTime: row.expiration_time ?? expirationTime };
   }
 
   async removeSubscription({ adminUserId, endpoint }) {
