@@ -137,3 +137,20 @@ test("Admin editor and public page expose the policy without embedding customer 
   assert.match(publicScript, /textContent/u);
   assert.doesNotMatch(publicScript, /innerHTML/u);
 });
+
+
+test("public after-sales page contains the MAISON JB policy as an offline-safe fallback", async () => {
+  const publicPage = await readFile(new URL("../public/politicas-posventa.html", import.meta.url), "utf8");
+  const publicScript = await readFile(new URL("../public/assets/after-sales-policy-public.js", import.meta.url), "utf8");
+  assert.match(publicPage, /Cambios, devoluciones y garantía/u);
+  assert.match(publicPage, /sin caja ni sello exterior de fábrica/u);
+  assert.match(publicPage, /comprobar el funcionamiento del atomizador/u);
+  assert.match(publicPage, /no realiza cambios voluntarios por arrepentimiento/u);
+  assert.match(publicPage, /rayones superficiales/u);
+  assert.match(publicPage, /WhatsApp/u);
+  assert.match(publicPage, /treinta \(30\) días hábiles/u);
+  assert.match(publicPage, /diez \(10\) días hábiles/u);
+  assert.match(publicScript, /if \(!host \|\| !policy\) return/u);
+  assert.match(publicScript, /must never replace it with an empty or generic error message/u);
+  assert.doesNotMatch(publicScript, /innerHTML/u);
+});
