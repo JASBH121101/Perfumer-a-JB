@@ -253,9 +253,11 @@ test("Bundle API loads are isolated from the Orders and Logistics routes",()=>{
 });
 
 test("Analytics data loads only when the Reports route and analytics subview are active",()=>{
-  assert.match(analytics,/dashboard\.dataset\.activeRoute === "reports"/u);
+  assert.match(analytics,/const maybeLoad = \(\) => \{/u);
+  assert.match(analytics,/!dashboard\.hidden[\s\S]*home && !home\.hidden[\s\S]*analyticsView && !analyticsView\.hidden/u);
+  assert.match(analytics,/observer\.observe\(analyticsView, \{ attributes: true, attributeFilter: \["hidden"\] \}\)/u);
   assert.match(analytics,/event\.detail\?\.route === "reports"/u);
-  assert.match(analytics,/event\.detail\?\.view === "analytics"/u);
+  assert.match(analytics,/event\.detail\?\.module === "home" && event\.detail\?\.view === "analytics"/u);
   assert.doesNotMatch(analytics,/event\.detail\?\.route === "inventory"/u);
 });
 

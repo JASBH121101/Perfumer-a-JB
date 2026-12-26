@@ -517,7 +517,7 @@ test("multicategory product cards and detail use neutral fallbacks instead of pe
   assert.ok(detailPage.includes("Imagen no disponible"));
   assert.equal(detailPage.includes("PERFUMERÍA JB"), false);
   assert.ok(detailPage.includes('Array.isArray(value) ? value.join(", ")'));
-  assert.ok(detailPage.includes('typeof value === "boolean" ? (value ? "Sí" : "No")'));
+  assert.ok(detailPage.includes('if (typeof value === "boolean") return [key, value ? "Sí" : "No"];'));
 });
 
 test("related products are ranked with multicategory signals, not fragrance-only olfactory fields", () => {

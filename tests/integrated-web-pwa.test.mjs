@@ -55,7 +55,10 @@ const manifest = JSON.parse(manifestText);
 
 test("Block 1 + 2: Web Admin product create/edit/delete contract remains connected end to end", () => {
   assert.match(adminHtml, /id="new-product"/u);
-  assert.match(adminHtml, /id="product-editor"[^>]*role="dialog"/u);
+  const productEditorOpening = adminHtml.match(/<section id="product-editor"[^>]*>/u)?.[0] || "";
+  assert.match(productEditorOpening, /data-catalog-view="product-editor"/u);
+  assert.match(productEditorOpening, /role="region"/u);
+  assert.doesNotMatch(productEditorOpening, /role="dialog"|aria-modal/u);
   assert.match(adminHtml, /id="product-form"/u);
   assert.match(adminHtml, /id="cancel-editor"/u);
   assert.match(worker, /async function handleAdmin\(request, url, application, database, now, env\)\s*\{\s*const session = await requireAdmin/u);

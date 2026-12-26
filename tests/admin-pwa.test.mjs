@@ -119,7 +119,7 @@ test("Install UI communicates dismissed and failed native prompt states", () => 
 
 
 test("PWA audit contract checks the product editor is suspended during inline review", () => {
-  assert.match(pwaAudit, /Product editor must be suspended while its inline review is active/u);
+  assert.match(pwaAudit, /Product editor must be suspended while its full-page review is active/u);
 });
 
 test("Admin PWA keeps a usable login surface visible while session discovery is pending", () => {

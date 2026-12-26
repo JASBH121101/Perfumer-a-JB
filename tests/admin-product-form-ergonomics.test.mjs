@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const fullPageCss = await readFile(new URL("../public/assets/admin-full-page-views.css", import.meta.url), "utf8");
 const js = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const wizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
@@ -29,26 +30,21 @@ test("Block 2 groups product data, photos and publication fields without removin
   assert.match(editor, /aria-live="polite" aria-atomic="true"/u);
 });
 
-test("Block 2 keeps save actions visible while only the product fields region scrolls", () => {
-  const block = css.slice(css.lastIndexOf("/* Block 2 — product editor"));
-  assert.ok(block.length > 0, "Block 2 product editor rules exist");
-  assert.match(block, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?display:flex;[\s\S]*?overflow:hidden/u);
-  assert.match(block, /#product-editor \.product-form-scroll\s*\{[\s\S]*?overflow:auto/u);
-  assert.match(block, /#product-editor \.product-form-actions\s*\{[\s\S]*?flex:0 0 auto/u);
-  assert.match(block, /#product-editor \.product-form-actions button\[type=submit\]\s*\{[\s\S]*?min-height:48px/u);
-  assert.match(block, /env\(safe-area-inset-bottom/u);
-  assert.match(block, /@media\(max-width:380px\)/u);
+test("Product editor resolves to a full-page flow after legacy mobile styles", () => {
+  assert.match(html,/admin-full-page-views\.css\?v=20261225-full-page-views-v3/u);
+  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position: relative !important;[\s\S]*?height: auto !important;[\s\S]*?max-height: none !important;[\s\S]*?overflow: visible !important;/u);
+  assert.match(fullPageCss, /#product-editor \.product-form-scroll\s*\{[\s\S]*?height: auto !important;[\s\S]*?max-height: none !important;[\s\S]*?overflow: visible !important;/u);
+  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important;/u);
 });
 
-test("Block 5 sizes the mobile product editor to the visual viewport and reveals the focused field", () => {
-  assert.match(css, /--admin-visual-viewport-height,100dvh/u);
-  assert.match(css, /inset-block-start:calc\(var\(--admin-visual-viewport-offset-top,0px\) \+ 6px\)/u);
-  assert.match(css, /height:min\(880px,calc\(var\(--admin-visual-viewport-height,100dvh\) - 12px\)\)/u);
-  assert.match(css, /overflow:hidden;[\s\S]*?box-sizing:border-box/u);
-  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",syncAdminVisualViewport/u);
-  assert.match(js, /window\.visualViewport\?\.addEventListener\("scroll",syncAdminVisualViewport/u);
-  assert.match(js, /function alignFocusedProductEditorField\(/u);
-  assert.match(js, /requestAnimationFrame\(alignFocusedProductEditorField\)/u);
+test("Product editor keeps the focused field visible as the mobile visual viewport changes", () => {
+  assert.match(js, /function ensureProductEditorFocusedFieldVisible\(\)/u);
+  assert.match(js, /function scheduleProductEditorFocusViewportSync\(\)/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",scheduleProductEditorFocusViewportSync/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("scroll",scheduleProductEditorFocusViewportSync/u);
+  assert.match(js, /document\.addEventListener\("focusin"/u);
+  assert.match(js, /requestAnimationFrame\(\(\)=>\{[\s\S]*?ensureProductEditorFocusedFieldVisible\(\)/u);
+  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)[\s\S]*?position: relative !important;/u);
 });
 
 test("Block 2 improves validation and save feedback without losing product form data", () => {
@@ -74,27 +70,19 @@ test("Admin reloads the new form assets and invalidates the previous PWA shell c
 });
 
 
-test("Block 7 anchors Save Product to the fixed editor panel without covering scrollable fields", () => {
-  const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
-  const panel = css.slice(css.lastIndexOf("/* Block 5 — keep the product editor"));
-  assert.match(panel, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position:fixed/u);
-  assert.match(panel, /height:min\(880px,calc\(var\(--admin-visual-viewport-height,100dvh\) - 12px\)\)/u);
-  assert.match(block, /#product-editor \.product-form-actions\s*\{[\s\S]*?position:absolute;[\s\S]*?inset-block-end:0/u);
-  assert.match(block, /inset-inline:0/u);
-  assert.match(block, /margin-block-end:calc\(104px \+ env\(safe-area-inset-bottom,0px\)\)/u);
-  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",syncAdminVisualViewport/u);
+test("Save Product stays in normal page flow below all editable fields", () => {
+  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important;[\s\S]*?display: grid !important;/u);
+  assert.match(fullPageCss, /#product-editor \.product-form-scroll\s*\{[\s\S]*?overflow: visible !important;/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",scheduleProductEditorFocusViewportSync/u);
   assert.match(html, /type="submit" class="button button-dark" aria-describedby="editor-message"/u);
 });
 
 
-test("Mobile product editor stacks above the fixed Admin navigation while Save stays attached to its panel", () => {
-  const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
-  const panel = css.slice(css.lastIndexOf("/* Block 5 — keep the product editor"));
-  assert.ok(block.includes("z-index:140;"));
-  assert.match(panel, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position:fixed/u);
-  assert.ok(block.includes("position:absolute;"));
-  assert.ok(block.includes("inset-block-end:0;"));
-  assert.ok(css.includes(".admin-body .admin-nav{\n    position:fixed;\n    z-index:90;"));
+test("Mobile product editor does not overlay or conflict with the fixed Admin navigation", () => {
+  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position: relative !important;/u);
+  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)[\s\S]*?z-index: auto !important;/u);
+  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important;/u);
+  assert.match(html,/admin-full-page-views\.css\?v=20261225-full-page-views-v3/u);
 });
 
 test("Opening the product editor and changing wizard steps do not autofocus editable fields on mobile", () => {
