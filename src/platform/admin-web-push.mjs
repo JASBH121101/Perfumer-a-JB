@@ -216,7 +216,11 @@ export async function sendWebPushNotification(subscriptionInput, payload, env = 
   const subscription = normalizePushSubscription(subscriptionInput);
   const config = getWebPushConfig(env);
   if (!config.enabled) return { status: "disabled", reason: "vapid_not_configured" };
-  const body = await encryptWebPushPayload(subscription, payload);
+  const body = await encryptWebPushPayload({
+    endpoint: subscription.endpoint,
+    expirationTime: subscription.expirationTime,
+    keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+  }, payload);
   const token = await createVapidToken(subscription.endpoint, env, nowSeconds);
   const response = await fetcher(subscription.endpoint, {
     method: "POST",
