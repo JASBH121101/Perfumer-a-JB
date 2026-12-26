@@ -1503,6 +1503,7 @@ const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
   brand: "Marca",
   concentration: "Concentración",
   volumeMl: "Contenido",
+  contentMl: "Contenido",
   audience: "Público",
   aromaticProfiles: "Perfil aromático",
   olfactoryFamily: "Familia olfativa",
