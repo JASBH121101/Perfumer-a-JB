@@ -541,7 +541,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     const subscriptions = await notificationsRepository.listActiveSubscriptions(adminUserId);
     const push = { sent: 0, failed: 0, expired: 0, disabled: 0 };
     const payload = {
-      title: notification.title,
+      title: "MAISON JB · Aviso",
       body: "Hay una notificación pendiente en tu panel.",
       notificationId: notification.id,
       url: "/admin/?notification=" + encodeURIComponent(notification.id),
