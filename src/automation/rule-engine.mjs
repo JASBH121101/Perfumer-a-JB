@@ -44,8 +44,13 @@ export function detectAutomationIntent(message) {
 function safePathValue(context, path) {
   const parts = path.split(".");
   if (parts.some(part => !/^[a-zA-Z][a-zA-Z0-9_]*$/u.test(part))) return "";
+  const blocked = new Set(["__proto__", "prototype", "constructor"]);
+  if (parts.some(part => blocked.has(part))) return "";
   let value = context;
-  for (const part of parts) value = value && typeof value === "object" ? value[part] : undefined;
+  for (const part of parts) {
+    if (!value || typeof value !== "object" || !Object.hasOwn(value, part)) return "";
+    value = value[part];
+  }
   return value === undefined || value === null ? "" : String(value);
 }
 
@@ -91,6 +96,13 @@ function stockLabel(product) {
 function catalogReply(intent, message, catalog) {
   const matches = findCatalogProduct(message, catalog);
   if (matches.length === 0) {
+    if (intent === "recommendation") {
+      return {
+        status: "needs_clarification", action: "ask_clarification", intent, handoff: false,
+        reason: "recommendation_preferences_needed",
+        reply: "¡Claro! Para recomendarte algo que vaya con vos, ¿preferís aromas frescos, dulces, amaderados o intensos? ¿Lo buscás para uso diario o para una ocasión especial?",
+      };
+    }
     return {
       status: "needs_clarification", action: "ask_clarification", intent, handoff: false,
       reason: "product_not_identified",
