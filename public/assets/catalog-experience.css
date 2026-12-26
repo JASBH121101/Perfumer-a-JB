@@ -149,7 +149,8 @@
 .maison-house-howto article>span{color:var(--gold,#D4AF37);font-size:11px;font-weight:800;letter-spacing:.16em}
 .maison-house-howto h3{margin:0;font:500 18px/1.2 var(--serif,Georgia,serif)}
 .maison-house-howto p{margin:0;color:var(--muted,#BDB2B7);font-size:13px;line-height:1.5}
-.maison-house-whatsapp-group{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;width:100%}\n.maison-house-whatsapp{justify-self:start;min-height:46px;padding:12px 18px;text-decoration:none}
+.maison-house-whatsapp-group{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;width:100%}
+.maison-house-whatsapp{justify-self:start;min-height:46px;padding:12px 18px;text-decoration:none}
 
 @media(max-width:900px){
   .catalog-tools{grid-template-columns:minmax(0,1fr) minmax(145px,190px)}
