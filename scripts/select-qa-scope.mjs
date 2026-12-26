@@ -314,6 +314,28 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "src/platform/postgres-automation-repository.mjs") {
+        areas.add("automation-engine");
+        addTests("tests/automation-postgres-repository.test.mjs", "tests/automation-meta-webhook-processor.test.mjs");
+        continue;
+      }
+
+      if (path === "src/platform/automation-admin-alert-dispatcher.mjs") {
+        areas.add("automation-admin-alerts");
+        addTests("tests/automation-admin-alert-dispatcher.test.mjs", "tests/admin-notification-events.test.mjs");
+        continue;
+      }
+
+      if ([
+        "src/platform/admin-notification-events.mjs",
+        "src/platform/admin-web-push.mjs",
+        "src/platform/postgres-admin-notifications-repository.mjs",
+      ].includes(path)) {
+        areas.add("admin-notifications");
+        addTests("tests/admin-web-push.test.mjs", "tests/admin-notification-events.test.mjs", "tests/admin-notification-repository.test.mjs");
+        continue;
+      }
+
       if (path === "src/platform/postgres-sales-operations.mjs") {
         areas.add("sales-orders");
         addTests(TEST_GROUPS.sales);
