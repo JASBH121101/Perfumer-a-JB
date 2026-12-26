@@ -153,3 +153,38 @@ test("invalid alert rows are not dispatched and are moved through the bounded re
   assert.equal(result.retried, 1);
   assert.equal(automationRepository.calls.retried[0].errorCode, "invalid_alert_event");
 });
+
+test("partial Push failure retries the same persistent alert without creating a second Admin notification", async () => {
+  const automationRepository = fixture([{
+    id: "alert-push-retry",
+    webhook_event_id: "webhook-push-retry",
+    conversation_id: "conversation-push-retry",
+    channel: "whatsapp",
+    alert_type: "advisor_requested",
+    priority: "high",
+    reason: "intent_requires_human",
+    attempts: 2,
+  }]);
+  const calls = [];
+  const result = await dispatchPendingAutomationAdminAlerts({
+    automationRepository,
+    notificationsRepository,
+    clock: () => new Date("2026-12-25T18:00:00.000Z"),
+    dispatchAlert: async input => {
+      calls.push(input);
+      return {
+        status: "processed",
+        recipients: 1,
+        notificationsCreated: 0,
+        notificationsFailed: 0,
+        push: { sent: 0, failed: 1, disabled: 0 },
+      };
+    },
+  });
+  assert.equal(result.retried, 1);
+  assert.equal(result.dispatched, 0);
+  assert.equal(result.pushFailed, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].event.sourceEventId, "alert-push-retry");
+  assert.equal(automationRepository.calls.retried[0].errorCode, "push_delivery_failed");
+});
