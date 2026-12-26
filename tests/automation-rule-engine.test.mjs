@@ -71,7 +71,7 @@ test("escalates complaints, payment proofs and explicit human requests", () => {
   }
 });
 
-test("manual takeover and pause always prevent automatic replies", () => {
+test("payment method questions are answered from configured business information, not escalated as payment proofs", () => {\n  assert.equal(detectAutomationIntent("¿Aceptan transferencia bancaria?"), "payment_methods");\n  const result = evaluateAutomation({ message: "¿Aceptan transferencia?", businessInfo: { paymentMethods: "Aceptamos transferencia bancaria." } });\n  assert.equal(result.action, "send_reply");\n  assert.match(result.reply, /transferencia bancaria/u);\n});\n\ntest("manual takeover and pause always prevent automatic replies", () => {
   assert.equal(evaluateAutomation({ message: "Hola", mode: "manual" }).reason, "manual_takeover");
   assert.equal(evaluateAutomation({ message: "Hola", paused: true }).reason, "automation_paused");
 });

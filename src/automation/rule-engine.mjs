@@ -1,7 +1,7 @@
 const INTENT_PATTERNS = [
   ["human_request", /\b(persona|humano|asesor|agente|alguien|administrador|encargado)\b/u],
   ["complaint", /\b(reclamo|queja|devolucion|devolver|garantia|defectuoso|danado|problema|no llego|llego mal)\b/u],
-  ["payment_proof", /\b(comprobante|transferencia|pague|pago realizado|captura de pago)\b/u],
+  ["payment_proof", /\b(comprobante|pague|pago realizado|captura de pago|ya transferi|transferi el pago)\b/u],
   ["delivery", /\b(envio|envian|entrega|delivery|domicilio|llega a)\b/u],
   ["payment_methods", /\b(pago|pagos|efectivo|transferencia|deposito|tarjeta)\b/u],
   ["business_hours", /\b(horario|abren|cierran|abierto|atienden)\b/u],
