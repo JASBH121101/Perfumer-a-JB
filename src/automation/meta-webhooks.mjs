@@ -31,7 +31,7 @@ export async function verifyMetaWebhookSignature(rawBody, signatureHeader, appSe
 }
 
 function textFromMessage(message) {
-  if (typeof message?.text === "string") return message.text;
+  if (typeof message?.text === "string") return message.text;\n  if (typeof message?.text?.body === "string") return message.text.body;
   const interactive = message?.interactive;
   if (interactive?.button_reply?.title) return interactive.button_reply.title;
   if (interactive?.list_reply?.title) return interactive.list_reply.title;
