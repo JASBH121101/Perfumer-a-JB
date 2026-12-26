@@ -114,6 +114,8 @@ test("public Push endpoint exposes only public readiness information", async () 
   assert.equal(payload.enabled, false);
   assert.equal(payload.publicKey, null);
   assert.equal(Object.hasOwn(payload, "privateKey"), false);
+  assert.equal(Object.hasOwn(payload, "privateKey"), false);
+  assert.equal(Object.hasOwn(payload, "vapidSecret"), false);
 });
 
 test("unknown API routes return JSON 404",async()=>{
