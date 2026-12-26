@@ -1,0 +1,182 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  DuplicateAutomationWebhookEventError,
+  PostgresAutomationRepository,
+} from "../src/platform/postgres-automation-repository.mjs";
+
+function rows(results) {
+  return { success: true, results };
+}
+
+function fakeDatabase({ batchResults, firstResult = null } = {}) {
+  const batches = [];
+  const statements = [];
+  const db = {
+    batches,
+    statements,
+    prepare(sql) {
+      const statement = {
+        sql,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() { return firstResult; },
+        async all() { return rows([]); },
+        async run() { statements.push({ sql, values: this.values }); return { success: true, meta: { changes: 1 } }; },
+      };
+      return statement;
+    },
+    async batch(batchStatements, { validateResults } = {}) {
+      const snapshot = batchStatements.map(item => ({ sql: item.sql, values: item.values }));
+      batches.push(snapshot);
+      const results = batchResults ?? [
+        rows([{ id: "webhook-1" }]),
+        rows([{ id: "conversation-1", mode: "automatic", status: "open" }]),
+        rows([{ id: "message-1", conversation_id: "conversation-1" }]),
+      ];
+      if (typeof validateResults === "function") await validateResults(results);
+      return results;
+    },
+  };
+  return db;
+}
+
+function inboundMessage() {
+  return {
+    channel: "whatsapp",
+    externalContactId: "50588880000",
+    externalMessageId: "wamid.1",
+    contactName: "Nombre privado",
+    text: "Texto privado del cliente",
+    messageType: "text",
+    timestamp: "2026-12-25T18:00:00.000Z",
+    phoneNumberId: "phone-1",
+  };
+}
+
+test("inbound persistence claims an event idempotently and stores a normalized conversation message", async () => {
+  const db = fakeDatabase();
+  const repository = new PostgresAutomationRepository(db, {
+    clock: () => new Date("2026-12-25T18:00:01.000Z"),
+    idFactory: (() => { let n = 0; return () => "generated-" + (++n); })(),
+  });
+  const result = await repository.beginInboundMessage({
+    message: inboundMessage(),
+    payloadSha256: "a".repeat(64),
+  });
+  assert.equal(result.duplicate, false);
+  assert.equal(result.webhookEventId, "webhook-1");
+  assert.equal(result.conversationId, "conversation-1");
+  assert.equal(result.messageId, "message-1");
+  assert.equal(db.batches[0].length, 3);
+  assert.match(db.batches[0][0].sql, /ON CONFLICT\(channel, provider_event_id\) DO UPDATE/u);
+  assert.match(db.batches[0][1].sql, /ON CONFLICT\(channel, external_contact_id\) DO UPDATE/u);
+  assert.match(db.batches[0][2].sql, /ON CONFLICT\(channel, external_message_id\) DO NOTHING/u);
+  assert.equal(db.batches[0].some(statement => statement.values.includes("Texto privado del cliente")), true);
+});
+
+test("a duplicate provider event is acknowledged without creating another conversation message", async () => {
+  const db = fakeDatabase({
+    batchResults: [rows([]), rows([{ id: "conversation-1" }]), rows([{ id: "message-1" }])],
+  });
+  const repository = new PostgresAutomationRepository(db);
+  const result = await repository.beginInboundMessage({
+    message: inboundMessage(),
+    payloadSha256: "b".repeat(64),
+    receivedAt: "2026-12-25T18:00:02.000Z",
+  });
+  assert.deepEqual(result, { duplicate: true });
+  assert.equal(db.batches.length, 1);
+});
+
+test("a failed event can resume its already-persisted inbound message on Meta retry", async () => {
+  const db = fakeDatabase({
+    batchResults: [rows([{ id: "webhook-1" }]), rows([{ id: "conversation-1", mode: "automatic", status: "open" }]), rows([])],
+    firstResult: { id: "message-existing", conversation_id: "conversation-1" },
+  });
+  const repository = new PostgresAutomationRepository(db);
+  const result = await repository.beginInboundMessage({
+    message: inboundMessage(),
+    payloadSha256: "c".repeat(64),
+    receivedAt: "2026-12-25T18:00:03.000Z",
+  });
+  assert.equal(result.duplicate, false);
+  assert.equal(result.messageId, "message-existing");
+  assert.match(db.batches[0][0].sql, /processing_status = 'failed'/u);
+});
+
+test("handoff persistence pauses automation and stores an alert without customer PII", async () => {
+  const db = fakeDatabase();
+  const repository = new PostgresAutomationRepository(db, {
+    clock: () => new Date("2026-12-25T18:01:00.000Z"),
+    idFactory: (() => { let n = 0; return () => "outbound-" + (++n); })(),
+  });
+  const result = await repository.finishInboundMessage({
+    record: {
+      webhookEventId: "webhook-1",
+      conversationId: "conversation-1",
+      messageId: "message-1",
+      channel: "whatsapp",
+      externalContactId: "50588880000",
+    },
+    decision: { status: "needs_human", action: "handoff", handoff: true, intent: "complaint", reason: "intent_requires_human" },
+    alert: true,
+    processedAt: "2026-12-25T18:01:00.000Z",
+  });
+  assert.equal(result.handoff, true);
+  assert.equal(result.alertQueued, true);
+  const statements = db.batches[0];
+  assert.match(statements[1].sql, /mode = CASE WHEN \? = 1 THEN 'manual'/u);
+  const alertStatement = statements.find(item => item.sql.includes("INSERT INTO automation_admin_alert_events"));
+  assert.ok(alertStatement);
+  assert.equal(alertStatement.values.includes("50588880000"), false);
+  assert.equal(alertStatement.values.includes("Nombre privado"), false);
+  assert.equal(alertStatement.values.includes("Texto privado del cliente"), false);
+});
+
+test("automatic replies enter the transactional outbox and are not marked as sent", async () => {
+  const db = fakeDatabase();
+  const repository = new PostgresAutomationRepository(db, {
+    clock: () => new Date("2026-12-25T18:01:00.000Z"),
+    idFactory: (() => { let n = 0; return () => "outbound-" + (++n); })(),
+  });
+  const result = await repository.finishInboundMessage({
+    record: {
+      webhookEventId: "webhook-1",
+      conversationId: "conversation-1",
+      messageId: "message-1",
+      channel: "whatsapp",
+      externalContactId: "50588880000",
+    },
+    decision: { status: "ready", action: "send_reply", handoff: false, intent: "greeting", reply: "¡Hola!" },
+    alert: false,
+    replyAllowed: true,
+    processedAt: "2026-12-25T18:01:00.000Z",
+  });
+  assert.equal(result.replyQueued, true);
+  const outbox = db.batches[0].find(item => item.sql.includes("INSERT INTO automation_outbox"));
+  assert.ok(outbox);
+  assert.match(outbox.sql, /'pending'/u);
+  assert.match(outbox.sql, /'queued'/u);
+  assert.equal(outbox.values.includes("¡Hola!"), true);
+});
+
+test("a closed messaging window cannot enqueue an automated customer reply", async () => {
+  const db = fakeDatabase();
+  const repository = new PostgresAutomationRepository(db);
+  const result = await repository.finishInboundMessage({
+    record: {
+      webhookEventId: "webhook-1",
+      conversationId: "conversation-1",
+      messageId: "message-1",
+      channel: "messenger",
+      externalContactId: "contact-1",
+    },
+    decision: { status: "needs_human", action: "handoff", handoff: true, intent: "greeting", reason: "messaging_window_closed" },
+    alert: true,
+    replyAllowed: false,
+    processedAt: "2026-12-25T18:01:00.000Z",
+  });
+  assert.equal(result.replyQueued, false);
+  assert.equal(db.batches[0].some(item => item.sql.includes("INSERT INTO automation_outbox")), false);
+});
