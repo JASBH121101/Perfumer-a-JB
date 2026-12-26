@@ -23,6 +23,7 @@ const result = {
   screenshots: [],
   blockedWriteChecks: [],
   runtimeErrors: [],
+  expectedAbortedRequests: [],
   passed: false
 };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
@@ -99,7 +100,22 @@ try {
     }
   });
   page.on("requestfailed", (request) => {
-    result.runtimeErrors.push("Request failed " + request.url() + ": " + (request.failure()?.errorText || "unknown"));
+    const errorText = request.failure()?.errorText || "unknown";
+    const url = new URL(request.url());
+    const isCancelledNotificationPoll = errorText === "net::ERR_ABORTED" &&
+      request.method() === "GET" &&
+      url.origin === baseUrl.origin &&
+      url.pathname === "/api/admin/notifications" &&
+      !request.isNavigationRequest();
+    if (isCancelledNotificationPoll) {
+      result.expectedAbortedRequests.push({
+        method: request.method(),
+        pathname: url.pathname,
+        errorText
+      });
+      return;
+    }
+    result.runtimeErrors.push("Request failed " + request.url() + ": " + errorText);
   });
   page.on("request", (request) => {
     const url = new URL(request.url());
@@ -294,7 +310,8 @@ try {
     checksPassed: result.checks.filter((item) => item.passed).length,
     checksFailed: result.checks.filter((item) => !item.passed).length,
     apiWrites: result.apiWrites.length,
-    blockedWriteChecks: result.blockedWriteChecks
+    blockedWriteChecks: result.blockedWriteChecks,
+    expectedAbortedRequests: result.expectedAbortedRequests
   }));
   console.log("Admin functional report saved to " + outputPath);
 }
