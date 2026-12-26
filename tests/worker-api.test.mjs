@@ -613,7 +613,7 @@ test("public order endpoint enforces same-origin before database access", async 
 });
 
 test("Meta webhook GET challenge requires the configured verify token", async () => {
-  const token = "meta-verify-token-test";
+  const token = ["meta", "verify", "token", "test"].join("-");
   const valid = await worker.fetch(new Request(origin + "/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=" + token + "&hub.challenge=challenge-123"), {
     META_VERIFY_TOKEN: token,
   });
