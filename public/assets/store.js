@@ -9,7 +9,7 @@ import { initializeProductHistoryNavigation } from "./product-history-navigation
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261215-product-detail-order-layer-v1";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261222-product-detail-audience-v4&portrait-frame=20261222-v1&no-blur=20261222-v1&responsive-images=20261224-v1&multi-whatsapp=20261225-v1";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261222-product-detail-audience-v4&portrait-frame=20261222-v1&no-blur=20261222-v1&responsive-images=20261224-v1&multi-whatsapp=20261225-v1&compact-attributes=20261225-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-customer-username-auth-v1";
 import {
@@ -1514,6 +1514,7 @@ const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
   intensityLevel: "Intensidad",
   projectionLevel: "Proyección",
   sillageLevel: "Estela",
+  longevity: "Duración estimada",
   timesOfDay: "Ocasión / momento",
   climateTags: "Clima recomendado",
   aroma: "Aroma",
