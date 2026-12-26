@@ -16,9 +16,8 @@ function base64UrlToBytes(value) {
   return Uint8Array.from(binary, character => character.charCodeAt(0));
 }
 
-function createElement(tag, className, text) {
+function createElement(tag, text) {
   const element = document.createElement(tag);
-  if (className) element.className = className;
   if (text !== undefined) element.textContent = text;
   return element;
 }
@@ -74,39 +73,55 @@ function renderNotifications() {
   list.replaceChildren();
   empty.hidden = notifications.length > 0;
   for (const item of notifications) {
-    const row = createElement("article", "admin-notification-item");
+    const row = createElement("article");
+    row.className = "admin-notification-item";
     row.dataset.status = item.status;
-    const header = createElement("div", "admin-notification-item__header");
-    const title = createElement("strong", "admin-notification-item__title", item.title);
-    const priority = createElement("span", "admin-notification-priority", {
+
+    const header = createElement("div");
+    header.className = "admin-notification-item__header";
+    const title = createElement("strong", item.title);
+    title.className = "admin-notification-item__title";
+    const priority = createElement("span", {
       low: "Baja", normal: "Normal", high: "Alta", critical: "Urgente",
     }[item.priority] || "Normal");
+    priority.className = "admin-notification-priority";
     header.append(title, priority);
-    const body = createElement("p", "admin-notification-item__body", item.body);
-    const channel = createElement("span", "admin-notification-item__channel", {
+
+    const body = createElement("p", item.body);
+    body.className = "admin-notification-item__body";
+    const channel = createElement("span", {
       whatsapp: "WhatsApp", messenger: "Messenger", admin: "Sistema",
     }[item.channel] || "Sistema");
+    channel.className = "admin-notification-item__channel";
     const date = item.createdAt ? new Date(item.createdAt) : null;
-    const time = createElement("time", "admin-notification-item__time",
+    const time = createElement("time",
       date && !Number.isNaN(date.getTime())
         ? new Intl.DateTimeFormat("es-NI", { dateStyle: "short", timeStyle: "short" }).format(date)
         : "");
-    const meta = createElement("div", "admin-notification-item__meta");
+    time.className = "admin-notification-item__time";
+    const meta = createElement("div");
+    meta.className = "admin-notification-item__meta";
     meta.append(channel, time);
-    const footer = createElement("div", "admin-notification-item__actions");
+
+    const footer = createElement("div");
+    footer.className = "admin-notification-item__actions";
     if (item.status !== "resolved" && item.status !== "read") {
-      const read = createElement("button", "admin-notification-action", "Marcar leída");
+      const read = createElement("button", "Marcar leída");
+      read.className = "admin-notification-action";
       read.type = "button";
       read.addEventListener("click", () => void updateNotification(item.id, "read"));
       footer.append(read);
     }
     if (item.status !== "resolved") {
-      const resolve = createElement("button", "admin-notification-action admin-notification-action--primary", "Resolver");
+      const resolve = createElement("button", "Resolver");
+      resolve.className = "admin-notification-action admin-notification-action--primary";
       resolve.type = "button";
       resolve.addEventListener("click", () => void updateNotification(item.id, "resolve"));
       footer.append(resolve);
     } else {
-      footer.append(createElement("span", "admin-notification-resolved", "Atendida"));
+      const resolved = createElement("span", "Atendida");
+      resolved.className = "admin-notification-resolved";
+      footer.append(resolved);
     }
     row.append(header, body, meta, footer);
     list.append(row);
@@ -294,27 +309,92 @@ async function sendTestNotification() {
 }
 
 function createPanel() {
-  const root = createElement("div", "admin-push-notifications");
-  root.innerHTML = [
-    '<button class="admin-notifications-trigger" type="button" data-admin-notifications-open aria-expanded="false" aria-controls="admin-notifications-panel">',
-    '<span aria-hidden="true">🔔</span><span>Notificaciones</span>',
-    '<span class="admin-notification-count" data-admin-notification-count hidden></span></button>',
-    '<section class="admin-notifications-panel" id="admin-notifications-panel" data-admin-notifications-panel hidden aria-label="Centro de notificaciones">',
-    '<header class="admin-notifications-panel__header"><div><p class="eyebrow">MAISON JB</p><h2>Notificaciones</h2></div>',
-    '<button class="admin-notifications-close" type="button" data-admin-notifications-close aria-label="Cerrar notificaciones">×</button></header>',
-    '<div class="admin-notifications-controls"><button class="button button-outline" type="button" data-admin-push-enable>Activar notificaciones</button>',
-    '<button class="button button-dark" type="button" data-admin-push-test hidden>Enviar prueba</button>',
-    '<button class="button button-outline" type="button" data-admin-push-disable hidden>Desactivar en este dispositivo</button></div>',
-    '<p class="admin-notifications-hint" data-admin-push-hint>Comprobando disponibilidad de Push…</p>',
-    '<p class="admin-notifications-status" data-admin-push-status role="status" aria-live="polite" hidden></p>',
-    '<div class="admin-notifications-list" data-admin-notification-list></div>',
-    '<p class="admin-notifications-empty" data-admin-notification-empty hidden>No hay notificaciones pendientes.</p>',
-    '<footer class="admin-notifications-panel__footer"><button type="button" class="admin-notifications-refresh" data-admin-notifications-refresh>Actualizar</button>',
-    '<span>Las alertas no muestran datos privados en la pantalla bloqueada.</span></footer></section>',
-  ].join("");
-  const openButton = root.querySelector("[data-admin-notifications-open]");
-  const panel = root.querySelector("[data-admin-notifications-panel]");
-  const closeButton = root.querySelector("[data-admin-notifications-close]");
+  const root = createElement("div");
+  root.className = "admin-push-notifications";
+
+  const openButton = createElement("button");
+  openButton.className = "admin-notifications-trigger";
+  openButton.type = "button";
+  openButton.dataset.adminNotificationsOpen = "";
+  openButton.setAttribute("aria-expanded", "false");
+  openButton.setAttribute("aria-controls", "admin-notifications-panel");
+  const bell = createElement("span", "🔔");
+  bell.setAttribute("aria-hidden", "true");
+  const triggerLabel = createElement("span", "Notificaciones");
+  const count = createElement("span");
+  count.className = "admin-notification-count";
+  count.dataset.adminNotificationCount = "";
+  count.hidden = true;
+  openButton.append(bell, triggerLabel, count);
+
+  const panel = createElement("section");
+  panel.className = "admin-notifications-panel";
+  panel.id = "admin-notifications-panel";
+  panel.dataset.adminNotificationsPanel = "";
+  panel.hidden = true;
+  panel.setAttribute("aria-label", "Centro de notificaciones");
+
+  const header = createElement("header");
+  header.className = "admin-notifications-panel__header";
+  const headingGroup = createElement("div");
+  const eyebrow = createElement("p", "MAISON JB");
+  eyebrow.className = "eyebrow";
+  const heading = createElement("h2", "Notificaciones");
+  headingGroup.append(eyebrow, heading);
+  const closeButton = createElement("button", "×");
+  closeButton.className = "admin-notifications-close";
+  closeButton.type = "button";
+  closeButton.dataset.adminNotificationsClose = "";
+  closeButton.setAttribute("aria-label", "Cerrar notificaciones");
+  header.append(headingGroup, closeButton);
+
+  const controls = createElement("div");
+  controls.className = "admin-notifications-controls";
+  const enableButton = createElement("button", "Activar notificaciones");
+  enableButton.className = "button button-outline";
+  enableButton.type = "button";
+  enableButton.dataset.adminPushEnable = "";
+  const testButton = createElement("button", "Enviar prueba");
+  testButton.className = "button button-dark";
+  testButton.type = "button";
+  testButton.dataset.adminPushTest = "";
+  testButton.hidden = true;
+  const disableButton = createElement("button", "Desactivar en este dispositivo");
+  disableButton.className = "button button-outline";
+  disableButton.type = "button";
+  disableButton.dataset.adminPushDisable = "";
+  disableButton.hidden = true;
+  controls.append(enableButton, testButton, disableButton);
+
+  const hint = createElement("p", "Comprobando disponibilidad de Push…");
+  hint.className = "admin-notifications-hint";
+  hint.dataset.adminPushHint = "";
+  const status = createElement("p");
+  status.className = "admin-notifications-status";
+  status.dataset.adminPushStatus = "";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  status.hidden = true;
+  const list = createElement("div");
+  list.className = "admin-notifications-list";
+  list.dataset.adminNotificationList = "";
+  const empty = createElement("p", "No hay notificaciones pendientes.");
+  empty.className = "admin-notifications-empty";
+  empty.dataset.adminNotificationEmpty = "";
+  empty.hidden = true;
+
+  const footer = createElement("footer");
+  footer.className = "admin-notifications-panel__footer";
+  const refreshButton = createElement("button", "Actualizar");
+  refreshButton.className = "admin-notifications-refresh";
+  refreshButton.type = "button";
+  refreshButton.dataset.adminNotificationsRefresh = "";
+  const privacyNote = createElement("span", "Las alertas no muestran datos privados en la pantalla bloqueada.");
+  footer.append(refreshButton, privacyNote);
+
+  panel.append(header, controls, hint, status, list, empty, footer);
+  root.append(openButton, panel);
+
   const setOpen = open => {
     panel.hidden = !open;
     openButton.setAttribute("aria-expanded", String(open));
@@ -322,10 +402,10 @@ function createPanel() {
   };
   openButton.addEventListener("click", () => setOpen(panel.hidden));
   closeButton.addEventListener("click", () => setOpen(false));
-  root.querySelector("[data-admin-push-enable]").addEventListener("click", () => void enablePush());
-  root.querySelector("[data-admin-push-test]").addEventListener("click", () => void sendTestNotification());
-  root.querySelector("[data-admin-push-disable]").addEventListener("click", () => void disablePush());
-  root.querySelector("[data-admin-notifications-refresh]").addEventListener("click", () => void refreshNotifications());
+  enableButton.addEventListener("click", () => void enablePush());
+  testButton.addEventListener("click", () => void sendTestNotification());
+  disableButton.addEventListener("click", () => void disablePush());
+  refreshButton.addEventListener("click", () => void refreshNotifications());
   actions.prepend(root);
   if (new URLSearchParams(location.search).has("notification")) setOpen(true);
 }
