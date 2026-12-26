@@ -383,6 +383,7 @@ function isSyntheticReadOnlyAdminRequest(request, pathname) {
   return pathname === "/api/admin/analytics/dashboard" ||
     pathname === "/api/admin/staff" ||
     pathname === "/api/admin/audit" ||
+    pathname === "/api/admin/notifications" ||
     pathname === "/api/admin/security/audit" ||
     pathname === "/api/admin/security/backups" ||
     pathname === "/api/admin/suppliers" ||
@@ -441,6 +442,14 @@ function apiResponse(pathname, url) {
     } };
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
+  // Push is deliberately disabled in the synthetic preview: return safe fixtures
+  // so the Admin UI can initialize without a real VAPID key or delivery channel.
+  if (pathname === "/api/push/public-key") {
+    return { success: true, enabled: false, publicKey: null };
+  }
+  if (pathname === "/api/admin/notifications") {
+    return { success: true, notifications: [], unreadCount: 0 };
+  }
   if (pathname === "/api/admin/after-sales-policy") {
     return { success: true, policy: structuredClone(syntheticAfterSalesPolicy) };
   }
