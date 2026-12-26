@@ -120,15 +120,22 @@ export function getWebPushConfig(env = {}) {
   const privateKey = String(env.WEB_PUSH_VAPID_PRIVATE_KEY ?? "").trim();
   const subject = String(env.WEB_PUSH_SUBJECT ?? "").trim();
   let publicKeyValid = false;
+  let privateKeyValid = false;
   try {
     const decoded = base64UrlDecode(publicKey);
     publicKeyValid = decoded.length === 65 && decoded[0] === 4;
   } catch {
     publicKeyValid = false;
   }
+  try {
+    const decoded = base64UrlDecode(privateKey);
+    privateKeyValid = decoded.length >= 80 && decoded.length <= 256;
+  } catch {
+    privateKeyValid = false;
+  }
   const subjectValid = subject.length <= 256 && /^(mailto:[^\s@]+@[^\s@]+|https:\/\/[^\s]+)$/u.test(subject);
   return Object.freeze({
-    enabled: publicKeyValid && privateKey.length > 20 && subjectValid,
+    enabled: publicKeyValid && privateKeyValid && subjectValid,
     publicKey: publicKeyValid ? publicKey : null,
   });
 }
