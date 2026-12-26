@@ -39,6 +39,20 @@ El endpoint GET /api/push/public-key expone exclusivamente la clave pública y e
 7. Abrir la alerta, confirmar que dirige al Admin y verificar el historial y contador.
 8. Revocar el permiso en el navegador y comprobar el comportamiento de recuperación.
 
+## Contrato de avisos del Automation Engine
+
+El módulo `src/platform/admin-notification-events.mjs` prepara el despacho de alertas operativas para el consumidor del Automation Engine:
+
+- Solicitud explícita de asesor → `advisor_requested`.
+- Reclamo → `complaint` (prioridad crítica).
+- Pago informado/comprobante → `payment_proof`.
+- Modo manual o automatización pausada → `manual_handoff`.
+- Escalamiento por información faltante o excepción → `bot_escalation`.
+
+Los mensajes automáticos normales y las preguntas de aclaración no generan alertas. El módulo resuelve destinatarios activos con permiso `orders.read` (incluido el propietario), guarda una notificación por cuenta y envía Push genérico a sus dispositivos registrados. Los errores o expiraciones de Push no eliminan el aviso persistido.
+
+El contrato recibe la decisión del motor después de que el webhook haya pasado su control de idempotencia. La conexión del consumidor se completa en la fase de integración del webhook del Automation Engine; este PR no simula eventos entrantes ni activa mensajería real. Los textos del aviso no incorporan nombre, teléfono ni contenido del cliente.
+
 ## Restricciones y siguiente fase
 
 - No aplicar migraciones ni configurar secretos desde este PR.
