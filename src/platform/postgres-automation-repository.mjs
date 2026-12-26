@@ -265,22 +265,36 @@ export class PostgresAutomationRepository {
     return { handoff: isHandoff, replyQueued: shouldQueueReply, alertQueued: isHandoff && alert };
   }
 
-  async listPendingAdminAlertEvents({ now = this.nowIso(), limit = 25 } = {}) {
+  async listPendingAdminAlertEvents({ now = this.nowIso(), limit = 25, leaseMs = 5 * 60 * 1000 } = {}) {
     const boundedLimit = Math.max(1, Math.min(100, Math.trunc(Number(limit) || 25)));
+    const nowDate = new Date(now);
+    if (!Number.isFinite(nowDate.getTime())) throw new TypeError("Admin alert outbox clock is invalid");
+    const leaseDuration = Math.max(30 * 1000, Math.min(15 * 60 * 1000, Number(leaseMs) || 5 * 60 * 1000));
+    const leaseExpiresAt = new Date(nowDate.getTime() + leaseDuration).toISOString();
     return this.queryAll(
-      "SELECT id, webhook_event_id, conversation_id, channel, alert_type, priority, reason, attempts, next_attempt_at " +
-      "FROM automation_admin_alert_events " +
-      "WHERE dispatch_status IN ('pending', 'failed') AND next_attempt_at <= ? " +
-      "ORDER BY next_attempt_at ASC, created_at ASC LIMIT ?",
-      [now, boundedLimit],
+      "WITH candidates AS (" +
+      " SELECT id FROM automation_admin_alert_events " +
+      " WHERE next_attempt_at <= ? AND (" +
+      "   dispatch_status IN ('pending', 'failed') OR " +
+      "   (dispatch_status = 'processing' AND lease_expires_at <= ?)" +
+      " ) ORDER BY next_attempt_at ASC, created_at ASC " +
+      " LIMIT ? FOR UPDATE SKIP LOCKED" +
+      ") " +
+      "UPDATE automation_admin_alert_events AS alert SET " +
+      " dispatch_status = 'processing', lease_expires_at = ?, last_error = NULL " +
+      "FROM candidates WHERE alert.id = candidates.id " +
+      "RETURNING alert.id, alert.webhook_event_id, alert.conversation_id, alert.channel, " +
+      "alert.alert_type, alert.priority, alert.reason, alert.attempts, alert.next_attempt_at",
+      [now, now, boundedLimit, leaseExpiresAt],
     );
   }
 
   async markAdminAlertDispatched(alertEventId, dispatchedAt = this.nowIso()) {
     if (!alertEventId) return false;
     const result = await makeStatement(this.db,
-      "UPDATE automation_admin_alert_events SET dispatch_status = 'dispatched', dispatched_at = ?, last_error = NULL " +
-      "WHERE id = ? AND dispatch_status IN ('pending', 'failed')",
+      "UPDATE automation_admin_alert_events SET dispatch_status = 'dispatched', " +
+      "dispatched_at = ?, lease_expires_at = NULL, last_error = NULL " +
+      "WHERE id = ? AND dispatch_status = 'processing'",
       [dispatchedAt, alertEventId],
     ).run();
     return Number(result?.meta?.changes ?? 0) > 0;
@@ -298,8 +312,8 @@ export class PostgresAutomationRepository {
     const result = await makeStatement(this.db,
       "UPDATE automation_admin_alert_events SET attempts = attempts + 1, " +
       "dispatch_status = CASE WHEN attempts + 1 >= ? THEN 'dead_letter' ELSE 'failed' END, " +
-      "next_attempt_at = ?, last_error = ? " +
-      "WHERE id = ? AND dispatch_status IN ('pending', 'failed')",
+      "next_attempt_at = ?, lease_expires_at = NULL, last_error = ? " +
+      "WHERE id = ? AND dispatch_status = 'processing'",
       [boundedMaxAttempts, nextAttemptAt, safeErrorCode, alertEventId],
     ).run();
     return Number(result?.meta?.changes ?? 0) > 0;
