@@ -39,9 +39,12 @@ function textFromMessage(message) {
   const button = message?.button?.text;
   if (button) return button;
   for (const attachmentType of ["image", "document", "video"]) {
-    const caption = message?.[attachmentType]?.caption;
+    const attachment = message?.[attachmentType];
+    const caption = attachment?.caption;
     if (typeof caption === "string" && caption.trim()) return caption.trim();
+    if (attachment && typeof attachment === "object") return "[El cliente envió un archivo adjunto]";
   }
+  if (message?.audio || message?.sticker) return "[El cliente envió un archivo adjunto]";
   if (Array.isArray(message?.attachments) && message.attachments.length) return "[El cliente envió un archivo adjunto]";
   if (message?.type && message.type !== "text") return "[Mensaje de tipo " + String(message.type) + "]";
   return "";
