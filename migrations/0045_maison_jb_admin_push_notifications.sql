@@ -44,8 +44,7 @@ CREATE TABLE IF NOT EXISTS admin_notifications (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_notifications_source_event_once
-  ON admin_notifications(admin_user_id, source_event_id)
-  WHERE source_event_id IS NOT NULL;
+  ON admin_notifications(admin_user_id, source_event_id);
 
 CREATE INDEX IF NOT EXISTS idx_admin_notifications_user_status_created
   ON admin_notifications(admin_user_id, status, created_at DESC);
