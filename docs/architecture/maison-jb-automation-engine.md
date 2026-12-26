@@ -111,7 +111,9 @@ Rules are fallback-safe:
 - The rule engine reads the existing published catalog through the catalog repository and reads only public fields; purchase costs and exact stock quantities are excluded.
 - Automatic replies and clarification prompts are written to the transactional outbox, never sent directly by the webhook request.
 - Human handoffs are written to `automation_admin_alert_events`, without customer name, phone number or message text.
-- Remaining: outbox delivery worker/Queues, dead-letter handling, authenticated Admin inbox/takeover endpoints, and the Meta Graph API delivery adapters.
+- The stacked Admin Push PR #466 adds a scheduled consumer for this alert outbox. It leases pending rows atomically, creates one persistent Admin notification per recipient/event, sends generic Push only when VAPID is configured, retries failures with exponential backoff and moves exhausted events to dead-letter.
+- The Admin notification migration and VAPID setup remain unapplied/unconfigured; scheduled delivery is code-only until the ordered migrations and Worker deployment are explicitly approved.
+- Remaining: a separate delivery worker/Queue for the customer-reply outbox, authenticated Admin conversation/takeover endpoints, and Meta Graph API delivery adapters.
 - Meta messaging-window expiry is enforced before an outbound reply is queued. Template messages outside the service window are not sent by this phase.
 - Configure secrets only after the Meta app and business assets are ready.
 
