@@ -12,9 +12,11 @@ function rows(results) {
 function fakeDatabase({ batchResults, firstResult = null } = {}) {
   const batches = [];
   const statements = [];
+  const prepared = [];
   const db = {
     batches,
     statements,
+    prepared,
     prepare(sql) {
       const statement = {
         sql,
@@ -24,6 +26,7 @@ function fakeDatabase({ batchResults, firstResult = null } = {}) {
         async all() { return rows([]); },
         async run() { statements.push({ sql, values: this.values }); return { success: true, meta: { changes: 1 } }; },
       };
+      prepared.push(statement);
       return statement;
     },
     async batch(batchStatements, { validateResults } = {}) {
@@ -179,4 +182,42 @@ test("a closed messaging window cannot enqueue an automated customer reply", asy
   });
   assert.equal(result.replyQueued, false);
   assert.equal(db.batches[0].some(item => item.sql.includes("INSERT INTO automation_outbox")), false);
+});
+
+test("Admin alert outbox returns only due pending rows and supports safe dispatch completion", async () => {
+  const db = fakeDatabase();
+  const repository = new PostgresAutomationRepository(db, {
+    clock: () => new Date("2026-12-25T18:02:00.000Z"),
+  });
+  const pending = await repository.listPendingAdminAlertEvents({
+    now: "2026-12-25T18:02:00.000Z",
+    limit: 17,
+  });
+  assert.deepEqual(pending, []);
+  assert.match(db.prepared.at(-1).sql, /dispatch_status IN \('pending', 'failed'\)/u);
+  assert.match(db.prepared.at(-1).sql, /next_attempt_at <= \?/u);
+  assert.deepEqual(db.prepared.at(-1).values, ["2026-12-25T18:02:00.000Z", 17]);
+
+  assert.equal(await repository.markAdminAlertDispatched("alert-1", "2026-12-25T18:02:01.000Z"), true);
+  assert.match(db.statements.at(-1).sql, /dispatch_status = 'dispatched'/u);
+  assert.deepEqual(db.statements.at(-1).values, ["2026-12-25T18:02:01.000Z", "alert-1"]);
+});
+
+test("Admin alert outbox increments retry attempts and dead-letters after the configured maximum", async () => {
+  const db = fakeDatabase();
+  const repository = new PostgresAutomationRepository(db);
+  assert.equal(await repository.markAdminAlertRetry("alert-2", {
+    failedAt: "2026-12-25T18:02:00.000Z",
+    nextAttemptAt: "2026-12-25T18:03:00.000Z",
+    errorCode: "notification_persistence_failed",
+    maxAttempts: 8,
+  }), true);
+  assert.match(db.statements[0].sql, /attempts = attempts \+ 1/u);
+  assert.match(db.statements[0].sql, /THEN 'dead_letter' ELSE 'failed'/u);
+  assert.deepEqual(db.statements[0].values, [
+    8,
+    "2026-12-25T18:03:00.000Z",
+    "notification_persistence_failed",
+    "alert-2",
+  ]);
 });
