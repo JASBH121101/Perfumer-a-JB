@@ -147,3 +147,32 @@ test("no active Admin recipients leaves the event recorded as unassigned without
   assert.equal(result.notificationsCreated, 0);
   assert.equal(pushCalled, false);
 });
+
+test("Automation source event identity is passed through for one persistent Admin notification per event", async () => {
+  const persisted = [];
+  const repository = {
+    async listOperationalRecipientIds() { return ["owner-1"]; },
+    async createNotification(input) { persisted.push(input); return { id: "notification-1" }; },
+    async listActiveSubscriptions() { return []; },
+  };
+  const result = await dispatchOperationalAdminAlert({
+    repository,
+    event: {
+      sourceEventId: "automation-alert-event-1",
+      webhookEventId: "meta-webhook-1",
+      channel: "whatsapp",
+      conversationId: "conversation-1",
+      decision: {
+        status: "needs_human",
+        action: "handoff",
+        handoff: true,
+        intent: "complaint",
+        reason: "messaging_window_closed",
+      },
+    },
+    sendPush: async () => ({ status: "disabled" }),
+  });
+  assert.equal(result.notificationsCreated, 1);
+  assert.equal(persisted[0].sourceEventId, "automation-alert-event-1");
+  assert.equal(persisted[0].type, "complaint");
+});
