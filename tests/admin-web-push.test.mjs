@@ -122,3 +122,11 @@ test("Push sender stays disabled when VAPID configuration is missing", async () 
   const result = await sendWebPushNotification(subscription, { title: "MAISON JB" }, {});
   assert.deepEqual(result, { status: "disabled", reason: "vapid_not_configured" });
 });
+
+test("Web Push encryption rejects payloads that exceed the bounded record budget", async () => {
+  const { subscription } = await fixtures();
+  await assert.rejects(
+    () => encryptWebPushPayload(subscription, { body: "x".repeat(3801) }),
+    /supera el tamaño permitido/u,
+  );
+});
