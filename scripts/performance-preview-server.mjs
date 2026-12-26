@@ -383,7 +383,6 @@ function isSyntheticReadOnlyAdminRequest(request, pathname) {
   return pathname === "/api/admin/analytics/dashboard" ||
     pathname === "/api/admin/staff" ||
     pathname === "/api/admin/audit" ||
-    pathname === "/api/admin/notifications" ||
     pathname === "/api/admin/security/audit" ||
     pathname === "/api/admin/security/backups" ||
     pathname === "/api/admin/suppliers" ||
