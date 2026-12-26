@@ -106,6 +106,18 @@ test("missing Neon connection returns a clear 503",async()=>{
   assert.equal((await response.json()).error,"database_unavailable");
 });
 
+test("public Push endpoint exposes only public readiness information", async () => {
+  const response = await handleRequest(new Request(origin + "/api/push/public-key"), {});
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.success, true);
+  assert.equal(payload.enabled, false);
+  assert.equal(payload.publicKey, null);
+  assert.equal(Object.hasOwn(payload, "privateKey"), false);
+  assert.equal(Object.hasOwn(payload, "privateKey"), false);
+  assert.equal(Object.hasOwn(payload, "vapidSecret"), false);
+});
+
 test("unknown API routes return JSON 404",async()=>{
   const response=await worker.fetch(new Request(origin+"/api/not-a-route"),{});
   assert.equal(response.status,404);
