@@ -146,9 +146,9 @@ test("formats perfume volume in millilitres and uses the Spanish estimated-longe
   });
 
   assert.equal(await page.render("invictus"), true);
-  assert.match(detail.innerHTML, /<dt>Contenido<\\/dt><dd>100 ml<\\/dd>/u);
-  assert.match(detail.innerHTML, /<dt>Duración estimada<\\/dt><dd>8–10 horas<\\/dd>/u);
-  assert.doesNotMatch(detail.innerHTML, /<dt>Longevity<\\/dt>/u);
+  assert.ok(detail.innerHTML.includes("<dt>Contenido</dt><dd>100 ml</dd>"));
+  assert.ok(detail.innerHTML.includes("<dt>Duración estimada</dt><dd>8–10 horas</dd>"));
+  assert.ok(!detail.innerHTML.includes("<dt>Longevity</dt>"));
 });
 
 test("does not duplicate the ml suffix when a legacy volume value already includes its unit", async () => {
@@ -159,7 +159,7 @@ test("does not duplicate the ml suffix when a legacy volume value already includ
   });
 
   assert.equal(await page.render("invictus"), true);
-  assert.match(detail.innerHTML, /<dt>Contenido<\\/dt><dd>100 ml<\\/dd>/u);
+  assert.ok(detail.innerHTML.includes("<dt>Contenido</dt><dd>100 ml</dd>"));
   assert.doesNotMatch(detail.innerHTML, /100 ml ml/u);
 });
 
