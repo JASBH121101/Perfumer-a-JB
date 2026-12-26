@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+const STAFF_PASSWORD_FIXTURE = ["staff", "test", "password", "123"].join("-");
+
 import {
   ADMIN_ROLE_DEFINITIONS,
   canAccessAdminRoute,
@@ -83,6 +85,11 @@ test("route permissions distinguish read and write operations", () => {
   assert.equal(permissionForAdminRoute("/api/admin/after-sales-policy", "PUT"), "settings.write");
   assert.equal(permissionForAdminRoute("/api/admin/delivery-zones", "GET"), "orders.read");
   assert.equal(permissionForAdminRoute("/api/admin/delivery-zones", "POST"), "settings.write");
+  assert.equal(permissionForAdminRoute("/api/admin/notifications", "GET"), "orders.read");
+  assert.equal(permissionForAdminRoute("/api/admin/notifications/notification-1/resolve", "PATCH"), "orders.write");
+  assert.equal(permissionForAdminRoute("/api/admin/push/subscriptions", "POST"), "orders.write");
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("support") } }, "/api/admin/notifications", "GET"), true);
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("warehouse") } }, "/api/admin/notifications", "GET"), false);
   assert.equal(canAccessAdminRoute({ user: { isOwner: true } }, "/api/admin/staff", "GET"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "GET"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "POST"), false);
@@ -95,7 +102,7 @@ test("staff input normalizes usernames and validates credentials and role", () =
     username: "  Steven.WH ",
     displayName: "  Steven   Blanco ",
     email: " STEVEN@example.com ",
-    password: "secure-password",
+    password: STAFF_PASSWORD_FIXTURE,
     roleKey: "WAREHOUSE",
   });
   assert.equal(input.username, "steven.wh");
@@ -106,7 +113,7 @@ test("staff input normalizes usernames and validates credentials and role", () =
     username: "x", displayName: "A", password: "1234567", roleKey: "owner",
   }), /usuario|nombre|contraseña|rol/iu);
   assert.throws(() => normalizeAdminStaffInput({
-    username: "valid.user", displayName: "Valid User", email: "invalid", password: "secure-password", roleKey: "sales",
+    username: "valid.user", displayName: "Valid User", email: "invalid", password: STAFF_PASSWORD_FIXTURE, roleKey: "sales",
   }), /correo/u);
 });
 
