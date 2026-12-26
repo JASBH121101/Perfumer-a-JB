@@ -1,0 +1,320 @@
+import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
+
+const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
+const API_ROOT = apiBaseUrl
+  ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
+  : new URL("../api/", import.meta.url);
+const dashboard = document.querySelector("#dashboard");
+const actions = document.querySelector(".admin-actions");
+let initialized = false;
+let configPromise = null;
+let notifications = [];
+
+function base64UrlToBytes(value) {
+  const normalized = String(value).replace(/-/gu, "+").replace(/_/gu, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+async function request(path, options = {}) {
+  const route = String(path).replace(/^\/api\//u, "");
+  const endpoint = new URL(route, API_ROOT);
+  const token = readAdminSessionToken();
+  const response = await fetch(endpoint, {
+    ...options,
+    credentials: "include",
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.message || "No se pudo completar la operación.");
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
+
+function setStatus(message, kind = "info") {
+  const status = document.querySelector("[data-admin-push-status]");
+  if (!status) return;
+  status.textContent = message;
+  status.dataset.kind = kind;
+  status.hidden = !message;
+}
+
+function renderCount(count) {
+  const badge = document.querySelector("[data-admin-notification-count]");
+  const button = document.querySelector("[data-admin-notifications-open]");
+  if (!badge || !button) return;
+  const safeCount = Math.max(0, Number(count) || 0);
+  badge.textContent = safeCount > 99 ? "99+" : String(safeCount);
+  badge.hidden = safeCount === 0;
+  button.setAttribute("aria-label", safeCount
+    ? "Notificaciones, " + safeCount + " sin leer"
+    : "Notificaciones");
+}
+
+function renderNotifications() {
+  const list = document.querySelector("[data-admin-notification-list]");
+  const empty = document.querySelector("[data-admin-notification-empty]");
+  if (!list || !empty) return;
+  list.replaceChildren();
+  empty.hidden = notifications.length > 0;
+  for (const item of notifications) {
+    const row = createElement("article", "admin-notification-item");
+    row.dataset.status = item.status;
+    const header = createElement("div", "admin-notification-item__header");
+    const title = createElement("strong", "admin-notification-item__title", item.title);
+    const priority = createElement("span", "admin-notification-priority", {
+      low: "Baja", normal: "Normal", high: "Alta", critical: "Urgente",
+    }[item.priority] || "Normal");
+    header.append(title, priority);
+    const body = createElement("p", "admin-notification-item__body", item.body);
+    const channel = createElement("span", "admin-notification-item__channel", {
+      whatsapp: "WhatsApp", messenger: "Messenger", admin: "Sistema",
+    }[item.channel] || "Sistema");
+    const date = item.createdAt ? new Date(item.createdAt) : null;
+    const time = createElement("time", "admin-notification-item__time",
+      date && !Number.isNaN(date.getTime())
+        ? new Intl.DateTimeFormat("es-NI", { dateStyle: "short", timeStyle: "short" }).format(date)
+        : "");
+    const meta = createElement("div", "admin-notification-item__meta");
+    meta.append(channel, time);
+    const footer = createElement("div", "admin-notification-item__actions");
+    if (item.status !== "resolved" && item.status !== "read") {
+      const read = createElement("button", "admin-notification-action", "Marcar leída");
+      read.type = "button";
+      read.addEventListener("click", () => void updateNotification(item.id, "read"));
+      footer.append(read);
+    }
+    if (item.status !== "resolved") {
+      const resolve = createElement("button", "admin-notification-action admin-notification-action--primary", "Resolver");
+      resolve.type = "button";
+      resolve.addEventListener("click", () => void updateNotification(item.id, "resolve"));
+      footer.append(resolve);
+    } else {
+      footer.append(createElement("span", "admin-notification-resolved", "Atendida"));
+    }
+    row.append(header, body, meta, footer);
+    list.append(row);
+  }
+}
+
+async function loadConfig() {
+  if (!configPromise) {
+    configPromise = request("/api/push/public-key").catch(error => {
+      configPromise = null;
+      throw error;
+    });
+  }
+  return configPromise;
+}
+
+async function refreshNotifications({ silent = false } = {}) {
+  if (dashboard?.hidden) return;
+  try {
+    const result = await request("/api/admin/notifications?limit=40");
+    notifications = Array.isArray(result.notifications) ? result.notifications : [];
+    renderNotifications();
+    renderCount(result.unreadCount);
+    if (!silent) setStatus("Notificaciones actualizadas.", "success");
+  } catch (error) {
+    if (error.status === 401) return;
+    setStatus(error.message, "error");
+  }
+}
+
+async function updateNotification(id, action) {
+  try {
+    await request("/api/admin/notifications/" + encodeURIComponent(id) + "/" + action, {
+      method: "PATCH",
+      body: JSON.stringify({}),
+    });
+    await refreshNotifications({ silent: true });
+  } catch (error) {
+    setStatus(error.message, "error");
+  }
+}
+
+async function syncCurrentSubscription(subscription) {
+  await request("/api/admin/push/subscriptions", {
+    method: "POST",
+    body: JSON.stringify({ subscription: subscription.toJSON() }),
+  });
+}
+
+async function enablePush() {
+  const button = document.querySelector("[data-admin-push-enable]");
+  if (button) button.disabled = true;
+  try {
+    if (!window.isSecureContext || !("serviceWorker" in navigator) ||
+        !("PushManager" in window) || !("Notification" in window)) {
+      throw new Error("Este navegador no admite Push en esta instalación. Usá la PWA instalada en un navegador compatible.");
+    }
+    if (Notification.permission === "denied") {
+      throw new Error("Las notificaciones están bloqueadas en el navegador. Habilitalas desde los ajustes del sitio.");
+    }
+
+    // Request permission directly from the button gesture before awaiting network work.
+    const permission = Notification.permission === "granted"
+      ? "granted"
+      : await Notification.requestPermission();
+    if (permission !== "granted") throw new Error("No se concedió permiso para enviar notificaciones.");
+
+    const config = await loadConfig();
+    if (!config.enabled || !config.publicKey) {
+      throw new Error("El servidor todavía no tiene configuradas las claves VAPID para activar Push.");
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: base64UrlToBytes(config.publicKey),
+      });
+    }
+    await syncCurrentSubscription(subscription);
+    setStatus("Este dispositivo quedó registrado para recibir notificaciones de MAISON JB.", "success");
+    await refreshNotifications({ silent: true });
+    updatePushControls();
+  } catch (error) {
+    setStatus(error.message || "No se pudo activar Push en este dispositivo.", "error");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function updatePushControls() {
+  const button = document.querySelector("[data-admin-push-enable]");
+  const hint = document.querySelector("[data-admin-push-hint]");
+  const testButton = document.querySelector("[data-admin-push-test]");
+  if (!button || !hint) return;
+  if (!window.isSecureContext || !("serviceWorker" in navigator) ||
+      !("PushManager" in window) || !("Notification" in window)) {
+    button.disabled = true;
+    hint.textContent = "Push no está disponible en este navegador.";
+    if (testButton) testButton.hidden = true;
+    return;
+  }
+  try {
+    const config = await loadConfig();
+    if (!config.enabled) {
+      button.disabled = true;
+      hint.textContent = "Falta configurar las claves VAPID del servidor. La interfaz ya quedó preparada.";
+      if (testButton) testButton.hidden = true;
+      return;
+    }
+    if (Notification.permission === "denied") {
+      button.disabled = true;
+      hint.textContent = "El permiso está bloqueado en los ajustes del navegador.";
+      if (testButton) testButton.hidden = true;
+      return;
+    }
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (subscription) await syncCurrentSubscription(subscription);
+    button.disabled = false;
+    button.textContent = subscription ? "Sincronizar este dispositivo" : "Activar notificaciones";
+    hint.textContent = subscription
+      ? "Este dispositivo está listo para recibir alertas."
+      : "Activá Push para recibir alertas aunque cierres el panel.";
+    if (testButton) testButton.hidden = !subscription;
+  } catch (error) {
+    button.disabled = true;
+    hint.textContent = error.message || "No se pudo comprobar la configuración Push.";
+    if (testButton) testButton.hidden = true;
+  }
+}
+
+async function sendTestNotification() {
+  const button = document.querySelector("[data-admin-push-test]");
+  if (button) button.disabled = true;
+  try {
+    const result = await request("/api/admin/notifications/test", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    await refreshNotifications({ silent: true });
+    if (result.push?.sent > 0) {
+      setStatus("Notificación de prueba enviada a " + result.push.sent + " dispositivo(s).", "success");
+    } else {
+      setStatus("La notificación quedó en el centro del Admin, pero no se pudo enviar Push. Revisá la configuración del servidor.", "warning");
+    }
+  } catch (error) {
+    setStatus(error.message, "error");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function createPanel() {
+  const root = createElement("div", "admin-push-notifications");
+  root.innerHTML = [
+    '<button class="admin-notifications-trigger" type="button" data-admin-notifications-open aria-expanded="false" aria-controls="admin-notifications-panel">',
+    '<span aria-hidden="true">🔔</span><span>Notificaciones</span>',
+    '<span class="admin-notification-count" data-admin-notification-count hidden></span></button>',
+    '<section class="admin-notifications-panel" id="admin-notifications-panel" data-admin-notifications-panel hidden aria-label="Centro de notificaciones">',
+    '<header class="admin-notifications-panel__header"><div><p class="eyebrow">MAISON JB</p><h2>Notificaciones</h2></div>',
+    '<button class="admin-notifications-close" type="button" data-admin-notifications-close aria-label="Cerrar notificaciones">×</button></header>',
+    '<div class="admin-notifications-controls"><button class="button button-outline" type="button" data-admin-push-enable>Activar notificaciones</button>',
+    '<button class="button button-dark" type="button" data-admin-push-test hidden>Enviar prueba</button></div>',
+    '<p class="admin-notifications-hint" data-admin-push-hint>Comprobando disponibilidad de Push…</p>',
+    '<p class="admin-notifications-status" data-admin-push-status role="status" aria-live="polite" hidden></p>',
+    '<div class="admin-notifications-list" data-admin-notification-list></div>',
+    '<p class="admin-notifications-empty" data-admin-notification-empty hidden>No hay notificaciones pendientes.</p>',
+    '<footer class="admin-notifications-panel__footer"><button type="button" class="admin-notifications-refresh" data-admin-notifications-refresh>Actualizar</button>',
+    '<span>Las alertas no muestran datos privados en la pantalla bloqueada.</span></footer></section>',
+  ].join("");
+  const openButton = root.querySelector("[data-admin-notifications-open]");
+  const panel = root.querySelector("[data-admin-notifications-panel]");
+  const closeButton = root.querySelector("[data-admin-notifications-close]");
+  const setOpen = open => {
+    panel.hidden = !open;
+    openButton.setAttribute("aria-expanded", String(open));
+    if (open) void refreshNotifications();
+  };
+  openButton.addEventListener("click", () => setOpen(panel.hidden));
+  closeButton.addEventListener("click", () => setOpen(false));
+  root.querySelector("[data-admin-push-enable]").addEventListener("click", () => void enablePush());
+  root.querySelector("[data-admin-push-test]").addEventListener("click", () => void sendTestNotification());
+  root.querySelector("[data-admin-notifications-refresh]").addEventListener("click", () => void refreshNotifications());
+  actions.prepend(root);
+  if (new URLSearchParams(location.search).has("notification")) setOpen(true);
+}
+
+function initialize() {
+  if (initialized || !dashboard || !actions) return;
+  initialized = true;
+  createPanel();
+  void updatePushControls();
+  void refreshNotifications({ silent: true });
+  window.setInterval(() => {
+    if (!dashboard.hidden) void refreshNotifications({ silent: true });
+  }, 60_000);
+  window.addEventListener("focus", () => {
+    if (!dashboard.hidden) void refreshNotifications({ silent: true });
+  });
+  const observer = new MutationObserver(() => {
+    if (!dashboard.hidden) {
+      void updatePushControls();
+      void refreshNotifications({ silent: true });
+    }
+  });
+  observer.observe(dashboard, { attributes: true, attributeFilter: ["hidden"] });
+}
+
+if (dashboard && actions) initialize();
