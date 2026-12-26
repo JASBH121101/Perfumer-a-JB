@@ -35,25 +35,17 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v120/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v121/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
   assert.match(worker, /"\/assets\/admin-v2\.js"/);
   assert.ok(worker.includes('"/assets/admin-auth-watchdog.js"'));
   const staticAssets = worker.match(/const STATIC_ASSETS=\[([\s\S]*?)\];/)?.[1] ?? "";
-  assert.ok(staticAssets.includes('"/assets/jb-analytics-admin.js"'), "JB Analytics must be part of the Admin PWA shell");
-  assert.ok(worker.includes('await cache.delete(analyticsAsset,{ignoreSearch:true})'));
-  assert.ok(worker.includes('const analyticsCacheUrl=analyticsAsset+"?v=20261225-home-route-load-v2"'));
-  assert.ok(worker.includes('new Request(analyticsCacheUrl,{cache:"reload"})'), "PWA must bypass stale HTTP cache for the current analytics file");
-  assert.ok(worker.includes('await cache.put(analyticsRequest,analyticsResponse.clone())'));
-  assert.ok(worker.includes('await cache.addAll(STATIC_ASSETS.filter(asset=>asset!==analyticsAsset))'), "Generic pre-cache must not overwrite the freshly fetched analytics asset");
-  assert.ok(worker.indexOf('await cache.delete(analyticsAsset,{ignoreSearch:true})') < worker.indexOf('await cache.put(analyticsRequest,analyticsResponse.clone())'));
   assert.ok(!staticAssets.includes('"/assets/admin-auth-ui.js"'));
   assert.ok(worker.includes('if(url.pathname==="/assets/admin-auth-ui.js")return;'));
   assert.ok(worker.includes('"/assets/admin-fragrance-assistant.mjs"'));
   assert.ok(worker.includes('"/assets/maison-jb-admin-compact.css"'));
-  assert.ok(worker.includes('"/assets/admin-full-page-views.css"'));
   assert.ok(worker.includes('"/assets/jbae-research-cache.mjs"'));
   assert.match(worker, /"\/assets\/admin-session\.js"/);
   assert.match(worker, /"\/assets\/admin-date-format\.js"/);
@@ -73,7 +65,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(catalogPdf, /campaign-templates\.js\?v=20261216-maison-jb-flat-gold-v1/u);
   assert.ok(adminJs.includes("admin-session.js?v=20261122-remember-me-v2"));
   assert.match(worker, /"\/assets\/pwa-admin-apple-touch-icon\.png"/);
-  assert.match(worker, /cache\.addAll\(STATIC_ASSETS\.filter\(asset=>asset!==analyticsAsset\)\)/);
+  assert.match(worker, /cache\.addAll\(STATIC_ASSETS\)/);
   assert.match(worker, /self\.skipWaiting\(\)/);
   assert.match(worker, /self\.clients\.claim\(\)/);
 });
@@ -126,9 +118,7 @@ test("Install UI communicates dismissed and failed native prompt states", () => 
 });
 
 
-test("PWA audit contract validates full-page product editor and review navigation", () => {
-  assert.match(pwaAudit, /editor.getAttribute\("role"\),"region"/u);
-  assert.match(pwaAudit, /data-catalog-view"\),"product-editor"/u);
+test("PWA audit contract checks the product editor is suspended during inline review", () => {
   assert.match(pwaAudit, /Product editor must be suspended while its full-page review is active/u);
 });
 

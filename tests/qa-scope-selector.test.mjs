@@ -749,3 +749,27 @@ test("Standalone password authentication changes require the integral Admin suit
   assert.equal(result.runBrowser, true);
   assert.equal(result.runProjectAudit, true);
 });
+
+
+test("PC desktop visual audit script selects its focused browser contracts", () => {
+  const result = classifyChangedFiles(
+    ["scripts/audit-pc-desktop-with-current-engine.mjs"],
+    { availableTests }
+  );
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.audits.remote, true);
+  assert.equal(result.audits.adminResponsive, true);
+  assert.equal(result.runPreview, true);
+  assert.ok(result.areas.includes("pc-desktop-visual-audit"));
+});
+
+test("PC desktop audit loads the isolated JB Expert QA package through a static import", () => {
+  const script = readFileSync(new URL("../scripts/audit-pc-desktop-with-current-engine.mjs", import.meta.url), "utf8");
+  const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
+  assert.ok(script.includes('import { auditViewports } from "@jb/expert-qa";'));
+  assert.ok(script.includes('readFile(resolve(packageRoot, "package.json"), "utf8")'));
+  assert.ok(script.includes("packageManifest.version"));
+  assert.equal(script.includes("pathToFileURL"), false);
+  assert.equal(script.includes("await import("), false);
+  assert.ok(workflow.includes('ln -sfn "$runtime/node_modules/@jb/expert-qa" "$GITHUB_WORKSPACE/node_modules/@jb/expert-qa"'));
+});

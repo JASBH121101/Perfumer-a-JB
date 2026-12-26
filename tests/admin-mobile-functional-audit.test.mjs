@@ -1623,3 +1623,14 @@ test("Mobile procurement recreates its published product after destructive CRUD 
   assert.match(audit, /assert\.equal\(purchaseProduct,procurementProductId/u);
   assert.match(audit, /QA Procurement Product/u);
 });
+
+
+test("Admin button inventory batches DOM changes and assigns anonymous identities in one pass", () => {
+  assert.match(audit, /const anonymousIndexes=new Map\(\)/u);
+  assert.match(audit, /const scheduleInventorySnapshot=\(\)=>/u);
+  assert.match(audit, /inventorySnapshotTimer=window\.setTimeout/u);
+  assert.match(audit, /new MutationObserver\(\(\)=>scheduleInventorySnapshot\(\)\)/u);
+  const inventory = audit.slice(audit.indexOf("const describeButton="), audit.indexOf("const inventoryKey="));
+  assert.doesNotMatch(inventory, /const peers=\[\.\.\.document\.querySelectorAll\("button"\)\]/u);
+  assert.equal((audit.match(/const identityBase=candidate=>/gu)||[]).length, 2);
+});
