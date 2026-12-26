@@ -251,10 +251,11 @@ export class PostgresAutomationRepository {
         : intent === "payment_proof" ? "high" : "normal";
       statements.push(makeStatement(this.db,
         "INSERT INTO automation_admin_alert_events " +
-        "(id, webhook_event_id, conversation_id, message_id, channel, alert_type, priority, reason, dispatch_status, created_at) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?) ON CONFLICT(webhook_event_id) DO NOTHING",
+        "(id, webhook_event_id, conversation_id, message_id, channel, alert_type, priority, reason, " +
+        "dispatch_status, attempts, next_attempt_at, created_at) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?) ON CONFLICT(webhook_event_id) DO NOTHING",
         [this.idFactory(), record.webhookEventId, record.conversationId, record.messageId, record.channel,
-          alertType, priority, String(decision?.reason ?? "handoff").slice(0, 80), processedAt]));
+          alertType, priority, String(decision?.reason ?? "handoff").slice(0, 80), processedAt, processedAt]));
     }
 
     statements.push(makeStatement(this.db,
@@ -262,6 +263,46 @@ export class PostgresAutomationRepository {
       [processedAt, record.webhookEventId]));
     await this.db.batch(statements);
     return { handoff: isHandoff, replyQueued: shouldQueueReply, alertQueued: isHandoff && alert };
+  }
+
+  async listPendingAdminAlertEvents({ now = this.nowIso(), limit = 25 } = {}) {
+    const boundedLimit = Math.max(1, Math.min(100, Math.trunc(Number(limit) || 25)));
+    return this.queryAll(
+      "SELECT id, webhook_event_id, conversation_id, channel, alert_type, priority, reason, attempts, next_attempt_at " +
+      "FROM automation_admin_alert_events " +
+      "WHERE dispatch_status IN ('pending', 'failed') AND next_attempt_at <= ? " +
+      "ORDER BY next_attempt_at ASC, created_at ASC LIMIT ?",
+      [now, boundedLimit],
+    );
+  }
+
+  async markAdminAlertDispatched(alertEventId, dispatchedAt = this.nowIso()) {
+    if (!alertEventId) return false;
+    const result = await makeStatement(this.db,
+      "UPDATE automation_admin_alert_events SET dispatch_status = 'dispatched', dispatched_at = ?, last_error = NULL " +
+      "WHERE id = ? AND dispatch_status IN ('pending', 'failed')",
+      [dispatchedAt, alertEventId],
+    ).run();
+    return Number(result?.meta?.changes ?? 0) > 0;
+  }
+
+  async markAdminAlertRetry(alertEventId, {
+    failedAt = this.nowIso(),
+    nextAttemptAt,
+    errorCode = "dispatch_failed",
+    maxAttempts = 10,
+  } = {}) {
+    if (!alertEventId || !nextAttemptAt) return false;
+    const safeErrorCode = /^[a-z0-9_]{1,64}$/u.test(String(errorCode)) ? String(errorCode) : "dispatch_failed";
+    const boundedMaxAttempts = Math.max(1, Math.min(20, Math.trunc(Number(maxAttempts) || 10)));
+    const result = await makeStatement(this.db,
+      "UPDATE automation_admin_alert_events SET attempts = attempts + 1, " +
+      "dispatch_status = CASE WHEN attempts + 1 >= ? THEN 'dead_letter' ELSE 'failed' END, " +
+      "next_attempt_at = ?, last_error = ? " +
+      "WHERE id = ? AND dispatch_status IN ('pending', 'failed')",
+      [boundedMaxAttempts, nextAttemptAt, safeErrorCode, alertEventId],
+    ).run();
+    return Number(result?.meta?.changes ?? 0) > 0;
   }
 
   async markWebhookEventFailed(webhookEventId) {
