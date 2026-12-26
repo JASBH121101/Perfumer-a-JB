@@ -53,6 +53,12 @@ Los mensajes automáticos normales y las preguntas de aclaración no generan ale
 
 El contrato recibe la decisión del motor después de que el webhook haya pasado su control de idempotencia. La conexión del consumidor se completa en la fase de integración del webhook del Automation Engine; este PR no simula eventos entrantes ni activa mensajería real. Los textos del aviso no incorporan nombre, teléfono ni contenido del cliente.
 
+## Cobertura de QA
+
+- El workflow JB Expert QA está habilitado para pull requests que tengan como destino la rama consolidada de revisión MAISON JB.
+- La previsualización sintética devuelve Push deshabilitado y exige sesión Admin para leer la bandeja de notificaciones.
+- Esta simulación no configura VAPID ni realiza entregas Push reales.
+
 ## Restricciones y siguiente fase
 
 - No aplicar migraciones ni configurar secretos desde este PR.
