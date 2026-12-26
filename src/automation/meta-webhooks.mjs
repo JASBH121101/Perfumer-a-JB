@@ -38,6 +38,10 @@ function textFromMessage(message) {
   if (interactive?.list_reply?.title) return interactive.list_reply.title;
   const button = message?.button?.text;
   if (button) return button;
+  for (const attachmentType of ["image", "document", "video"]) {
+    const caption = message?.[attachmentType]?.caption;
+    if (typeof caption === "string" && caption.trim()) return caption.trim();
+  }
   if (Array.isArray(message?.attachments) && message.attachments.length) return "[El cliente envió un archivo adjunto]";
   if (message?.type && message.type !== "text") return "[Mensaje de tipo " + String(message.type) + "]";
   return "";
