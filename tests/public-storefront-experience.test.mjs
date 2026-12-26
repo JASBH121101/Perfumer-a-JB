@@ -1097,7 +1097,8 @@ test("Admin exposes multiple occasion tags and applies the approved starter reco
 test("public WhatsApp contact appears only in La Casa and not in the footer", () => {
   assert.match(html, /id="maison-house-whatsapp"/u);
   assert.doesNotMatch(html, /id="contact-links"|class="footer-contact"|Consultas y pedidos directamente por WhatsApp/u);
-  assert.match(store, /function renderContacts\(contacts = \[\]\)[\s\S]*?houseGroup\.replaceChildren\(fragment\)/u);\n  assert.match(store, /validContacts\.length === 1/u);\n  assert.doesNotMatch(store, /firstValidContact/u);
+  assert.match(store, /function renderContacts\(contacts = \[\]\)[\s\S]*?houseGroup\.replaceChildren\(fragment\)/u);
+  assert.match(store, /validContacts\.length === 1/u);\n  assert.doesNotMatch(store, /firstValidContact/u);
   assert.match(globalThemeCss, /#la-casa \.maison-house-whatsapp[\s\S]*?justify-self: center[\s\S]*?min-height: 58px/u);
 });
 
