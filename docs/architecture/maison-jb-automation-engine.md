@@ -98,14 +98,21 @@ Rules are fallback-safe:
 ### Phase 1 — committed foundation
 - Deterministic intent and rule engine.
 - Meta webhook challenge/signature helpers and inbound event normalizers.
-- PostgreSQL schema for channels, flows, rules, conversations, messages, webhook events, outbox and flow runs.
+- Persistent signed-webhook consumer in the API Worker for WhatsApp and Messenger.
+- Provider-message idempotency, active-channel validation, conversation/message persistence and deterministic rule evaluation.
+- Transactional outbox entries for automatic replies and clarification prompts; no Graph API delivery is performed yet.
+- Privacy-safe handoff event ledger for the Admin notification dispatcher.
+- PostgreSQL schema for channels, flows, rules, conversations, messages, webhook events, outbox, handoff alerts and flow runs.
 - Contract tests for safe replies, handoff, idempotency inputs and both Meta payload families.
 
-### Phase 2 — backend integration
-- Mount the webhook gateway in the existing API Worker or a dedicated Worker with a private service binding.
-- Add persistent repositories and authenticated Admin endpoints.
-- Add Queues and a dead-letter queue for inbound/outbound work.
-- Add provider delivery adapters with explicit messaging-window enforcement.
+### Phase 2 — backend integration (in progress)
+- The signed inbound webhook gateway is mounted at `GET/POST /api/webhooks/meta`.
+- Inbound messages are persisted with provider-message idempotency, and active channel connections are required before processing.
+- The rule engine reads the existing published catalog through the catalog repository and reads only public fields; purchase costs and exact stock quantities are excluded.
+- Automatic replies and clarification prompts are written to the transactional outbox, never sent directly by the webhook request.
+- Human handoffs are written to `automation_admin_alert_events`, without customer name, phone number or message text.
+- Remaining: outbox delivery worker/Queues, dead-letter handling, authenticated Admin inbox/takeover endpoints, and the Meta Graph API delivery adapters.
+- Meta messaging-window expiry is enforced before an outbound reply is queued. Template messages outside the service window are not sent by this phase.
 - Configure secrets only after the Meta app and business assets are ready.
 
 ### Phase 3 — unified inbox and visual builder
@@ -122,7 +129,7 @@ Rules are fallback-safe:
 
 ## Safety and release constraints
 
-- No real messages are sent by the Phase 1 foundation.
+- No real messages are sent by this implementation. Inbound processing persists decisions and outbox work only; outbound Graph API delivery remains disabled.
 - No production deployment or database migration is performed by this change.
 - No customer, order, payment, price or inventory data is modified.
 - The engine is isolated under `src/automation`; it does not modify JB Expert QA, JB Malware Engine, Security Guard or any other motor.
