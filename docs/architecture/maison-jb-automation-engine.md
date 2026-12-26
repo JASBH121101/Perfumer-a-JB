@@ -133,4 +133,4 @@ Rules are fallback-safe:
 - No production deployment or database migration is performed by this change.
 - No customer, order, payment, price or inventory data is modified.
 - The engine is isolated under `src/automation`; it does not modify JB Expert QA, JB Malware Engine, Security Guard or any other motor.
-- The current active PR remains #464. All changes are appended to its existing head branch; no parallel PR is opened.
+- The storefront/Admin foundation remains isolated in PR #464. Automation Engine backend work is isolated in draft PR #465 and is stacked on the consolidated MAISON JB review branch. Push notification delivery remains a separate draft PR #466.
