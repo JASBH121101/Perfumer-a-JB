@@ -145,6 +145,7 @@ const TEST_GROUPS = {
     "tests/worker-photo-upload.test.mjs",
   ],
   database: [
+    "tests/automation-postgres-repository.test.mjs",
     "tests/neon-database.test.mjs",
     "tests/database-backup.test.mjs",
     "tests/currency-foreign-key-indexes.test.mjs",
@@ -305,6 +306,34 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (/^(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|\.node-version)$/u.test(path)) {
         dependencies = true;
         areas.add("dependencies");
+        continue;
+      }
+
+      if (path.startsWith("src/automation/")) {
+        areas.add("automation-engine");
+        addTests("tests/automation-meta-webhooks.test.mjs", "tests/automation-rule-engine.test.mjs");
+        continue;
+      }
+
+      if (path === "src/platform/postgres-automation-repository.mjs") {
+        areas.add("automation-engine");
+        addTests("tests/automation-postgres-repository.test.mjs", "tests/automation-meta-webhook-processor.test.mjs");
+        continue;
+      }
+
+      if (path === "src/platform/automation-admin-alert-dispatcher.mjs") {
+        areas.add("automation-admin-alerts");
+        addTests("tests/automation-admin-alert-dispatcher.test.mjs", "tests/admin-notification-events.test.mjs");
+        continue;
+      }
+
+      if ([
+        "src/platform/admin-notification-events.mjs",
+        "src/platform/admin-web-push.mjs",
+        "src/platform/postgres-admin-notifications-repository.mjs",
+      ].includes(path)) {
+        areas.add("admin-notifications");
+        addTests("tests/admin-web-push.test.mjs", "tests/admin-notification-events.test.mjs", "tests/admin-notification-repository.test.mjs");
         continue;
       }
 
