@@ -9,7 +9,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function createHarness(request) {
+function createHarness(request, { safeWhatsAppContactUrl = () => null } = {}) {
   const detail = {
     innerHTML: "",
     attributes: new Map(),
@@ -29,7 +29,7 @@ function createHarness(request) {
     getAvailabilityPresentation: () => ({ key: "available", label: "Disponible" }),
     buildProductInquiryMessage: () => "",
     attributeLabels: {},
-    safeWhatsAppContactUrl: () => null,
+    safeWhatsAppContactUrl,
     getCatalogProducts: () => [],
     onAddToOrder: () => {},
     shareProduct: async () => {},
@@ -90,6 +90,48 @@ test("ignores an out-of-order response when navigating Born in Roma → Invictus
   assert.equal(await bornPromise, false);
   assert.match(detail.innerHTML, /Invictus/u);
   assert.doesNotMatch(detail.innerHTML, /Born in Roma/u);
+});
+
+
+
+test("renders every valid public WhatsApp contact with the primary contact first", async () => {
+  const result = product("invictus");
+  result.product.contacts = [
+    { id: "tigo", label: "Tigo", phone: "+505 7537 8948", showPublic: true, isPrimary: false },
+    { id: "hidden", label: "Otro", phone: "+505 7000 0000", showPublic: false, isPrimary: true },
+    { id: "claro", label: "Claro", phone: "+505 5768 3840", showPublic: true, isPrimary: true },
+  ];
+  const { detail, page } = createHarness(async () => result, {
+    safeWhatsAppContactUrl: contact => {
+      const digits = String(contact.phone || "").replace(/\D/gu, "");
+      return digits.length >= 8 && digits.length <= 15 ? "https://wa.me/" + digits : null;
+    },
+  });
+
+  assert.equal(await page.render("invictus"), true);
+  assert.equal((detail.innerHTML.match(/class="product-whatsapp-button/g) || []).length, 2);
+  assert.ok(detail.innerHTML.indexOf("WhatsApp Claro") < detail.innerHTML.indexOf("WhatsApp Tigo"));
+  assert.match(detail.innerHTML, /https:\/\/wa\.me\/50557683840/u);
+  assert.match(detail.innerHTML, /https:\/\/wa\.me\/50575378948/u);
+  assert.doesNotMatch(detail.innerHTML, /70000000|WhatsApp Otro/u);
+});
+
+test("uses a generic WhatsApp label when only one public contact exists", async () => {
+  const result = product("invictus");
+  result.product.contacts = [
+    { id: "claro", label: "Claro", phone: "+505 5768 3840", showPublic: true, isPrimary: true },
+  ];
+  const { detail, page } = createHarness(async () => result, {
+    safeWhatsAppContactUrl: contact => {
+      const digits = String(contact.phone || "").replace(/\D/gu, "");
+      return digits.length >= 8 && digits.length <= 15 ? "https://wa.me/" + digits : null;
+    },
+  });
+
+  assert.equal(await page.render("invictus"), true);
+  assert.equal((detail.innerHTML.match(/class="product-whatsapp-button/g) || []).length, 1);
+  assert.match(detail.innerHTML, /Consultar por WhatsApp/u);
+  assert.doesNotMatch(detail.innerHTML, /WhatsApp Claro/u);
 });
 
 test("shows a recoverable error state without restoring stale product content", async () => {
