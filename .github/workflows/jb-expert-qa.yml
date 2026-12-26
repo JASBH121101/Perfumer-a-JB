@@ -281,13 +281,14 @@ jobs:
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_install == 'true'
         run: npm install --no-audit --no-fund
 
-      - name: Exponer Playwright como dependencia ESM local para auditorías
+      - name: Exponer JB Expert QA y Playwright como dependencias ESM locales para auditorías
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         run: |
           set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/node_modules"
+          mkdir -p "$GITHUB_WORKSPACE/node_modules/@jb"
           ln -sfn "$RUNNER_TEMP/jb-expert-qa/node_modules/playwright" "$GITHUB_WORKSPACE/node_modules/playwright"
-          node --input-type=module -e 'const { chromium } = await import("playwright"); if (typeof chromium.launch !== "function") process.exit(1); console.log("Playwright ESM local disponible para las auditorías.");'
+          ln -sfn "$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa" "$GITHUB_WORKSPACE/node_modules/@jb/expert-qa"
+          node --input-type=module -e 'const [{ chromium }, { auditViewports }] = await Promise.all([import("playwright"), import("@jb/expert-qa")]); if (typeof chromium.launch !== "function" || typeof auditViewports !== "function") process.exit(1); console.log("Playwright y JB Expert QA ESM locales disponibles para las auditorías.");'
 
       - name: Ejecutar pruebas de contrato y migración — suite seleccionada
         id: contract_tests
@@ -343,6 +344,41 @@ jobs:
             "$playwright_cli" install chromium
           fi
 
+      # Build the isolated visual engine directly from the fully tested text/sidebar hardening PR.
+      # The project's existing 0.8.1 integration pin above remains unchanged.
+      - name: Preparar paquete aislado JB Expert QA actual para auditoría PC
+        id: prepare_pc_desktop_engine
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224'
+        env:
+          DESKTOP_ENGINE_SHA: 02f9c6b1b0f4631f82383d1119c997c36509fd73
+          DESKTOP_ENGINE_VERSION: "0.8.0"
+          DESKTOP_PACKAGE_VERSION: "0.4.0"
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/jb-expert-qa-pc-source"
+          runtime="$RUNNER_TEMP/jb-expert-qa-pc-runtime"
+          tarball="$RUNNER_TEMP/jb-expert-qa-pc-tarball"
+          rm -rf "$source" "$runtime" "$tarball"
+          mkdir -p "$source" "$tarball"
+          git -C "$source" init
+          git -C "$source" remote add origin https://github.com/JASBH121101/JB-Expert-QA.git
+          git -C "$source" fetch --depth 1 origin "$DESKTOP_ENGINE_SHA"
+          git -C "$source" checkout --detach FETCH_HEAD
+          actual_sha="$(git -C "$source" rev-parse HEAD)"
+          test "$actual_sha" = "$DESKTOP_ENGINE_SHA"
+          actual_version="$(node -e 'const fs=require("node:fs"); process.stdout.write(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).version)' "$source/package.json")"
+          test "$actual_version" = "$DESKTOP_ENGINE_VERSION"
+          node "$source/scripts/build-expert-qa-package.js"
+          npm pack "$source/packages/expert-qa" --pack-destination "$tarball" --ignore-scripts
+          npm install --prefix "$runtime" --ignore-scripts --no-audit --no-fund "$tarball/jb-expert-qa-0.4.0.tgz"
+          installed_version="$(node -p "require('$runtime/node_modules/@jb/expert-qa/package.json').version")"
+          test "$installed_version" = "$DESKTOP_PACKAGE_VERSION"
+          pc_browser="$(node --input-type=module -e 'const p=process.argv[1]; const {createRequire}=await import("node:module"); const r=createRequire(p); const {chromium}=r("playwright"); process.stdout.write(chromium.executablePath())' "$runtime/node_modules/@jb/expert-qa/package.json")"
+          test -x "$pc_browser"
+          echo "Chromium reutilizado desde la instalación compartida: $pc_browser"
+          node --input-type=module -e 'const p=process.argv[1]; const {pathToFileURL}=await import("node:url"); const m=await import(pathToFileURL(p).href); if(typeof m.auditViewports!=="function") throw new Error("auditViewports export missing"); console.log("Current JB Expert QA desktop API loaded.")' "$runtime/node_modules/@jb/expert-qa/src/index.js"
+          echo "Isolated engine SHA: $actual_sha (monorepo $actual_version; package $installed_version)"
+
       - name: Medir tienda pública con API real (solo GET)
         if: steps.qa_scope.outputs.run_live == 'true' && github.event_name == 'workflow_dispatch' && inputs.run_full_qa && inputs.run_live_storefront
         # A stage outage must remain visible but must not skip isolated Chromium/Playwright certification.
@@ -378,6 +414,20 @@ jobs:
           fi
           curl --fail --silent http://127.0.0.1:8787/admin/ >/dev/null
           echo "Preview visual local lista. API sintética GET-only; sin conexiones a Neon/R2/producción."
+
+      - name: Auditoría visual PC — tienda real, preview y login Admin con motor actualizado
+        id: audit_pc_desktop_visual
+        continue-on-error: true
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224' && steps.start_pr_preview.outcome == 'success'
+        env:
+          JB_EXPERT_QA_DESKTOP_PACKAGE: ${{ runner.temp }}/jb-expert-qa-pc-runtime/node_modules/@jb/expert-qa
+          PC_DESKTOP_OUTPUT: .jb-expert-qa/reports/pc-desktop-visual-audit.json
+          PC_DESKTOP_EVIDENCE: .jb-expert-qa/reports/pc-desktop-visual-evidence
+          PC_DESKTOP_TARGETS_JSON: >-
+            [{"name":"storefront-production","url":"https://perfumeria-jb.pages.dev/","allowPrivateNetworks":false},{"name":"storefront-preview","url":"http://127.0.0.1:8787/","allowPrivateNetworks":true},{"name":"admin-login-preview","url":"http://127.0.0.1:8787/admin/","allowPrivateNetworks":true},{"name":"admin-authenticated-preview","url":"http://127.0.0.1:8787/admin/","allowPrivateNetworks":true,"pageSetup":"synthetic-admin-login"}]
+        run: |
+          set -euo pipefail
+          node scripts/audit-pc-desktop-with-current-engine.mjs
 
       - name: Medir centrado geométrico del hero MAISON JB con Chromium
         id: audit_hero_centering
@@ -629,7 +679,7 @@ jobs:
       - name: Ejecutar auditoría responsive y accesibilidad
         id: audit_remote_browser
         continue-on-error: true
-        if: steps.qa_scope.outputs.run_remote == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        if: steps.qa_scope.outputs.run_remote == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224'))
         env:
           TARGET_URL: ${{ inputs.target_url || 'https://perfumeria-jb.pages.dev/' }}
         run: |
@@ -769,6 +819,17 @@ jobs:
       # The production Admin is protected by Cloudflare Access; audit it on the isolated synthetic PR preview instead.
       # Commercial PDF catalog tests remain; CI intentionally generates no A4 preview/evidence artifacts.
 
+      - name: Publicar evidencias visuales PC — motor actualizado
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'qa/perfumeria-jb-pc-desktop-visual-20261224'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: perfumeria-jb-pc-desktop-visual-evidence
+          path: |
+            .jb-expert-qa/reports/pc-desktop-visual-audit.json
+            .jb-expert-qa/reports/pc-desktop-visual-evidence/**
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Publicar reportes compactos de QA
         if: always() && steps.source.outputs.found == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -820,6 +881,8 @@ jobs:
             audit_full_browser=${{ steps.audit_full_browser.outcome || 'skipped' }}
             stop_pr_preview=${{ steps.stop_pr_preview.outcome || 'skipped' }}
             audit_remote_browser=${{ steps.audit_remote_browser.outcome || 'skipped' }}
+            audit_pc_desktop_visual=${{ steps.audit_pc_desktop_visual.outcome || 'skipped' }}
+            prepare_pc_desktop_engine=${{ steps.prepare_pc_desktop_engine.outcome || 'skipped' }}
             project_audit_gate=${{ steps.project_audit_gate.outcome || 'skipped' }}
         run: |
           set -euo pipefail

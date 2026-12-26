@@ -4,7 +4,6 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
-const fullPageCss = await readFile(new URL("../public/assets/admin-full-page-views.css", import.meta.url), "utf8");
 const js = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const wizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
@@ -30,21 +29,26 @@ test("Block 2 groups product data, photos and publication fields without removin
   assert.match(editor, /aria-live="polite" aria-atomic="true"/u);
 });
 
-test("Product fields and save actions flow in the full page instead of an independently scrolling modal", () => {
-  assert.match(fullPageCss, /#product-editor \.product-form-scroll\s*\{[\s\S]*?overflow: visible !important/u);
-  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important/u);
-  assert.match(fullPageCss, /#product-editor \.product-form-actions button\[type="submit"\]\s*\{[\s\S]*?min-height: 48px/u);
+test("Block 2 keeps save actions visible while only the product fields region scrolls", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 2 — product editor"));
+  assert.ok(block.length > 0, "Block 2 product editor rules exist");
+  assert.match(block, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?display:flex;[\s\S]*?overflow:hidden/u);
+  assert.match(block, /#product-editor \.product-form-scroll\s*\{[\s\S]*?overflow:auto/u);
+  assert.match(block, /#product-editor \.product-form-actions\s*\{[\s\S]*?flex:0 0 auto/u);
+  assert.match(block, /#product-editor \.product-form-actions button\[type=submit\]\s*\{[\s\S]*?min-height:48px/u);
+  assert.match(block, /env\(safe-area-inset-bottom/u);
+  assert.match(block, /@media\(max-width:380px\)/u);
 });
 
-test("Product editor is a full Catalog subview with browser-history navigation", () => {
-  const start = html.indexOf('<section id="product-editor"');
-  const opening = html.slice(start, html.indexOf(">", start) + 1);
-  assert.match(opening, /data-catalog-view="product-editor"/u);
-  assert.match(opening, /role="region"/u);
-  assert.doesNotMatch(opening, /aria-modal|role="dialog"/u);
-  assert.match(js, /jb:admin-product-editor-open/u);
-  assert.match(js, /jb:admin-product-editor-close/u);
-  assert.match(js, /history\.pushState\(\{\.\.\.history\.state,jbProductEditor:true\}/u);
+test("Block 5 sizes the mobile product editor to the visual viewport and reveals the focused field", () => {
+  assert.match(css, /--admin-visual-viewport-height,100dvh/u);
+  assert.match(css, /inset-block-start:calc\(var\(--admin-visual-viewport-offset-top,0px\) \+ 6px\)/u);
+  assert.match(css, /height:min\(880px,calc\(var\(--admin-visual-viewport-height,100dvh\) - 12px\)\)/u);
+  assert.match(css, /overflow:hidden;[\s\S]*?box-sizing:border-box/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",syncAdminVisualViewport/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("scroll",syncAdminVisualViewport/u);
+  assert.match(js, /function alignFocusedProductEditorField\(/u);
+  assert.match(js, /requestAnimationFrame\(alignFocusedProductEditorField\)/u);
 });
 
 test("Block 2 improves validation and save feedback without losing product form data", () => {
@@ -65,26 +69,32 @@ test("Admin reloads the new form assets and invalidates the previous PWA shell c
   assert.ok(worker.includes("\"/assets/admin-mobile-ux.css\""));
   assert.ok(worker.includes("\"/assets/admin-product-wizard.js\""));
   assert.ok(html.includes("admin-v2.js?v=20261221-stock-only-sales-v1"));
-  assert.ok(html.includes("admin-full-page-views.css?v=20261225-full-page-views-v3"));
-  assert.ok(worker.includes("\"/assets/admin-full-page-views.css\""));
-  assert.match(worker, /perfumeria-jb-admin-shell-v120/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v121/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });
 
 
-test("Full-page product editor keeps Save in normal document flow", () => {
-  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position: relative !important/u);
-  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)[\s\S]*?height: auto !important/u);
-  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important/u);
-  assert.doesNotMatch(fullPageCss, /#product-editor \.product-form-actions\s*\{[^}]*position: absolute/u);
+test("Block 7 anchors Save Product to the fixed editor panel without covering scrollable fields", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
+  const panel = css.slice(css.lastIndexOf("/* Block 5 — keep the product editor"));
+  assert.match(panel, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position:fixed/u);
+  assert.match(panel, /height:min\(880px,calc\(var\(--admin-visual-viewport-height,100dvh\) - 12px\)\)/u);
+  assert.match(block, /#product-editor \.product-form-actions\s*\{[\s\S]*?position:absolute;[\s\S]*?inset-block-end:0/u);
+  assert.match(block, /inset-inline:0/u);
+  assert.match(block, /margin-block-end:calc\(104px \+ env\(safe-area-inset-bottom,0px\)\)/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",syncAdminVisualViewport/u);
+  assert.match(html, /type="submit" class="button button-dark" aria-describedby="editor-message"/u);
 });
 
 
-test("Mobile product editor fits the content column and uses a full-width return action", () => {
-  assert.match(fullPageCss, /@media \(max-width: 650px\)/u);
-  assert.match(fullPageCss, /\.product-editor-close\s*\{[\s\S]*?width: 100%/u);
-  assert.match(html, /data-product-editor-back/u);
-  assert.doesNotMatch(html, /aria-modal="true"/u);
+test("Mobile product editor stacks above the fixed Admin navigation while Save stays attached to its panel", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 7 — keep product-save actions attached"));
+  const panel = css.slice(css.lastIndexOf("/* Block 5 — keep the product editor"));
+  assert.ok(block.includes("z-index:140;"));
+  assert.match(panel, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position:fixed/u);
+  assert.ok(block.includes("position:absolute;"));
+  assert.ok(block.includes("inset-block-end:0;"));
+  assert.ok(css.includes(".admin-body .admin-nav{\n    position:fixed;\n    z-index:90;"));
 });
 
 test("Opening the product editor and changing wizard steps do not autofocus editable fields on mobile", () => {

@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v120";
+const CACHE_NAME="perfumeria-jb-admin-shell-v121";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -6,7 +6,6 @@ const STATIC_ASSETS=[
   "/assets/styles.css",
   "/assets/admin-mobile-pwa.css",
   "/assets/admin-mobile-pwa-navigation.css",
-  "/assets/admin-full-page-views.css",
   "/assets/admin-mobile-ux.css",
   "/assets/admin-mobile-ux-category-hierarchy.css",
   "/assets/admin-product-wizard.js",
@@ -77,7 +76,6 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/admin-creative-studio.css");
     // Refresh Admin navigation, JBAE evidence diagnostics, local research cache, duplicate advisor, product photo studio, and the original-preserving photo editor before precaching the shell.
     await cache.delete("/assets/admin-mobile-pwa.css");
-    await cache.delete("/assets/admin-full-page-views.css");
     // Refresh compact form density and flexible five-filter catalog grid rules.
     await cache.delete("/assets/admin-mobile-ux.css");
     await cache.delete("/assets/admin-mobile-ux-category-hierarchy.css");
@@ -93,15 +91,7 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/product-image-studio.js");
     await cache.delete("/assets/product-image-background-removal.js");
     await cache.delete("/assets/inventory-metrics.js");
-    // Replace all cached variants of JB Analytics with a network-revalidated version.
-    const analyticsAsset="/assets/jb-analytics-admin.js";
-    const analyticsCacheUrl=analyticsAsset+"?v=20261225-home-route-load-v2";
-    await cache.delete(analyticsAsset,{ignoreSearch:true});
-    const analyticsRequest=new Request(analyticsCacheUrl,{cache:"reload"});
-    const analyticsResponse=await fetch(analyticsRequest);
-    if(!analyticsResponse.ok)throw new Error("No se pudo actualizar JB Analytics en la caché PWA.");
-    await cache.put(analyticsRequest,analyticsResponse.clone());
-    await cache.addAll(STATIC_ASSETS.filter(asset=>asset!==analyticsAsset));
+    await cache.addAll(STATIC_ASSETS);
     await self.skipWaiting();
   })());
 });
