@@ -50,3 +50,18 @@ test("normalizes Messenger messages and ignores echo events", () => {
   assert.equal(messages[0].pageId, "page-1");
   assert.equal(messages[0].text, "Buenas");
 });
+
+test("normalizes WhatsApp attachment captions before human-review classification", () => {
+  const messages = extractMetaIncomingMessages("whatsapp", {
+    entry: [{ changes: [{ value: {
+      metadata: { phone_number_id: "phone-1" },
+      messages: [
+        { id: "wamid.caption", from: "5058888", timestamp: "1798243200", type: "image", image: { id: "media-1", caption: "Este es mi comprobante de pago" } },
+        { id: "wamid.attachment", from: "5058888", timestamp: "1798243200", type: "image", image: { id: "media-2" } },
+      ],
+    } }] }],
+  });
+  assert.equal(messages[0].text, "Este es mi comprobante de pago");
+  assert.equal(messages[0].messageType, "image");
+  assert.equal(messages[1].text, "[El cliente envió un archivo adjunto]");
+});
