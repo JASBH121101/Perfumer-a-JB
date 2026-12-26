@@ -329,7 +329,7 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
   assert.match(detailPage, /product-whatsapp-actions/u);
   assert.match(detailPage, /product-whatsapp-button/u);
   assert.match(shopifyCss, /\.product-whatsapp-button\{[\s\S]*?min-height:46px[\s\S]*?border-radius:999px/u);
-  assert.doesNotMatch(detailPage, /contacts\.map\(/u);
+  assert.match(detailPage, /const contactMarkup = publicContacts\.map\(/u);\n  assert.match(detailPage, /publicContacts\.length === 1 \? "Consultar por WhatsApp"/u);\n  assert.match(detailPage, /\.sort\(\(a, b\) => Number\(b\.primary\) - Number\(a\.primary\)\)/u);\n  assert.doesNotMatch(detailPage, /primaryPublicContact/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
 
