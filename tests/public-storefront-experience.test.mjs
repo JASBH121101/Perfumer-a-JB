@@ -719,7 +719,7 @@ test("desktop product details increase type and compact spacing without changing
   assert.match(desktopRules, /\.product-detail-summary \.detail-title\s*\{[^}]*font-size: clamp\(46px, 3\.7vw, 58px\)/u);
   assert.match(desktopRules, /\.product-detail-description\s*\{[^}]*font-size: 16px;[^}]*line-height: 1\.6/u);
   assert.match(desktopRules, /\.product-olfactory-note p\s*\{[^}]*font-size: 15px;[^}]*line-height: 1\.5/u);
-  assert.match(desktopRules, /\.detail-attributes\s*\{[^}]*gap: 10px;[^}]*margin-top: 18px/u);
+  assert.match(desktopRules, /\.detail-attributes\s*\{[^}]*gap: 8px;[^}]*margin-top: 16px/u);
   assert.match(desktopRules, /\.detail-attributes dd\s*\{[^}]*font-size: 15px/u);
   assert.match(desktopRules, /\.product-detail-actions \.button\s*\{[^}]*font-size: 15px !important/u);
   assert.doesNotMatch(desktopRules, /@media \(max-width:\s*(650|900|1100)px\)/u);
