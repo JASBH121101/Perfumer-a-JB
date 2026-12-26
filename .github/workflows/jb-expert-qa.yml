@@ -281,14 +281,13 @@ jobs:
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_install == 'true'
         run: npm install --no-audit --no-fund
 
-      - name: Exponer JB Expert QA y Playwright como dependencias ESM locales para auditorías
+      - name: Exponer Playwright como dependencia ESM local para auditorías
         if: steps.source.outputs.found == 'true' && steps.qa_scope.outputs.run_engine == 'true'
         run: |
           set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/node_modules/@jb"
+          mkdir -p "$GITHUB_WORKSPACE/node_modules"
           ln -sfn "$RUNNER_TEMP/jb-expert-qa/node_modules/playwright" "$GITHUB_WORKSPACE/node_modules/playwright"
-          ln -sfn "$RUNNER_TEMP/jb-expert-qa/node_modules/@jb/expert-qa" "$GITHUB_WORKSPACE/node_modules/@jb/expert-qa"
-          node --input-type=module -e 'const [{ chromium }, { auditViewports }] = await Promise.all([import("playwright"), import("@jb/expert-qa")]); if (typeof chromium.launch !== "function" || typeof auditViewports !== "function") process.exit(1); console.log("Playwright y JB Expert QA ESM locales disponibles para las auditorías.");'
+          node --input-type=module -e 'const { chromium } = await import("playwright"); if (typeof chromium.launch !== "function") process.exit(1); console.log("Playwright ESM local disponible para las auditorías.");'
 
       - name: Ejecutar pruebas de contrato y migración — suite seleccionada
         id: contract_tests
@@ -344,11 +343,10 @@ jobs:
             "$playwright_cli" install chromium
           fi
 
-      # Build the isolated visual engine directly from the fully tested text/sidebar hardening PR.
-      # The project's existing 0.8.1 integration pin above remains unchanged.
+      # The project's existing 0.8.1 integration pin remains unchanged; build this audit package in isolation.
       - name: Preparar paquete aislado JB Expert QA actual para auditoría PC
         id: prepare_pc_desktop_engine
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'consolidated/maison-jb-visual-qa-20261225'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'consolidated/maison-jb-visual-qa-20261225' && steps.install_audit_chromium.outcome == 'success'
         env:
           DESKTOP_ENGINE_SHA: 02f9c6b1b0f4631f82383d1119c997c36509fd73
           DESKTOP_ENGINE_VERSION: "0.8.0"
@@ -374,8 +372,10 @@ jobs:
           installed_version="$(node -p "require('$runtime/node_modules/@jb/expert-qa/package.json').version")"
           test "$installed_version" = "$DESKTOP_PACKAGE_VERSION"
           pc_browser="$(node --input-type=module -e 'const p=process.argv[1]; const {createRequire}=await import("node:module"); const r=createRequire(p); const {chromium}=r("playwright"); process.stdout.write(chromium.executablePath())' "$runtime/node_modules/@jb/expert-qa/package.json")"
+          if [[ ! -x "$pc_browser" ]]; then
+            "$runtime/node_modules/.bin/playwright" install chromium
+          fi
           test -x "$pc_browser"
-          echo "Chromium reutilizado desde la instalación compartida: $pc_browser"
           node --input-type=module -e 'const p=process.argv[1]; const {pathToFileURL}=await import("node:url"); const m=await import(pathToFileURL(p).href); if(typeof m.auditViewports!=="function") throw new Error("auditViewports export missing"); console.log("Current JB Expert QA desktop API loaded.")' "$runtime/node_modules/@jb/expert-qa/src/index.js"
           echo "Isolated engine SHA: $actual_sha (monorepo $actual_version; package $installed_version)"
 
@@ -418,7 +418,7 @@ jobs:
       - name: Auditoría visual PC — tienda real, preview y login Admin con motor actualizado
         id: audit_pc_desktop_visual
         continue-on-error: true
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'consolidated/maison-jb-visual-qa-20261225' && steps.start_pr_preview.outcome == 'success'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'consolidated/maison-jb-visual-qa-20261225' && steps.start_pr_preview.outcome == 'success' && steps.prepare_pc_desktop_engine.outcome == 'success'
         env:
           JB_EXPERT_QA_DESKTOP_PACKAGE: ${{ runner.temp }}/jb-expert-qa-pc-runtime/node_modules/@jb/expert-qa
           PC_DESKTOP_OUTPUT: .jb-expert-qa/reports/pc-desktop-visual-audit.json
@@ -881,8 +881,8 @@ jobs:
             audit_full_browser=${{ steps.audit_full_browser.outcome || 'skipped' }}
             stop_pr_preview=${{ steps.stop_pr_preview.outcome || 'skipped' }}
             audit_remote_browser=${{ steps.audit_remote_browser.outcome || 'skipped' }}
-            audit_pc_desktop_visual=${{ steps.audit_pc_desktop_visual.outcome || 'skipped' }}
             prepare_pc_desktop_engine=${{ steps.prepare_pc_desktop_engine.outcome || 'skipped' }}
+            audit_pc_desktop_visual=${{ steps.audit_pc_desktop_visual.outcome || 'skipped' }}
             project_audit_gate=${{ steps.project_audit_gate.outcome || 'skipped' }}
         run: |
           set -euo pipefail

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { auditViewports } from "@jb/expert-qa";
+import { pathToFileURL } from "node:url";
 
 const packageRoot = process.env.JB_EXPERT_QA_DESKTOP_PACKAGE;
 const outputPath = resolve(process.env.PC_DESKTOP_OUTPUT ??
@@ -11,6 +11,17 @@ const screenshotRoot = resolve(process.env.PC_DESKTOP_EVIDENCE ??
 const targetInput = process.env.PC_DESKTOP_TARGETS_JSON ?? "";
 
 if (!packageRoot) throw new Error("JB_EXPERT_QA_DESKTOP_PACKAGE is required.");
+const isolatedEnginePath = resolve(packageRoot, "src/index.js");
+const isolatedPackageVersionPath = resolve(packageRoot, "package-version.js");
+const [isolatedEngine, isolatedPackageVersion] = await Promise.all([
+  import(pathToFileURL(isolatedEnginePath).href),
+  import(pathToFileURL(isolatedPackageVersionPath).href)
+]);
+const { auditViewports } = isolatedEngine;
+assert.equal(isolatedPackageVersion.EXPERT_QA_PACKAGE_VERSION, "0.4.0",
+  "The visual audit must run the isolated @jb/expert-qa 0.4.0 package.");
+assert.equal(typeof auditViewports, "function",
+  "The isolated current JB Expert QA package must export auditViewports.");
 let targets;
 try {
   targets = JSON.parse(targetInput);
@@ -93,9 +104,6 @@ const syntheticAdminPageSetup = {
       "synthetic-qa-session", "Admin audit must use only the local synthetic session fixture.");
   }
 };
-
-assert.equal(typeof auditViewports, "function",
-  "The isolated current JB Expert QA package must export auditViewports.");
 
 await mkdir(resolve(outputPath, ".."), { recursive: true });
 await mkdir(screenshotRoot, { recursive: true });

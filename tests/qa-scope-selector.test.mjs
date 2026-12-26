@@ -750,6 +750,7 @@ test("Standalone password authentication changes require the integral Admin suit
   assert.equal(result.runProjectAudit, true);
 });
 
+
 test("PC desktop visual audit script selects its focused browser contracts", () => {
   const result = classifyChangedFiles(
     ["scripts/audit-pc-desktop-with-current-engine.mjs"],
@@ -758,4 +759,11 @@ test("PC desktop visual audit script selects its focused browser contracts", () 
   assert.equal(result.runScopeGuard, false);
   assert.equal(result.audits.remote, true);
   assert.ok(result.areas.includes("pc-desktop-visual-audit"));
+});
+
+test("PC desktop audit loads the isolated JB Expert QA package instead of the project pin", () => {
+  const script = readFileSync(new URL("../scripts/audit-pc-desktop-with-current-engine.mjs", import.meta.url), "utf8");
+  assert.match(script, /pathToFileURL\(resolve\(packageRoot, "src\/index\.js"\)\)\.href/u);
+  assert.match(script, /EXPERT_QA_PACKAGE_VERSION/u);
+  assert.doesNotMatch(script, /import \{ auditViewports \} from "@jb\/expert-qa"/u);
 });
