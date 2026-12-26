@@ -140,9 +140,12 @@ CREATE TABLE IF NOT EXISTS automation_admin_alert_events (
   alert_type TEXT NOT NULL CHECK (alert_type IN ('advisor_requested', 'complaint', 'payment_proof', 'bot_escalation')),
   priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('normal', 'high', 'critical')),
   reason TEXT NOT NULL DEFAULT '',
-  dispatch_status TEXT NOT NULL DEFAULT 'pending' CHECK (dispatch_status IN ('pending', 'dispatched', 'failed')),
+  dispatch_status TEXT NOT NULL DEFAULT 'pending' CHECK (dispatch_status IN ('pending', 'dispatched', 'failed', 'dead_letter')),
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  next_attempt_at TEXT NOT NULL,
+  last_error TEXT,
   created_at TEXT NOT NULL,
   dispatched_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_automation_admin_alert_events_pending
-  ON automation_admin_alert_events(dispatch_status, created_at DESC);
+  ON automation_admin_alert_events(dispatch_status, next_attempt_at, created_at DESC);
