@@ -83,6 +83,11 @@ test("route permissions distinguish read and write operations", () => {
   assert.equal(permissionForAdminRoute("/api/admin/after-sales-policy", "PUT"), "settings.write");
   assert.equal(permissionForAdminRoute("/api/admin/delivery-zones", "GET"), "orders.read");
   assert.equal(permissionForAdminRoute("/api/admin/delivery-zones", "POST"), "settings.write");
+  assert.equal(permissionForAdminRoute("/api/admin/notifications", "GET"), "orders.read");
+  assert.equal(permissionForAdminRoute("/api/admin/notifications/notification-1/resolve", "PATCH"), "orders.write");
+  assert.equal(permissionForAdminRoute("/api/admin/push/subscriptions", "POST"), "orders.write");
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("support") } }, "/api/admin/notifications", "GET"), true);
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("warehouse") } }, "/api/admin/notifications", "GET"), false);
   assert.equal(canAccessAdminRoute({ user: { isOwner: true } }, "/api/admin/staff", "GET"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "GET"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "POST"), false);
