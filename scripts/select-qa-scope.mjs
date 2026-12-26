@@ -384,7 +384,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
       if (path === "scripts/audit-pc-desktop-with-current-engine.mjs") {
         areas.add("pc-desktop-visual-audit");
         addTests("tests/qa-scope-selector.test.mjs");
-        addAudit("remote");
+        addAudit("remote", "adminResponsive");
         continue;
       }
       if (path === "scripts/audit-admin-responsive-modules.mjs") {
