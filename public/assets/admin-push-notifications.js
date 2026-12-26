@@ -202,12 +202,14 @@ async function updatePushControls() {
   const button = document.querySelector("[data-admin-push-enable]");
   const hint = document.querySelector("[data-admin-push-hint]");
   const testButton = document.querySelector("[data-admin-push-test]");
+  const disableButton = document.querySelector("[data-admin-push-disable]");
   if (!button || !hint) return;
   if (!window.isSecureContext || !("serviceWorker" in navigator) ||
       !("PushManager" in window) || !("Notification" in window)) {
     button.disabled = true;
     hint.textContent = "Push no está disponible en este navegador.";
     if (testButton) testButton.hidden = true;
+    if (disableButton) disableButton.hidden = true;
     return;
   }
   try {
@@ -216,12 +218,14 @@ async function updatePushControls() {
       button.disabled = true;
       hint.textContent = "Falta configurar las claves VAPID del servidor. La interfaz ya quedó preparada.";
       if (testButton) testButton.hidden = true;
+      if (disableButton) disableButton.hidden = true;
       return;
     }
     if (Notification.permission === "denied") {
       button.disabled = true;
       hint.textContent = "El permiso está bloqueado en los ajustes del navegador.";
       if (testButton) testButton.hidden = true;
+      if (disableButton) disableButton.hidden = true;
       return;
     }
     const registration = await navigator.serviceWorker.ready;
@@ -233,10 +237,38 @@ async function updatePushControls() {
       ? "Este dispositivo está listo para recibir alertas."
       : "Activá Push para recibir alertas aunque cierres el panel.";
     if (testButton) testButton.hidden = !subscription;
+    if (disableButton) disableButton.hidden = !subscription;
   } catch (error) {
     button.disabled = true;
     hint.textContent = error.message || "No se pudo comprobar la configuración Push.";
     if (testButton) testButton.hidden = true;
+    if (disableButton) disableButton.hidden = true;
+  }
+}
+
+async function disablePush() {
+  const disableButton = document.querySelector("[data-admin-push-disable]");
+  if (disableButton) disableButton.disabled = true;
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      setStatus("Este dispositivo no tiene una suscripción Push activa.", "info");
+      return;
+    }
+    const snapshot = subscription.toJSON();
+    const unsubscribed = await subscription.unsubscribe();
+    if (!unsubscribed) throw new Error("El navegador no confirmó la desactivación de Push.");
+    await request("/api/admin/push/subscriptions/current", {
+      method: "DELETE",
+      body: JSON.stringify({ subscription: snapshot }),
+    });
+    setStatus("Este dispositivo ya no recibirá notificaciones de MAISON JB.", "success");
+    await updatePushControls();
+  } catch (error) {
+    setStatus(error.message || "No se pudo desactivar Push en este dispositivo.", "error");
+  } finally {
+    if (disableButton) disableButton.disabled = false;
   }
 }
 
@@ -272,6 +304,7 @@ function createPanel() {
     '<button class="admin-notifications-close" type="button" data-admin-notifications-close aria-label="Cerrar notificaciones">×</button></header>',
     '<div class="admin-notifications-controls"><button class="button button-outline" type="button" data-admin-push-enable>Activar notificaciones</button>',
     '<button class="button button-dark" type="button" data-admin-push-test hidden>Enviar prueba</button></div>',
+    '<button class="button button-outline" type="button" data-admin-push-disable hidden>Desactivar en este dispositivo</button></div>',
     '<p class="admin-notifications-hint" data-admin-push-hint>Comprobando disponibilidad de Push…</p>',
     '<p class="admin-notifications-status" data-admin-push-status role="status" aria-live="polite" hidden></p>',
     '<div class="admin-notifications-list" data-admin-notification-list></div>',
@@ -291,6 +324,7 @@ function createPanel() {
   closeButton.addEventListener("click", () => setOpen(false));
   root.querySelector("[data-admin-push-enable]").addEventListener("click", () => void enablePush());
   root.querySelector("[data-admin-push-test]").addEventListener("click", () => void sendTestNotification());
+  root.querySelector("[data-admin-push-disable]").addEventListener("click", () => void disablePush());
   root.querySelector("[data-admin-notifications-refresh]").addEventListener("click", () => void refreshNotifications());
   actions.prepend(root);
   if (new URLSearchParams(location.search).has("notification")) setOpen(true);
