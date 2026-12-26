@@ -127,3 +127,22 @@ CREATE TABLE IF NOT EXISTS automation_flow_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_automation_flow_runs_status
   ON automation_flow_runs(status, started_at DESC);
+
+-- Privacy-safe bridge between automation handoffs and the Admin notification
+-- dispatcher. No customer name, phone number, message text or provider token
+-- is copied into this table.
+CREATE TABLE IF NOT EXISTS automation_admin_alert_events (
+  id TEXT PRIMARY KEY,
+  webhook_event_id TEXT NOT NULL UNIQUE REFERENCES automation_webhook_events(id) ON DELETE CASCADE,
+  conversation_id TEXT NOT NULL REFERENCES automation_conversations(id) ON DELETE CASCADE,
+  message_id TEXT REFERENCES automation_messages(id) ON DELETE SET NULL,
+  channel TEXT NOT NULL CHECK (channel IN ('whatsapp', 'messenger')),
+  alert_type TEXT NOT NULL CHECK (alert_type IN ('advisor_requested', 'complaint', 'payment_proof', 'bot_escalation')),
+  priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('normal', 'high', 'critical')),
+  reason TEXT NOT NULL DEFAULT '',
+  dispatch_status TEXT NOT NULL DEFAULT 'pending' CHECK (dispatch_status IN ('pending', 'dispatched', 'failed')),
+  created_at TEXT NOT NULL,
+  dispatched_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_automation_admin_alert_events_pending
+  ON automation_admin_alert_events(dispatch_status, created_at DESC);
