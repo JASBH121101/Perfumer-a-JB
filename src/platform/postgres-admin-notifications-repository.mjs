@@ -1,6 +1,13 @@
 const DEFAULT_NOTIFICATION_LIMIT = 30;
 const MAX_NOTIFICATION_LIMIT = 100;
 
+export class AdminNotificationSubscriptionConflictError extends Error {
+  constructor() {
+    super("Esta suscripción Push ya está asociada a otra cuenta administrativa.");
+    this.name = "AdminNotificationSubscriptionConflictError";
+  }
+}
+
 function parseMetadata(value) {
   if (value && typeof value === "object") return value;
   if (typeof value !== "string" || !value) return {};
@@ -75,7 +82,7 @@ export class PostgresAdminNotificationsRepository {
       now,
       now,
     ).first();
-    if (!row) throw new Error("Esta suscripción Push ya está asociada a otra cuenta administrativa.");
+    if (!row) throw new AdminNotificationSubscriptionConflictError();
     return { id: row.id, expirationTime: row.expiration_time ?? expirationTime };
   }
 
