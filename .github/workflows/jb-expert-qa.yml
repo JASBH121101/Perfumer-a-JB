@@ -61,6 +61,7 @@ on:
       - "feature/product-image-gallery-integration"
       - "feature/product-image-pdf-integration"
       - "feature/maison-jb-phase4-luxury-storefront-20261214"
+      - "feature/jb-automation-engine-phase1"
     paths:
       - "*.html"
       - "**/*.html"
