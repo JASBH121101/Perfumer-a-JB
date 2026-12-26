@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS automation_flows (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_automation_flows_created_by
+  ON automation_flows(created_by);
 
 CREATE TABLE IF NOT EXISTS automation_rules (
   id TEXT PRIMARY KEY,
@@ -61,6 +63,8 @@ CREATE TABLE IF NOT EXISTS automation_conversations (
 );
 CREATE INDEX IF NOT EXISTS idx_automation_conversations_status
   ON automation_conversations(status, mode, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_automation_conversations_assigned_admin
+  ON automation_conversations(assigned_admin_id);
 
 CREATE TABLE IF NOT EXISTS automation_messages (
   id TEXT PRIMARY KEY,
@@ -81,6 +85,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_automation_messages_provider_id
   WHERE external_message_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_automation_messages_conversation
   ON automation_messages(conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_automation_messages_rule
+  ON automation_messages(rule_id);
 
 CREATE TABLE IF NOT EXISTS automation_webhook_events (
   id TEXT PRIMARY KEY,
@@ -112,6 +118,8 @@ CREATE INDEX IF NOT EXISTS idx_automation_outbox_due
 CREATE UNIQUE INDEX IF NOT EXISTS idx_automation_outbox_message_once
   ON automation_outbox(message_id)
   WHERE message_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_automation_outbox_conversation
+  ON automation_outbox(conversation_id);
 
 CREATE TABLE IF NOT EXISTS automation_flow_runs (
   id TEXT PRIMARY KEY,
@@ -127,6 +135,12 @@ CREATE TABLE IF NOT EXISTS automation_flow_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_automation_flow_runs_status
   ON automation_flow_runs(status, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_automation_flow_runs_flow
+  ON automation_flow_runs(flow_id);
+CREATE INDEX IF NOT EXISTS idx_automation_flow_runs_conversation
+  ON automation_flow_runs(conversation_id);
+CREATE INDEX IF NOT EXISTS idx_automation_flow_runs_trigger_message
+  ON automation_flow_runs(trigger_message_id);
 
 -- Privacy-safe bridge between automation handoffs and the Admin notification
 -- dispatcher. No customer name, phone number, message text or provider token
@@ -150,3 +164,7 @@ CREATE TABLE IF NOT EXISTS automation_admin_alert_events (
 );
 CREATE INDEX IF NOT EXISTS idx_automation_admin_alert_events_pending
   ON automation_admin_alert_events(dispatch_status, next_attempt_at, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_automation_admin_alert_events_conversation
+  ON automation_admin_alert_events(conversation_id);
+CREATE INDEX IF NOT EXISTS idx_automation_admin_alert_events_message
+  ON automation_admin_alert_events(message_id);
