@@ -303,7 +303,7 @@ function createPanel() {
     '<header class="admin-notifications-panel__header"><div><p class="eyebrow">MAISON JB</p><h2>Notificaciones</h2></div>',
     '<button class="admin-notifications-close" type="button" data-admin-notifications-close aria-label="Cerrar notificaciones">×</button></header>',
     '<div class="admin-notifications-controls"><button class="button button-outline" type="button" data-admin-push-enable>Activar notificaciones</button>',
-    '<button class="button button-dark" type="button" data-admin-push-test hidden>Enviar prueba</button></div>',
+    '<button class="button button-dark" type="button" data-admin-push-test hidden>Enviar prueba</button>',
     '<button class="button button-outline" type="button" data-admin-push-disable hidden>Desactivar en este dispositivo</button></div>',
     '<p class="admin-notifications-hint" data-admin-push-hint>Comprobando disponibilidad de Push…</p>',
     '<p class="admin-notifications-status" data-admin-push-status role="status" aria-live="polite" hidden></p>',
