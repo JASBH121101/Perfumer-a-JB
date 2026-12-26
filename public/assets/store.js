@@ -9,7 +9,7 @@ import { initializeProductHistoryNavigation } from "./product-history-navigation
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261215-product-detail-order-layer-v1";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261222-product-detail-audience-v4&portrait-frame=20261222-v1&no-blur=20261222-v1&responsive-images=20261224-v1";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261222-product-detail-audience-v4&portrait-frame=20261222-v1&no-blur=20261222-v1&responsive-images=20261224-v1&multi-whatsapp=20261225-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-customer-username-auth-v1";
 import {
@@ -213,32 +213,42 @@ function safeWhatsAppContactUrl(contact, message = "") {
   return "https://wa.me/" + digits + (query ? "?text=" + encodeURIComponent(query) : "");
 }
 function renderContacts(contacts = []) {
-  // Public WhatsApp contact has one deliberate home: the centered La Casa CTA.
+  // La Casa shows every valid public contact; the primary contact only controls ordering.
   // The footer stays informational and never duplicates carrier buttons.
-  const houseLink = $("#maison-house-whatsapp");
-  if (!houseLink) return;
-  const valid = contacts.filter(item =>
-    item && typeof item.phone === "string" &&
-    item.phone.replace(/\D/gu, "").length >= 8
-  );
-  const firstValidContact = valid.find(item =>
-    safeWhatsAppContactUrl(item, storefrontBrand.contactMessage)
-  );
-  const houseUrl = firstValidContact
-    ? safeWhatsAppContactUrl(firstValidContact, storefrontBrand.contactMessage)
-    : null;
-  houseLink.hidden = !houseUrl;
-  if (houseUrl) {
-    houseLink.href = houseUrl;
-    houseLink.target = "_blank";
-    houseLink.rel = "noopener noreferrer";
-    houseLink.removeAttribute("aria-disabled");
-  } else {
-    houseLink.removeAttribute("href");
-    houseLink.removeAttribute("target");
-    houseLink.removeAttribute("rel");
-    houseLink.setAttribute("aria-disabled", "true");
+  const houseGroup = $("#maison-house-whatsapp");
+  if (!houseGroup) return;
+  const validContacts = (Array.isArray(contacts) ? contacts : [])
+    .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
+    .map(contact => ({
+      contact,
+      url: safeWhatsAppContactUrl(contact, storefrontBrand.contactMessage),
+      primary: Boolean(contact.isPrimary ?? contact.is_primary),
+    }))
+    .filter(item => item.url)
+    .sort((a, b) => Number(b.primary) - Number(a.primary));
+  const fragment = document.createDocumentFragment();
+  for (const { contact, url } of validContacts) {
+    const normalizedLabel = String(contact.label ?? "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es");
+    const channel = /\bclaro\b/u.test(normalizedLabel)
+      ? "claro"
+      : /\btigo\b/u.test(normalizedLabel) ? "tigo" : "other";
+    const label = validContacts.length === 1
+      ? "Consultar por WhatsApp"
+      : channel === "claro" ? "WhatsApp Claro"
+        : channel === "tigo" ? "WhatsApp Tigo" : "WhatsApp";
+    const link = document.createElement("a");
+    link.className = "button maison-house-whatsapp whatsapp-" + channel;
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.dataset.contactChannel = channel;
+    link.textContent = label + " ↗";
+    link.setAttribute("aria-label", label + " para MAISON JB");
+    fragment.append(link);
   }
+  houseGroup.replaceChildren(fragment);
+  houseGroup.hidden = validContacts.length === 0;
 }
 const ADVISOR_COLLISION_CLEARANCE_PX = 12;
 let advisorFabCheckFrame = 0;
