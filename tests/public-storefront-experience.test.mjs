@@ -315,21 +315,23 @@ test("storefront and Admin point to refreshed accessible CSS and JS assets", () 
 });
 
 
-test("product-detail WhatsApp links are derived from validated phone digits, not stored URLs", () => {
+test("product-detail WhatsApp links render all valid public contacts in primary-first order", () => {
   assert.match(store, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
   assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
   assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
-  assert.match(detailPage, /const primaryPublicContact = \(Array\.isArray\(product\.contacts\)/u);
+  assert.match(detailPage, /const publicContacts = \(Array\.isArray\(product\.contacts\)/u);
   assert.match(detailPage, /showPublic \?\? contact\.show_public/u);
   assert.match(detailPage, /isPrimary \?\? contact\.is_primary/u);
   assert.match(detailPage, /\.sort\(\(a, b\) => Number\(b\.primary\) - Number\(a\.primary\)\)/u);
   assert.match(detailPage, /function whatsappCarrier\(contact\)/u);
   assert.match(detailPage, /WhatsApp Claro/u);
   assert.match(detailPage, /WhatsApp Tigo/u);
+  assert.match(detailPage, /const contactMarkup = publicContacts\.map\(/u);
+  assert.match(detailPage, /publicContacts\.length === 1 \? "Consultar por WhatsApp"/u);
   assert.match(detailPage, /product-whatsapp-actions/u);
   assert.match(detailPage, /product-whatsapp-button/u);
   assert.match(shopifyCss, /\.product-whatsapp-button\{[\s\S]*?min-height:46px[\s\S]*?border-radius:999px/u);
-  assert.match(detailPage, /const contactMarkup = publicContacts\.map\(/u);\n  assert.match(detailPage, /publicContacts\.length === 1 \? "Consultar por WhatsApp"/u);\n  assert.match(detailPage, /\.sort\(\(a, b\) => Number\(b\.primary\) - Number\(a\.primary\)\)/u);\n  assert.doesNotMatch(detailPage, /primaryPublicContact/u);
+  assert.doesNotMatch(detailPage, /primaryPublicContact/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
 
