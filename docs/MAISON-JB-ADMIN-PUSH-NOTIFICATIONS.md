@@ -51,19 +51,28 @@ El módulo `src/platform/admin-notification-events.mjs` prepara el despacho de a
 
 Los mensajes automáticos normales y las preguntas de aclaración no generan alertas. El módulo resuelve destinatarios activos con permiso `orders.read` (incluido el propietario), guarda una notificación por cuenta y envía Push genérico a sus dispositivos registrados. Los errores o expiraciones de Push no eliminan el aviso persistido.
 
-El contrato recibe la decisión del motor después de que el webhook haya pasado su control de idempotencia. La conexión del consumidor se completa en la fase de integración del webhook del Automation Engine; este PR no simula eventos entrantes ni activa mensajería real. Los textos del aviso no incorporan nombre, teléfono ni contenido del cliente.
+El webhook del Automation Engine registra una fila en `automation_admin_alert_events` después de pasar la validación de firma y la compuerta de idempotencia. El Worker programado consume el outbox cada minuto:
+
+- Reserva cada alerta con un lease de cinco minutos y bloqueo `FOR UPDATE SKIP LOCKED`, para que dos ejecuciones solapadas no procesen la misma fila a la vez.
+- Crea una notificación persistente por administrador usando `source_event_id` como clave idempotente.
+- Envía Push genérico solo si hay una suscripción activa y VAPID está configurado.
+- Reintenta fallos con backoff exponencial, hasta diez intentos; después deja el evento en `dead_letter`.
+- Un fallo Push conserva la notificación del Admin y reintenta la entrega usando el mismo ID de evento y de notificación.
+
+Los avisos no incorporan nombre, teléfono ni contenido del cliente. Los mensajes automáticos normales y las preguntas de aclaración no generan alertas.
 
 ## Cobertura de QA
 
-- El workflow JB Expert QA está habilitado para pull requests que tengan como destino la rama consolidada de revisión MAISON JB.
+- JB Expert QA está habilitado para pull requests que tengan como destino la rama consolidada MAISON JB y la rama del Automation Engine.
 - La previsualización sintética devuelve Push deshabilitado y exige sesión Admin para leer la bandeja de notificaciones.
-- Esta simulación no configura VAPID ni realiza entregas Push reales.
+- Las pruebas incluyen contratos del webhook/outbox, idempotencia de notificaciones, reintentos, dead-letter y compilación Worker sin despliegue.
 
-## Restricciones y siguiente fase
+## Restricciones y activación pendiente
 
-- No aplicar migraciones ni configurar secretos desde este PR.
-- No enviar mensajes reales a WhatsApp o Messenger.
-- Las notificaciones reales de JB Automation Engine se conectarán en una fase posterior a los eventos de handoff, queja, comprobante y escalamiento. El motor no debe generar alertas por cada mensaje normal.
-- WhatsApp y Messenger serán destinos adicionales opcionales del aviso administrativo; requieren una integración Meta autorizada y políticas propias de entrega.
+- La migración 0044 (Automation Engine) y la 0045 (Admin Push) son aditivas, pero ninguna se ha aplicado a Neon.
+- No se han configurado `META_VERIFY_TOKEN`, `META_APP_SECRET`, claves VAPID ni `WEB_PUSH_SUBJECT` como secretos/variables del Worker.
+- El cron de un minuto está declarado en `wrangler.api.toml`, pero no está activo en producción porque no se ha desplegado este Worker ni aplicado las migraciones.
+- No se envían mensajes reales a WhatsApp o Messenger. El webhook solo persiste decisiones y respuestas salientes en el outbox; el adaptador Graph API todavía no está habilitado.
+- WhatsApp y Messenger requieren una integración Meta autorizada y políticas de entrega propias antes de cualquier envío.
 - La expiración HTTP 404/410 elimina la suscripción Push obsoleta.
-- La entrega Push no debe sustituir el registro persistente en el centro del Admin.
+- La notificación persistente del Admin es la fuente de registro; Push es solo un canal de aviso y no la sustituye.
