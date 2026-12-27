@@ -1,4 +1,5 @@
 import { extractMetaIncomingMessages } from "./meta-webhooks.mjs";
+import { DuplicateAutomationWebhookEventError } from "../platform/postgres-automation-repository.mjs";
 import { evaluateAutomation, detectAutomationIntent } from "./rule-engine.mjs";
 import { resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
 
@@ -149,6 +150,13 @@ export async function processMetaWebhookPayload({
       if (result.replyQueued) stats.repliesQueued += 1;
       if (result.alertQueued) stats.handoffs += 1;
     } catch (error) {
+      // A concurrent worker may have reclaimed an expired processing lease.
+      // The repository's transactional completion guard rolls this batch back
+      // if another worker already finalized the provider event.
+      if (error instanceof DuplicateAutomationWebhookEventError) {
+        stats.duplicates += 1;
+        continue;
+      }
       try {
         await repository.markWebhookEventFailed(record.webhookEventId);
       } catch {
