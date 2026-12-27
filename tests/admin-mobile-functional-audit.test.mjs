@@ -1527,7 +1527,7 @@ test("Admin mobile button audit verifies review, category, location and logistic
   assert.ok(audit.includes("document.querySelector('#delivery-zone-list [data-zone-id=\"qa-delivery-zone-1\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Inactiva ·\")"));
   assert.ok(audit.includes("document.querySelector('#delivery-zone-list [data-zone-id=\"qa-delivery-zone-1\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Activa ·\")"));
   assert.ok(audit.includes("document.querySelector('#delivery-carrier-list [data-carrier-id=\"qa-delivery-carrier-2\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Inactivo ·\")"));
-  assert.ok(audit.includes("document.querySelector('#delivery-carrier-list [data-carrier-id=\"qa-delivery-carrier-2\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Activo ·\")"));
+  assert.ok(audit.includes("row?.querySelector(\"small\")?.textContent?.startsWith(\"Activo ·\") && /Desactivar/u.test(row.querySelector('[data-carrier-action=\"toggle\"]')?.textContent || \"\")"));
 });
 
 test("Admin mobile button audit verifies finance, contacts, curated collections and security-state controls", () => {
