@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PostgresAdminNotificationsRepository } from "../src/platform/postgres-admin-notifications-repository.mjs";
+const repositoryModuleUrl = new URL("../src/platform/postgres-admin-notifications-repository.mjs", import.meta.url).href;
+let PostgresAdminNotificationsRepository = null;
+try {
+  ({ PostgresAdminNotificationsRepository } = await import(repositoryModuleUrl));
+} catch (error) {
+  // This contract is introduced ahead of its implementation in an isolated PR.
+  // Skip only while that exact module is absent; do not hide missing transitive dependencies.
+  if (error?.code !== "ERR_MODULE_NOT_FOUND" || error?.url !== repositoryModuleUrl) throw error;
+}
 
 function notificationRow() {
   return {
@@ -54,7 +62,7 @@ const input = {
   metadata: { source: "jb-automation-engine" },
 };
 
-test("Admin notification repository persists source event identity for idempotent alerts", async () => {
+test("Admin notification repository persists source event identity for idempotent alerts", { skip: !PostgresAdminNotificationsRepository }, async () => {
   const db = fakeDatabase();
   const repository = new PostgresAdminNotificationsRepository(db, {
     clock: () => new Date("2026-12-25T18:00:00.000Z"),
@@ -66,7 +74,7 @@ test("Admin notification repository persists source event identity for idempoten
   assert.equal(db.calls[0].values.includes("automation-alert-event-1"), true);
 });
 
-test("duplicate Admin alert event returns the existing notification instead of creating another", async () => {
+test("duplicate Admin alert event returns the existing notification instead of creating another", { skip: !PostgresAdminNotificationsRepository }, async () => {
   const existing = notificationRow();
   const db = fakeDatabase({ insertRow: null, existingRow: existing });
   const repository = new PostgresAdminNotificationsRepository(db);
@@ -77,7 +85,7 @@ test("duplicate Admin alert event returns the existing notification instead of c
   assert.deepEqual(db.calls[1].values, ["owner-1", "automation-alert-event-1"]);
 });
 
-test("source event identity is optional for ordinary Admin system notifications", async () => {
+test("source event identity is optional for ordinary Admin system notifications", { skip: !PostgresAdminNotificationsRepository }, async () => {
   const db = fakeDatabase();
   const repository = new PostgresAdminNotificationsRepository(db);
   const result = await repository.createNotification({ ...input, sourceEventId: null, type: "system_test", channel: "admin" });

@@ -118,5 +118,5 @@ test("Admin exposes fragrance-family filtering and a non-blocking duplicate revi
   assert.match(css, /@media\(max-width:560px\)/u);
   assert.match(serviceWorker, /admin-product-duplicate-advisor\.mjs/u);
   assert.match(serviceWorker, /admin-product-duplicate-advisor\.css/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v120/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v121/u);
 });

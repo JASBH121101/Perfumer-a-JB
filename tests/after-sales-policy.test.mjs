@@ -132,7 +132,7 @@ test("Admin editor and public page expose the policy without embedding customer 
   const publicScript = await readFile(new URL("../public/assets/after-sales-policy-public.js", import.meta.url), "utf8");
   assert.match(admin, /id="after-sales-policy-form"/u);
   assert.match(adminScript, /api\/admin\/after-sales-policy/u);
-  assert.match(publicPage, /Políticas posventa/u);
+  assert.match(publicPage, /<h1>Cambios, devoluciones y garantía<\/h1>/u);
   assert.match(publicScript, /public\/after-sales-policy/u);
   assert.match(publicScript, /textContent/u);
   assert.doesNotMatch(publicScript, /innerHTML/u);

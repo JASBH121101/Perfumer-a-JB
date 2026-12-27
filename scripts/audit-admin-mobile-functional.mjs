@@ -30,33 +30,40 @@ await context.addInitScript(()=>{
   window.__jbPrintCalls=0;
   window.print=()=>{window.__jbPrintCalls++;};
   const traceKey="__jb_qa_admin_button_click_trace_v1";
-  const describeButton=button=>{
-    const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
+  const identityBase=candidate=>{
+    const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
+    const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+    const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
+    const volatileDataAttributes=new Set(["data-admin-nav-initialized","data-active","data-next-active"]);
+    const stableData=[...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")&&!volatileDataAttributes.has(attribute.name)).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
+    const candidatePanel=candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
+    const candidateOperation=candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
+    const candidateCatalog=candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
+    const candidateSupplier=candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
+    const candidateForm=candidate.form?.id||candidate.closest("form")?.id||"";
+    const semanticIdentity=stableData||candidateLabel;
+    return [candidatePanel,candidateOperation,candidateCatalog,candidateSupplier,candidateForm,candidateLayerId,candidateLayerAction,candidate.type||"",semanticIdentity].join("|");
+  };
+  const describeButton=(button,anonymousIndex,knownBase)=>{
+    const label=(button.getAttribute("aria-label")||button.getAttribute("title")||button.innerText||button.textContent||"").replace(/\\s+/g," ").trim().slice(0,120);
     const panel=button.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
     const operation=button.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
     const catalog=button.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
     const supplier=button.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
-        const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
+    const layerId=button.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
     const layerAction=button.getAttribute("data-creative-layer-action")||"";
     const dataAttributes=[...button.attributes].filter(attribute=>attribute.name.startsWith("data-")).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
-    const identityBase=candidate=>{
-      const candidateLabel=(candidate.getAttribute("aria-label")||candidate.getAttribute("title")||candidate.innerText||candidate.textContent||"").replace(/\s+/g," ").trim().slice(0,120);
-      const candidateLayerId=candidate.closest("[data-creative-layer-id]")?.getAttribute("data-creative-layer-id")||"";
-      const candidateLayerAction=candidate.getAttribute("data-creative-layer-action")||"";
-      const volatileDataAttributes=new Set(["data-admin-nav-initialized","data-active","data-next-active"]);
-      const stableData=[...candidate.attributes].filter(attribute=>attribute.name.startsWith("data-")&&!volatileDataAttributes.has(attribute.name)).map(attribute=>attribute.name+"="+attribute.value).sort().join(";");
-      const candidatePanel=candidate.closest("[data-admin-panel]")?.getAttribute("data-admin-panel")||"global";
-      const candidateOperation=candidate.closest("[data-operation-view]")?.getAttribute("data-operation-view")||"";
-      const candidateCatalog=candidate.closest("[data-catalog-view]")?.getAttribute("data-catalog-view")||"";
-      const candidateSupplier=candidate.closest("[data-supplier-view]")?.getAttribute("data-supplier-view")||"";
-      const candidateForm=candidate.form?.id||candidate.closest("form")?.id||"";
-      const semanticIdentity=stableData||candidateLabel;
-      return [candidatePanel,candidateOperation,candidateCatalog,candidateSupplier,candidateForm,candidateLayerId,candidateLayerAction,candidate.type||"",semanticIdentity].join("|");
-    };
-    const base=identityBase(button);
-    const peers=[...document.querySelectorAll("button")].filter(candidate=>!candidate.id&&identityBase(candidate)===base);
+    const base=knownBase??identityBase(button);
+    let resolvedIndex=anonymousIndex;
+    if(!button.id&&resolvedIndex===undefined){
+      resolvedIndex=0;
+      for(const candidate of document.querySelectorAll("button")){
+        if(candidate===button)break;
+        if(!candidate.id&&identityBase(candidate)===base)resolvedIndex+=1;
+      }
+    }
     return {
-      key:button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button)),
+      key:button.id?"id:"+button.id:"anon:"+base+":"+(resolvedIndex??0),
       id:button.id||null,label,panel,operationView:operation||null,
       catalogView:catalog||null,supplierView:supplier||null,layerId:layerId||null,layerAction:layerAction||null,
       route:document.querySelector("#dashboard")?.dataset.activeRoute||null,
@@ -70,8 +77,12 @@ await context.addInitScript(()=>{
       const existing=JSON.parse(sessionStorage.getItem(inventoryKey)||"[]");
       const byKey=new Map(existing.map(item=>[item.key,item]));
       const route=document.querySelector("#dashboard")?.dataset.activeRoute||null;
+      const anonymousIndexes=new Map();
       for(const button of document.querySelectorAll("button")){
-        const descriptor=describeButton(button);
+        const base=button.id?"":identityBase(button);
+        const anonymousIndex=button.id?0:(anonymousIndexes.get(base)||0);
+        if(!button.id)anonymousIndexes.set(base,anonymousIndex+1);
+        const descriptor=describeButton(button,anonymousIndex,base);
         const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
         const visible=!button.hidden&&style.display!=="none"&&style.visibility!=="hidden"&&Number(style.opacity)!==0&&rect.width>0&&rect.height>0;
         const disabled=button.disabled||button.getAttribute("aria-disabled")==="true";
@@ -99,7 +110,15 @@ await context.addInitScript(()=>{
     snapshotInventory();
     if(!document.documentElement||window.__jbAdminButtonObserverStarted)return;
     window.__jbAdminButtonObserverStarted=true;
-    const observer=new MutationObserver(()=>snapshotInventory());
+    let inventorySnapshotTimer=null;
+    const scheduleInventorySnapshot=()=>{
+      if(inventorySnapshotTimer!==null)return;
+      inventorySnapshotTimer=window.setTimeout(()=>{
+        inventorySnapshotTimer=null;
+        snapshotInventory();
+      },50);
+    };
+    const observer=new MutationObserver(()=>scheduleInventorySnapshot());
     observer.observe(document.documentElement,{
       subtree:true,childList:true,attributes:true,
       attributeFilter:["hidden","disabled","aria-disabled","aria-hidden","aria-expanded","aria-pressed","aria-checked","aria-current","class","style","data-active-route","data-active-operation","data-operation-view","data-catalog-view","data-supplier-view"]

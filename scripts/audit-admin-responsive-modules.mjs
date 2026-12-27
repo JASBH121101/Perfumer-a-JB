@@ -16,7 +16,10 @@ const viewports=[
   {name:"compact-mobile",width:360,height:800},
   {name:"mobile",width:390,height:844},
   {name:"tablet",width:768,height:1024},
-  {name:"desktop",width:1365,height:900}
+  {name:"desktop-min-1280",width:1280,height:900},
+  {name:"desktop",width:1365,height:900},
+  {name:"desktop-1440",width:1440,height:900},
+  {name:"wide-desktop-1920",width:1920,height:1080}
 ];
 const themes=["light","dark"];
 const routes=[
@@ -554,6 +557,10 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             panelLeft:panelRect.left,
             panelRight:panelRect.right,
             navPosition:navStyle.position,
+            navOverflowY:navStyle.overflowY,
+            navMaxHeight:navStyle.maxHeight,
+            navScrollHeight:nav.scrollHeight,
+            navClientHeight:nav.clientHeight,
             navLeft:navRect.left,
             navRight:navRect.right,
             navTop:navRect.top,
@@ -584,6 +591,12 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           assert.equal(metrics.navPosition,"fixed",`${viewport.name}/${theme}: mobile drawer is not fixed`);
           assert.ok(metrics.navLeft>=0&&metrics.navRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}: navigation exceeds screen width`);
           assert.ok(metrics.navTop<metrics.navBottom&&metrics.navBottom<=metrics.viewportHeight+1,`${viewport.name}/${theme}: navigation is outside viewport`);
+        }else{
+          assert.equal(metrics.navPosition,"sticky",`${viewport.name}/${theme}: desktop sidebar is not sticky`);
+          assert.ok(metrics.navTop>=-1&&metrics.navBottom<=metrics.viewportHeight+1,
+            `${viewport.name}/${theme}: desktop sidebar exceeds the vertical viewport: ${JSON.stringify({top:metrics.navTop,bottom:metrics.navBottom,viewportHeight:metrics.viewportHeight,scrollHeight:metrics.navScrollHeight,clientHeight:metrics.navClientHeight,maxHeight:metrics.navMaxHeight})}`);
+          assert.equal(metrics.navOverflowY,"auto",
+            `${viewport.name}/${theme}: desktop sidebar must support internal vertical scrolling`);
         }
         const name=`${viewport.name}/${theme}/${module}`;
         result.viewports.push({name,...metrics,passed:true});

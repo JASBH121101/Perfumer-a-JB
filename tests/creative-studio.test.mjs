@@ -35,7 +35,7 @@ test("Creative Studio navigation control remains visibly actionable and has a ve
 
 test("Creative Studio deployment invalidates the previous Admin PWA shell and module cache", () => {
   assert.match(navigation, /admin-creative-studio\.js\?v=20261224-lazy-init-v4/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v120/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v121/u);
   assert.ok(worker.includes('cache.delete("/assets/admin-navigation.js")'));
   assert.ok(worker.includes('cache.delete("/assets/admin-creative-studio.js")'));
 });

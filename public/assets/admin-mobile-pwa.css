@@ -1345,16 +1345,19 @@
 }
 
 
-/* Block 5 — explicitly constrain desktop sticky navigation to its own content height. */
+/* Block 5 — keep the desktop sidebar inside the viewport and scroll long navigation internally.
+   The Admin title occupies the first dashboard row, so the sidebar starts below that header. */
 @media(min-width:901px){
   .admin-body .admin-nav{
     position:sticky;
     top:16px;
     align-self:start;
     height:max-content;
-    max-height:calc(100dvh - 32px);
-    overflow:visible;
-    overscroll-behavior:visible;
+    max-height:calc(100dvh - 320px);
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
   }
 }
 
