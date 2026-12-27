@@ -3281,8 +3281,9 @@ await context.addInitScript(()=>{
   await page.locator("#usd-to-nio-rate").fill("37.25");
   await verifyButton(page.locator("#save-currency-settings"),async()=>{
     await page.waitForFunction(()=>document.querySelector("#currency-settings-message")?.textContent.includes("Configuración de monedas guardada"),null,{timeout:8000});
-    const settings=await page.evaluate(async()=>{const response=await fetch("/api/admin/currency-settings",{headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}});return response.json();});
-    assert.equal(Number(settings.settings?.usdToNioRate),37.25,"Saved synthetic currency rate must be readable from the local preview API.");
+    const settingsResult=await page.evaluate(async()=>{const response=await fetch("/api/admin/currency-settings",{headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}});return {status:response.status,payload:await response.json()};});
+    assert.equal(settingsResult.status,200,"Authenticated synthetic currency settings read must succeed in the local preview API.");
+    assert.equal(Number(settingsResult.payload.settings?.usdToNioRate),37.25,"Saved synthetic currency rate must be readable from the local preview API.");
   },"Currency settings save persists the new synthetic USD/NIO rate");
 
   await openOperationView("settings","contacts");
