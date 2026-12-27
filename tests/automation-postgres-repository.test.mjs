@@ -164,6 +164,37 @@ test("automatic replies enter the transactional outbox and are not marked as sen
   assert.match(outbox.sql, /'queued'/u);
   assert.match(outbox.sql, /ON CONFLICT\(message_id\) WHERE message_id IS NOT NULL DO NOTHING/u);
   assert.equal(outbox.values.includes("¡Hola!"), true);
+  assert.match(db.batches[0].at(-1).sql, /processing_status = 'processing' RETURNING id/u);
+});
+
+test("a concurrent worker cannot commit a reply after another worker finalized the event", async () => {
+  const db = fakeDatabase({
+    batchResults: [
+      rows([{ id: "message-1" }]),
+      rows([{ id: "conversation-1" }]),
+      rows([{ id: "outbox-1" }]),
+      rows([]),
+    ],
+  });
+  const repository = new PostgresAutomationRepository(db);
+  await assert.rejects(
+    repository.finishInboundMessage({
+      record: {
+        webhookEventId: "webhook-1",
+        conversationId: "conversation-1",
+        messageId: "message-1",
+        channel: "whatsapp",
+        externalContactId: "50588880000",
+      },
+      decision: { status: "ready", action: "send_reply", handoff: false, intent: "greeting", reply: "¡Hola!" },
+      replyAllowed: true,
+      processedAt: "2026-12-25T18:01:00.000Z",
+    }),
+    DuplicateAutomationWebhookEventError,
+  );
+  assert.equal(db.batches.length, 1);
+  assert.equal(db.batches[0].length, 4);
+  assert.match(db.batches[0].at(-1).sql, /RETURNING id/u);
 });
 
 test("a closed messaging window cannot enqueue an automated customer reply", async () => {
