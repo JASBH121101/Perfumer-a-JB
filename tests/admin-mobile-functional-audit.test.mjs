@@ -1655,3 +1655,9 @@ test("Admin Push panel receives synthetic mobile button coverage without enablin
   assert.ok(adminHtml.includes("20261227-admin-push-v2"));
 
 });
+
+test("Delivery toggle checks wait for the dedicated status indicator, not the action label", () => {
+  for (const status of ["Inactiva ·", "Activa ·", "Inactivo ·", "Activo ·"]) {
+    assert.ok(audit.includes(`?.querySelector("small")?.textContent?.startsWith("${status}")`), "Missing status-specific wait: " + status);
+  }
+});
