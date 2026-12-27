@@ -24,6 +24,7 @@ const availableTests = [
   "tests/admin-password-visibility.test.mjs",
   "tests/admin-pwa.test.mjs",
   "tests/maison-jb-hero-centering.test.mjs",
+  "tests/immersive-product-experience.test.mjs",
   "tests/compare-browser-performance.test.mjs",
   "tests/product-image-background-removal.test.mjs",
   "tests/admin-existing-image-background-review.test.mjs",
