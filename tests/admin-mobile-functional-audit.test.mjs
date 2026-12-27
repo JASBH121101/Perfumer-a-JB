@@ -17,6 +17,7 @@ const deliverySettingsModule = await readFile(new URL("../public/assets/admin-de
 const locationsModule = await readFile(new URL("../public/assets/admin-locations.js", import.meta.url), "utf8");
 const qaWorkflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const apiSmokeWorkflow = await readFile(new URL("../.github/workflows/api-smoke-diagnostics.yml", import.meta.url), "utf8");
+const projectTestsWorkflow = await readFile(new URL("../.github/workflows/project-tests.yml", import.meta.url), "utf8");
 
 test("Location success feedback is set only after the full refresh for every mutation", () => {
   const loadStart = locationsModule.indexOf("async function loadAll(");
@@ -1674,4 +1675,10 @@ test("Mobile Admin audit consolidates button failures and waits for refreshed fi
   assert.ok(audit.includes('document.querySelector("#bank-transaction-history")?.textContent.includes("Transferencia QA")'));
   assert.ok(audit.includes('replace(/\\D/gu,""),"50588887771"'));
   assert.ok(audit.includes('row?.querySelector("small")?.textContent?.startsWith("Activo ·") && /Desactivar/u.test'));
+});
+
+
+test("Full project suite is enabled for every current stacked PR base", () => {
+  assert.match(projectTestsWorkflow, /pull_request:\\s*branches:[\\s\\S]*?-\\s*"consolidated\\/maison-jb-visual-qa-20261225"/u);
+  assert.match(projectTestsWorkflow, /pull_request:\\s*branches:[\\s\\S]*?-\\s*"feature\\/jb-automation-engine-phase1"/u);
 });
