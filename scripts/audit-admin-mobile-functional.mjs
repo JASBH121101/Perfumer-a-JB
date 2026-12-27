@@ -3253,11 +3253,11 @@ await context.addInitScript(()=>{
   },"Delivery zone Edit action loads the selected zone into its editor");
   const zoneToggle=()=>page.locator('#delivery-zone-list [data-zone-action="toggle"][data-zone-id="qa-delivery-zone-1"]');
   await verifyButton(zoneToggle(),async()=>{
-    await page.waitForFunction(()=>document.querySelector('#delivery-zone-list [data-zone-id="qa-delivery-zone-1"]')?.textContent.includes("Inactiva"),null,{timeout:8000});
+    await page.waitForFunction(()=>document.querySelector('#delivery-zone-list [data-zone-id="qa-delivery-zone-1"]')?.closest("article")?.querySelector("small")?.textContent?.startsWith("Inactiva ·"),null,{timeout:8000});
     assert.match(await zoneToggle().innerText(),/Activar/u);
   },"Delivery zone toggle deactivates the selected zone and updates its action label");
   await verifyButton(zoneToggle(),async()=>{
-    await page.waitForFunction(()=>document.querySelector('#delivery-zone-list [data-zone-id="qa-delivery-zone-1"]')?.textContent.includes("Activa"),null,{timeout:8000});
+    await page.waitForFunction(()=>document.querySelector('#delivery-zone-list [data-zone-id="qa-delivery-zone-1"]')?.closest("article")?.querySelector("small")?.textContent?.startsWith("Activa ·"),null,{timeout:8000});
     assert.match(await zoneToggle().innerText(),/Desactivar/u);
   },"Delivery zone toggle reactivates the selected zone");
   const carrierEdit=page.locator('#delivery-carrier-list [data-carrier-action="edit"][data-carrier-id="qa-delivery-carrier-2"]');
@@ -3267,11 +3267,11 @@ await context.addInitScript(()=>{
   },"Delivery carrier Edit action loads the selected operator into its editor");
   const carrierToggle=()=>page.locator('#delivery-carrier-list [data-carrier-action="toggle"][data-carrier-id="qa-delivery-carrier-2"]');
   await verifyButton(carrierToggle(),async()=>{
-    await page.waitForFunction(()=>document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.textContent.includes("Inactivo"),null,{timeout:8000});
+    await page.waitForFunction(()=>document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.closest("article")?.querySelector("small")?.textContent?.startsWith("Inactivo ·"),null,{timeout:8000});
     assert.match(await carrierToggle().innerText(),/Activar/u);
   },"Delivery carrier toggle deactivates the selected operator and updates its action label");
   await verifyButton(carrierToggle(),async()=>{
-    await page.waitForFunction(()=>document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.textContent.includes("Activo"),null,{timeout:8000});
+    await page.waitForFunction(()=>document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.closest("article")?.querySelector("small")?.textContent?.startsWith("Activo ·"),null,{timeout:8000});
     assert.match(await carrierToggle().innerText(),/Desactivar/u);
   },"Delivery carrier toggle reactivates the selected operator");
 
