@@ -3705,15 +3705,6 @@ await context.addInitScript(()=>{
   const buttonAuditFailureMessage=buttonAuditFailures.length
     ?"Consolidated mobile functional audit failures ("+buttonAuditFailures.length+"): "+buttonAuditFailures.join(" | ")
     :`Button-by-button certification is incomplete: ${result.buttonAudit.activeUnclickedCount} active controls remain unclicked, ${result.buttonAudit.activeUnverifiedCount} clicked controls lack result assertions, and ${result.buttonAudit.unmatchedClicks.length} click events could not be matched to the inventory.`;
-  const buttonAuditFailures=[
-    ...result.buttonResultFailures.map(failure=>failure.name+": "+failure.error),
-    ...(unclicked.length?[unclicked.length+" active controls remain unclicked"]:[]),
-    ...(unverified.length?[unverified.length+" clicked controls lack result assertions"]:[]),
-    ...(result.buttonAudit.unmatchedClicks.length?[result.buttonAudit.unmatchedClicks.length+" click events could not be matched"]:[])
-  ];
-  const buttonAuditFailureMessage=buttonAuditFailures.length
-    ?"Consolidated mobile functional audit failures ("+buttonAuditFailures.length+"): "+buttonAuditFailures.join(" | ")
-    :`Button-by-button certification is incomplete: ${result.buttonAudit.activeUnclickedCount} active controls remain unclicked, ${result.buttonAudit.activeUnverifiedCount} clicked controls lack result assertions, and ${result.buttonAudit.unmatchedClicks.length} click events could not be matched to the inventory.`;
   assert.ok(
     ["PASS","PASS_WITH_UNEXERCISED_ALTERNATIVES"].includes(result.buttonAudit.status),
     buttonAuditFailureMessage
