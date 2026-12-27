@@ -849,3 +849,18 @@ test("Admin notification platform modules select Push, event and idempotency con
   ]);
   assert.equal(result.runScopeGuard, false);
 });
+
+
+test("Immersive product-detail styling selects catalogue visual QA and its focused contracts", () => {
+  const result = classifyChangedFiles(
+    ["public/assets/immersive-product-experience.css"],
+    { availableTests }
+  );
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/immersive-product-experience.test.mjs"));
+  assert.ok(result.tests.includes("tests/catalog-accessibility.test.mjs"));
+  assert.equal(result.audits.storefrontVisual, true);
+  assert.equal(result.audits.storefrontLayout, true);
+  assert.equal(result.runScopeGuard, false);
+});
