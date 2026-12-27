@@ -3271,7 +3271,10 @@ await context.addInitScript(()=>{
     assert.match(await carrierToggle().innerText(),/Activar/u);
   },"Delivery carrier toggle deactivates the selected operator and updates its action label");
   await verifyButton(carrierToggle(),async()=>{
-    await page.waitForFunction(()=>document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.closest("article")?.querySelector("small")?.textContent?.startsWith("Activo ·"),null,{timeout:8000});
+    await page.waitForFunction(()=>{
+      const row=document.querySelector('#delivery-carrier-list [data-carrier-id="qa-delivery-carrier-2"]')?.closest("article");
+      return row?.querySelector("small")?.textContent?.startsWith("Activo ·") && /Desactivar/u.test(row.querySelector('[data-carrier-action="toggle"]')?.textContent || "");
+    },null,{timeout:8000});
     assert.match(await carrierToggle().innerText(),/Desactivar/u);
   },"Delivery carrier toggle reactivates the selected operator");
 
