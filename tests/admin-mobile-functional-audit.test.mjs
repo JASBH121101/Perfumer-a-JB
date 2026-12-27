@@ -1672,3 +1672,15 @@ test("Full project suite is enabled for every current stacked PR base", () => {
   assert.ok(pullRequestBranches.includes('      - "consolidated/maison-jb-visual-qa-20261225"'));
   assert.ok(pullRequestBranches.includes('      - "feature/jb-automation-engine-phase1"'));
 });
+
+
+test("Full project suite is enabled for stacked branch pushes, including draft PR heads", () => {
+  const pushBranches = projectTestsWorkflow.split("push:")[1]?.split("pull_request:")[0] || "";
+  for (const branch of [
+    "consolidated/maison-jb-visual-qa-20261225",
+    "feature/jb-automation-engine-phase1",
+    "feature/maison-jb-admin-push-notifications-phase1",
+  ]) assert.ok(pushBranches.includes('      - "' + branch + '"'), "Missing push validation for " + branch);
+  assert.ok(projectTestsWorkflow.includes("github.event.pull_request.head.sha || github.sha"));
+  assert.ok(projectTestsWorkflow.includes("github.event.pull_request.number || github.ref"));
+});
