@@ -35,3 +35,8 @@
  .admin-notifications-panel{position:fixed;top:auto;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));left:10px;width:auto;max-height:min(78vh,680px)}
  .admin-notifications-panel__footer{align-items:flex-start}
 }
+
+/* Keep the fixed mobile notification panel above dashboard cards while preserving the nav/editor layers. */
+.admin-body .admin-title .admin-actions.has-admin-push-notifications {
+  z-index: 110;
+}
