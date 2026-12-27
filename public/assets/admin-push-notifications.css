@@ -1,0 +1,37 @@
+.admin-push-notifications{position:relative;display:flex;align-items:center;z-index:32}
+.admin-notifications-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.48rem;min-height:42px;padding:.58rem .78rem;border:1px solid rgba(196,157,83,.45);border-radius:12px;background:#171313;color:#f6f0e5;font:inherit;font-size:.84rem;line-height:1.1;font-weight:600;cursor:pointer}
+.admin-notifications-trigger>span:first-child{color:#d1ab63;font-size:1.15rem}
+.admin-notification-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#8d2033;color:#fff;font-size:.7rem;font-weight:800}
+.admin-notifications-panel{position:absolute;top:calc(100% + 10px);right:0;width:min(420px,calc(100vw - 28px));max-height:min(72vh,680px);overflow:auto;padding:16px;border:1px solid rgba(196,157,83,.34);border-radius:16px;background:#171313;color:#f7f1e8;box-shadow:0 18px 55px rgba(0,0,0,.34);z-index:80}
+.admin-notifications-panel[hidden],.admin-notification-count[hidden],.admin-notifications-empty[hidden],.admin-notifications-controls [hidden]{display:none}
+.admin-notifications-panel__header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px}
+.admin-notifications-panel__header .eyebrow{margin:0 0 3px;color:#d1ab63;font-size:.66rem;letter-spacing:.16em}
+.admin-notifications-panel__header h2{margin:0;font-size:1.15rem}
+.admin-notifications-close{width:36px;height:36px;border:1px solid rgba(255,255,255,.15);border-radius:10px;background:transparent;color:#f7f1e8;font-size:1.4rem;cursor:pointer}
+.admin-notifications-controls{display:flex;flex-wrap:wrap;gap:8px;padding:13px 0 8px}
+.admin-notifications-controls .button{min-height:38px;padding:.55rem .75rem;font-size:.8rem}
+.admin-notifications-hint,.admin-notifications-status{margin:0 0 8px;color:#c8bfb2;font-size:.78rem;line-height:1.45}
+.admin-notifications-status[data-kind="success"]{color:#9bd2aa}
+.admin-notifications-status[data-kind="warning"]{color:#e3c27f}
+.admin-notifications-status[data-kind="error"]{color:#f0a1a1}
+.admin-notification-item{padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}
+.admin-notification-item__header,.admin-notification-item__meta,.admin-notification-item__actions{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.admin-notification-item__title{font-size:.88rem;line-height:1.35}
+.admin-notification-priority{flex:none;color:#d1ab63;font-size:.68rem}
+.admin-notification-item[data-status="resolved"] .admin-notification-priority{color:#9eb9a1}
+.admin-notification-item__body{margin:6px 0;color:#e3dcd2;font-size:.82rem;line-height:1.45}
+.admin-notification-item__meta{justify-content:flex-start;color:#afa69a;font-size:.7rem}
+.admin-notification-item__time{margin-left:auto}
+.admin-notification-item__actions{justify-content:flex-end;margin-top:9px}
+.admin-notification-action,.admin-notifications-refresh{border:1px solid rgba(196,157,83,.3);border-radius:8px;background:transparent;color:#e5d5b6;padding:6px 9px;font-size:.72rem;cursor:pointer}
+.admin-notification-action--primary{background:#d1ab63;color:#211b15;border-color:#d1ab63;font-weight:700}
+.admin-notification-resolved{color:#9bd2aa;font-size:.72rem}
+.admin-notifications-empty{padding:22px 10px;text-align:center;color:#c8bfb2;font-size:.82rem}
+.admin-notifications-panel__footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;padding-top:11px;border-top:1px solid rgba(255,255,255,.1)}
+.admin-notifications-panel__footer span{max-width:230px;color:#9f968b;font-size:.65rem;line-height:1.35;text-align:right}
+@media(max-width:620px){
+ .admin-push-notifications{flex:1 1 100%;order:-1}
+ .admin-notifications-trigger{width:100%;justify-content:center}
+ .admin-notifications-panel{position:fixed;top:auto;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));left:10px;width:auto;max-height:min(78vh,680px)}
+ .admin-notifications-panel__footer{align-items:flex-start}
+}
