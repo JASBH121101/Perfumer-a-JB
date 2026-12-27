@@ -516,7 +516,7 @@ test("Admin button matrix requires result assertions and records only verified b
   assert.ok(audit.includes("PASS_WITH_UNEXERCISED_ALTERNATIVES"));
   assert.ok(audit.includes("verificationMode:\"scenario\""));
   assert.ok(audit.includes("PASS_WITH_UNEXERCISED_ALTERNATIVES"));
-  assert.ok(audit.includes("verificationMode:"scenario""));
+  assert.ok(audit.includes('verificationMode:"scenario"'));
   assert.ok(audit.includes("qaBank.accounts"));
   assert.ok(audit.includes("qaStaff.items"));
   assert.ok(audit.includes("qaBackups.items"));
