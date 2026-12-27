@@ -1182,7 +1182,7 @@
         <section class="admin-card" aria-labelledby="location-branch-title">
           <div class="card-heading"><div><p class="eyebrow">RED DE TIENDAS</p><h2 id="location-branch-title">Registrar sucursal</h2></div></div>
           <form id="location-branch-form" class="form-grid">
-            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
+            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_\x2d]+" required autocomplete="off"></label>
             <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
             <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
             <label>Teléfono<input name="phone" maxlength="32" type="tel"></label>
@@ -1195,7 +1195,7 @@
           <p class="muted">Cada sucursal nueva recibe automáticamente una bodega principal. Las bodegas adicionales empiezan sin existencias; abastecelas mediante transferencias.</p>
           <form id="location-warehouse-form" class="form-grid">
             <label>Sucursal<select id="location-warehouse-branch" name="branchId" required></select></label>
-            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
+            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_\x2d]+" required autocomplete="off"></label>
             <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
             <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
             <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear bodega</button></div>
