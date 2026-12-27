@@ -207,7 +207,7 @@ async function toggle(kind, item) {
     body: JSON.stringify({ ...item, active: !item.active }),
   });
   setMessage((kind === "zone" ? "Zona" : "Operador") + (item.active ? " desactivado." : " activado."), "success");
-  await load();
+  await load({ force: true });
 }
 function bind() {
   if (bound) return;

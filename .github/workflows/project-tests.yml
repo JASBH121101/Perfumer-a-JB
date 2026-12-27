@@ -1,9 +1,26 @@
 name: Perfumería JB full project tests
 
 on:
+  push:
+    branches:
+      - "consolidated/maison-jb-visual-qa-20261225"
+      - "feature/maison-jb-admin-push-notifications-phase1"
+    paths:
+      - "tests/**"
+      - "src/**"
+      - "public/assets/admin-fragrance-assistant.mjs"
+      - "public/assets/admin-v2.js"
+      - "public/admin/index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "wrangler.api.toml"
+      - "jb-expert-qa.config.json"
+      - ".github/workflows/project-tests.yml"
   pull_request:
     branches:
       - main
+      - "consolidated/maison-jb-visual-qa-20261225"
+      - "feature/jb-automation-engine-phase1"
       - "fix/maison-jb-carousel-admin-visual-20261217"
     paths:
       - "tests/**"
@@ -21,7 +38,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: perfumeria-jb-full-tests-${{ github.event.pull_request.number }}
+  group: perfumeria-jb-full-tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -33,7 +50,7 @@ jobs:
       - name: Checkout exact PR HEAD
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Configure Node.js 24

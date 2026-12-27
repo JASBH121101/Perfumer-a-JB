@@ -62,7 +62,7 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v120/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v121/u);
 });
 
 
@@ -144,4 +144,29 @@ test("Responsive Admin auditor covers all six current Catalog operations", async
     assert.ok(audit.includes('"'+action+'"'), "Catalog responsive audit must include " + action);
   }
   assert.match(audit, /menuButtons\.every\(item=>item\.height>=44\)/u);
+});
+
+test("Admin responsive audit covers PC breakpoints including 1280px, 1440px and 1920px", async () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+  assert.match(audit, /name:"desktop-min-1280",width:1280,height:900/u);
+  assert.match(audit, /name:"desktop",width:1365,height:900/u);
+  assert.match(audit, /name:"desktop-1440",width:1440,height:900/u);
+  assert.match(audit, /name:"wide-desktop-1920",width:1920,height:1080/u);
+  assert.match(audit, /const themes=\["light","dark"\]/u);
+  assert.match(audit, /buttonTargets|smallSupportingText|undersizedActions/u);
+});
+
+
+test("Current JB Expert QA desktop audit records PC text, button and overflow evidence", async () => {
+  const audit = await readFile(new URL("../scripts/audit-pc-desktop-with-current-engine.mjs", import.meta.url), "utf8");
+  assert.match(audit, /desktop-breakpoint-1280[\s\S]*?width: 1280/u);
+  assert.match(audit, /desktop-reference-1365[\s\S]*?width: 1365/u);
+  assert.match(audit, /desktop-1440[\s\S]*?width: 1440/u);
+  assert.match(audit, /wide-desktop-1920[\s\S]*?width: 1920/u);
+  assert.match(audit, /const themes = \["light", "dark"\]/u);
+  assert.match(audit, /interactionExploration: false/u);
+  assert.match(audit, /buttonLabelMetrics/u);
+  assert.match(audit, /wordWrapMetrics/u);
+  assert.match(audit, /viewportOverflow/u);
+  assert.match(audit, /targetLanguage: "es"/u);
 });

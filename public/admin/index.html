@@ -14,8 +14,8 @@
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3&passkeys=20261212-passkeys-ui-v1&inventory-profit=20261212-v1&family-pricing=20261214-v1">
   <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261216-multi-occasion-picker-v1&row-refine=20261215-v3&inline-operations=20261215-v2&mobile-controls=20261223-v1&jbae-evidence=20261217-v1&forms=20261218-unified-v1&credit-customer-groups=20261223-v1">
   <link rel="stylesheet" href="../assets/admin-product-duplicate-advisor.css?v=20261221-jb-collection-adapt-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&navigation-13=20261221-v2&forms=20261218-aroma-selected-v6&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261218-expanded-taxonomy-v1&studio-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&inventory-filter-grid=20261223-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa-navigation.css?v=20261224-desktop-sidebar-qa-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&navigation-13=20261221-v2&forms=20261218-aroma-selected-v6&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261218-expanded-taxonomy-v1&studio-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&inventory-filter-grid=20261223-v1&desktop-sidebar-viewport=20261224-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa-navigation.css?v=20261224-desktop-sidebar-viewport-v2">
   <link rel="stylesheet" href="../assets/admin-mobile-ux.css?v=20261214-mobile-focus-wizard-v1&visual-remediation=20261217-v1&dashboard-orders-density=20261217-v1&form-a11y=20261220-v1&master-compact=20261221-v1&category-hierarchy=20261221-v1&form-density=20261222-v5">
   <link rel="stylesheet" href="../assets/admin-mobile-ux-category-hierarchy.css?v=20261221-category-hierarchy-v1&button-wrap=20261223-v1&inventory-filter-grid=20261223-v1&desktop-login-readability=20261224-v1">
   <link rel="stylesheet" href="../assets/admin-credit-status.css?v=20261218-credit-status-v1&credit-accounts=20261223-v1">
@@ -1182,7 +1182,7 @@
         <section class="admin-card" aria-labelledby="location-branch-title">
           <div class="card-heading"><div><p class="eyebrow">RED DE TIENDAS</p><h2 id="location-branch-title">Registrar sucursal</h2></div></div>
           <form id="location-branch-form" class="form-grid">
-            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
+            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_\x2d]+" required autocomplete="off"></label>
             <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
             <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
             <label>Teléfono<input name="phone" maxlength="32" type="tel"></label>
@@ -1195,7 +1195,7 @@
           <p class="muted">Cada sucursal nueva recibe automáticamente una bodega principal. Las bodegas adicionales empiezan sin existencias; abastecelas mediante transferencias.</p>
           <form id="location-warehouse-form" class="form-grid">
             <label>Sucursal<select id="location-warehouse-branch" name="branchId" required></select></label>
-            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
+            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_\x2d]+" required autocomplete="off"></label>
             <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
             <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
             <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear bodega</button></div>

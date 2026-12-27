@@ -73,7 +73,12 @@ test("La Casa owns the only public footer-free WhatsApp CTA", () => {
   assert.match(html, /id="maison-house-whatsapp"/u);
   assert.doesNotMatch(html, /id="contact-links"|class="footer-contact"/u);
   assert.doesNotMatch(store, /\$\("#contact-links"\)/u);
-  assert.match(store, /houseLink\.href = houseUrl/u);
+  assert.match(store, /const houseGroup = \$\("#maison-house-whatsapp"\)/u);
+  assert.match(store, /const validContacts = \(Array\.isArray\(contacts\) \? contacts : \[\]\)/u);
+  assert.match(store, /for \(const \{ contact, url \} of validContacts\)/u);
+  assert.match(store, /link\.href = url/u);
+  assert.match(store, /houseGroup\.replaceChildren\(fragment\)/u);
+  assert.match(store, /houseGroup\.hidden = validContacts\.length === 0/u);
   assert.match(globalThemeCss, /#la-casa \.maison-house-whatsapp\s*\{[\s\S]*?justify-self:\s*center[\s\S]*?min-height:\s*58px/u);
   assert.match(globalThemeCss, /\.site-footer\s*\{[\s\S]*?grid-template-columns:\s*auto minmax\(0,1fr\) auto/u);
 });

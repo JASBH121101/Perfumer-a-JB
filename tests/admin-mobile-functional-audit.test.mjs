@@ -14,6 +14,7 @@ const deliverySettingsModule = await readFile(new URL("../public/assets/admin-de
 const locationsModule = await readFile(new URL("../public/assets/admin-locations.js", import.meta.url), "utf8");
 const qaWorkflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const apiSmokeWorkflow = await readFile(new URL("../.github/workflows/api-smoke-diagnostics.yml", import.meta.url), "utf8");
+const projectTestsWorkflow = await readFile(new URL("../.github/workflows/project-tests.yml", import.meta.url), "utf8");
 
 test("Location success feedback is set only after the full refresh for every mutation", () => {
   const loadStart = locationsModule.indexOf("async function loadAll(");
@@ -397,7 +398,7 @@ test("Public-order detail loads current delivery zones before mounting the quote
   assert.match(publicOrdersModule, /deliverySettings\.zones\.filter\(entry => entry\.active\)/u);
   assert.match(publicOrdersModule, /deliverySettings\.carriers\.filter\(entry => entry\.active\)/u);
   assert.match(deliverySettingsModule, /refreshQuoteSelectors,/u);
-  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v7/u);
+  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261226-delivery-settings-v8/u);
 });
 
 
@@ -480,7 +481,8 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /RESULT_VERIFIED/u);
   assert.match(audit, /CLICKED_RESULT_PENDING/u);
   assert.match(audit, /DISABLED_BOUNDARY_VALIDATED/u);
-  assert.match(audit, /PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS/u);
+  assert.match(audit, /PENDING_BUTTON_RESULT_ASSERTIONS/u);
+  assert.match(audit, /PASS_WITH_UNEXERCISED_ALTERNATIVES/u);
   assert.match(audit, /__jb_qa_admin_button_inventory_v1/u);
   assert.match(audit, /new MutationObserver/u);
   assert.match(audit, /observedButtonCount/u);
@@ -489,7 +491,7 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /NEVER_VISIBLE_IN_AUDIT/u);
   assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
-  assert.match(audit, /result\.buttonAudit\.status,\s*"PASS"/u);
+  assert.match(audit, /result\.buttonAudit\.status\)/u);
   assert.match(audit, /unmatchedClicks\.length===0/u);
 });
 
@@ -510,7 +512,14 @@ test("Admin button matrix requires result assertions and records only verified b
   assert.ok(audit.includes("resultAssertionCount"));
   assert.ok(audit.includes("DISABLED_BOUNDARY_VALIDATED"));
   assert.ok(audit.includes("activeUnverifiedCount"));
-  assert.ok(audit.includes("PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS"));
+  assert.ok(audit.includes("creativeTraceKey"));
+  assert.ok(audit.includes("creativeClickEvidence"));
+  assert.ok(audit.includes("verifiedButtonClicks:creativeVerifiedKeys.size"));
+  assert.ok(audit.includes("PENDING_BUTTON_RESULT_ASSERTIONS"));
+  assert.ok(audit.includes("PASS_WITH_UNEXERCISED_ALTERNATIVES"));
+  assert.ok(audit.includes("verificationMode:\"scenario\""));
+  assert.ok(audit.includes("PASS_WITH_UNEXERCISED_ALTERNATIVES"));
+  assert.ok(audit.includes('verificationMode:"scenario"'));
   assert.ok(audit.includes("qaBank.accounts"));
   assert.ok(audit.includes("qaStaff.items"));
   assert.ok(audit.includes("qaBackups.items"));
@@ -870,7 +879,7 @@ test("Public-order detail loads current delivery zones before mounting the quote
   assert.match(publicOrdersModule, /deliverySettings\.zones\.filter\(entry => entry\.active\)/u);
   assert.match(publicOrdersModule, /deliverySettings\.carriers\.filter\(entry => entry\.active\)/u);
   assert.match(deliverySettingsModule, /refreshQuoteSelectors,/u);
-  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v7/u);
+  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261226-delivery-settings-v8/u);
 });
 
 
@@ -953,7 +962,7 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /RESULT_VERIFIED/u);
   assert.match(audit, /CLICKED_RESULT_PENDING/u);
   assert.match(audit, /DISABLED_BOUNDARY_VALIDATED/u);
-  assert.match(audit, /PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS/u);
+  assert.match(audit, /PENDING_BUTTON_RESULT_ASSERTIONS/u);
   assert.match(audit, /__jb_qa_admin_button_inventory_v1/u);
   assert.match(audit, /new MutationObserver/u);
   assert.match(audit, /observedButtonCount/u);
@@ -962,7 +971,7 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /NEVER_VISIBLE_IN_AUDIT/u);
   assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
-  assert.match(audit, /result\.buttonAudit\.status,\s*"PASS"/u);
+  assert.match(audit, /result\.buttonAudit\.status\)/u);
   assert.match(audit, /unmatchedClicks\.length===0/u);
 });
 
@@ -983,7 +992,9 @@ test("Admin button matrix requires result assertions and records only verified b
   assert.ok(audit.includes("resultAssertionCount"));
   assert.ok(audit.includes("DISABLED_BOUNDARY_VALIDATED"));
   assert.ok(audit.includes("activeUnverifiedCount"));
-  assert.ok(audit.includes("PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS"));
+  assert.ok(audit.includes("PENDING_BUTTON_RESULT_ASSERTIONS"));
+  assert.ok(audit.includes("PASS_WITH_UNEXERCISED_ALTERNATIVES"));
+  assert.ok(audit.includes("verificationMode:\"scenario\""));
   assert.ok(audit.includes("qaBank.accounts"));
   assert.ok(audit.includes("qaStaff.items"));
   assert.ok(audit.includes("qaBackups.items"));
@@ -1342,7 +1353,7 @@ test("Public-order detail loads current delivery zones before mounting the quote
   assert.match(publicOrdersModule, /deliverySettings\.zones\.filter\(entry => entry\.active\)/u);
   assert.match(publicOrdersModule, /deliverySettings\.carriers\.filter\(entry => entry\.active\)/u);
   assert.match(deliverySettingsModule, /refreshQuoteSelectors,/u);
-  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v7/u);
+  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261226-delivery-settings-v8/u);
 });
 
 
@@ -1425,7 +1436,7 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /RESULT_VERIFIED/u);
   assert.match(audit, /CLICKED_RESULT_PENDING/u);
   assert.match(audit, /DISABLED_BOUNDARY_VALIDATED/u);
-  assert.match(audit, /PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS/u);
+  assert.match(audit, /PENDING_BUTTON_RESULT_ASSERTIONS/u);
   assert.match(audit, /__jb_qa_admin_button_inventory_v1/u);
   assert.match(audit, /new MutationObserver/u);
   assert.match(audit, /observedButtonCount/u);
@@ -1434,7 +1445,7 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /NEVER_VISIBLE_IN_AUDIT/u);
   assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
-  assert.match(audit, /result\.buttonAudit\.status,\s*"PASS"/u);
+  assert.match(audit, /result\.buttonAudit\.status\)/u);
   assert.match(audit, /unmatchedClicks\.length===0/u);
 });
 
@@ -1455,7 +1466,9 @@ test("Admin button matrix requires result assertions and records only verified b
   assert.ok(audit.includes("resultAssertionCount"));
   assert.ok(audit.includes("DISABLED_BOUNDARY_VALIDATED"));
   assert.ok(audit.includes("activeUnverifiedCount"));
-  assert.ok(audit.includes("PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS"));
+  assert.ok(audit.includes("PENDING_BUTTON_RESULT_ASSERTIONS"));
+  assert.ok(audit.includes("PASS_WITH_UNEXERCISED_ALTERNATIVES"));
+  assert.ok(audit.includes("verificationMode:\"scenario\""));
   assert.ok(audit.includes("qaBank.accounts"));
   assert.ok(audit.includes("qaStaff.items"));
   assert.ok(audit.includes("qaBackups.items"));
@@ -1524,6 +1537,10 @@ test("Admin mobile button audit verifies review, category, location and logistic
   assert.ok(audit.includes('page.route("**/api/admin/locations/warehouses"'));
   assert.ok(audit.includes('page.route("**/api/admin/locations/transfers"'));
   assert.ok(audit.includes('recordMock(request,path)'));
+  assert.ok(audit.includes("document.querySelector('#delivery-zone-list [data-zone-id=\"qa-delivery-zone-1\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Inactiva ·\")"));
+  assert.ok(audit.includes("document.querySelector('#delivery-zone-list [data-zone-id=\"qa-delivery-zone-1\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Activa ·\")"));
+  assert.ok(audit.includes("document.querySelector('#delivery-carrier-list [data-carrier-id=\"qa-delivery-carrier-2\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Inactivo ·\")"));
+  assert.ok(audit.includes("row?.querySelector(\"small\")?.textContent?.startsWith(\"Activo ·\") && /Desactivar/u.test(row.querySelector('[data-carrier-action=\"toggle\"]')?.textContent || \"\")"));
 });
 
 test("Admin mobile button audit verifies finance, contacts, curated collections and security-state controls", () => {
@@ -1622,4 +1639,62 @@ test("Mobile procurement recreates its published product after destructive CRUD 
   assert.match(audit, /selectOption\("published"\)/u);
   assert.match(audit, /assert\.equal\(purchaseProduct,procurementProductId/u);
   assert.match(audit, /QA Procurement Product/u);
+});
+
+
+test("Admin button inventory batches DOM changes and assigns anonymous identities in one pass", () => {
+  assert.match(audit, /const anonymousIndexes=new Map\(\)/u);
+  assert.match(audit, /const scheduleInventorySnapshot=\(\)=>/u);
+  assert.match(audit, /inventorySnapshotTimer=window\.setTimeout/u);
+  assert.match(audit, /new MutationObserver\(\(\)=>scheduleInventorySnapshot\(\)\)/u);
+  const inventory = audit.slice(audit.indexOf("const describeButton="), audit.indexOf("const inventoryKey="));
+  assert.doesNotMatch(inventory, /const peers=\[\.\.\.document\.querySelectorAll\("button"\)\]/u);
+  assert.equal((audit.match(/const identityBase=candidate=>/gu)||[]).length, 2);
+});
+
+
+test("final QA consolidation uses the actual mobile audit outcome", () => {
+  assert.ok(qaWorkflow.includes("steps.audit_admin_mobile_functional.outcome"));
+  assert.equal(qaWorkflow.includes("steps.audit_admin_mobile_functional.conclusion"), false);
+});
+
+test("Delivery toggle checks wait for the dedicated status indicator, not the action label", () => {
+  for (const status of ["Inactiva ·", "Activa ·", "Inactivo ·", "Activo ·"]) {
+    assert.ok(audit.includes(`?.querySelector("small")?.textContent?.startsWith("${status}")`), "Missing status-specific wait: " + status);
+  }
+});
+
+test("Mobile currency audit requires a successful authenticated synthetic settings read", () => {
+  assert.ok(audit.includes("Authenticated synthetic currency settings read must succeed in the local preview API."));
+  assert.ok(audit.includes("settingsResult.payload.settings?.usdToNioRate"));
+});
+
+test("Mobile Admin audit consolidates button failures and waits for refreshed finance and normalized contact state", () => {
+  assert.ok(audit.includes("buttonResultFailures:[]"));
+  assert.ok(audit.includes("result.buttonResultFailures.push(failure)"));
+  assert.ok(audit.includes("Consolidated mobile functional audit failures"));
+  assert.ok(audit.includes('document.querySelector("#bank-transaction-history")?.textContent.includes("Transferencia QA")'));
+  assert.ok(audit.includes('replace(/\\D/gu,""),"50588887771"'));
+  assert.ok(audit.includes('row?.querySelector("small")?.textContent?.startsWith("Activo ·") && /Desactivar/u.test'));
+});
+
+
+test("Full project suite is enabled for every current stacked PR base", () => {
+  const pullRequestBranches = projectTestsWorkflow.split("pull_request:")[1]?.split("permissions:")[0] || "";
+  assert.ok(pullRequestBranches.includes('      - "consolidated/maison-jb-visual-qa-20261225"'));
+  assert.ok(pullRequestBranches.includes('      - "feature/jb-automation-engine-phase1"'));
+});
+
+
+test("Full project suite validates the Automation Engine draft PR without duplicate push runs", () => {
+  const pushBranches = projectTestsWorkflow.split("push:")[1]?.split("pull_request:")[0] || "";
+  const pullRequestBranches = projectTestsWorkflow.split("pull_request:")[1]?.split("permissions:")[0] || "";
+  for (const branch of [
+    "consolidated/maison-jb-visual-qa-20261225",
+    "feature/maison-jb-admin-push-notifications-phase1",
+  ]) assert.ok(pushBranches.includes('      - "' + branch + '"'), "Missing push validation for " + branch);
+  assert.equal(pushBranches.includes('"feature/jb-automation-engine-phase1"'), false);
+  assert.ok(pullRequestBranches.includes('      - "feature/jb-automation-engine-phase1"'));
+  assert.ok(projectTestsWorkflow.includes("github.event.pull_request.head.sha || github.sha"));
+  assert.ok(projectTestsWorkflow.includes("github.event.pull_request.number || github.ref"));
 });

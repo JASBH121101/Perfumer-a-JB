@@ -30,21 +30,21 @@ test("Block 2 groups product data, photos and publication fields without removin
   assert.match(editor, /aria-live="polite" aria-atomic="true"/u);
 });
 
-test("Product fields and save actions flow in the full page instead of an independently scrolling modal", () => {
-  assert.match(fullPageCss, /#product-editor \.product-form-scroll\s*\{[\s\S]*?overflow: visible !important/u);
-  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important/u);
-  assert.match(fullPageCss, /#product-editor \.product-form-actions button\[type="submit"\]\s*\{[\s\S]*?min-height: 48px/u);
+test("Product editor resolves to a full-page flow after legacy mobile styles", () => {
+  assert.match(html,/admin-full-page-views\.css\?v=20261225-full-page-views-v3/u);
+  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position: relative !important;[\s\S]*?height: auto !important;[\s\S]*?max-height: none !important;[\s\S]*?overflow: visible !important;/u);
+  assert.match(fullPageCss, /#product-editor \.product-form-scroll\s*\{[\s\S]*?height: auto !important;[\s\S]*?max-height: none !important;[\s\S]*?overflow: visible !important;/u);
+  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important;/u);
 });
 
-test("Product editor is a full Catalog subview with browser-history navigation", () => {
-  const start = html.indexOf('<section id="product-editor"');
-  const opening = html.slice(start, html.indexOf(">", start) + 1);
-  assert.match(opening, /data-catalog-view="product-editor"/u);
-  assert.match(opening, /role="region"/u);
-  assert.doesNotMatch(opening, /aria-modal|role="dialog"/u);
-  assert.match(js, /jb:admin-product-editor-open/u);
-  assert.match(js, /jb:admin-product-editor-close/u);
-  assert.match(js, /history\.pushState\(\{\.\.\.history\.state,jbProductEditor:true\}/u);
+test("Product editor keeps the focused field visible as the mobile visual viewport changes", () => {
+  assert.match(js, /function ensureProductEditorFocusedFieldVisible\(\)/u);
+  assert.match(js, /function scheduleProductEditorFocusViewportSync\(\)/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",scheduleProductEditorFocusViewportSync/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("scroll",scheduleProductEditorFocusViewportSync/u);
+  assert.match(js, /document\.addEventListener\("focusin"/u);
+  assert.match(js, /requestAnimationFrame\(\(\)=>\{[\s\S]*?ensureProductEditorFocusedFieldVisible\(\)/u);
+  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)[\s\S]*?position: relative !important;/u);
 });
 
 test("Block 2 improves validation and save feedback without losing product form data", () => {
@@ -65,26 +65,24 @@ test("Admin reloads the new form assets and invalidates the previous PWA shell c
   assert.ok(worker.includes("\"/assets/admin-mobile-ux.css\""));
   assert.ok(worker.includes("\"/assets/admin-product-wizard.js\""));
   assert.ok(html.includes("admin-v2.js?v=20261221-stock-only-sales-v1"));
-  assert.ok(html.includes("admin-full-page-views.css?v=20261225-full-page-views-v3"));
-  assert.ok(worker.includes("\"/assets/admin-full-page-views.css\""));
-  assert.match(worker, /perfumeria-jb-admin-shell-v120/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v121/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });
 
 
-test("Full-page product editor keeps Save in normal document flow", () => {
-  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position: relative !important/u);
-  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)[\s\S]*?height: auto !important/u);
-  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important/u);
-  assert.doesNotMatch(fullPageCss, /#product-editor \.product-form-actions\s*\{[^}]*position: absolute/u);
+test("Save Product stays in normal page flow below all editable fields", () => {
+  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important;[\s\S]*?display: grid !important;/u);
+  assert.match(fullPageCss, /#product-editor \.product-form-scroll\s*\{[\s\S]*?overflow: visible !important;/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",scheduleProductEditorFocusViewportSync/u);
+  assert.match(html, /type="submit" class="button button-dark" aria-describedby="editor-message"/u);
 });
 
 
-test("Mobile product editor fits the content column and uses a full-width return action", () => {
-  assert.match(fullPageCss, /@media \(max-width: 650px\)/u);
-  assert.match(fullPageCss, /\.product-editor-close\s*\{[\s\S]*?width: 100%/u);
-  assert.match(html, /data-product-editor-back/u);
-  assert.doesNotMatch(html, /aria-modal="true"/u);
+test("Mobile product editor does not overlay or conflict with the fixed Admin navigation", () => {
+  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?position: relative !important;/u);
+  assert.match(fullPageCss, /#product-editor:not\(\[hidden\]\)[\s\S]*?z-index: auto !important;/u);
+  assert.match(fullPageCss, /#product-editor \.product-form-actions\s*\{[\s\S]*?position: static !important;/u);
+  assert.match(html,/admin-full-page-views\.css\?v=20261225-full-page-views-v3/u);
 });
 
 test("Opening the product editor and changing wizard steps do not autofocus editable fields on mobile", () => {
