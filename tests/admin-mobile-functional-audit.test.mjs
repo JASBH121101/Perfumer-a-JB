@@ -1634,3 +1634,16 @@ test("Admin button inventory batches DOM changes and assigns anonymous identitie
   assert.doesNotMatch(inventory, /const peers=\[\.\.\.document\.querySelectorAll\("button"\)\]/u);
   assert.equal((audit.match(/const identityBase=candidate=>/gu)||[]).length, 2);
 });
+
+
+test("Admin Push panel receives synthetic mobile button coverage without enabling a real subscription", () => {
+  assert.ok(audit.includes('[data-admin-notifications-open]'));
+  assert.ok(audit.includes('[data-admin-notifications-panel]'));
+  assert.ok(audit.includes('[data-admin-notifications-refresh]'));
+  assert.ok(audit.includes('[data-admin-notifications-close]'));
+  assert.ok(audit.includes('enabled: false, publicKey: null'));
+  assert.ok(audit.includes('Admin Push notification trigger opens the synthetic notification center'));
+  assert.ok(audit.includes('Admin Push refresh button reloads read-only synthetic notifications'));
+  assert.ok(audit.includes('Admin Push close button hides the notification center'));
+  assert.ok(audit.includes('/api/admin/push/subscriptions'));
+});
