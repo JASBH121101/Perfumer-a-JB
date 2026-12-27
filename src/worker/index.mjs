@@ -25,6 +25,10 @@ import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repo
 import { verifyMetaWebhookChallenge, verifyMetaWebhookSignature } from "../automation/meta-webhooks.mjs";
 import { processMetaWebhookPayload } from "../automation/meta-webhook-processor.mjs";
 import { PostgresAutomationRepository } from "../platform/postgres-automation-repository.mjs";
+import { PostgresAdminNotificationsRepository, AdminNotificationSubscriptionConflictError } from "../platform/postgres-admin-notifications-repository.mjs";
+
+import { dispatchPendingAutomationAdminAlerts } from "../platform/automation-admin-alert-dispatcher.mjs";
+import { getWebPushConfig, normalizePushSubscription, sendWebPushNotification } from "../platform/admin-web-push.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
 import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
 import {
@@ -523,6 +527,107 @@ async function handleAdmin(request, url, application, database, now, env) {
     }, auditActor);
     throw new HttpError(403, "admin_security_permission_denied", "Solo el propietario o un rol autorizado puede acceder a esta sección.");
   }
+  const adminUserId = String(session.user?.id ?? session.userId ?? session.id ?? "");
+  const notificationsRepository = new PostgresAdminNotificationsRepository(database, { clock: () => now });
+  if (pathname === "/api/admin/notifications" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 30);
+    const [notifications, unreadCount] = await Promise.all([
+      notificationsRepository.listNotifications(adminUserId, limit),
+      notificationsRepository.countUnreadNotifications(adminUserId),
+    ]);
+    return json({ success: true, notifications, unreadCount });
+  }
+  if (pathname === "/api/admin/push/status" && request.method === "GET") {
+    return json({
+      success: true,
+      enabled: getWebPushConfig(env).enabled,
+      registeredDevices: await notificationsRepository.countActiveSubscriptions(adminUserId),
+    });
+  }
+  if (pathname === "/api/admin/push/subscriptions" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    let subscription;
+    try {
+      subscription = normalizePushSubscription(body.subscription);
+    } catch (error) {
+      throw new HttpError(400, "invalid_push_subscription", error.message);
+    }
+    try {
+      const saved = await notificationsRepository.saveSubscription({
+        adminUserId,
+        subscription,
+        userAgent: request.headers.get("User-Agent") || "",
+      });
+      return json({ success: true, subscriptionId: saved.id });
+    } catch (error) {
+      if (error instanceof AdminNotificationSubscriptionConflictError) {
+        throw new HttpError(409, "push_subscription_conflict", error.message);
+      }
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/push/subscriptions/current" && request.method === "DELETE") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    let subscription;
+    try {
+      subscription = normalizePushSubscription(body.subscription);
+    } catch (error) {
+      throw new HttpError(400, "invalid_push_subscription", error.message);
+    }
+    const removed = await notificationsRepository.removeSubscription({
+      adminUserId,
+      endpoint: subscription.endpoint,
+    });
+    return json({ success: true, removed });
+  }
+  if (pathname === "/api/admin/notifications/test" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const notification = await notificationsRepository.createNotification({
+      adminUserId,
+      type: "system_test",
+      channel: "admin",
+      priority: "normal",
+      title: "Notificación de prueba",
+      body: "Las alertas de MAISON JB están funcionando en este dispositivo.",
+      metadata: { source: "admin-pwa-test" },
+    });
+    const subscriptions = await notificationsRepository.listActiveSubscriptions(adminUserId);
+    const push = { sent: 0, failed: 0, expired: 0, disabled: 0 };
+    const payload = {
+      title: "MAISON JB · Aviso",
+      body: "Hay una notificación pendiente en tu panel.",
+      notificationId: notification.id,
+      url: "/admin/?notification=" + encodeURIComponent(notification.id),
+    };
+    await Promise.all(subscriptions.map(async subscription => {
+      try {
+        const result = await sendWebPushNotification(subscription, payload, env);
+        if (result.status === "sent") push.sent += 1;
+        else if (result.status === "expired") {
+          push.expired += 1;
+          await notificationsRepository.removeExpiredSubscription(subscription.id);
+        } else if (result.status === "disabled") push.disabled += 1;
+        else push.failed += 1;
+      } catch {
+        push.failed += 1;
+      }
+    }));
+    if (!getWebPushConfig(env).enabled) push.disabled = Math.max(push.disabled, subscriptions.length);
+    return json({ success: true, notification, push }, 201);
+  }
+  const notificationActionMatch = pathname.match(/^\/api\/admin\/notifications\/([^/]+)\/(read|resolve)$/u);
+  if (notificationActionMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const notificationId = decodeURIComponent(notificationActionMatch[1]);
+    const notification = notificationActionMatch[2] === "read"
+      ? await notificationsRepository.markNotificationRead(adminUserId, notificationId)
+      : await notificationsRepository.resolveNotification(adminUserId, notificationId);
+    if (!notification) throw new HttpError(404, "admin_notification_not_found", "La notificación no existe o ya fue atendida.");
+    return json({ success: true, notification });
+  }
+
   const bankAccountRepository = new PostgresBankAccountRepository(database, { clock: () => now });
   const bankAccountMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)$/u);
   const bankMovementMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/movements$/u);
@@ -2076,6 +2181,10 @@ export async function handleRequest(request, env, { clock } = {}) {
     await revokeAdminSession(database, request);
     return json({ success: true }, 200, { "Set-Cookie": sessionCookie("", 0) });
   }
+  if (url.pathname === "/api/push/public-key" && request.method === "GET") {
+    const config = getWebPushConfig(env);
+    return json({ success: true, enabled: config.enabled, publicKey: config.publicKey });
+  }
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
     const database = requireDatabase(env);
     const session = await resolveAdminSession(database, request, now);
@@ -2319,7 +2428,52 @@ export async function handleRequest(request, env, { clock } = {}) {
   throw new HttpError(404, "api_route_not_found", "API route was not found");
 }
 
+export async function dispatchScheduledAutomationAlerts(env, { clock } = {}) {
+  const now = nowFrom(clock);
+  let requestEnv = env || {};
+  let client = null;
+  try {
+    if (!requestEnv.DB && requestEnv.DATABASE_URL) {
+      const { Client } = await import("@neondatabase/serverless");
+      client = new Client(requestEnv.DATABASE_URL);
+      await client.connect();
+      requestEnv = { ...requestEnv, DB: new NeonDatabase(client) };
+    }
+    const database = requireDatabase(requestEnv);
+    return await dispatchPendingAutomationAdminAlerts({
+      automationRepository: new PostgresAutomationRepository(database, { clock: () => now }),
+      notificationsRepository: new PostgresAdminNotificationsRepository(database, { clock: () => now }),
+      env: requestEnv,
+      clock: () => now,
+      limit: 25,
+      maxAttempts: 10,
+    });
+  } finally {
+    if (client) {
+      try { await client.end(); } catch {}
+    }
+  }
+}
+
 export default {
+  async scheduled(controller, env) {
+    try {
+      const result = await dispatchScheduledAutomationAlerts(env);
+      console.log(JSON.stringify({
+        level: "info",
+        event: "automation_admin_alert_dispatch",
+        scheduledTime: Number.isFinite(Number(controller?.scheduledTime)) ? Number(controller.scheduledTime) : null,
+        ...result,
+      }));
+    } catch (error) {
+      console.error(JSON.stringify({
+        level: "error",
+        event: "automation_admin_alert_dispatch_failed",
+        message: error instanceof Error ? error.message : "Unknown alert dispatch error",
+      }));
+      throw error;
+    }
+  },
   async fetch(request, env) {
     const requestStartedAt = performance.now();
     const url = new URL(request.url);
