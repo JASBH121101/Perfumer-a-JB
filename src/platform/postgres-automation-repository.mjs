@@ -259,9 +259,13 @@ export class PostgresAutomationRepository {
     }
 
     statements.push(makeStatement(this.db,
-      "UPDATE automation_webhook_events SET processing_status = 'processed', processed_at = ? WHERE id = ? AND processing_status = 'processing'",
+      "UPDATE automation_webhook_events SET processing_status = 'processed', processed_at = ? WHERE id = ? AND processing_status = 'processing' RETURNING id",
       [processedAt, record.webhookEventId]));
-    await this.db.batch(statements);
+    await this.db.batch(statements, {
+      validateResults: batchResults => {
+        if (!asRows(batchResults.at(-1)).length) throw new DuplicateAutomationWebhookEventError();
+      },
+    });
     return { handoff: isHandoff, replyQueued: shouldQueueReply, alertQueued: isHandoff && alert };
   }
 
