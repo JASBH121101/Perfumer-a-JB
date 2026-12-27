@@ -164,7 +164,7 @@ export class PostgresAutomationRepository {
           "(id, conversation_id, channel, direction, external_message_id, content, message_type, delivery_status, metadata_json, created_at) " +
           "SELECT ?, c.id, ?, 'inbound', ?, ?, ?, 'received', ?::jsonb, ? " +
           "FROM automation_conversations c WHERE c.channel = ? AND c.external_contact_id = ? " +
-          "ON CONFLICT(channel, external_message_id) DO NOTHING RETURNING id, conversation_id",
+          "ON CONFLICT(channel, external_message_id) WHERE external_message_id IS NOT NULL DO NOTHING RETURNING id, conversation_id",
           [inboundMessageId, channel, externalMessageId, text, String(message.messageType ?? "text").slice(0, 40),
             JSON.stringify({ provider: "meta", externalAccountId: String(message.phoneNumberId || message.pageId || "") }),
             normalizedMessageAt, channel, externalContactId]),
@@ -235,7 +235,7 @@ export class PostgresAutomationRepository {
         "INSERT INTO automation_outbox " +
         "(id, conversation_id, message_id, channel, recipient_id, payload_json, status, attempts, next_attempt_at, created_at, updated_at) " +
         "SELECT ?, ?, outbound.id, ?, ?, ?::jsonb, 'pending', 0, ?, ?, ? FROM outbound " +
-        "ON CONFLICT(message_id) DO NOTHING RETURNING id",
+        "ON CONFLICT(message_id) WHERE message_id IS NOT NULL DO NOTHING RETURNING id",
         [this.idFactory(), record.conversationId, record.channel, reply, String(decision.intent ?? "unknown"),
           decision.matchedRuleId ?? null, JSON.stringify({ source: "automation_rule_engine" }), processedAt,
           this.idFactory(), record.conversationId, record.channel, record.externalContactId,
