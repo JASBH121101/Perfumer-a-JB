@@ -570,6 +570,13 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
+      if (path === "public/assets/admin-push-notifications.js") {
+        areas.add("admin-notifications-ui");
+        addTests("tests/admin-mobile-functional-audit.test.mjs", "tests/admin-pwa.test.mjs");
+        addAudit("adminMobileFunctional");
+        continue;
+      }
+
       if (path === "public/assets/admin-passkeys.js") {
         areas.add("admin-security");
         addTests(TEST_GROUPS.auth);

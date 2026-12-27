@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const audit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
 const performancePreview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
 const pushCss = await readFile(new URL("../public/assets/admin-push-notifications.css", import.meta.url), "utf8");
+const mobilePwaCss = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const pushJs = await readFile(new URL("../public/assets/admin-push-notifications.js", import.meta.url), "utf8");
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const productWizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
@@ -1669,6 +1670,8 @@ test("Admin Push panel receives synthetic mobile button coverage without enablin
   assert.ok(pushJs.includes('actions.classList.add("has-admin-push-notifications")'));
   assert.ok(pushCss.includes(".admin-body .admin-title .admin-actions.has-admin-push-notifications"));
   assert.match(pushCss, /z-index:\s*110/u);
+  assert.match(pushJs, /adminTitle\?\.classList\.toggle\("admin-notifications-open", Boolean\(open\)\)/u);
+  assert.match(mobilePwaCss, /\.admin-body \.admin-shell #dashboard>\.admin-title\.admin-notifications-open\s*\{\s*z-index:\s*105;/u);
   assert.ok(adminHtml.includes("20261227-admin-push-v2"));
 
 });
