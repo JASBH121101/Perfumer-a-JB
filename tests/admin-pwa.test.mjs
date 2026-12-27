@@ -159,3 +159,12 @@ test("Admin PWA notification center is mounted with per-device Push controls", (
   assert.match(adminPushJs, /data-admin-push-disable/u);
   assert.match(adminPushJs, /Las alertas no muestran datos privados/u);
 });
+
+test("Admin Push stylesheet and controller use the same release cache key", () => {
+  const cssVersion = adminHtml.match(/admin-push-notifications\\.css\\?v=([^"]+)/u)?.[1];
+  const jsVersion = adminHtml.match(/admin-push-notifications\\.js\\?v=([^"]+)/u)?.[1];
+  assert.equal(cssVersion, "20261227-admin-push-v2");
+  assert.equal(jsVersion, cssVersion, "Push stylesheet and controller must ship as one release");
+  assert.match(worker, /const CACHE_NAME="perfumeria-jb-admin-shell-v122"/u);
+  assert.doesNotMatch(worker, /const CACHE_NAME="perfumeria-jb-admin-shell-v121"/u);
+});
