@@ -1666,3 +1666,12 @@ test("Mobile currency audit requires a successful authenticated synthetic settin
   assert.ok(audit.includes("Authenticated synthetic currency settings read must succeed in the local preview API."));
   assert.ok(audit.includes("settingsResult.payload.settings?.usdToNioRate"));
 });
+
+test("Mobile Admin audit consolidates button failures and waits for refreshed finance and normalized contact state", () => {
+  assert.ok(audit.includes("buttonResultFailures:[]"));
+  assert.ok(audit.includes("result.buttonResultFailures.push(failure)"));
+  assert.ok(audit.includes("Consolidated mobile functional audit failures"));
+  assert.ok(audit.includes('document.querySelector("#bank-transaction-history")?.textContent.includes("Transferencia QA")'));
+  assert.ok(audit.includes('replace(/\\D/gu,""),"50588887771"'));
+  assert.ok(audit.includes('row?.querySelector("small")?.textContent?.startsWith("Activo ·") && /Desactivar/u.test'));
+});
