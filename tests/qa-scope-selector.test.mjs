@@ -11,6 +11,14 @@ const availableTests = [
   "tests/customer-account-ui.test.mjs",
   "tests/storefront-modal-scroll-lock.test.mjs",
   "tests/qa-scope-selector.test.mjs",
+  "tests/automation-meta-webhooks.test.mjs",
+  "tests/automation-rule-engine.test.mjs",
+  "tests/automation-postgres-repository.test.mjs",
+  "tests/automation-meta-webhook-processor.test.mjs",
+  "tests/automation-admin-alert-dispatcher.test.mjs",
+  "tests/admin-web-push.test.mjs",
+  "tests/admin-notification-events.test.mjs",
+  "tests/admin-notification-repository.test.mjs",
   "tests/admin-mobile-functional-audit.test.mjs",
   "tests/admin-auth-ui.test.mjs",
   "tests/admin-password-visibility.test.mjs",
@@ -772,4 +780,56 @@ test("PC desktop audit loads the isolated JB Expert QA package through a static 
   assert.equal(script.includes("pathToFileURL"), false);
   assert.equal(script.includes("await import("), false);
   assert.ok(workflow.includes('ln -sfn "$runtime/node_modules/@jb/expert-qa" "$GITHUB_WORKSPACE/node_modules/@jb/expert-qa"'));
+});
+
+
+test("Automation Engine changes select only their webhook and rule-engine contracts", () => {
+  const result = classifyChangedFiles(
+    ["src/automation/meta-webhooks.mjs", "src/automation/rule-engine.mjs"],
+    { availableTests }
+  );
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.deepEqual(result.tests, [
+    "tests/automation-meta-webhooks.test.mjs",
+    "tests/automation-rule-engine.test.mjs",
+  ]);
+  assert.equal(result.runScopeGuard, false);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.runWorker, false);
+});
+
+test("Automation persistence modules select their database and processor contracts", () => {
+  const result = classifyChangedFiles(
+    ["src/platform/postgres-automation-repository.mjs"],
+    { availableTests }
+  );
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.deepEqual(result.tests, [
+    "tests/automation-meta-webhook-processor.test.mjs",
+    "tests/automation-postgres-repository.test.mjs",
+  ]);
+  assert.equal(result.runScopeGuard, false);
+});
+
+test("Admin notification platform modules select Push, event and idempotency contracts", () => {
+  const result = classifyChangedFiles(
+    [
+      "src/platform/admin-notification-events.mjs",
+      "src/platform/admin-web-push.mjs",
+      "src/platform/postgres-admin-notifications-repository.mjs",
+      "src/platform/automation-admin-alert-dispatcher.mjs",
+    ],
+    { availableTests }
+  );
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.deepEqual(result.tests, [
+    "tests/admin-notification-events.test.mjs",
+    "tests/admin-notification-repository.test.mjs",
+    "tests/admin-web-push.test.mjs",
+    "tests/automation-admin-alert-dispatcher.test.mjs",
+  ]);
+  assert.equal(result.runScopeGuard, false);
 });
