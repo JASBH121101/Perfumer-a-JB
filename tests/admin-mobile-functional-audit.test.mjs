@@ -9,6 +9,8 @@ const performancePreview = await readFile(new URL("../scripts/performance-previe
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const productWizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const pushCss = await readFile(new URL("../public/assets/admin-push-notifications.css", import.meta.url), "utf8");
+const pushJs = await readFile(new URL("../public/assets/admin-push-notifications.js", import.meta.url), "utf8");
 const creativeAudit = await readFile(new URL("../scripts/lib/audit-admin-creative-studio.mjs", import.meta.url), "utf8");
 const publicOrdersModule = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
 const deliverySettingsModule = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
@@ -1647,4 +1649,9 @@ test("Admin Push panel receives synthetic mobile button coverage without enablin
   assert.ok(audit.includes('Admin Push refresh button reloads read-only synthetic notifications'));
   assert.ok(audit.includes('Admin Push close button hides the notification center'));
   assert.ok(audit.includes('/api/admin/push/subscriptions'));
+  assert.ok(pushJs.includes('actions.classList.add("has-admin-push-notifications")'));
+  assert.ok(pushCss.includes(".admin-body .admin-title .admin-actions.has-admin-push-notifications"));
+  assert.match(pushCss, /z-index:\\s*110/u);
+  assert.ok(adminHtml.includes("20261227-admin-push-v2"));
+
 });
