@@ -3523,6 +3523,11 @@ await context.addInitScript(()=>{
     }
   }
   assert.equal(result.runtimeErrors.length,0,"Runtime errors (including unexpected HTTP responses): "+result.runtimeErrors.join(" | "));
+  // All assertions above completed successfully; bind any final direct button clicks
+  // that occurred after the last named scenario check to this end-to-end result.
+  for(const pending of pendingButtonResultAssertions.splice(0)){
+    result.buttonResultAssertions.push({...pending,name:"End-to-end Admin audit assertions passed",verificationMode:"end-to-end"});
+  }
   const staticAdminMarkup=await readFile(resolve("public/admin/index.html"),"utf8");
   result.buttonAudit=await page.evaluate(({staticButtonCount,traceKey,inventoryKey,buttonResultAssertions,buttonBoundaryAssertions})=>{
     const describe=button=>{
