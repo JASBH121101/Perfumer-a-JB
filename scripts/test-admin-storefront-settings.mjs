@@ -23,6 +23,7 @@ const result = {
   screenshots: [],
   blockedWriteChecks: [],
   runtimeErrors: [],
+  expectedAbortedRequests: [],
   passed: false
 };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
@@ -99,7 +100,22 @@ try {
     }
   });
   page.on("requestfailed", (request) => {
-    result.runtimeErrors.push("Request failed " + request.url() + ": " + (request.failure()?.errorText || "unknown"));
+    const errorText = request.failure()?.errorText || "unknown";
+    const url = new URL(request.url());
+    const isCancelledNotificationPoll = errorText === "net::ERR_ABORTED" &&
+      request.method() === "GET" &&
+      url.origin === baseUrl.origin &&
+      url.pathname === "/api/admin/notifications" &&
+      !request.isNavigationRequest();
+    if (isCancelledNotificationPoll) {
+      result.expectedAbortedRequests.push({
+        method: request.method(),
+        pathname: url.pathname,
+        errorText
+      });
+      return;
+    }
+    result.runtimeErrors.push("Request failed " + request.url() + ": " + errorText);
   });
   page.on("request", (request) => {
     const url = new URL(request.url());
@@ -129,6 +145,25 @@ try {
     "Storefront settings audit must authenticate through the visible synthetic login form."
   );
   check("Storefront settings audit authenticates through the visible password form");
+
+  const pushPreview = await page.evaluate(async () => {
+    const publicKeyResponse = await fetch("/api/push/public-key");
+    const notificationsResponse = await fetch("/api/admin/notifications?limit=40", {
+      headers: { Authorization: "Bearer " + sessionStorage.getItem("jb_session_token") }
+    });
+    const unauthorizedResponse = await fetch("/api/admin/notifications?limit=40");
+    return {
+      publicKey: { status: publicKeyResponse.status, payload: await publicKeyResponse.json() },
+      notifications: { status: notificationsResponse.status, payload: await notificationsResponse.json() },
+      unauthorizedStatus: unauthorizedResponse.status
+    };
+  });
+  assert.equal(pushPreview.publicKey.status, 200);
+  assert.deepEqual(pushPreview.publicKey.payload, { success: true, enabled: false, publicKey: null });
+  assert.equal(pushPreview.notifications.status, 200);
+  assert.deepEqual(pushPreview.notifications.payload, { success: true, notifications: [], unreadCount: 0 });
+  assert.equal(pushPreview.unauthorizedStatus, 401, "Synthetic notification inbox must still require the Admin session");
+  check("Push preview exposes only disabled synthetic configuration and an empty authenticated inbox; no real delivery is enabled");
 
   const safeBankOptions = await page.evaluate(async () => {
     const response = await fetch("/api/admin/bank-accounts/options", {
@@ -275,7 +310,8 @@ try {
     checksPassed: result.checks.filter((item) => item.passed).length,
     checksFailed: result.checks.filter((item) => !item.passed).length,
     apiWrites: result.apiWrites.length,
-    blockedWriteChecks: result.blockedWriteChecks
+    blockedWriteChecks: result.blockedWriteChecks,
+    expectedAbortedRequests: result.expectedAbortedRequests
   }));
   console.log("Admin functional report saved to " + outputPath);
 }

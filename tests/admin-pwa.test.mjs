@@ -6,6 +6,7 @@ const manifest = JSON.parse(await readFile(new URL("../public/manifest-admin.jso
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const adminJs = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const catalogPdf = await readFile(new URL("../public/assets/catalog-pdf.js", import.meta.url), "utf8");
+const adminPushJs = await readFile(new URL("../public/assets/admin-push-notifications.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 const installScript = await readFile(new URL("../public/assets/admin-pwa-install.js", import.meta.url), "utf8");
 const offlineHtml = await readFile(new URL("../public/admin/offline.html", import.meta.url), "utf8");
@@ -39,6 +40,10 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
+  assert.ok(worker.includes('"/assets/admin-push-notifications.js"'));
+  assert.ok(worker.includes('"/assets/admin-push-notifications.css"'));
+  assert.match(worker, /addEventListener\("push"/);
+  assert.match(worker, /addEventListener\("notificationclick"/);
   assert.match(worker, /"\/assets\/admin-v2\.js"/);
   assert.ok(worker.includes('"/assets/admin-auth-watchdog.js"'));
   const staticAssets = worker.match(/const STATIC_ASSETS=\[([\s\S]*?)\];/)?.[1] ?? "";
@@ -142,4 +147,15 @@ test("Modern install audit emulates a fresh, non-standalone browser deterministi
   assert.ok(pwaAudit.includes('modernPage.locator("#login-panel").waitFor({state:"visible",timeout:10000})'));
   assert.ok(pwaAudit.includes('sessionStorage.getItem("jb_session_token")'));
   assert.ok(pwaAudit.includes("Modern install flow authenticates through the visible login form"));
+});
+
+
+test("Admin PWA notification center is mounted with per-device Push controls", () => {
+  assert.match(adminHtml, /admin-push-notifications\.css\?v=20261226-admin-push-v1/u);
+  assert.match(adminHtml, /admin-push-notifications\.js\?v=20261226-admin-push-v1/u);
+  assert.match(adminPushJs, /data-admin-notifications-open/u);
+  assert.match(adminPushJs, /data-admin-push-enable/u);
+  assert.match(adminPushJs, /data-admin-push-test/u);
+  assert.match(adminPushJs, /data-admin-push-disable/u);
+  assert.match(adminPushJs, /Las alertas no muestran datos privados/u);
 });
