@@ -298,7 +298,7 @@ try{
     let button=null,key=null;
     try{
       button=await this.evaluate(node=>node instanceof HTMLButtonElement?{
-        label:(node.getAttribute("aria-label")||node.getAttribute("title")||node.innerText||node.textContent||"").replace(/\\s+/g," ").trim().slice(0,120),
+        label:(node.getAttribute("aria-label")||node.getAttribute("title")||node.innerText||node.textContent||"").replace(/\s+/g," ").trim().slice(0,120),
         id:node.id||null
       }:null);
       if(button)key=await buttonKeyFor(this);
