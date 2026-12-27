@@ -1640,3 +1640,9 @@ test("final QA consolidation uses the actual mobile audit outcome", () => {
   assert.ok(qaWorkflow.includes("steps.audit_admin_mobile_functional.outcome"));
   assert.equal(qaWorkflow.includes("steps.audit_admin_mobile_functional.conclusion"), false);
 });
+
+test("Delivery toggle checks wait for the dedicated status indicator, not the action label", () => {
+  for (const status of ["Inactiva ·", "Activa ·", "Inactivo ·", "Activo ·"]) {
+    assert.ok(audit.includes(`?.querySelector("small")?.textContent?.startsWith("${status}")`), "Missing status-specific wait: " + status);
+  }
+});
