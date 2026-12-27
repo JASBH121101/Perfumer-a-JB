@@ -406,6 +406,7 @@ function createPanel() {
   testButton.addEventListener("click", () => void sendTestNotification());
   disableButton.addEventListener("click", () => void disablePush());
   refreshButton.addEventListener("click", () => void refreshNotifications());
+  actions.classList.add("has-admin-push-notifications");
   actions.prepend(root);
   if (new URLSearchParams(location.search).has("notification")) setOpen(true);
 }
