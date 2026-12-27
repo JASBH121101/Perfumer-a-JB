@@ -34,6 +34,8 @@ test("currency settings are owner-authenticated and same-origin protected", () =
 
 test("currency settings are isolated in the synthetic QA preview", () => {
   assert.ok(preview.includes('pathname==="/api/admin/currency-settings"'));
+  assert.match(preview, /if \(pathname === "\/api\/admin\/currency-settings"\) \{\s*return \{ success: true, settings: \{ \.\.\.currencySettings \} \};\s*\}/u);
+  assert.match(preview, /if \(pathname\.startsWith\("\/api\/admin\/"\) &&\s*!isSyntheticAdminRequest\(request\) &&\s*!isSyntheticReadOnlyAdminRequest\(request, pathname\)\)/u);
   assert.ok(preview.includes("normalizeCurrencySettings"));
   assert.ok(preview.includes("currencySettings: { ...currencySettings }"));
   assert.ok(serviceWorker.includes("perfumeria-jb-admin-shell-v121"));
