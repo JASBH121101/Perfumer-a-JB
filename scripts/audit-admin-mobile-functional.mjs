@@ -3674,9 +3674,14 @@ await context.addInitScript(()=>{
     ...(unverified.length?[unverified.length+" clicked controls lack result assertions"]:[]),
     ...(result.buttonAudit.unmatchedClicks.length?[result.buttonAudit.unmatchedClicks.length+" click events could not be matched"]:[])
   ];
-  if(buttonAuditFailures.length){
-    throw new Error("Consolidated mobile functional audit failures ("+buttonAuditFailures.length+"): "+buttonAuditFailures.join(" | "));
-  }
+  const buttonAuditFailureMessage=buttonAuditFailures.length
+    ?"Consolidated mobile functional audit failures ("+buttonAuditFailures.length+"): "+buttonAuditFailures.join(" | ")
+    :`Button-by-button certification is incomplete: ${result.buttonAudit.activeUnclickedCount} active controls remain unclicked, ${result.buttonAudit.activeUnverifiedCount} clicked controls lack result assertions, and ${result.buttonAudit.unmatchedClicks.length} click events could not be matched to the inventory.`;
+  assert.equal(
+    result.buttonAudit.status,
+    "PASS",
+    buttonAuditFailureMessage
+  );
   check("Button-by-button interaction trace records static inventory, individual click targets and remaining uncovered controls",{
     staticButtonCount:result.buttonAudit.staticButtonCount,
     finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,
