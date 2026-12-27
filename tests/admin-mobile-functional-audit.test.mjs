@@ -1524,10 +1524,10 @@ test("Admin mobile button audit verifies review, category, location and logistic
   assert.ok(audit.includes('page.route("**/api/admin/locations/warehouses"'));
   assert.ok(audit.includes('page.route("**/api/admin/locations/transfers"'));
   assert.ok(audit.includes('recordMock(request,path)'));
-  assert.ok(audit.includes('document.querySelector(\'#delivery-zone-list [data-zone-action="toggle"][data-zone-id="qa-delivery-zone-1"]\')?.closest("article")?.textContent.includes("Inactiva")'));
-  assert.ok(audit.includes('document.querySelector(\'#delivery-zone-list [data-zone-action="toggle"][data-zone-id="qa-delivery-zone-1"]\')?.closest("article")?.textContent.includes("Activa")'));
-  assert.ok(audit.includes('document.querySelector(\'#delivery-carrier-list [data-carrier-action="toggle"][data-carrier-id="qa-delivery-carrier-2"]\')?.closest("article")?.textContent.includes("Inactivo")'));
-  assert.ok(audit.includes('document.querySelector(\'#delivery-carrier-list [data-carrier-action="toggle"][data-carrier-id="qa-delivery-carrier-2"]\')?.closest("article")?.textContent.includes("Activo")'));
+  assert.ok(audit.includes("document.querySelector('#delivery-zone-list [data-zone-id=\"qa-delivery-zone-1\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Inactiva ·\")"));
+  assert.ok(audit.includes("document.querySelector('#delivery-zone-list [data-zone-id=\"qa-delivery-zone-1\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Activa ·\")"));
+  assert.ok(audit.includes("document.querySelector('#delivery-carrier-list [data-carrier-id=\"qa-delivery-carrier-2\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Inactivo ·\")"));
+  assert.ok(audit.includes("document.querySelector('#delivery-carrier-list [data-carrier-id=\"qa-delivery-carrier-2\"]')?.closest(\"article\")?.querySelector(\"small\")?.textContent?.startsWith(\"Activo ·\")"));
 });
 
 test("Admin mobile button audit verifies finance, contacts, curated collections and security-state controls", () => {
@@ -1643,4 +1643,10 @@ test("Admin button inventory batches DOM changes and assigns anonymous identitie
 test("final QA consolidation uses the actual mobile audit outcome", () => {
   assert.ok(qaWorkflow.includes("steps.audit_admin_mobile_functional.outcome"));
   assert.equal(qaWorkflow.includes("steps.audit_admin_mobile_functional.conclusion"), false);
+});
+
+test("Delivery toggle checks wait for the dedicated status indicator, not the action label", () => {
+  for (const status of ["Inactiva ·", "Activa ·", "Inactivo ·", "Activo ·"]) {
+    assert.ok(audit.includes(`?.querySelector("small")?.textContent?.startsWith("${status}")`), "Missing status-specific wait: " + status);
+  }
 });
