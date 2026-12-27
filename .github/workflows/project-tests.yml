@@ -4,6 +4,8 @@ on:
   pull_request:
     branches:
       - main
+      - "consolidated/maison-jb-visual-qa-20261225"
+      - "feature/jb-automation-engine-phase1"
       - "fix/maison-jb-carousel-admin-visual-20261217"
     paths:
       - "tests/**"
