@@ -1679,6 +1679,7 @@ test("Mobile Admin audit consolidates button failures and waits for refreshed fi
 
 
 test("Full project suite is enabled for every current stacked PR base", () => {
-  assert.match(projectTestsWorkflow, /pull_request:\\s*branches:[\\s\\S]*?-\\s*"consolidated\\/maison-jb-visual-qa-20261225"/u);
-  assert.match(projectTestsWorkflow, /pull_request:\\s*branches:[\\s\\S]*?-\\s*"feature\\/jb-automation-engine-phase1"/u);
+  const pullRequestBranches = projectTestsWorkflow.split("pull_request:")[1]?.split("permissions:")[0] || "";
+  assert.ok(pullRequestBranches.includes('      - "consolidated/maison-jb-visual-qa-20261225"'));
+  assert.ok(pullRequestBranches.includes('      - "feature/jb-automation-engine-phase1"'));
 });
