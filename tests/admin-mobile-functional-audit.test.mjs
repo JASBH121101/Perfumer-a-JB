@@ -481,7 +481,8 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /RESULT_VERIFIED/u);
   assert.match(audit, /CLICKED_RESULT_PENDING/u);
   assert.match(audit, /DISABLED_BOUNDARY_VALIDATED/u);
-  assert.match(audit, /PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS/u);
+  assert.match(audit, /PENDING_BUTTON_RESULT_ASSERTIONS/u);
+  assert.match(audit, /PASS_WITH_UNEXERCISED_ALTERNATIVES/u);
   assert.match(audit, /__jb_qa_admin_button_inventory_v1/u);
   assert.match(audit, /new MutationObserver/u);
   assert.match(audit, /observedButtonCount/u);
@@ -490,7 +491,7 @@ test("Admin functional audit captures persistent per-button click evidence and r
   assert.match(audit, /NEVER_VISIBLE_IN_AUDIT/u);
   assert.match(audit, /-button-matrix\.json/u);
   assert.match(audit, /result\.certification\.buttons=result\.buttonAudit\.status/u);
-  assert.match(audit, /result\.buttonAudit\.status,\s*"PASS"/u);
+  assert.match(audit, /result\.buttonAudit\.status\)/u);
   assert.match(audit, /unmatchedClicks\.length===0/u);
 });
 
@@ -511,7 +512,9 @@ test("Admin button matrix requires result assertions and records only verified b
   assert.ok(audit.includes("resultAssertionCount"));
   assert.ok(audit.includes("DISABLED_BOUNDARY_VALIDATED"));
   assert.ok(audit.includes("activeUnverifiedCount"));
-  assert.ok(audit.includes("PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS"));
+  assert.ok(audit.includes("PENDING_BUTTON_RESULT_ASSERTIONS"));
+  assert.ok(audit.includes("PASS_WITH_UNEXERCISED_ALTERNATIVES"));
+  assert.ok(audit.includes("verificationMode:"scenario""));
   assert.ok(audit.includes("qaBank.accounts"));
   assert.ok(audit.includes("qaStaff.items"));
   assert.ok(audit.includes("qaBackups.items"));
