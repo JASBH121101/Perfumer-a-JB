@@ -3314,8 +3314,7 @@ await context.addInitScript(()=>{
   },"Contact form updates the existing synthetic WhatsApp contact");
   page.once("dialog",dialog=>dialog.accept());
   await verifyButton(page.locator('#contact-list [data-delete-contact="qa-contact-1"]'),async()=>{
-    await page.waitForFunction(()=>!document.querySelector('#contact-list [data-delete-contact="qa-contact-1"]'),null,{timeout:8000});
-    assert.match(await page.locator("#contact-message").innerText(),/Contacto eliminado/u);
+    await page.waitForFunction(()=>!document.querySelector('#contact-list [data-delete-contact="qa-contact-1"]')&&document.querySelector("#contact-message")?.textContent.includes("Contacto eliminado."),null,{timeout:8000});
   },"Contact Delete action removes only the selected synthetic contact after confirmation");
 
   await openOperationView("settings","storefront");
@@ -3330,8 +3329,7 @@ await context.addInitScript(()=>{
   },"Curated collection cancel action discards the unsaved edit");
   page.once("dialog",dialog=>dialog.accept());
   await verifyButton(page.locator('#curated-collections-list [data-curated-delete="coleccion-qa"]'),async()=>{
-    await page.waitForFunction(()=>!document.querySelector('#curated-collections-list [data-curated-edit="coleccion-qa"]'),null,{timeout:8000});
-    assert.match(await page.locator("#curated-collection-message").innerText(),/Colección eliminada/u);
+    await page.waitForFunction(()=>!document.querySelector('#curated-collections-list [data-curated-edit="coleccion-qa"]')&&document.querySelector("#curated-collection-message")?.textContent.includes("Colección eliminada."),null,{timeout:8000});
   },"Curated collection Delete action removes the collection without deleting its products");
 
   // Security status controls are mocked in memory. Database restore is never confirmed or executed.
