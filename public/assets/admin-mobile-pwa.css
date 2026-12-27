@@ -4193,3 +4193,8 @@
 .product-list-toolbar label>span{display:block;min-width:0;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:none;line-height:1.2;}
 .product-list-toolbar select,.product-list-toolbar input{display:block;width:100%;min-width:0;max-width:100%;padding-inline:8px 20px;font-size:13px;text-overflow:ellipsis;}
 }
+
+/* Keep the open Push center above dashboard cards while preserving the normal title stack. */
+.admin-body .admin-shell #dashboard>.admin-title.admin-notifications-open{
+  z-index:105;
+}

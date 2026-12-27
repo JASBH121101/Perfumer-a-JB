@@ -395,8 +395,10 @@ function createPanel() {
   panel.append(header, controls, hint, status, list, empty, footer);
   root.append(openButton, panel);
 
+  const adminTitle = actions.closest(".admin-title");
   const setOpen = open => {
     panel.hidden = !open;
+    adminTitle?.classList.toggle("admin-notifications-open", Boolean(open));
     openButton.setAttribute("aria-expanded", String(open));
     if (open) void refreshNotifications();
   };
