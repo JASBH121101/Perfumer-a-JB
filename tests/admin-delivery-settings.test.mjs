@@ -29,7 +29,7 @@ test("zone and carrier status toggles force a fresh settings read after the PATC
   assert.ok(start >= 0 && end > start, "delivery toggle handler must remain independently inspectable");
   const toggle = source.slice(start, end);
   assert.match(toggle, /method: "PATCH"/u);
-  assert.match(toggle, /await load\\(\\{ force: true \\}\\);/u,
+  assert.ok(toggle.includes("await load({ force: true });"),
     "A status mutation must not reuse a pending GET that contains stale zone/carrier state.");
-  assert.doesNotMatch(toggle, /await load\\(\\);/u);
+  assert.equal(toggle.includes("await load();"), false);
 });
