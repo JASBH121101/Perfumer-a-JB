@@ -512,6 +512,9 @@ test("Admin button matrix requires result assertions and records only verified b
   assert.ok(audit.includes("resultAssertionCount"));
   assert.ok(audit.includes("DISABLED_BOUNDARY_VALIDATED"));
   assert.ok(audit.includes("activeUnverifiedCount"));
+  assert.ok(audit.includes("creativeTraceKey"));
+  assert.ok(audit.includes("creativeClickEvidence"));
+  assert.ok(audit.includes("verifiedButtonClicks:creativeVerifiedKeys.size"));
   assert.ok(audit.includes("PENDING_BUTTON_RESULT_ASSERTIONS"));
   assert.ok(audit.includes("PASS_WITH_UNEXERCISED_ALTERNATIVES"));
   assert.ok(audit.includes("verificationMode:\"scenario\""));
@@ -1683,13 +1686,15 @@ test("Full project suite is enabled for every current stacked PR base", () => {
 });
 
 
-test("Full project suite is enabled for stacked branch pushes, including draft PR heads", () => {
+test("Full project suite validates the Automation Engine draft PR without duplicate push runs", () => {
   const pushBranches = projectTestsWorkflow.split("push:")[1]?.split("pull_request:")[0] || "";
+  const pullRequestBranches = projectTestsWorkflow.split("pull_request:")[1]?.split("permissions:")[0] || "";
   for (const branch of [
     "consolidated/maison-jb-visual-qa-20261225",
-    "feature/jb-automation-engine-phase1",
     "feature/maison-jb-admin-push-notifications-phase1",
   ]) assert.ok(pushBranches.includes('      - "' + branch + '"'), "Missing push validation for " + branch);
+  assert.equal(pushBranches.includes('"feature/jb-automation-engine-phase1"'), false);
+  assert.ok(pullRequestBranches.includes('      - "feature/jb-automation-engine-phase1"'));
   assert.ok(projectTestsWorkflow.includes("github.event.pull_request.head.sha || github.sha"));
   assert.ok(projectTestsWorkflow.includes("github.event.pull_request.number || github.ref"));
 });

@@ -599,3 +599,40 @@ test("public order endpoint enforces same-origin before database access", async 
   assert.equal(unavailable.status, 503);
   assert.equal((await unavailable.json()).error, "database_unavailable");
 });
+
+test("Meta webhook GET challenge requires the configured verify token", async () => {
+  const token = "meta-verify-token-test";
+  const valid = await worker.fetch(new Request(origin + "/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=" + token + "&hub.challenge=challenge-123"), {
+    META_VERIFY_TOKEN: token,
+  });
+  assert.equal(valid.status, 200);
+  assert.equal(await valid.text(), "challenge-123");
+
+  const rejected = await worker.fetch(new Request(origin + "/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=challenge-123"), {
+    META_VERIFY_TOKEN: token,
+  });
+  assert.equal(rejected.status, 403);
+});
+
+test("Meta webhook POST rejects invalid signatures before touching the database", async () => {
+  const response = await worker.fetch(new Request(origin + "/api/webhooks/meta", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Hub-Signature-256": "sha256=bad" },
+    body: JSON.stringify({ object: "whatsapp_business_account", entry: [] }),
+  }), {
+    META_APP_SECRET: "test-meta-app-secret",
+  });
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).error, "meta_webhook_signature_invalid");
+});
+
+test("Meta webhook endpoints fail closed when verification secrets are missing", async () => {
+  const getResponse = await worker.fetch(new Request(origin + "/api/webhooks/meta?hub.mode=subscribe&hub.challenge=1"), {});
+  assert.equal(getResponse.status, 503);
+  const postResponse = await worker.fetch(new Request(origin + "/api/webhooks/meta", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  }), {});
+  assert.equal(postResponse.status, 503);
+});
