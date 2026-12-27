@@ -1524,6 +1524,10 @@ test("Admin mobile button audit verifies review, category, location and logistic
   assert.ok(audit.includes('page.route("**/api/admin/locations/warehouses"'));
   assert.ok(audit.includes('page.route("**/api/admin/locations/transfers"'));
   assert.ok(audit.includes('recordMock(request,path)'));
+  assert.ok(audit.includes('document.querySelector(\'#delivery-zone-list [data-zone-action="toggle"][data-zone-id="qa-delivery-zone-1"]\')?.closest("article")?.textContent.includes("Inactiva")'));
+  assert.ok(audit.includes('document.querySelector(\'#delivery-zone-list [data-zone-action="toggle"][data-zone-id="qa-delivery-zone-1"]\')?.closest("article")?.textContent.includes("Activa")'));
+  assert.ok(audit.includes('document.querySelector(\'#delivery-carrier-list [data-carrier-action="toggle"][data-carrier-id="qa-delivery-carrier-2"]\')?.closest("article")?.textContent.includes("Inactivo")'));
+  assert.ok(audit.includes('document.querySelector(\'#delivery-carrier-list [data-carrier-action="toggle"][data-carrier-id="qa-delivery-carrier-2"]\')?.closest("article")?.textContent.includes("Activo")'));
 });
 
 test("Admin mobile button audit verifies finance, contacts, curated collections and security-state controls", () => {
