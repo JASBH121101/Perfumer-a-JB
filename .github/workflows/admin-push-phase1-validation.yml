@@ -30,6 +30,8 @@ on:
       - "tests/worker-api.test.mjs"
       - "package.json"
       - "package-lock.json"
+      - "scripts/audit-admin-mobile-functional.mjs"
+      - "tests/admin-mobile-functional-audit.test.mjs"
       - ".github/workflows/admin-push-phase1-validation.yml"
   pull_request:
     branches:
@@ -61,6 +63,8 @@ on:
       - "tests/worker-api.test.mjs"
       - "package.json"
       - "package-lock.json"
+      - "scripts/audit-admin-mobile-functional.mjs"
+      - "tests/admin-mobile-functional-audit.test.mjs"
       - ".github/workflows/admin-push-phase1-validation.yml"
 
 permissions:
