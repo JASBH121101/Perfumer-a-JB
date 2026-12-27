@@ -640,6 +640,44 @@ await context.addInitScript(()=>{
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
   check("Synthetic preview opens the real Admin dashboard without production credentials");
+  // The Push panel exists only on the Admin Push feature branch. Keep its browser
+  // audit synthetic: VAPID is disabled in the preview and no device subscription is created.
+  const pushTrigger=page.locator("[data-admin-notifications-open]");
+  if(await pushTrigger.count()===1){
+    const pushEnable=page.locator("[data-admin-push-enable]");
+    const pushHint=page.locator("[data-admin-push-hint]");
+    const pushPanel=page.locator("[data-admin-notifications-panel]");
+    await pushEnable.waitFor({state:"attached",timeout:5000});
+    await page.waitForFunction(()=>document.querySelector("[data-admin-push-enable]")?.disabled===true,null,{timeout:10000});
+    assert.match(await pushHint.innerText(),/Falta configurar las claves VAPID/u,
+      "Synthetic preview must keep Push disabled without VAPID keys.");
+    await verifyButton(pushTrigger,async()=>{
+      await pushPanel.waitFor({state:"visible",timeout:5000});
+      await page.locator("[data-admin-notification-empty]").waitFor({state:"visible",timeout:5000});
+      assert.equal(await pushTrigger.getAttribute("aria-expanded"),"true");
+    },"Admin Push notification trigger opens the synthetic notification center");
+
+    const refreshButton=page.locator("[data-admin-notifications-refresh]");
+    const refreshResponse=page.waitForResponse(response=>{
+      const url=new URL(response.url());
+      return url.pathname==="/api/admin/notifications"&&response.request().method()==="GET"&&response.status()===200;
+    },{timeout:10000});
+    await verifyButton(refreshButton,async()=>{
+      const response=await refreshResponse;
+      assert.equal(response.status(),200);
+      await page.waitForFunction(()=>document.querySelector("[data-admin-push-status]")?.textContent==="Notificaciones actualizadas.",null,{timeout:5000});
+    },"Admin Push refresh button reloads read-only synthetic notifications");
+
+    const closeButton=page.locator("[data-admin-notifications-close]");
+    await verifyButton(closeButton,async()=>{
+      await pushPanel.waitFor({state:"hidden",timeout:5000});
+      assert.equal(await pushTrigger.getAttribute("aria-expanded"),"false");
+    },"Admin Push close button hides the notification center");
+    assert.equal(result.apiMutations.some(item=>item.path==="/api/admin/push/subscriptions"),false,
+      "Mobile audit must not register or modify a real Push subscription.");
+    check("Synthetic preview exercises the Push panel while keeping VAPID and device subscriptions disabled");
+  }
+
   check("Synthetic product dataset is isolated and empty before CRUD tests");
   await page.screenshot({path:resolve(screenshots,"dashboard-mobile.png"),fullPage:true});
   const quickActions=page.locator(".admin-home-mobile-actions");

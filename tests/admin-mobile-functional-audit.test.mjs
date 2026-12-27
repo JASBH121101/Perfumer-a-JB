@@ -5,6 +5,9 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const audit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
+const performancePreview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
+const pushCss = await readFile(new URL("../public/assets/admin-push-notifications.css", import.meta.url), "utf8");
+const pushJs = await readFile(new URL("../public/assets/admin-push-notifications.js", import.meta.url), "utf8");
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const productWizard = await readFile(new URL("../public/assets/admin-product-wizard.js", import.meta.url), "utf8");
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
@@ -1652,6 +1655,23 @@ test("Admin button inventory batches DOM changes and assigns anonymous identitie
   assert.equal((audit.match(/const identityBase=candidate=>/gu)||[]).length, 2);
 });
 
+
+test("Admin Push panel receives synthetic mobile button coverage without enabling a real subscription", () => {
+  assert.ok(audit.includes('[data-admin-notifications-open]'));
+  assert.ok(audit.includes('[data-admin-notifications-panel]'));
+  assert.ok(audit.includes('[data-admin-notifications-refresh]'));
+  assert.ok(audit.includes('[data-admin-notifications-close]'));
+  assert.ok(performancePreview.includes('enabled: false, publicKey: null'));
+  assert.ok(audit.includes('Admin Push notification trigger opens the synthetic notification center'));
+  assert.ok(audit.includes('Admin Push refresh button reloads read-only synthetic notifications'));
+  assert.ok(audit.includes('Admin Push close button hides the notification center'));
+  assert.ok(audit.includes('/api/admin/push/subscriptions'));
+  assert.ok(pushJs.includes('actions.classList.add("has-admin-push-notifications")'));
+  assert.ok(pushCss.includes(".admin-body .admin-title .admin-actions.has-admin-push-notifications"));
+  assert.match(pushCss, /z-index:\s*110/u);
+  assert.ok(adminHtml.includes("20261227-admin-push-v2"));
+
+});
 
 test("final QA consolidation uses the actual mobile audit outcome", () => {
   assert.ok(qaWorkflow.includes("steps.audit_admin_mobile_functional.outcome"));
