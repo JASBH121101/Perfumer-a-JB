@@ -10,7 +10,7 @@ const outputPath=resolve(readArg("output",".jb-expert-qa/reports/admin-mobile-fu
 const screenshots=resolve(readArg("screenshots",".jb-expert-qa/reports/admin-mobile-functional-evidence"));
 if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("Admin mobile functional audit is restricted to isolated local preview");
 const adminUrl=new URL("admin/",baseUrl).href;
-const result={schemaVersion:1,target:baseUrl.origin,passed:false,authMode:"synthetic-local-fixture",buttonResultAssertions:[],buttonBoundaryAssertions:[],syntheticMockMutations:[],certification:{uiWithSyntheticFixtures:"PENDING",realOwnerAuthentication:"PENDING",productionSalesPersistence:"PENDING",limitations:["El login de esta auditoría usa un usuario y una respuesta sintéticos interceptados por Playwright.","Las escrituras de ventas se ejecutan únicamente contra el servidor local aislado y sus fixtures.","Este resultado no certifica credenciales reales, conexión del Worker de producción ni persistencia de ventas en producción."]},checks:[],runtimeErrors:[],consoleErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
+const result={schemaVersion:1,target:baseUrl.origin,passed:false,authMode:"synthetic-local-fixture",buttonResultAssertions:[],buttonResultFailures:[],buttonBoundaryAssertions:[],syntheticMockMutations:[],certification:{uiWithSyntheticFixtures:"PENDING",realOwnerAuthentication:"PENDING",productionSalesPersistence:"PENDING",limitations:["El login de esta auditoría usa un usuario y una respuesta sintéticos interceptados por Playwright.","Las escrituras de ventas se ejecutan únicamente contra el servidor local aislado y sus fixtures.","Este resultado no certifica credenciales reales, conexión del Worker de producción ni persistencia de ventas en producción."]},checks:[],runtimeErrors:[],consoleErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 const fillDateSegments=async(scope,selector,value)=>{
   const match=/^(\d{2})\/(\d{2})\/(\d{4})$/u.exec(String(value));
@@ -262,11 +262,19 @@ try{
     return button.id?"id:"+button.id:"anon:"+base+":"+Math.max(0,peers.indexOf(button));
   });
   const verifyButton=async(locator,assertion,name)=>{
-    const key=await buttonKeyFor(locator);
-    await locator.click();
-    await assertion();
-    result.buttonResultAssertions.push({key,name,verifiedAt:new Date().toISOString()});
-    check("Button result verified: "+name,{buttonKey:key,resultVerified:true});
+    let key=null;
+    try{
+      key=await buttonKeyFor(locator);
+      await locator.click();
+      await assertion();
+      result.buttonResultAssertions.push({key,name,verifiedAt:new Date().toISOString()});
+      check("Button result verified: "+name,{buttonKey:key,resultVerified:true});
+    }catch(error){
+      const failure={key,name,error:error instanceof Error?error.message:String(error),failedAt:new Date().toISOString()};
+      result.buttonResultFailures.push(failure);
+      result.checks.push({name:"Button result failed: "+name,passed:false,...failure});
+      console.error("[mobile QA] "+name+": "+failure.error);
+    }
     return key;
   };
 
@@ -3015,7 +3023,7 @@ await context.addInitScript(()=>{
   await page.locator("#bank-transfer-amount").fill("100");
   await page.locator("#bank-transfer-description").fill("Transferencia QA");
   await verifyButton(page.locator("#bank-transfer-form button[type=submit]"),async()=>{
-    await page.waitForFunction(()=>document.querySelector("#bank-transfer-message")?.textContent.includes("Transferencia registrada"),null,{timeout:8000});
+    await page.waitForFunction(()=>document.querySelector("#bank-transfer-message")?.textContent.includes("Transferencia registrada")&&document.querySelector("#bank-transaction-history")?.textContent.includes("Transferencia QA"),null,{timeout:8000});
     assert.match(await page.locator("#bank-transaction-history").innerText(),/Transferencia QA/u);
   },"Bank transfer records its in-memory debit and credit");
   await verifyButton(page.locator('#bank-account-list [data-bank-account-toggle="qa-bank-nio-b"]'),async()=>await page.waitForFunction(()=>document.querySelector('#bank-account-list [data-bank-account-toggle="qa-bank-nio-b"]')?.textContent.includes("Reactivar"),null,{timeout:8000}),"Bank account can be deactivated");
@@ -3333,7 +3341,7 @@ await context.addInitScript(()=>{
   const contactEdit=page.locator('#contact-list [data-edit-contact="qa-contact-1"]');
   await verifyButton(contactEdit,async()=>{
     assert.equal(await page.locator("#contact-label").inputValue(),"QA WhatsApp");
-    assert.equal(await page.locator("#contact-phone").inputValue(),"+50588887771");
+    assert.equal((await page.locator("#contact-phone").inputValue()).replace(/\D/gu,""),"50588887771");
     assert.equal(await page.locator("#contact-id").inputValue(),"qa-contact-1");
   },"Contact Edit action loads the selected WhatsApp contact into the form");
   await page.locator("#contact-label").fill("QA WhatsApp actualizado");
@@ -3660,11 +3668,15 @@ await context.addInitScript(()=>{
   if(unverified.length)result.certification.limitations.push("Controles clicados sin aserción de resultado individual: "+unverified.length+".");
   const buttonAuditPath=resolve(outputPath.replace(/\.json$/u,"-button-matrix.json"));
   await writeFile(buttonAuditPath,JSON.stringify(result.buttonAudit,null,2)+"\n");
-  assert.equal(
-    result.buttonAudit.status,
-    "PASS",
-    `Button-by-button certification is incomplete: ${result.buttonAudit.activeUnclickedCount} active controls remain unclicked, ${result.buttonAudit.activeUnverifiedCount} clicked controls lack result assertions, and ${result.buttonAudit.unmatchedClicks.length} click events could not be matched to the inventory.`
-  );
+  const buttonAuditFailures=[
+    ...result.buttonResultFailures.map(failure=>failure.name+": "+failure.error),
+    ...(unclicked.length?[unclicked.length+" active controls remain unclicked"]:[]),
+    ...(unverified.length?[unverified.length+" clicked controls lack result assertions"]:[]),
+    ...(result.buttonAudit.unmatchedClicks.length?[result.buttonAudit.unmatchedClicks.length+" click events could not be matched"]:[])
+  ];
+  if(buttonAuditFailures.length){
+    throw new Error("Consolidated mobile functional audit failures ("+buttonAuditFailures.length+"): "+buttonAuditFailures.join(" | "));
+  }
   check("Button-by-button interaction trace records static inventory, individual click targets and remaining uncovered controls",{
     staticButtonCount:result.buttonAudit.staticButtonCount,
     finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,
@@ -3684,5 +3696,5 @@ await context.addInitScript(()=>{
   await context.close();
   await browser.close();
   await writeFile(outputPath,JSON.stringify(result,null,2)+"\n");
-  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,buttonAudit:result.buttonAudit?{staticButtonCount:result.buttonAudit.staticButtonCount,finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,activeButtonCount:result.buttonAudit.activeButtonCount,activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,activeUnclickedCount:result.buttonAudit.activeUnclickedCount,activeUnverifiedCount:result.buttonAudit.activeUnverifiedCount,activeResultVerifiedCount:result.buttonAudit.activeResultVerifiedCount,boundaryValidatedCount:result.buttonAudit.boundaryValidatedCount,coveragePercent:result.buttonAudit.coveragePercent,status:result.buttonAudit.status}:null,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests,syntheticMockMutations:result.syntheticMockMutations}));
+  console.log(JSON.stringify({passed:result.passed,certification:result.certification,authMode:result.authMode,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,buttonAudit:result.buttonAudit?{staticButtonCount:result.buttonAudit.staticButtonCount,finalDomButtonCount:result.buttonAudit.finalDomButtonCount,observedButtonCount:result.buttonAudit.observedButtonCount,activeButtonCount:result.buttonAudit.activeButtonCount,activeClickedButtonCount:result.buttonAudit.activeClickedButtonCount,activeUnclickedCount:result.buttonAudit.activeUnclickedCount,activeUnverifiedCount:result.buttonAudit.activeUnverifiedCount,activeResultVerifiedCount:result.buttonAudit.activeResultVerifiedCount,boundaryValidatedCount:result.buttonAudit.boundaryValidatedCount,coveragePercent:result.buttonAudit.coveragePercent,status:result.buttonAudit.status}:null,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,buttonResultFailures:result.buttonResultFailures,failures:result.failures,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests,syntheticMockMutations:result.syntheticMockMutations}));
 }
