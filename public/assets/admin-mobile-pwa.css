@@ -1444,7 +1444,7 @@
 .admin-body .admin-shell #dashboard>.admin-title{
   position:relative;
   isolation:isolate;
-  overflow:hidden;
+  overflow:visible;
   align-items:center;
   min-width:0;
   margin-bottom:22px;
@@ -1459,8 +1459,8 @@
   content:"";
   position:absolute;
   z-index:-1;
-  inset:-100px -55px auto auto;
-  width:280px;
+  inset:0 0 auto auto;
+  width:180px;
   aspect-ratio:1;
   border:1px solid rgba(216,188,145,.22);
   border-radius:50%;
@@ -4192,4 +4192,9 @@
 .product-list-toolbar label{display:grid;grid-template-rows:minmax(2.4em,auto) auto;align-content:start;gap:5px;min-width:0;max-width:100%;overflow:visible;}
 .product-list-toolbar label>span{display:block;min-width:0;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:none;line-height:1.2;}
 .product-list-toolbar select,.product-list-toolbar input{display:block;width:100%;min-width:0;max-width:100%;padding-inline:8px 20px;font-size:13px;text-overflow:ellipsis;}
+}
+
+/* Keep the open Push center above dashboard cards while preserving the normal title stack. */
+.admin-body .admin-shell #dashboard>.admin-title.admin-notifications-open{
+  z-index:105;
 }

@@ -5,6 +5,9 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 preview_urls = false
 
+[triggers]
+crons = ["* * * * *"]
+
 [vars]
 ALLOWED_ORIGINS = "https://jasbh121101.github.io,https://perfumeria-jb.pages.dev,http://localhost:8788,http://127.0.0.1:8788"
 WEBAUTHN_RP_ID = "perfumeria-jb.pages.dev"

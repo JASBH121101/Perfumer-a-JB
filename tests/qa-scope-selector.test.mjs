@@ -233,6 +233,22 @@ test("El módulo de autenticación por passkey exige certificación integral", (
   assert.equal(result.runBrowser, true);
 });
 
+test("El cliente Admin Push ejecuta su contrato PWA y la auditoría funcional móvil", () => {
+  const result = classifyChangedFiles(["public/assets/admin-push-notifications.js"], { availableTests });
+  assert.equal(result.full, false);
+  assert.deepEqual(result.areas, ["admin-notifications-ui"]);
+  assert.deepEqual(result.tests, [
+    "tests/admin-mobile-functional-audit.test.mjs",
+    "tests/admin-pwa.test.mjs",
+  ]);
+  assert.deepEqual(result.unmapped, []);
+  assert.equal(result.audits.adminMobileFunctional, true);
+  assert.equal(result.runPreview, true);
+  assert.equal(result.runEngine, true);
+  assert.equal(result.runBrowser, false);
+  assert.equal(result.runWorker, false);
+});
+
 test("La navegación operativa Admin ejecuta solo navegación, foco e historial relacionados", () => {
   const result = classifyChangedFiles(["public/assets/admin-operations-navigation.js"], { availableTests });
   assert.equal(result.full, false);
