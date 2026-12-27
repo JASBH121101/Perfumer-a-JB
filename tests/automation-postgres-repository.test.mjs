@@ -33,11 +33,15 @@ function fakeDatabase({ batchResults, firstResult = null } = {}) {
     async batch(batchStatements, { validateResults } = {}) {
       const snapshot = batchStatements.map(item => ({ sql: item.sql, values: item.values }));
       batches.push(snapshot);
-      const results = batchResults ?? [
-        rows([{ id: "webhook-1" }]),
-        rows([{ id: "conversation-1", mode: "automatic", status: "open" }]),
-        rows([{ id: "message-1", conversation_id: "conversation-1" }]),
-      ];
+      const results = batchResults ?? batchStatements.map((statement, index) => {
+        if (index === 0) return rows([{ id: "webhook-1" }]);
+        if (index === 1) return rows([{ id: "conversation-1", mode: "automatic", status: "open" }]);
+        if (statement.sql.includes("RETURNING id, conversation_id")) {
+          return rows([{ id: "message-1", conversation_id: "conversation-1" }]);
+        }
+        if (statement.sql.includes("RETURNING id")) return rows([{ id: "webhook-1" }]);
+        return rows([{}]);
+      });
       if (typeof validateResults === "function") await validateResults(results);
       return results;
     },
