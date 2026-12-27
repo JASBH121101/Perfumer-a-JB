@@ -145,6 +145,7 @@ const TEST_GROUPS = {
     "tests/worker-photo-upload.test.mjs",
   ],
   database: [
+    "tests/automation-postgres-repository.test.mjs",
     "tests/neon-database.test.mjs",
     "tests/database-backup.test.mjs",
     "tests/currency-foreign-key-indexes.test.mjs",
