@@ -477,6 +477,9 @@ function apiResponse(pathname, url) {
   if (syntheticBankTransactionsMatch) {
     return { success: true, transactions: structuredClone(syntheticBankTransactions.filter(item => item.bankAccountId === syntheticBankTransactionsMatch[1])) };
   }
+  if (pathname === "/api/admin/currency-settings") {
+    return { success: true, settings: { ...currencySettings } };
+  }
   if (pathname === "/api/admin/bootstrap-data") {
     return { success: true, canReadFinancialData: true, ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
   }
