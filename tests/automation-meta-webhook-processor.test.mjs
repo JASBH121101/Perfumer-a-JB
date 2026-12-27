@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { processMetaWebhookPayload } from "../src/automation/meta-webhook-processor.mjs";
+import { DuplicateAutomationWebhookEventError } from "../src/platform/postgres-automation-repository.mjs";
 
 function makePayload(message, { phoneNumberId = "phone-1" } = {}) {
   return {
@@ -17,7 +18,7 @@ function makePayload(message, { phoneNumberId = "phone-1" } = {}) {
   };
 }
 
-function makeRepository({ active = true, duplicate = false, mode = "automatic" } = {}) {
+function makeRepository({ active = true, duplicate = false, mode = "automatic", finishError = null } = {}) {
   const calls = { ignored: [], begun: [], finished: [], failed: [] };
   return {
     calls,
@@ -47,6 +48,7 @@ function makeRepository({ active = true, duplicate = false, mode = "automatic" }
     },
     async finishInboundMessage(input) {
       calls.finished.push(input);
+      if (finishError) throw finishError;
       return {
         handoff: input.decision.handoff === true,
         replyQueued: !input.decision.handoff && Boolean(input.decision.reply) && input.replyAllowed,
@@ -171,4 +173,24 @@ test("a previously processed provider message is counted as a duplicate", async 
   });
   assert.equal(result.duplicates, 1);
   assert.equal(repository.calls.finished.length, 0);
+});
+
+
+test("a concurrent completion is counted as a duplicate without marking the winning event failed", async () => {
+  const now = new Date("2026-12-25T18:00:00.000Z");
+  const repository = makeRepository({ finishError: new DuplicateAutomationWebhookEventError() });
+  const result = await processMetaWebhookPayload({
+    channel: "whatsapp",
+    payload: makePayload(message({ now })),
+    payloadSha256: "9".repeat(64),
+    repository,
+    catalogRepository: { async listPublicAdvisorProducts() { return []; } },
+    clock: () => now,
+  });
+
+  assert.deepEqual(result, {
+    accepted: 1, processed: 0, duplicates: 1, ignored: 0, repliesQueued: 0, handoffs: 0,
+  });
+  assert.equal(repository.calls.finished.length, 1);
+  assert.equal(repository.calls.failed.length, 0);
 });
