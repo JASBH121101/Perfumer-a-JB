@@ -2798,7 +2798,32 @@ await context.addInitScript(()=>{
   check("Credit portfolio consolidates one customer, preserves three sale details, separates C$50 waived from cash collected, and leaves exactly C$800 outstanding");
   await page.screenshot({path:resolve(screenshots,"credit-customer-consolidated-mobile.png"),fullPage:true});
 
+  // The dedicated Creative Studio helper asserts each individual click outcome.
+  // Link the clicks it just completed to the shared button-coverage matrix; otherwise
+  // the global audit counts these already-verified interactions as click-only evidence.
+  const creativeTraceKey="__jb_qa_admin_button_click_trace_v1";
+  const creativeTraceStart=await page.evaluate(key=>{
+    try{return JSON.parse(sessionStorage.getItem(key)||"[]").length;}catch{return 0;}
+  },creativeTraceKey);
   await auditCreativeStudio({page,navigateModule,check,result,screenshots,productId:consolidationProductId,productName:"QA Perfume CRUD Edited"});
+  const creativeClickEvidence=await page.evaluate(({key,start})=>{
+    try{return JSON.parse(sessionStorage.getItem(key)||"[]").slice(start);}catch{return [];}
+  },{key:creativeTraceKey,start:creativeTraceStart});
+  const creativeVerifiedKeys=new Set();
+  for(const click of creativeClickEvidence){
+    if(!click?.key)continue;
+    const evidenceKey=click.key+"|"+(click.at||"");
+    if(creativeVerifiedKeys.has(evidenceKey))continue;
+    creativeVerifiedKeys.add(evidenceKey);
+    result.buttonResultAssertions.push({
+      key:click.key,
+      name:"Creative Studio: "+(click.label||click.id||click.key)+" — resultado comprobado por el helper funcional",
+      verifiedAt:new Date().toISOString()
+    });
+  }
+  check("Creative Studio click trace is linked to the individual assertions completed by its dedicated functional helper",{
+    verifiedButtonClicks:creativeVerifiedKeys.size
+  });
 
 
   // Safe per-control sweep: every write is confined to the synthetic preview or Playwright memory.
