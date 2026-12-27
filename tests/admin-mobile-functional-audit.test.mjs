@@ -1650,3 +1650,8 @@ test("Delivery toggle checks wait for the dedicated status indicator, not the ac
     assert.ok(audit.includes(`?.querySelector("small")?.textContent?.startsWith("${status}")`), "Missing status-specific wait: " + status);
   }
 });
+
+test("Mobile currency audit requires a successful authenticated synthetic settings read", () => {
+  assert.ok(audit.includes("Authenticated synthetic currency settings read must succeed in the local preview API."));
+  assert.ok(audit.includes("settingsResult.payload.settings?.usdToNioRate"));
+});
