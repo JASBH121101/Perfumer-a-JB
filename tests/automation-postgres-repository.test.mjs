@@ -75,7 +75,7 @@ test("inbound persistence claims an event idempotently and stores a normalized c
   assert.equal(db.batches[0].length, 3);
   assert.match(db.batches[0][0].sql, /ON CONFLICT\(channel, provider_event_id\) DO UPDATE/u);
   assert.match(db.batches[0][1].sql, /ON CONFLICT\(channel, external_contact_id\) DO UPDATE/u);
-  assert.match(db.batches[0][2].sql, /ON CONFLICT\(channel, external_message_id\) DO NOTHING/u);
+  assert.match(db.batches[0][2].sql, /ON CONFLICT\(channel, external_message_id\) WHERE external_message_id IS NOT NULL DO NOTHING/u);
   assert.equal(db.batches[0].some(statement => statement.values.includes("Texto privado del cliente")), true);
 });
 
@@ -162,6 +162,7 @@ test("automatic replies enter the transactional outbox and are not marked as sen
   assert.ok(outbox);
   assert.match(outbox.sql, /'pending'/u);
   assert.match(outbox.sql, /'queued'/u);
+  assert.match(outbox.sql, /ON CONFLICT\(message_id\) WHERE message_id IS NOT NULL DO NOTHING/u);
   assert.equal(outbox.values.includes("¡Hola!"), true);
 });
 
