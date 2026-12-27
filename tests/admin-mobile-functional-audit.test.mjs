@@ -1651,7 +1651,7 @@ test("Admin Push panel receives synthetic mobile button coverage without enablin
   assert.ok(audit.includes('/api/admin/push/subscriptions'));
   assert.ok(pushJs.includes('actions.classList.add("has-admin-push-notifications")'));
   assert.ok(pushCss.includes(".admin-body .admin-title .admin-actions.has-admin-push-notifications"));
-  assert.match(pushCss, /z-index:\\s*110/u);
+  assert.match(pushCss, /z-index:\s*110/u);
   assert.ok(adminHtml.includes("20261227-admin-push-v2"));
 
 });
