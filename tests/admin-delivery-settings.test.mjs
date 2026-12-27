@@ -21,3 +21,15 @@ test("delivery settings deduplicates concurrent loads and prevents stale respons
     "Fresh delivery zones and carriers must load before the quote form is rendered");
   assert.match(orders, /renderDeliverySection\(host, order, delivery\)/u);
 });
+
+test("zone and carrier status toggles force a fresh settings read after the PATCH", async () => {
+  const source = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
+  const start = source.indexOf("async function toggle(");
+  const end = source.indexOf("\nfunction bind(", start);
+  assert.ok(start >= 0 && end > start, "delivery toggle handler must remain independently inspectable");
+  const toggle = source.slice(start, end);
+  assert.match(toggle, /method: "PATCH"/u);
+  assert.match(toggle, /await load\\(\\{ force: true \\}\\);/u,
+    "A status mutation must not reuse a pending GET that contains stale zone/carrier state.");
+  assert.doesNotMatch(toggle, /await load\\(\\);/u);
+});
