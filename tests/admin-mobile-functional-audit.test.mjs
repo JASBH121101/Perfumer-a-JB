@@ -1634,3 +1634,9 @@ test("Admin button inventory batches DOM changes and assigns anonymous identitie
   assert.doesNotMatch(inventory, /const peers=\[\.\.\.document\.querySelectorAll\("button"\)\]/u);
   assert.equal((audit.match(/const identityBase=candidate=>/gu)||[]).length, 2);
 });
+
+
+test("final QA consolidation uses the actual mobile audit outcome", () => {
+  assert.ok(qaWorkflow.includes("steps.audit_admin_mobile_functional.outcome"));
+  assert.equal(qaWorkflow.includes("steps.audit_admin_mobile_functional.conclusion"), false);
+});
