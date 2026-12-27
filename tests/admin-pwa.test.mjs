@@ -151,8 +151,8 @@ test("Modern install audit emulates a fresh, non-standalone browser deterministi
 
 
 test("Admin PWA notification center is mounted with per-device Push controls", () => {
-  assert.match(adminHtml, /admin-push-notifications\.css\?v=20261226-admin-push-v1/u);
-  assert.match(adminHtml, /admin-push-notifications\.js\?v=20261226-admin-push-v1/u);
+  assert.match(adminHtml, /admin-push-notifications\.css\?v=20261227-admin-push-v2/u);
+  assert.match(adminHtml, /admin-push-notifications\.js\?v=20261227-admin-push-v2/u);
   assert.match(adminPushJs, /data-admin-notifications-open/u);
   assert.match(adminPushJs, /data-admin-push-enable/u);
   assert.match(adminPushJs, /data-admin-push-test/u);
