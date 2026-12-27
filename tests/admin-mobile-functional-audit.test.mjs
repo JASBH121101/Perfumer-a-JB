@@ -511,6 +511,9 @@ test("Admin button matrix requires result assertions and records only verified b
   assert.ok(audit.includes("resultAssertionCount"));
   assert.ok(audit.includes("DISABLED_BOUNDARY_VALIDATED"));
   assert.ok(audit.includes("activeUnverifiedCount"));
+  assert.ok(audit.includes("creativeTraceKey"));
+  assert.ok(audit.includes("creativeClickEvidence"));
+  assert.ok(audit.includes("verifiedButtonClicks:creativeVerifiedKeys.size"));
   assert.ok(audit.includes("PENDING_BUTTON_CLICKS_AND_RESULT_ASSERTIONS"));
   assert.ok(audit.includes("qaBank.accounts"));
   assert.ok(audit.includes("qaStaff.items"));
