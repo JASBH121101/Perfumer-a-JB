@@ -395,11 +395,37 @@
   }
 
   #occasion-discovery-sections.aromatic-discovery[data-hero-mode="carousel"] {
-    margin: 28px 0 36px !important;
+    margin-block: 28px 36px !important;
+    margin-inline: calc(-1 * var(--maison-content-gutter)) !important;
+    width: calc(100% + var(--maison-content-gutter) + var(--maison-content-gutter)) !important;
   }
 
   #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-carousel {
     grid-template-rows: minmax(420px, min(58svh, 620px)) auto auto !important;
+  }
+
+  /* Reserve image height only inside the usable media box after its padding.
+     The former 58svh fixed trigger could exceed the shorter desktop stage. */
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media {
+    box-sizing: border-box !important;
+    padding: clamp(14px, 2vw, 28px) clamp(18px, 3vw, 44px) !important;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger {
+    box-sizing: border-box !important;
+    width: min(100%, 680px) !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger > .maison-hero-slide__image {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
   }
 }
 
