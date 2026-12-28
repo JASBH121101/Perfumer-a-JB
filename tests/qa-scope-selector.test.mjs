@@ -24,6 +24,7 @@ const availableTests = [
   "tests/admin-password-visibility.test.mjs",
   "tests/admin-pwa.test.mjs",
   "tests/maison-jb-hero-centering.test.mjs",
+  "tests/maison-jb-responsive-edge-to-edge.test.mjs",
   "tests/immersive-product-experience.test.mjs",
   "tests/compare-browser-performance.test.mjs",
   "tests/product-image-background-removal.test.mjs",
@@ -863,5 +864,22 @@ test("Immersive product-detail styling selects catalogue visual QA and its focus
   assert.ok(result.tests.includes("tests/catalog-accessibility.test.mjs"));
   assert.equal(result.audits.storefrontVisual, true);
   assert.equal(result.audits.storefrontLayout, true);
+  assert.equal(result.runScopeGuard, false);
+});
+
+test("The final MAISON JB edge-to-edge stylesheet selects storefront layout, photo and browser contracts", () => {
+  const result = classifyChangedFiles(
+    ["public/assets/maison-jb-edge-to-edge-responsive.css"],
+    { availableTests },
+  );
+  assert.equal(result.full, false);
+  assert.deepEqual(result.unmapped, []);
+  assert.ok(result.tests.includes("tests/maison-jb-responsive-edge-to-edge.test.mjs"));
+  assert.ok(result.tests.includes("tests/maison-jb-hero-centering.test.mjs"));
+  assert.ok(result.tests.includes("tests/hero-carousel-browser-audit.test.mjs"));
+  assert.ok(result.tests.includes("tests/immersive-product-experience.test.mjs"));
+  assert.equal(result.audits.storefrontVisual, true);
+  assert.equal(result.audits.storefrontLayout, true);
+  assert.equal(result.runPreview, true);
   assert.equal(result.runScopeGuard, false);
 });
