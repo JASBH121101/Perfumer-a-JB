@@ -18,7 +18,7 @@ test("the original MAISON JB lockup stays in the original hero slot at its origi
   assert.match(storefrontHtml, /<section class="hero hero-image hero-brand" id="inicio"/u);
   assert.match(storefrontHtml, /<h1 class="maison-hero-tagline" data-brand-tagline>Tu estilo, tu esencia\.<\/h1>/u);
   assert.match(storefrontHtml, /<div class="maison-hero-static" data-hero-static>/u);
-  assert.match(storefrontHtml, /<img class="hero-image-art" src="[^"]*maison-jb-logo-principal-borgona\\.svg[^"]*" alt="MAISON JB\\. Tu estilo, tu esencia\\." width="4572" height="3308" fetchpriority="high">/u);
+  assert.match(storefrontHtml, /<img class="hero-image-art" src="[^"]*maison-jb-logo-principal-borgona\.svg[^"]*" alt="MAISON JB\. Tu estilo, tu esencia\." width="4572" height="3308" fetchpriority="high">/u);
   assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
   assert.match(store, /staticContent\.hidden = false/u);
   assert.match(store, /hero\.dataset\.heroMode = "static"/u);
