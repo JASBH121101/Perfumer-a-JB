@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit, mobileAdminAudit, storefrontVariantAudit] = await Promise.all([
+const [store, carouselCss, immersiveCarouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit, mobileAdminAudit, storefrontVariantAudit] = await Promise.all([
   read("../public/assets/store.js"),
   read("../public/assets/maison-jb-clean-fragrance-carousel.css"),
+  read("../public/assets/storefront-immersive-fragrance-explorer.css"),
   read("../public/assets/admin-mobile-ux.css"),
   read("../public/index.html"),
   read("../public/admin/index.html"),
@@ -40,15 +41,19 @@ test("olfactory profile labels deduplicate accents, punctuation and casing", () 
   assert.ok(store.includes("const key = catalogTagKey(item);"));
 });
 
-test("occasion-carousel microcopy and controls have a 12px minimum", () => {
-  assert.match(carouselCss, /\.maison-occasion-slide__profile,[\s\S]*?\.maison-occasion-carousel__pause\s*\{\s*font-size:\s*12px;/u);
-  assert.ok(carouselAudit.includes("initial.occasionProfileFontSize >= 12"));
-  assert.ok(carouselAudit.includes("initial.occasionPauseFontSize >= 12"));
+test("immersive discovery carousel keeps its CTA and navigation labels readable", () => {
+  assert.match(immersiveCarouselCss, /\.maison-hero-slide__cta\s*\{[\s\S]*?font-size:\s*11px;/u);
+  assert.match(immersiveCarouselCss, /\.maison-immersive-selector__label\s*\{[\s\S]*?font-size:\s*9px;/u);
+  assert.ok(carouselAudit.includes("fragranceCTAReadable"));
+  assert.ok(carouselAudit.includes("selectorLabelReadable"));
+  assert.ok(carouselAudit.includes("carouselEyebrowReadable"));
 });
 
 test("responsive carousel audit covers narrow 320px mobile screens", () => {
   assert.ok(carouselAudit.includes('{ name: "mobile-320", width: 320, height: 720 }'));
-  assert.ok(carouselAudit.includes("advisorFabCarouselOverlapCount"));
+  assert.ok(carouselAudit.includes("noPageHorizontalOverflow"));
+  assert.ok(carouselAudit.includes("carouselBetweenFiltersAndProductGrid"));
+  assert.ok(carouselAudit.includes("originalBrandLogoRemainsVisible"));
 });
 
 test("required markers stay inline with product-editor labels", () => {
@@ -62,9 +67,10 @@ test("Admin sales and profit surfaces use the Dark Luxury palette", () => {
   assert.match(adminUxCss, /article\.sales-net\s*\{[^}]*background:\s*#30242A/u);
 });
 
-test("public carousel assets receive fresh cache keys", () => {
-  assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-carousel-visibility-typography-v2&readability=all-viewports-v2"));
-  assert.ok(storefrontHtml.includes("carousel-obstruction=20261217-v3"));
+test("immersive catalogue carousel stylesheet loads after the global storefront theme with a fresh cache key", () => {
+  assert.ok(storefrontHtml.indexOf("storefront-immersive-fragrance-explorer.css") > storefrontHtml.indexOf("catalog-global-theme.css"));
+  assert.ok(storefrontHtml.includes("storefront-immersive-fragrance-explorer.css?v=20261228-original-logo-discovery-carousel-v1"));
+  assert.ok(storefrontHtml.includes("hero-carousel-engine=20261228-original-logo-discovery-carousel-v1"));
 });
 
 
@@ -104,12 +110,12 @@ test("mobile Admin audit expands grouped order settings before interacting with 
 });
 
 
-test("published carousel keeps editorial copy unclipped and all public labels at a readable size", () => {
-  assert.match(carouselCss, /grid-template-rows:\s*minmax\(560px, auto\)/u);
-  assert.match(carouselCss, /maison-occasion-slide__description\s*\{[\s\S]*?overflow:\s*visible/u);
-  assert.match(carouselCss, /product-sensory-family[\s\S]*?font-size:\s*13px !important/u);
-  assert.match(carouselCss, /filter-control-label[\s\S]*?font-size:\s*13px !important/u);
-  assert.ok(store.includes('document.createElement("div");'));
-  assert.ok(carouselAudit.includes("carouselEditorialDescriptionNotClipped"));
-  assert.ok(carouselAudit.includes("desktopTypographyMeetsLegibilityFloor"));
+test("immersive discovery carousel measures its copy and CTA inside the responsive stage", () => {
+  assert.match(immersiveCarouselCss, /#occasion-discovery-sections\[data-hero-mode="carousel"\] \.maison-hero-slide__copy/u);
+  assert.match(immersiveCarouselCss, /grid-template-rows: minmax\(500px, min\(68svh, 720px\)\) auto auto/u);
+  assert.match(immersiveCarouselCss, /grid-template-rows: clamp\(260px, 70vw, 320px\) auto auto/u);
+  assert.ok(carouselAudit.includes("copyContentFits"));
+  assert.ok(carouselAudit.includes("ctaInsideCopy"));
+  assert.ok(carouselAudit.includes("carouselContentFits"));
+  assert.ok(carouselAudit.includes("fragranceCTAReadable"));
 });
