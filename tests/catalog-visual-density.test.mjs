@@ -80,7 +80,7 @@ test("immersive discovery carousel stays minimal and uses its own cache-busted s
 });
 
 test("desktop immersive carousel balances editorial copy beside the contained bottle", () => {
-  assert.match(immersiveCarouselCss, /\.maison-hero-slide\s*\{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/u);
+  assert.match(immersiveCarouselCss, /\.maison-hero-slide\s*\{[\s\S]*?grid-template-columns: minmax\(0, \.88fr\) minmax\(0, 1\.12fr\)/u);
   assert.match(immersiveCarouselCss, /\.maison-hero-slide__media\s*\{[\s\S]*?grid-column: 2/u);
   assert.match(immersiveCarouselCss, /\.maison-hero-slide__copy\s*\{[\s\S]*?grid-column: 1/u);
   assert.match(immersiveCarouselCss, /\.maison-immersive-controls\s*\{[\s\S]*?position: relative/u);
