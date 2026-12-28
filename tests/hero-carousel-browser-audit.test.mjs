@@ -40,7 +40,7 @@ test("the full-width responsive correction removes the duplicated slogan and fil
 });
 
 test("final responsive layout hides duplicate hero copy and removes nested product/catalogue width caps", () => {
-  assert.ok(storefrontHtml.includes("maison-jb-edge-to-edge-responsive.css?v=20261228-full-width-hero-catalog-product-v2"));
+  assert.ok(storefrontHtml.includes("maison-jb-edge-to-edge-responsive.css?v=20261228-full-width-hero-catalog-product-v4"));
   assert.ok(edgeCss.includes("#product-page #product-detail"));
   assert.ok(edgeCss.includes("padding:0 !important"));
   assert.ok(edgeCss.includes("#product-page .storefront-fragrance-nav"));
