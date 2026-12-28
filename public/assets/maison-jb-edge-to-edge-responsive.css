@@ -369,3 +369,54 @@
   #product-page .detail-gallery-thumbnails { padding-inline:8px; }
   #product-page .product-detail-summary { padding-inline:10px !important; }
 }
+
+
+/* MAISON JB — final desktop viewport balance and full-photo integrity.
+   This file is loaded last; these rules intentionally reconcile the older
+   desktop hero, catalog spacing and immersive gallery layers above. */
+@media (min-width: 901px) {
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
+    width: min(36vw, 450px) !important;
+    max-width: 450px !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+
+  #catalogo.catalog-section {
+    padding-block-start: 26px !important;
+  }
+
+  #catalogo .catalog-theme-switch-row {
+    margin: 0 0 6px !important;
+  }
+
+  #catalogo .catalog-tools {
+    margin: 16px 0 16px !important;
+  }
+
+  #occasion-discovery-sections.aromatic-discovery[data-hero-mode="carousel"] {
+    margin: 28px 0 36px !important;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-carousel {
+    grid-template-rows: minmax(420px, min(58svh, 620px)) auto auto !important;
+  }
+}
+
+/* The detail gallery always shows the original complete photo. The bottle
+   framing engine remains available to catalog cards, not the main detail image. */
+#product-page .detail-gallery-main {
+  aspect-ratio: 3 / 4 !important;
+}
+
+#product-page .detail-gallery-main > #product-main-image {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  padding: clamp(12px, 1.8vw, 22px) !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  transform: none !important;
+  transform-origin: center !important;
+}
