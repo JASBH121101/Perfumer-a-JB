@@ -37,6 +37,12 @@ test("desktop turns the same destinations into an inline navigation row", () => 
   assert.ok(navigationRefinement.includes("display: flex !important;"));
   assert.ok(navigationRefinement.includes(".catalog-heading-actions .maison-mobile-menu > summary"));
   assert.ok(navigationRefinement.includes("display: none !important;"));
+  assert.ok(navigationRefinement.includes(".maison-mobile-menu:not([open]) > nav"));
+  assert.match(navigationRefinement, /@media \(min-width: 651px\) and \(max-width: 1535px\)[\s\S]*?\.catalog-heading-actions\[data-ready="true"\]\s*\{[\s\S]*?flex: 0 1 auto;[\s\S]*?width: calc\(100vw - 48px\) !important;[\s\S]*?max-width: calc\(100vw - 48px\) !important;/u);
+  assert.match(navigationRefinement, /@media \(min-width: 1536px\)[\s\S]*?\.catalog-heading-actions\[data-ready="true"\]\s*\{[\s\S]*?width: auto !important;[\s\S]*?max-width: 100% !important;[\s\S]*?flex-wrap: wrap;/u);
+  assert.ok(navigationRefinement.includes("width: auto !important;"));
+  assert.ok(navigationRefinement.includes("max-width: 100% !important;"));
+
 });
 
 test("dropdown items use consistent spacing without divider lines or double focus rings", () => {

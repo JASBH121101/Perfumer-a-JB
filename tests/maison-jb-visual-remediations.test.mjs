@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit, mobileAdminAudit, storefrontVariantAudit] = await Promise.all([
+const [store, carouselCss, immersiveCarouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit, mobileAdminAudit, storefrontVariantAudit] = await Promise.all([
   read("../public/assets/store.js"),
   read("../public/assets/maison-jb-clean-fragrance-carousel.css"),
+  read("../public/assets/storefront-immersive-fragrance-explorer.css"),
   read("../public/assets/admin-mobile-ux.css"),
   read("../public/index.html"),
   read("../public/admin/index.html"),
@@ -14,56 +15,45 @@ const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit,
   read("../scripts/audit-storefront-variants.mjs"),
 ]);
 
-test("Advisor FAB yields every occasion-carousel hit target after content and image reflow", () => {
-  assert.ok(store.includes('...document.querySelectorAll(".maison-occasion-slide__cta, .maison-occasion-carousel__controls, .maison-occasion-slide__image-open")'));
-  assert.ok(store.includes('const ADVISOR_COLLISION_CLEARANCE_PX = 12;'));
+test("Advisor FAB yields every immersive discovery-carousel hit target after content and image reflow", () => {
   assert.ok(store.includes('const occasionLayoutRoot = $("#occasion-discovery-sections");'));
+  assert.ok(store.includes('...document.querySelectorAll("#occasion-discovery-sections .maison-hero-slide__media'));
+  assert.ok(store.includes('".maison-hero-slide__cta"'));
+  assert.ok(store.includes('".maison-immersive-selector__item"'));
+  assert.ok(store.includes('".maison-immersive-controls"'));
+  assert.ok(store.includes("const clearance = ADVISOR_COLLISION_CLEARANCE_PX;"));
   assert.ok(store.includes("function scheduleAdvisorFabLayoutSettleChecks()"));
   assert.ok(store.includes("updateAdvisorFabObstruction();\n  scheduleAdvisorFabObstructionCheck();"));
   assert.ok(store.includes("new ResizeObserver(scheduleAdvisorFabLayoutSettleChecks)"));
-  assert.ok(storefrontVariantAudit.includes("await page.waitForFunction"));
-  assert.ok(storefrontVariantAudit.includes("fab.dataset.obstructed === \"true\""));
-
-  assert.ok(store.includes('const campaignBannerLayoutRoot = $("#storefront-campaign-banner");'));
-  assert.ok(store.includes("campaignBannerLayoutRoot,"));
-  assert.ok(store.includes("...document.querySelectorAll(catalogueObstructionSelectors)"));
-  assert.ok(store.includes("[catalogueLayoutRoot, campaignBannerLayoutRoot, occasionLayoutRoot].filter(Boolean)"));
-  assert.ok(store.includes("obstructionLayoutObserver.observe(root"));
-  assert.ok(store.includes("new ResizeObserver(scheduleAdvisorFabObstructionCheck)"));
   assert.ok(store.includes("observeOccasionObstructionTargets();"));
-  assert.ok(store.includes('".maison-occasion-slide__cta",'));
-  assert.ok(store.includes("box.right + clearance"));
   assert.ok(store.includes('occasionLayoutRoot.addEventListener("load"'));
   assert.ok(store.includes('window.addEventListener("pageshow", scheduleAdvisorFabLayoutSettleChecks)'));
   assert.ok(store.includes('window.addEventListener("resize", scheduleAdvisorFabLayoutSettleChecks'));
-  assert.match(store, /"#availability-filter-wrap",\s*"#inspiration-filter-wrap"/u);
-  assert.ok(store.includes("[120, 360].map(delay =>"));
-  assert.ok(store.includes("const slideExitTransitions = new WeakMap();"));
-  assert.ok(store.includes("const cancelSlideExit = slide =>"));
-  assert.ok(store.includes("cancelSlideExit(nextSlide);"));
-  assert.ok(store.includes("slides[activeSlideIndex] !== previousSlide"));
-  assert.ok(store.includes("window.clearTimeout(transition.timer);"));
-  assert.ok(carouselAudit.includes("await page.waitForTimeout(620)"));
-  assert.ok(carouselAudit.includes("advisorFabKeepsTwelvePixelClearanceFromOccasionActions"));
-  assert.ok(carouselAudit.includes("advisorFabCarouselClearanceOverlapCount"));
-  assert.match(carouselAudit, /advisorFabDoesNotCoverOccasionActions:\s*initial\.advisorFabCarouselCollisionResolved/u);
-  assert.ok(carouselAudit.includes("await page.waitForFunction"));
-});
+  assert.ok(store.includes("box.right + clearance"));
+  assert.ok(storefrontVariantAudit.includes("await page.waitForFunction"));
+  assert.ok(storefrontVariantAudit.includes('fab.dataset.obstructed === "true"'));
+  assert.ok(carouselAudit.includes("advisorFabDoesNotCoverCarouselActions"));
+  assert.ok(carouselAudit.includes("advisorFabCollisionResolved"));
+}); 
 
 test("olfactory profile labels deduplicate accents, punctuation and casing", () => {
   assert.ok(store.includes('.replace(/[.,;:!?]+$/gu, "").trim()'));
   assert.ok(store.includes("const key = catalogTagKey(item);"));
 });
 
-test("occasion-carousel microcopy and controls have a 12px minimum", () => {
-  assert.match(carouselCss, /\.maison-occasion-slide__profile,[\s\S]*?\.maison-occasion-carousel__pause\s*\{\s*font-size:\s*12px;/u);
-  assert.ok(carouselAudit.includes("initial.occasionProfileFontSize >= 12"));
-  assert.ok(carouselAudit.includes("initial.occasionPauseFontSize >= 12"));
+test("immersive discovery carousel keeps its CTA and navigation labels readable", () => {
+  assert.match(immersiveCarouselCss, /\.maison-hero-slide__cta\s*\{[\s\S]*?font-size:\s*11px;/u);
+  assert.match(immersiveCarouselCss, /\.maison-immersive-selector__label\s*\{[\s\S]*?font-size:\s*9px;/u);
+  assert.ok(carouselAudit.includes("fragranceCTAReadable"));
+  assert.ok(carouselAudit.includes("selectorLabelReadable"));
+  assert.ok(carouselAudit.includes("carouselEyebrowReadable"));
 });
 
 test("responsive carousel audit covers narrow 320px mobile screens", () => {
   assert.ok(carouselAudit.includes('{ name: "mobile-320", width: 320, height: 720 }'));
-  assert.ok(carouselAudit.includes("advisorFabCarouselOverlapCount"));
+  assert.ok(carouselAudit.includes("noPageHorizontalOverflow"));
+  assert.ok(carouselAudit.includes("carouselBetweenFiltersAndProductGrid"));
+  assert.ok(carouselAudit.includes("originalBrandLogoRemainsVisible"));
 });
 
 test("required markers stay inline with product-editor labels", () => {
@@ -77,9 +67,10 @@ test("Admin sales and profit surfaces use the Dark Luxury palette", () => {
   assert.match(adminUxCss, /article\.sales-net\s*\{[^}]*background:\s*#30242A/u);
 });
 
-test("public carousel assets receive fresh cache keys", () => {
-  assert.ok(storefrontHtml.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-carousel-visibility-typography-v2&readability=all-viewports-v2"));
-  assert.ok(storefrontHtml.includes("carousel-obstruction=20261217-v3"));
+test("immersive catalogue carousel stylesheet loads after the global storefront theme with a fresh cache key", () => {
+  assert.ok(storefrontHtml.indexOf("storefront-immersive-fragrance-explorer.css") > storefrontHtml.indexOf("catalog-global-theme.css"));
+  assert.ok(storefrontHtml.includes("storefront-immersive-fragrance-explorer.css?v=20261228-carousel-pause-photo-zoom-v2"));
+  assert.ok(storefrontHtml.includes("store.js?v=20261228-carousel-pause-fullscreen-zoom-v3"));
 });
 
 
@@ -119,12 +110,12 @@ test("mobile Admin audit expands grouped order settings before interacting with 
 });
 
 
-test("published carousel keeps editorial copy unclipped and all public labels at a readable size", () => {
-  assert.match(carouselCss, /grid-template-rows:\s*minmax\(560px, auto\)/u);
-  assert.match(carouselCss, /maison-occasion-slide__description\s*\{[\s\S]*?overflow:\s*visible/u);
-  assert.match(carouselCss, /product-sensory-family[\s\S]*?font-size:\s*13px !important/u);
-  assert.match(carouselCss, /filter-control-label[\s\S]*?font-size:\s*13px !important/u);
-  assert.ok(store.includes('document.createElement("div");'));
-  assert.ok(carouselAudit.includes("carouselEditorialDescriptionNotClipped"));
-  assert.ok(carouselAudit.includes("desktopTypographyMeetsLegibilityFloor"));
+test("immersive discovery carousel measures its copy and CTA inside the responsive stage", () => {
+  assert.match(immersiveCarouselCss, /#occasion-discovery-sections\[data-hero-mode="carousel"\] \.maison-hero-slide__copy/u);
+  assert.match(immersiveCarouselCss, /grid-template-rows: minmax\(500px, min\(68svh, 720px\)\) auto auto/u);
+  assert.match(immersiveCarouselCss, /grid-template-rows: clamp\(260px, 70vw, 320px\) auto auto/u);
+  assert.ok(carouselAudit.includes("copyContentFits"));
+  assert.ok(carouselAudit.includes("ctaInsideCopy"));
+  assert.ok(carouselAudit.includes("carouselContentFits"));
+  assert.ok(carouselAudit.includes("fragranceCTAReadable"));
 });

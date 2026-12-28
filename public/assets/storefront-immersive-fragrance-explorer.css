@@ -1,0 +1,764 @@
+/* MAISON JB — immersive catalogue carousel + product-detail explorer.
+   Mounted in the existing occasion-discovery slot after catalog filters.
+   The original logo hero keeps its production markup and production dimensions. */
+
+/* The original logo remains in #inicio at the production dimensions.
+   The immersive carousel mounts only in the existing discovery slot. */
+#occasion-discovery-sections[hidden] { display: none !important; }
+#occasion-discovery-sections.aromatic-discovery[data-hero-mode="carousel"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: clamp(28px, 5vw, 56px) 0;
+  overflow: visible;
+  isolation: isolate;
+  color: #F3EEE9;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-carousel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(500px, min(68svh, 720px)) auto auto;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  border-block: 1px solid rgba(212,175,55,.32);
+  background:
+    radial-gradient(ellipse at 72% 42%, color-mix(in srgb, var(--maison-fragrance-tone, #8D5264) 30%, transparent), transparent 44%),
+    radial-gradient(ellipse at 8% 80%, rgba(90,13,28,.20), transparent 42%),
+    linear-gradient(112deg, #0B0B0D 0%, #171317 50%, #21181D 100%);
+  color: #F3EEE9;
+  transition: background 420ms ease;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-slides {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide[hidden] {
+  display: none !important;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: stretch;
+  width: 100%;
+  max-width: 680px;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: clamp(22px, 2.3vw, 32px) clamp(20px, 2.6vw, 38px) clamp(28px, 4vh, 46px) clamp(26px, 3.8vw, 52px);
+  overflow: hidden;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
+  margin: 0 0 12px;
+  color: #D4AF37;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .19em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__title {
+  max-width: 13ch;
+  margin: 0;
+  color: #F6F0EA;
+  font-family: "Bodoni MT", "Didot", "Times New Roman", Georgia, serif;
+  font-size: clamp(44px, 4.7vw, 68px);
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: .98;
+  text-wrap: balance;
+  overflow-wrap: normal;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__price {
+  margin: 14px 0 0;
+  color: #E7D39A;
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 700;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 148px;
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 0 20px;
+  border: 1px solid #D4AF37;
+  border-radius: 2px;
+  background: #D4AF37;
+  color: #111114;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .09em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__cta:hover {
+  transform: translateY(-2px);
+  background: #E6C96F;
+  border-color: #E6C96F;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-column: 2;
+  grid-row: 1;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(24px, 3.4vw, 52px) clamp(26px, 5vw, 74px) 34px 16px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--maison-fragrance-tone, #8D5264) 26%, transparent), transparent 55%);
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__glow {
+  position: absolute;
+  z-index: 0;
+  width: min(70%, 520px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--maison-fragrance-tone, #8D5264);
+  opacity: .16;
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media::after {
+  position: absolute;
+  z-index: 0;
+  inset: 10% 8%;
+  border: 1px solid rgba(212,175,55,.18);
+  content: "";
+  pointer-events: none;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: min(100%, 680px);
+  height: min(58svh, 590px);
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 24px 36px rgba(0,0,0,.38));
+  user-select: none;
+  animation: maison-immersive-bottle-in 650ms cubic-bezier(.2,.7,.25,1) both;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__signature {
+  position: absolute;
+  z-index: 2;
+  right: clamp(18px, 3vw, 38px);
+  bottom: 14px;
+  color: rgba(236,219,184,.58);
+  font-family: Georgia, serif;
+  font-size: 9px;
+  letter-spacing: .28em;
+  pointer-events: none;
+}
+
+/* The removed descriptive blocks stay hidden if older cached markup is served. */
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__brand,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__description,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__profiles,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__notes,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
+  display: none;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-column: 1;
+  grid-row: 2;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 13px clamp(16px, 3.5vw, 40px) 12px;
+  border-top: 1px solid rgba(212,175,55,.16);
+  background: rgba(7,7,9,.72);
+  pointer-events: auto;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__label {
+  margin: 0;
+  color: #B7A9AD;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .16em;
+  line-height: 1.5;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__items {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212,175,55,.42) transparent;
+  padding: 2px 0 6px;
+  -webkit-overflow-scrolling: touch;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__item {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid rgba(212,175,55,.24);
+  border-radius: 2px;
+  background: rgba(255,255,255,.025);
+  color: #D8CDD0;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .035em;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__item:hover,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__item.is-active,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__item[aria-pressed="true"] {
+  border-color: #D4AF37;
+  background: rgba(212,175,55,.12);
+  color: #F4E6BD;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-controls {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  grid-column: 1;
+  grid-row: 3;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 14px 10px;
+  border-top: 1px solid rgba(212,175,55,.10);
+  background: rgba(7,7,9,.72);
+  pointer-events: auto;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-arrow {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(212,175,55,.62);
+  border-radius: 50%;
+  background: rgba(12,11,13,.78);
+  color: #E3C875;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-arrow:hover {
+  background: #D4AF37;
+  color: #111114;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1px solid #D4AF37;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-dot[aria-current="true"] {
+  width: 22px;
+  border-radius: 10px;
+  background: #D4AF37;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-counter {
+  color: #EAD9B5;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .1em;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector button:focus-visible,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-controls button:focus-visible,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__cta:focus-visible,
+.storefront-fragrance-nav button:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 3px;
+}
+
+@keyframes maison-immersive-bottle-in {
+  from { opacity: .35; transform: translateY(14px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Product-detail quick switcher. Horizontal scrolling is intentional here. */
+.storefront-fragrance-nav {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 24px;
+  padding: 14px 16px 13px;
+  border: 1px solid rgba(212,175,55,.24);
+  border-radius: 3px;
+  background: linear-gradient(110deg, rgba(90,13,28,.22), rgba(17,17,20,.88));
+  color: #F3EEE9;
+}
+
+.storefront-fragrance-nav__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.storefront-fragrance-nav__eyebrow {
+  margin: 0;
+  color: #E0C46F;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .18em;
+}
+
+.storefront-fragrance-nav__hint {
+  color: #BDB2B7;
+  font-size: 11px;
+}
+
+.storefront-fragrance-nav__items {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 1px 6px;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212,175,55,.38) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.storefront-fragrance-nav__item {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid rgba(212,175,55,.24);
+  background: rgba(255,255,255,.025);
+  color: #E3D9DC;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.storefront-fragrance-nav__item small {
+  color: #C4A85F;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.storefront-fragrance-nav__item.is-active,
+.storefront-fragrance-nav__item[aria-current="true"] {
+  border-color: #D4AF37;
+  background: rgba(212,175,55,.14);
+  color: #FFF1CC;
+}
+
+/* Single responsive source of truth for the primary fragrance carousel.
+   Legacy 204px mobile sizing and desktop hero caps are removed from older sheets. */
+@media (max-width: 900px) {
+  #occasion-discovery-sections.aromatic-discovery[data-hero-mode="carousel"] {
+    display: block;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    padding-top: 16px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-tagline {
+    padding: 0 16px 13px;
+    font-size: clamp(23px, 6.1vw, 29px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-carousel {
+    display: grid;
+    grid-template-rows: clamp(260px, 70vw, 320px) auto auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-slides {
+    grid-row: 1;
+    height: 100%;
+    min-height: 0;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide {
+    display: grid;
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__copy {
+    padding: 12px 8px 18px 18px;
+    overflow: hidden;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
+    margin-bottom: 9px;
+    font-size: 8px;
+    letter-spacing: .10em;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__title {
+    max-width: 12ch;
+    font-size: clamp(22px, 6.2vw, 34px);
+    line-height: 1;
+    letter-spacing: -.035em;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__price {
+    margin-top: 11px;
+    font-size: clamp(16px, 4.4vw, 21px);
+    line-height: 1.2;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__cta {
+    min-width: 0;
+    width: 100%;
+    min-height: 36px;
+    margin-top: 13px;
+    padding: 0 7px;
+    font-size: 11px;
+    letter-spacing: .065em;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media {
+    height: 100%;
+    min-height: 0;
+    padding: 12px 10px 18px 2px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__signature {
+    right: 13px;
+    bottom: 9px;
+    font-size: 7px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector {
+    grid-row: 2;
+    gap: 8px;
+    padding: 11px 13px 9px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__label {
+    font-size: 9px;
+    letter-spacing: .11em;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__items {
+    gap: 6px;
+    padding-bottom: 5px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__item {
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: 10px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-controls {
+    position: relative;
+    grid-row: 3;
+    gap: 10px;
+    min-height: 46px;
+    padding: 5px 12px 8px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-arrow {
+    width: 34px;
+    height: 34px;
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 380px) {
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-carousel {
+    grid-template-rows: 260px auto auto;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide {
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__copy {
+    padding-left: 14px;
+    padding-right: 5px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__title {
+    font-size: 22px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector {
+    padding-inline: 12px;
+  }
+}
+
+@media (min-width: 901px) {
+  #occasion-discovery-sections.aromatic-discovery[data-hero-mode="carousel"] {
+    display: block;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-carousel {
+    display: grid;
+    grid-template-rows: minmax(500px, min(68svh, 720px)) auto auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-slides {
+    grid-row: 1;
+    min-height: 0;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide {
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #occasion-discovery-sections[data-hero-mode="carousel"] *,
+  #occasion-discovery-sections[data-hero-mode="carousel"] *::before,
+  #occasion-discovery-sections[data-hero-mode="carousel"] *::after {
+    animation: none;
+    transition: none;
+  }
+  html { scroll-behavior: auto; }
+}
+
+
+/* Accessible bottle-photo trigger: opens the shared full-screen viewer. */
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: min(100%, 680px);
+  height: min(58svh, 590px);
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: -5px;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger > .maison-hero-slide__image {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 84px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(212,175,55,.62);
+  border-radius: 2px;
+  background: rgba(12,11,13,.78);
+  color: #E3C875;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle:hover,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle[aria-pressed="true"] {
+  background: #D4AF37;
+  color: #111114;
+}
+@media (max-width: 900px) {
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger {
+    width: 100%;
+    height: 100%;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle {
+    min-width: 72px;
+    min-height: 34px;
+    padding-inline: 8px;
+    font-size: 8px;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-controls {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 380px) {
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-controls {
+    gap: 7px;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-dot {
+    width: 7px;
+    height: 7px;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-dots {
+    gap: 5px;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle {
+    min-width: 68px;
+  }
+}
+
+
+/* Featured carousel — one compact olfactory-profile line, sourced only from
+   the product's normalized aromatic-profile attributes. */
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 9px 0 0;
+  color: #E7DDE0;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile-label {
+  flex: 0 0 auto;
+  color: #D4AF37;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .10em;
+  white-space: nowrap;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile {
+    gap: 3px 5px;
+    margin-top: 8px;
+    font-size: 9px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile-label {
+    font-size: 7px;
+  }
+}
