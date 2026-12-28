@@ -160,7 +160,7 @@ export function renderMaisonImmersiveHero(products, {
     if (aromaticProfiles.length) {
       olfactoryProfile = makeElement("p", "maison-hero-slide__olfactory-profile");
       const profileLabel = makeElement("span", "maison-hero-slide__olfactory-profile-label", "PERFIL OLFATIVO");
-      const profileValue = makeElement("span", "maison-hero-slide__olfactory-profile-value", aromaticProfiles.join(" · "));
+      const profileValue = makeElement("span", "maison-hero-slide__olfactory-profile-value", " · " + aromaticProfiles.join(" · "));
       olfactoryProfile.append(profileLabel, profileValue);
     }
     const cta = makeButton("VER FRAGANCIA", "maison-hero-slide__cta", () => onSelect(text(product.slug)));
