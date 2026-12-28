@@ -35,6 +35,7 @@ test("immersive product detail preserves the full bottle and responsive layouts"
   assert.match(experience, /@media \(max-width: 650px\)/u);
   assert.match(experience, /prefers-reduced-motion: reduce/u);
   assert.match(detailPage, /id="product-main-image"/u);
+  assert.match(detailPage, /data-image-preview=/u);
   assert.match(detailPage, /id="add-product-to-order"/u);
   assert.match(detailPage, /id="share-product-link"/u);
 });
@@ -69,5 +70,7 @@ test("bottle images in the carousel are keyboard-accessible full-screen viewer t
   assert.match(carousel, /maison-hero-slide__image-trigger/u);
   assert.match(carousel, /setAttribute\("data-image-preview", imageUrl\)/u);
   assert.match(carousel, /Ampliar fotografía de /u);
+  assert.match(carousel, /suppressImageClickUntil/u);
+  assert.match(carousel, /closest\("\.maison-hero-slide__image-trigger"\)/u);
   assert.match(carouselCss, /cursor:\s*zoom-in/u);
 });
