@@ -1,0 +1,17 @@
+/* MAISON JB — hide the transient vertical scroll indicator on public storefront views.
+   Scrolling remains fully enabled; Admin styles and form scrollers are intentionally untouched. */
+html,
+body:not(.admin-body) {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar:vertical,
+body:not(.admin-body)::-webkit-scrollbar:vertical,
+body:not(.admin-body) .product-page::-webkit-scrollbar:vertical {
+  display: none;
+  width: 0;
+}
+
+body:not(.admin-body) .product-page {
+  scrollbar-width: none;
+}
