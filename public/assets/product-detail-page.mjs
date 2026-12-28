@@ -45,7 +45,6 @@ export function initializeProductDetailPage(dependencies) {
     getCatalogProducts,
     onAddToOrder,
     shareProduct,
-    frameProductImages,
     onOpenProduct,
     onBackToCatalog = () => {},
     customerAccountUi = null,
@@ -209,7 +208,7 @@ export function initializeProductDetailPage(dependencies) {
       const gallery = images.length
         ? '<div class="detail-gallery' + (images.length === 1 ? ' detail-gallery-single' : '') + '">' +
           '<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="' + escapeHtml(images[0]) + '" data-aromatic-scene="' + aromaticScene + '" data-image-alt="' + escapeHtml(firstImageAlt) + '" aria-label="Ampliar fotografía de ' + escapeHtml(firstImageAlt) + '">' +
-            '<img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(firstImageAlt) + '" width="900" height="1200" fetchpriority="high">' +
+            '<img id="product-main-image" src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(firstImageAlt) + '" width="900" height="1200" fetchpriority="high">' +
           '</button>' +
           (images.length > 1
             ? '<div class="detail-gallery-thumbnails" role="group" aria-label="Fotografías de ' + escapeHtml(product.name) + '">' +
@@ -296,7 +295,6 @@ export function initializeProductDetailPage(dependencies) {
           void onOpenProduct(slug);
         });
       });
-      frameProductImages(detail);
       if (!isCurrent()) return false;
       detail.removeAttribute?.("aria-busy");
       return true;
