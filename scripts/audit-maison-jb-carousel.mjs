@@ -208,10 +208,17 @@ try {
         const activeHeroSlide = carousel?.querySelector(".maison-hero-slide:not([hidden])");
         const image = activeHeroSlide?.querySelector(".maison-hero-slide__image");
         const heroMedia = activeHeroSlide?.querySelector(".maison-hero-slide__media");
+        const heroCopy = activeHeroSlide?.querySelector(".maison-hero-slide__copy");
+        const heroControls = carousel?.querySelector(".maison-immersive-controls");
+        const heroSlidesHost = carousel?.querySelector(".maison-immersive-slides");
         const catalog = document.querySelector("#catalogo");
         const heroRect = hero?.getBoundingClientRect();
         const imageRect = image?.getBoundingClientRect();
         const heroMediaRect = heroMedia?.getBoundingClientRect();
+        const heroCopyRect = heroCopy?.getBoundingClientRect();
+        const heroControlsStyle = heroControls ? getComputedStyle(heroControls) : null;
+        const heroSlideStyle = activeHeroSlide ? getComputedStyle(activeHeroSlide) : null;
+        const heroSlidesHostRect = heroSlidesHost?.getBoundingClientRect();
         const catalogRect = catalog?.getBoundingClientRect();
         const slides = [...(carousel?.querySelectorAll(".maison-hero-slide") || [])];
         const occasion = document.querySelector("#occasion-discovery-sections");
@@ -345,6 +352,12 @@ try {
           activeHeroName: activeHeroSlide?.querySelector(".maison-hero-slide__title")?.textContent?.trim() || "",
           heroSelectorCount: carousel?.querySelectorAll(".maison-immersive-selector__item").length || 0,
           heroMediaCenterX: heroMediaRect ? heroMediaRect.left + heroMediaRect.width / 2 : 0,
+          heroSlideDisplay: heroSlideStyle?.display || "",
+          heroMediaBounds: heroMediaRect ? { top: heroMediaRect.top, bottom: heroMediaRect.bottom, width: heroMediaRect.width, height: heroMediaRect.height } : null,
+          heroCopyBounds: heroCopyRect ? { top: heroCopyRect.top, bottom: heroCopyRect.bottom, width: heroCopyRect.width, height: heroCopyRect.height } : null,
+          heroSlidesHostBottom: heroSlidesHostRect?.bottom || 0,
+          heroControlsPosition: heroControlsStyle?.position || "",
+          heroControlsTop: heroControls?.getBoundingClientRect().top || 0,
           renderedProductSlides: slides.length,
           brandImageLoaded: Boolean(image?.complete && image.naturalWidth > 0),
           brandImageSource: image?.currentSrc || image?.src || "",
@@ -461,6 +474,16 @@ try {
         brandImageLoaded: initial.brandImageLoaded,
         brandImageCentered: initial.imageCentered,
         brandImageStaysWithinHero: initial.imageWithinHero,
+        mobileHeroStacksMediaAboveCopy: initial.viewportWidth > 900 || Boolean(
+          initial.heroSlideDisplay === "grid" && initial.heroMediaBounds && initial.heroCopyBounds &&
+          initial.heroMediaBounds.bottom <= initial.heroCopyBounds.top + 2 &&
+          initial.heroCopyBounds.height >= 60
+        ),
+        mobileHeroControlsStayInDocumentFlow: initial.viewportWidth > 900 || initial.heroControlsPosition !== "absolute",
+        mobileHeroDoesNotClipCopy: initial.viewportWidth > 900 || Boolean(
+          initial.heroSlidesHostBottom >= (initial.heroCopyBounds?.bottom || 0) - 2 &&
+          initial.heroHeight >= (initial.heroCopyBounds?.bottom || 0) - (initial.heroRect?.top || 0)
+        ),
         mobileBrandHeroUsesCompactHeight: initial.viewportWidth > 650 || (initial.heroHeight <= initial.viewportHeight * 1.2 && initial.imageHeight <= initial.viewportHeight * 0.62),
         heroPrecedesCatalog: initial.heroBeforeCatalog && initial.catalogStartsAfterHero,
         noPageHorizontalOverflow: !initial.pageHorizontalOverflow,
