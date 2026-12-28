@@ -35,6 +35,9 @@ test("immersive hero audit verifies the selected fragrance, loaded bottle image,
   assert.match(explorerCss, /height: auto !important;[\s\S]*?max-height: none !important/u);
   assert.match(explorerCss, /\.maison-immersive-controls \{[\s\S]*?position: relative !important/u);
   assert.match(explorerCss, /grid-row: 3 !important/u);
+  assert.match(explorerCss, /@media \(min-width: 901px\)[\s\S]*?\.maison-hero-slide \{[\s\S]*?display: grid !important/u);
+  assert.match(explorerCss, /max-height: 100%;[\s\S]*?overflow-y: auto/u);
+  assert.match(audit, /desktopHeroCopyStaysInsideItsStage/u);
   assert.match(audit, /mobileHeroUsesBalancedSideBySideLayout/u);
   assert.match(audit, /mobileHeroControlsStayInDocumentFlow/u);
   assert.match(audit, /mobileHeroDoesNotClipCopy/u);
