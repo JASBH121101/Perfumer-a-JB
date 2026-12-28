@@ -915,6 +915,7 @@ test("availability filter is compact, flush-aligned and does not retain a touch 
 
 
 test("MAISON JB keeps the original master logo in its exact hero slot and moves the immersive carousel to the existing discovery slot", () => {
+  const explorer = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
   assert.match(html, /<h1 class="maison-hero-tagline" data-brand-tagline>Tu estilo, tu esencia\.<\/h1>/u);
   assert.match(html, /class="hero-image-art"[^>]*maison-jb-logo-principal-borgona\.svg[^>]*width="4572"[^>]*height="3308"/u);
   assert.match(html, /<div class="maison-hero-static" data-hero-static>/u);
@@ -1153,7 +1154,7 @@ test("the immersive catalogue carousel stays in its original discovery location 
   const explorer = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
   const carouselCss = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
   assert.match(store, /root: container/u);
-  assert.match(explorer, /object-fit/u);
+  assert.match(carouselCss, /object-fit: contain/u);
   assert.match(explorer, /image\.decoding = "async"/u);
   assert.match(carouselCss, /\.maison-hero-slide__image\s*\{[\s\S]*?object-fit: contain/u);
   assert.match(html, /<section class="catalog-section" id="catalogo">[\s\S]*?id="occasion-discovery-sections"/u);
