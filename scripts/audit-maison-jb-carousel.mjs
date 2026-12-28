@@ -10,7 +10,7 @@ const targetUrl = new URL(readArg("url", process.env.TARGET_URL || "http://127.0
 const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/maison-jb-immersive-hero.json"));
 const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/maison-jb-immersive-hero-evidence"));
 if (!["http:", "https:"].includes(targetUrl.protocol) || !["127.0.0.1", "localhost"].includes(targetUrl.hostname)) {
-  throw new Error("MAISON JB static hero audit is restricted to the isolated localhost preview");
+  throw new Error("MAISON JB immersive fragrance hero audit is restricted to the isolated localhost preview");
 }
 
 const viewports = [
