@@ -22,7 +22,7 @@
   .maison-mobile-menu summary { width: 34px; height: 36px; }
 
   /* Marca móvil: logotipo completo, limitado al alto del viewport. */
-  .hero.hero-image.hero-brand {
+  .hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) {
     display: grid;
     place-items: center;
     width: 100%;
@@ -35,14 +35,14 @@
     overflow: hidden;
     background: #5A0D1C;
   }
-  .hero.hero-image.hero-brand .maison-hero-static {
+  .hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .maison-hero-static {
     display: grid;
     place-items: center;
     width: 100%;
     height: auto;
     min-height: 0;
   }
-  .hero.hero-image.hero-brand .hero-image-art {
+  .hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
     position: relative;
     inset: auto;
     display: block;
@@ -55,100 +55,13 @@
     object-position: center;
   }
   @supports (height: 1svh) {
-    .hero.hero-image.hero-brand .hero-image-art {
+    .hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
       width: min(100%, 360px, calc(34svh * 1.382));
       max-height: 34svh;
     }
   }
 
-  /* El carrusel conserva controles y contenido sin recuperar el hero gigante. */
-  #inicio[data-hero-mode="carousel"] {
-    height: auto;
-    min-height: 0;
-    max-height: none;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
-    display: block;
-    min-height: 0;
-    height: 204px;
-    max-height: 214px;
-    overflow: hidden;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    grid-template-rows: 1fr;
-    align-items: center;
-    height: 204px;
-    min-height: 0;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide[hidden] { display: none; }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
-    min-height: 0;
-    height: 100%;
-    padding: 10px 4px 10px 10px;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media::after { display: none; }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__image {
-    width: 100%;
-    height: 100%;
-    max-height: 170px;
-    object-fit: contain;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    align-self: center;
-    max-width: none;
-    padding: 12px 12px 36px 4px;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
-    margin: 0 0 6px;
-    font-size: 8px;
-    letter-spacing: .14em;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
-    font-size: clamp(17px, 5vw, 23px);
-    line-height: 1.05;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__brand {
-    margin: 6px 0 0;
-    font-size: 8px;
-    letter-spacing: .07em;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__description {
-    display: none;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__reason {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    margin: 5px 0 0;
-    font-size: 9px;
-    line-height: 1.25;
-    opacity: .82;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta {
-    min-height: 30px;
-    margin-top: 8px;
-    padding: 0 9px;
-    font-size: 8px;
-    letter-spacing: .05em;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__controls {
-    inset-inline: auto 10px;
-    inset-block-end: 8px;
-    gap: 6px;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__arrow {
-    width: 28px;
-    height: 28px;
-    font-size: 15px;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dots { gap: 5px; margin-inline: 2px; }
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dot { width: 6px; height: 6px; }
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dot[aria-current="true"] { width: 16px; }
-
-
+  /* Carousel geometry is owned by storefront-immersive-fragrance-explorer.css. */
   /* Card media returns above the copy: portrait 4:5 instead of legacy horizontal cards. */
   #product-grid .product-card { height: 100%; }
   #product-grid .product-card .product-open {
@@ -189,12 +102,6 @@
   }
   .maison-header-wordmark strong { font-size: 12px; letter-spacing: .06em; }
   #open-order-dialog.maison-header-order { padding-inline: 7px; font-size: 10px; }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title { font-size: 17px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta,
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__arrow,
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel__dot { transition: none; }
 }
 
 /* Fase 4 · Bloque 2: catálogo móvil y fotografía sin recortes.
