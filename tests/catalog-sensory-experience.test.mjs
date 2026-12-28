@@ -23,15 +23,14 @@ test("Storefront keeps search, origin, category, classification and availability
 });
 
 
-test("Occasion carousel zoom and responsive overrides load from their isolated stylesheet", () => {
-  assert.match(html, /catalog-occasion-carousel\.css\?v=20261217-clean-fragrance-carousel-v1/u);
-  assert.doesNotMatch(occasionCss, /maison-occasion-tabs|maison-occasion-tab/u);
-  assert.match(occasionCss, /\.maison-occasion-slide__image-open\s*\{/u);
-  assert.match(occasionCss, /cursor:zoom-in/u);
-  assert.match(occasionCss, /transform:scale\(1\.13\)/u);
-  assert.match(occasionCss, /@media\(max-width:650px\)/u);
-  assert.match(occasionCss, /@media\(max-width:380px\)/u);
-  assert.match(occasionCss, /prefers-reduced-motion:reduce/u);
+test("immersive discovery carousel uses its own responsive stylesheet and contained bottle photography", async () => {
+  const immersiveCss = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
+  assert.match(html, /storefront-immersive-fragrance-explorer\.css\?v=20261228-original-logo-discovery-carousel-v1/u);
+  assert.match(immersiveCss, /#occasion-discovery-sections\.aromatic-discovery\[data-hero-mode="carousel"\]/u);
+  assert.match(immersiveCss, /\.maison-hero-slide__image\s*\{[\s\S]*?object-fit: contain/u);
+  assert.match(immersiveCss, /@media \(max-width: 900px\)/u);
+  assert.match(immersiveCss, /prefers-reduced-motion: reduce/u);
+  assert.doesNotMatch(immersiveCss, /#inicio\[data-hero-mode="carousel"\]/u);
 });
 
 test("Quick catalogue filters expose only all, Arabic, designer and tag-backed limited-edition choices", async () => {
@@ -44,7 +43,9 @@ test("Quick catalogue filters expose only all, Arabic, designer and tag-backed l
   assert.match(adminHtml, /Usá «Edición Limitada» para incluir el producto en ese filtro público/u);
 });
 
-test("Occasion discovery is a single product-aware linear carousel between filters and the full catalogue", () => {
+test("Occasion discovery uses the existing recommendation sequence in the immersive carousel slot", async () => {
+  const immersive = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
+  const immersiveCss = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
   const discovery = html.indexOf('id="occasion-discovery-sections"');
   const searchAndFilters = html.indexOf('class="catalog-tools"');
   const inventory = html.indexOf('id="product-grid"');
@@ -52,46 +53,22 @@ test("Occasion discovery is a single product-aware linear carousel between filte
   assert.ok(discovery > searchAndFilters);
   assert.ok(discovery < inventory);
   assert.ok(discovery < house);
-  assert.doesNotMatch(html, /aromatic-discovery-sections|commercial-line-sections/u);
-  assert.ok(store.includes("buildOccasionCarouselSequence(Array.isArray(products) ? products : [],"));
-  assert.doesNotMatch(store, /maison-occasion-intro|introduction\.textContent/u);
-  assert.ok(store.includes('className = "maison-occasion-carousel"'));
-  assert.ok(store.includes('className = "maison-occasion-slide"'));
-  assert.ok(store.includes('document.createElement("div");'));
-  assert.ok(store.includes('slide.className = "maison-occasion-slide"'));
-  assert.match(store, /const slide = document\.createElement\("div"\);/u);
-  assert.ok(store.includes('className = "maison-occasion-slide__profiles"'));
-  assert.ok(store.includes('className = "maison-occasion-slide__profile"'));
-  assert.ok(store.includes('action.textContent = "VER FRAGANCIA"'));
-  assert.match(store, /maison-occasion-slide__description/u);
-  assert.match(store, /product\?\.description/u);
-  assert.match(cleanCarouselCss, /grid-template-columns:\s*minmax\(0, 44%\) minmax\(0, 1fr\)/u);
-  assert.match(cleanCarouselCss, /maison-occasion-slide__description[\s\S]*?-webkit-line-clamp:\s*5/u);
-  assert.match(cleanCarouselCss, /grid-template-rows:\s*minmax\(560px, auto\)/u);
-  assert.match(cleanCarouselCss, /maison-occasion-slide__description\s*\{[\s\S]*?overflow:\s*visible/u);
-  assert.match(cleanCarouselCss, /@media \(max-width: 650px\)[\s\S]*?maison-occasion-slide__description[\s\S]*?display: none !important/u);
-  assert.ok(store.includes("imageOpen.dataset.imagePreview = originalCover"));
-  assert.ok(store.includes("() => activateSlide(activeSlideIndex + 1)"));
-  assert.ok(store.includes("4000"));
-  assert.ok(store.includes('pause.textContent = manuallyPaused ? "Reanudar" : "Pausar"'));
-  assert.ok(store.includes("new IntersectionObserver"));
-  assert.ok(store.includes('window.matchMedia?.("(prefers-reduced-motion: reduce)")'));
-  assert.doesNotMatch(store, /maison-occasion-tabs|occasionTabs|occasionDescriptions|renderGroup|buildDailyOccasionCopy/u);
-  assert.match(css, /\.maison-occasion-carousel__controls/u);
-  assert.match(css, /\.maison-occasion-carousel__position/u);
-  assert.match(css, /\.maison-occasion-carousel__pause/u);
-  assert.match(css, /\.maison-occasion-slide__occasion/u);
-  assert.match(css, /prefers-reduced-motion:reduce[\s\S]*?maison-occasion-slide/u);
-  assert.doesNotMatch(occasionCss, /maison-occasion-tabs|maison-occasion-tab/u);
-  assert.match(occasionCss, /\.maison-occasion-slide__image-open\s*\{/u);
-  const profileStart = css.indexOf(".maison-occasion-slide__profile {");
-  const profileEnd = css.indexOf(".maison-occasion-slide__occasion {", profileStart);
-  const profileStyle = css.slice(profileStart, profileEnd);
-  assert.match(profileStyle, /border-radius:0/u);
-  assert.doesNotMatch(profileStyle, /border-radius:999px/u);
-  assert.ok(html.includes('<option value="" selected>Todas</option>'));
-  assert.ok(html.includes("clean-fragrance-carousel-v1"));
-  assert.ok(html.includes("maison-jb-clean-fragrance-carousel.css?v=20261218-carousel-visibility-typography-v2"));
+  assert.match(html, /id="occasion-discovery-sections" class="aromatic-discovery"[^>]*hidden/u);
+  assert.match(store, /const sequence = buildOccasionCarouselSequence\(Array\.isArray\(products\) \? products : \[\]/u);
+  assert.match(store, /const recommendedProducts = sequence\.map\(entry => entry\.product\)\.filter\(Boolean\)/u);
+  assert.match(store, /renderMaisonImmersiveHero\(recommendedProducts,\s*\{\s*root: container/u);
+  assert.match(store, /container\.hidden = !rendered/u);
+  assert.match(immersive, /const mountRoot = root \|\| document\.querySelector\("#inicio"\)/u);
+  assert.match(immersive, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.match(immersive, /"ELEGÍ TU FRAGANCIA"/u);
+  assert.match(immersive, /"VER FRAGANCIA"/u);
+  assert.match(immersive, /onSelect\(text\(product\.slug\)\)/u);
+  assert.match(immersiveCss, /#occasion-discovery-sections\.aromatic-discovery\[data-hero-mode="carousel"\]/u);
+  assert.match(immersiveCss, /grid-template-columns: minmax\(0, \.92fr\) minmax\(0, 1\.08fr\)/u);
+  assert.match(immersiveCss, /object-fit: contain/u);
+  assert.doesNotMatch(store, /maison-occasion-slide|maison-occasion-carousel|dailyOccasionAutoplayTimer|dailyOccasionVisibilityHandler/u);
+  assert.match(store, /profileLabel\.textContent = "Perfil aromático"/u);
+  assert.match(store, /notesLabel\.textContent = "Notas olfativas"/u);
 });
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {
   const cardStart = store.indexOf("function renderProducts(");
