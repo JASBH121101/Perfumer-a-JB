@@ -113,6 +113,7 @@ export function renderMaisonImmersiveHero(products, {
 
   let activeIndex = 0;
   let pointerStart = null;
+  let suppressImageClickUntil = 0;
   const reducedMotionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
   let autoplayPaused = reducedMotionPreference;
   const autoplayToggle = makeButton("", "maison-immersive-toggle", () => {
@@ -235,8 +236,11 @@ export function renderMaisonImmersiveHero(products, {
     }
   });
   carousel.addEventListener("pointerdown", event => {
-    if (event.target instanceof Element && event.target.closest("button, a")) return;
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const imageTrigger = target?.closest(".maison-hero-slide__image-trigger");
+    if (target?.closest("button, a") && !imageTrigger) return;
     if (event.isPrimary === false || (event.pointerType === "mouse" && event.button !== 0)) return;
+    suppressImageClickUntil = 0;
     pointerStart = { x: event.clientX, y: event.clientY };
   });
   carousel.addEventListener("pointerup", event => {
@@ -245,9 +249,19 @@ export function renderMaisonImmersiveHero(products, {
     const deltaY = event.clientY - pointerStart.y;
     pointerStart = null;
     if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+    // A drag across the photo should change slides, not accidentally open the
+    // full-screen viewer when the browser dispatches its follow-up click.
+    suppressImageClickUntil = Date.now() + 700;
     activate(activeIndex + (deltaX < 0 ? 1 : -1));
   });
   carousel.addEventListener("pointercancel", () => { pointerStart = null; });
+  carousel.addEventListener("click", event => {
+    if (Date.now() >= suppressImageClickUntil) return;
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    if (!target?.closest(".maison-hero-slide__image-trigger")) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
 
   // Automatic rotation is user-controlled through the visible Pause/Play button.
   // The interval stays at 4.5 seconds; reduced-motion users start paused by default.
