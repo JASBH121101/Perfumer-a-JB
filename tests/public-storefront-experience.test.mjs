@@ -160,7 +160,9 @@ test("the existing discovery slot now hosts the minimal immersive carousel befor
   assert.match(html, /id="occasion-discovery-sections"[^>]*hidden/u);
   assert.ok(html.indexOf('id="occasion-discovery-sections"') > html.indexOf('class="catalog-tools"'));
   assert.ok(html.indexOf('id="occasion-discovery-sections"') < html.indexOf('id="product-grid"'));
-  assert.doesNotMatch(store, /buildOccasionCarouselSequence|maison-occasion-slide/u);
+  assert.match(store, /const sequence = buildOccasionCarouselSequence/u);
+  assert.match(store, /const recommendedProducts = sequence\.map\(entry => entry\.product\)\.filter\(Boolean\)/u);
+  assert.doesNotMatch(store, /maison-occasion-slide|maison-occasion-carousel/u);
   assert.doesNotMatch(explorer, /maison-occasion-slide/u);
 });
  
