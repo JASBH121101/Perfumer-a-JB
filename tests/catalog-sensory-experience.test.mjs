@@ -25,7 +25,7 @@ test("Storefront keeps search, origin, category, classification and availability
 
 test("immersive discovery carousel uses its own responsive stylesheet and contained bottle photography", async () => {
   const immersiveCss = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
-  assert.match(html, /storefront-immersive-fragrance-explorer\.css\?v=20261228-original-logo-discovery-carousel-v1/u);
+  assert.match(html, /storefront-immersive-fragrance-explorer\.css\?v=20261228-carousel-pause-photo-zoom-v2/u);
   assert.match(immersiveCss, /#occasion-discovery-sections\.aromatic-discovery\[data-hero-mode="carousel"\]/u);
   assert.match(immersiveCss, /\.maison-hero-slide__image\s*\{[\s\S]*?object-fit: contain/u);
   assert.match(immersiveCss, /@media \(max-width: 900px\)/u);
