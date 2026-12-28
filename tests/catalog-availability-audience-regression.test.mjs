@@ -115,5 +115,6 @@ test("product detail exposes a keyboard-accessible fullscreen photo trigger", as
   await page.render("photo-detail");
   assert.match(detail.innerHTML, /<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="https:\/\/images\.example\.test\/fragancia\.webp"/u);
   assert.match(detail.innerHTML, /aria-label="Ampliar fotografía de Fragancia principal · foto 1"/u);
-  assert.match(detail.innerHTML, /<img id="product-main-image" data-product-image-frame/u);
+  assert.match(detail.innerHTML, /<img id="product-main-image" src=/u);
+  assert.doesNotMatch(detail.innerHTML, /id="product-main-image"[^>]*data-product-image-frame/u);
 });
