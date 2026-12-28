@@ -29,7 +29,7 @@ test("the original MAISON JB lockup stays in the original hero slot at its origi
 });
 
 test("the full-width responsive correction removes the duplicated slogan and fills the available catalogue/product width", () => {
-  assert.match(storefrontHtml, /maison-jb-edge-to-edge-responsive\.css\?v=20261228-full-width-hero-catalog-product-v2/u);
+  assert.match(storefrontHtml, /maison-jb-edge-to-edge-responsive\.css\?v=20261228-full-width-hero-catalog-product-v4/u);
   assert.match(edgeCss, /#inicio\.hero\.hero-image\.hero-brand \.maison-hero-tagline\[data-brand-tagline\]/u);
   assert.match(edgeCss, /clip-path: inset\(50%\)/u);
   assert.match(edgeCss, /#catalogo\.catalog-section\s*\{[^}]*width: 100%[^}]*max-width: none/u);
