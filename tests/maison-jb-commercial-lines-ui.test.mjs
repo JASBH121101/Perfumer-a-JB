@@ -48,7 +48,11 @@ test("occasion recommendations keep Carousel Intelligence ordering and use the i
   assert.match(store, /const sequence = buildOccasionCarouselSequence\(Array\.isArray\(products\) \? products : \[\]/u);
   assert.match(store, /const recommendedProducts = sequence\.map\(entry => entry\.product\)\.filter\(Boolean\)/u);
   assert.match(store, /renderMaisonImmersiveHero\(recommendedProducts,\s*\{\s*root: container/u);
-  assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.match(explorer, /copy\.append\(eyebrow, title, price\)/u);
+  assert.match(explorer, /if \(olfactoryProfile\) copy\.append\(olfactoryProfile\)/u);
+  assert.match(explorer, /copy\.append\(cta\)/u);
+  assert.match(explorer, /maison-hero-slide__olfactory-profile/u);
+  assert.doesNotMatch(explorer, /topNotes|heartNotes|baseNotes|attributes\.olfactoryFamily/u);
   assert.match(explorer, /"VER FRAGANCIA"/u);
   assert.match(explorer, /getScene\(attributes\)/u);
   const cardStart = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
