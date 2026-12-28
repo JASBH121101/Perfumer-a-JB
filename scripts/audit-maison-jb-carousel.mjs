@@ -445,11 +445,11 @@ try {
           initial.copyChildren[0] === "maison-hero-slide__eyebrow" &&
           initial.copyChildren[1] === "maison-hero-slide__title" &&
           initial.copyChildren[2] === "maison-hero-slide__price" &&
-          initial.copyChildren[initial.olfactoryProfileVisible ? 3 : 3] ===
+          initial.copyChildren[3] ===
             (initial.olfactoryProfileVisible ? "maison-hero-slide__olfactory-profile" : "maison-hero-slide__cta") &&
           initial.copyChildren[initial.olfactoryProfileVisible ? 4 : 3] === "maison-hero-slide__cta",
         olfactoryProfileUsesOnlyCompactAromaticLabels: !initial.olfactoryProfileVisible ||
-          /^PERFIL OLFATIVO\\s+[A-ZÁÉÍÓÚÜÑ\\s·]+$/u.test(initial.olfactoryProfileText),
+          /^PERFIL OLFATIVO\s+[\p{L}\s·]+$/iu.test(initial.olfactoryProfileText),
         olfactoryProfileStaysInsideCopy: !initial.olfactoryProfileVisible ||
           (initial.olfactoryProfileInsideCopy && initial.olfactoryProfileFontSize >= 7),
         fragranceCTAVisible: initial.ctaVisible && initial.ctaText === "VER FRAGANCIA" && initial.ctaInsideCopy,
