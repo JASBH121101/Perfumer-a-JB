@@ -31,6 +31,7 @@ const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-pha
 const desktopStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const globalThemeCss = readFileSync(new URL("../public/assets/catalog-global-theme.css", import.meta.url), "utf8");
+const immersiveProductCss = readFileSync(new URL("../public/assets/immersive-product-experience.css", import.meta.url), "utf8");
 const relatedPhotoAndHeadingCss = readFileSync(new URL("../public/assets/catalog-related-photo-and-heading-fix.css", import.meta.url), "utf8");
 const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
@@ -699,6 +700,7 @@ test("product detail uses a sticky larger desktop gallery and readable light-mod
   assert.match(shopifyCss, /\.product-olfactory-note p\s*\{[^}]*font-size: 14px/u);
   assert.match(globalThemeCss, /html\[data-theme="light"\][\s\S]*?\.product-detail-tags span,[\s\S]*?\.product-sensory-family[\s\S]*?color: #4D361A !important/u);
   assert.match(globalThemeCss, /html\[data-theme="light"\][\s\S]*?\.product-olfactory-note p\s*\{[^}]*color: #4B4035 !important/u);
+  assert.match(immersiveProductCss, /#product-page \.product-detail-description\s*\{[^}]*font-size: 16px;/u);
 });
 
 test("catalog and detail photography use a full portrait frame with no blurred duplicate or side bars", () => {
