@@ -129,3 +129,15 @@ test("the pull-request workflow runs the original-logo and discovery-carousel br
   assert.match(block, /scripts\/audit-maison-jb-carousel\.mjs/u);
   assert.match(block, /maison-jb-immersive-hero\.json/u);
 });
+
+
+test("carousel audit verifies the pause button, clickable product photo and full-screen zoom interaction", () => {
+  assert.match(audit, /pauseControlVisible/u);
+  assert.match(audit, /pauseButtonTogglesAutoplay/u);
+  assert.match(audit, /imageOpensFullscreenViewer/u);
+  assert.match(audit, /fullscreenViewerZoomsProductPhoto/u);
+  assert.match(audit, /product-image-lightbox__zoom-in/u);
+  assert.match(audit, /maison-immersive-toggle/u);
+  assert.match(explorer, /data-image-preview/u);
+  assert.match(explorer, /autoplayPaused/u);
+});
