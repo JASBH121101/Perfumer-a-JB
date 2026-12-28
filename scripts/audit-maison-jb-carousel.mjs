@@ -355,6 +355,8 @@ try {
           heroSlideDisplay: heroSlideStyle?.display || "",
           heroMediaBounds: heroMediaRect ? { top: heroMediaRect.top, bottom: heroMediaRect.bottom, left: heroMediaRect.left, right: heroMediaRect.right, width: heroMediaRect.width, height: heroMediaRect.height } : null,
           heroCopyBounds: heroCopyRect ? { top: heroCopyRect.top, bottom: heroCopyRect.bottom, left: heroCopyRect.left, right: heroCopyRect.right, width: heroCopyRect.width, height: heroCopyRect.height } : null,
+          heroCopyContentFits: Boolean(heroCopy && heroCopy.scrollHeight <= heroCopy.clientHeight + 2),
+          heroCtaBottom: heroCopy?.querySelector(".maison-hero-slide__cta")?.getBoundingClientRect().bottom || 0,
           heroSlidesHostBottom: heroSlidesHostRect?.bottom || 0,
           heroControlsPosition: heroControlsStyle?.position || "",
           heroControlsTop: heroControls?.getBoundingClientRect().top || 0,
@@ -491,6 +493,10 @@ try {
           initial.heroCopyBounds && initial.heroMediaBounds &&
           initial.heroCopyBounds.top >= initial.heroMediaBounds.top - 2 &&
           initial.heroCopyBounds.bottom <= initial.heroMediaBounds.bottom + 2
+        ),
+        desktopHeroContentAndCTAStayVisible: initial.viewportWidth <= 900 || Boolean(
+          initial.heroCopyContentFits && initial.heroCtaBottom > 0 &&
+          initial.heroCtaBottom <= (initial.heroCopyBounds?.bottom || 0) + 1
         ),
         mobileBrandHeroUsesCompactHeight: initial.viewportWidth > 650 || (initial.heroHeight <= initial.viewportHeight * 1.2 && initial.imageHeight <= initial.viewportHeight * 0.62),
         heroPrecedesCatalog: initial.heroBeforeCatalog && initial.catalogStartsAfterHero,
