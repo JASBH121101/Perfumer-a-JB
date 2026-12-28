@@ -1035,3 +1035,76 @@
     font-size: 22px !important;
   }
 }
+
+
+/* Desktop slide uses a bounded two-column grid. The copy scrolls within its
+   own stage if a long product description is configured; it cannot stretch
+   the entire carousel or collide with the bottle and navigation controls. */
+@media (min-width: 901px) {
+  #inicio[data-hero-mode="carousel"] .maison-immersive-slides {
+    display: grid !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    width: 100%;
+    height: 100%;
+    min-height: 520px;
+    max-height: none;
+    overflow: hidden;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide {
+    display: grid !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    overflow: hidden;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide[hidden] {
+    display: none !important;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    align-self: stretch;
+    width: 100%;
+    max-width: 680px;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: clamp(26px, 3.2vw, 58px) clamp(22px, 3.8vw, 64px) clamp(64px, 7.2vh, 88px) clamp(28px, 5vw, 82px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    align-self: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    padding: clamp(24px, 3.4vw, 52px) clamp(26px, 5vw, 74px) 72px 16px;
+    overflow: hidden;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__image {
+    width: min(100%, 680px);
+    height: min(58svh, 590px);
+    min-height: 0;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
+}
