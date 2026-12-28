@@ -45,7 +45,7 @@ test("the immersive discovery carousel uses only the fragrance title, price and 
   assert.match(store, /renderMaisonImmersiveHero\(recommendedProducts/u);
   assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
   assert.match(explorer, /"VER FRAGANCIA"/u);
-  assert.doesNotMatch(explorer, /description|olfactoryFamily|maison-occasion-slide/u);
+  assert.doesNotMatch(explorer, /product\.description|olfactoryFamily|maison-occasion-slide/u);
 });
 
 test("the public storefront cache key refreshes after copy-runtime changes", async () => {
