@@ -314,6 +314,10 @@ try {
           ctaInsideCopy: Boolean(copyRect && ctaRect && ctaRect.bottom <= copyRect.bottom + 1),
           ctaFontSize: Number.parseFloat(ctaStyle?.fontSize || "0"),
           selectorLabel: selector?.querySelector(".maison-immersive-selector__label")?.textContent?.trim() || "",
+          selectorLabelFontSize: Number.parseFloat(selector?.querySelector(".maison-immersive-selector__label")
+            ? getComputedStyle(selector.querySelector(".maison-immersive-selector__label")).fontSize : "0"),
+          eyebrowFontSize: Number.parseFloat(activeSlide?.querySelector(".maison-hero-slide__eyebrow")
+            ? getComputedStyle(activeSlide.querySelector(".maison-hero-slide__eyebrow")).fontSize : "0"),
           selectorCount: selectorButtons.length,
           selectorBounds: rect(selectorRect),
           controlsBounds: rect(controlsRect),
@@ -366,6 +370,9 @@ try {
           initial.copyChildren[2] === "maison-hero-slide__price" &&
           initial.copyChildren[3] === "maison-hero-slide__cta",
         fragranceCTAVisible: initial.ctaVisible && initial.ctaText === "VER FRAGANCIA" && initial.ctaInsideCopy,
+        fragranceCTAReadable: initial.ctaFontSize >= 11,
+        selectorLabelReadable: initial.selectorLabelFontSize >= 9,
+        carouselEyebrowReadable: initial.eyebrowFontSize >= 8,
         controlsStayInsideCarousel: initial.carouselContentFits,
         mobileHeroUsesBalancedSideBySideLayout: initial.viewportWidth > 900 || Boolean(
           initial.copyBounds && initial.mediaBounds &&
