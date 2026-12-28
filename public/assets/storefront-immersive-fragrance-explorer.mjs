@@ -42,15 +42,17 @@ function makeButton(label, className, action) {
 }
 
 export function renderMaisonImmersiveHero(products, {
+  root = null,
   getImageUrl,
   formatPrice = () => "",
   getScene = () => "",
   onSelect = () => {},
 } = {}) {
-  const hero = document.querySelector("#inicio");
-  const staticContent = $(hero, "[data-hero-static]");
-  const carousel = $(hero, "[data-hero-carousel]");
-  if (!hero || !staticContent || !carousel) return false;
+  const mountRoot = root || document.querySelector("#inicio");
+  const isBrandHero = mountRoot?.id === "inicio";
+  const staticContent = isBrandHero ? $(mountRoot, "[data-hero-static]") : null;
+  let carousel = isBrandHero ? $(mountRoot, "[data-hero-carousel]") : null;
+  if (!mountRoot || (isBrandHero && (!staticContent || !carousel))) return false;
 
   const items = (Array.isArray(products) ? products : [])
     .filter(product => product && text(product.slug) && text(product.name))
@@ -59,17 +61,32 @@ export function renderMaisonImmersiveHero(products, {
     .slice(0, 8);
 
   if (items.length < 2) {
-    carousel.hidden = true;
-    carousel.replaceChildren();
-    staticContent.hidden = false;
-    delete hero.dataset.heroMode;
+    if (isBrandHero) {
+      carousel.hidden = true;
+      carousel.replaceChildren();
+      staticContent.hidden = false;
+      mountRoot.dataset.heroMode = "static";
+    } else {
+      mountRoot.replaceChildren();
+      mountRoot.hidden = true;
+      delete mountRoot.dataset.heroMode;
+    }
     return false;
   }
 
-  carousel.replaceChildren();
-  staticContent.hidden = true;
-  carousel.hidden = false;
-  hero.dataset.heroMode = "carousel";
+  if (isBrandHero) {
+    carousel.replaceChildren();
+    staticContent.hidden = true;
+    carousel.hidden = false;
+    mountRoot.dataset.heroMode = "carousel";
+  } else {
+    mountRoot.replaceChildren();
+    mountRoot.hidden = false;
+    mountRoot.dataset.heroMode = "carousel";
+    carousel = makeElement("div", "maison-hero-carousel");
+    carousel.hidden = false;
+    mountRoot.append(carousel);
+  }
   carousel.setAttribute("role", "region");
   carousel.setAttribute("aria-roledescription", "carrusel");
   carousel.setAttribute("aria-label", "Carrusel destacado de fragancias MAISON JB");
@@ -214,8 +231,8 @@ export function renderMaisonImmersiveHero(products, {
   carousel.addEventListener("pointercancel", () => { pointerStart = null; });
 
   carousel.append(slidesHost, selector, controls);
-  const existingTitle = staticContent.querySelector(".hero-image-art");
-  if (existingTitle) existingTitle.alt = "MAISON JB — " + text(items[0].product.name);
+  const existingTitle = staticContent?.querySelector(".hero-image-art");
+  if (existingTitle) existingTitle.alt = "MAISON JB. Tu estilo, tu esencia.";
   return true;
 }
 
