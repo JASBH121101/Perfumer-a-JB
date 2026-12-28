@@ -60,7 +60,7 @@ test("related product cards show the saved audience and prioritize matching audi
     getCatalogProducts: () => [product, other, related],
     onAddToOrder() {},
     shareProduct: async () => {},
-    frameProductImages() {},
+    frameProductImages() { frameCalls += 1; },
     onOpenProduct() {},
   });
   await page.render("source");
@@ -93,6 +93,7 @@ test("product detail exposes a keyboard-accessible fullscreen photo trigger", as
     images: [{ path: "https://images.example.test/fragancia.webp" }], tags: [],
   };
   const detail = { innerHTML: "", querySelectorAll() { return []; } };
+  let frameCalls = 0;
   const page = initializeProductDetailPage({
     $: selector => selector === "#product-detail" ? detail : null,
     request: async () => ({ product }),
@@ -115,5 +116,7 @@ test("product detail exposes a keyboard-accessible fullscreen photo trigger", as
   await page.render("photo-detail");
   assert.match(detail.innerHTML, /<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="https:\/\/images\.example\.test\/fragancia\.webp"/u);
   assert.match(detail.innerHTML, /aria-label="Ampliar fotografía de Fragancia principal · foto 1"/u);
-  assert.match(detail.innerHTML, /<img id="product-main-image" data-product-image-frame/u);
+  assert.match(detail.innerHTML, /<img id="product-main-image" src=/u);
+  assert.doesNotMatch(detail.innerHTML, /id="product-main-image"[^>]*data-product-image-frame/u);
+  assert.equal(frameCalls, 0, "The detail image must bypass automatic subject zoom.");
 });

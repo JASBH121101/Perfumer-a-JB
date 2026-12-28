@@ -85,7 +85,7 @@ test("MAISON JB mobile master logo keeps its natural ratio on short-height scree
   assert.ok(edgeToEdgeCss.includes("height: auto !important;"));
   assert.ok(edgeToEdgeCss.includes("max-height: none !important;"));
   assert.ok(edgeToEdgeCss.includes("aspect-ratio: 4572 / 3308;"));
-  assert.ok(html.includes("full-width-hero-catalog-product-v5"));
+  assert.ok(html.includes("full-width-hero-catalog-product-v7"));
 });
   assert.ok(edgeToEdgeCss.includes("width:min(100%,330px,calc(29svh * 1.382)) !important;"));
   assert.ok(edgeToEdgeCss.includes("max-height:none !important;"));
@@ -97,5 +97,5 @@ test("MAISON JB edge-to-edge discovery uses the exact catalogue content gutter",
   assert.ok(edgeToEdgeCss.includes("padding-inline:clamp(6px,1.1vw,16px) !important;"));
   assert.ok(edgeToEdgeCss.includes("width: calc(100% + var(--maison-content-gutter) + var(--maison-content-gutter));"));
   assert.ok(edgeToEdgeCss.includes("margin-inline: calc(-1 * var(--maison-content-gutter));"));
-  assert.ok(html.includes("maison-jb-edge-to-edge-responsive.css?v=20261228-full-width-hero-catalog-product-v5"));
+  assert.ok(html.includes("maison-jb-edge-to-edge-responsive.css?v=20261228-full-width-hero-catalog-product-v7"));
 });
