@@ -285,3 +285,22 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Product attributes use a balanced two-column masonry flow so short cards
+   never leave the tall-card-sized holes visible in the mobile detail view. */
+#product-page .product-detail-summary .detail-attributes {
+  display: block;
+  column-count: 2;
+  column-gap: 12px;
+  column-fill: balance;
+}
+
+#product-page .product-detail-summary .detail-attributes > div {
+  display: inline-block;
+  width: 100%;
+  margin: 0 0 12px;
+  vertical-align: top;
+  break-inside: avoid;
+  box-sizing: border-box;
+}
