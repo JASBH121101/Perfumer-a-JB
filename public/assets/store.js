@@ -432,6 +432,7 @@ function renderMaisonHeroCarousel(products = []) {
   return renderMaisonImmersiveHero(products, {
     getImageUrl: image => publicImageUrl(image),
     formatPrice: priceText,
+    getScene: attributes => getPrimaryAromaticScene(attributes),
     onSelect: slug => showDetail(slug),
   });
 }
