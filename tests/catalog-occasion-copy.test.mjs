@@ -43,7 +43,11 @@ test("the immersive discovery carousel uses only the fragrance title, price and 
   const explorer = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(store, /catalog-occasion-copy\.mjs|buildOccasionProductCopyText/u);
   assert.match(store, /renderMaisonImmersiveHero\(recommendedProducts/u);
-  assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.match(explorer, /copy\.append\(eyebrow, title, price\)/u);
+  assert.match(explorer, /if \(olfactoryProfile\) copy\.append\(olfactoryProfile\)/u);
+  assert.match(explorer, /copy\.append\(cta\)/u);
+  assert.match(explorer, /maison-hero-slide__olfactory-profile/u);
+  assert.doesNotMatch(explorer, /topNotes|heartNotes|baseNotes|attributes\.olfactoryFamily/u);
   assert.match(explorer, /"VER FRAGANCIA"/u);
   assert.doesNotMatch(explorer, /product\.description|olfactoryFamily|maison-occasion-slide/u);
 });
