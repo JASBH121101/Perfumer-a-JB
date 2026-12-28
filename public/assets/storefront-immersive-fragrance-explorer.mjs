@@ -230,6 +230,19 @@ export function renderMaisonImmersiveHero(products, {
   });
   carousel.addEventListener("pointercancel", () => { pointerStart = null; });
 
+  // Advance automatically every 4.5 seconds, but never interrupt an active
+  // interaction or override a reduced-motion preference.
+  carousel.dataset.autoplayInterval = "4500";
+  const autoplayTimer = window.setInterval(() => {
+    if (!carousel.isConnected) {
+      window.clearInterval(autoplayTimer);
+      return;
+    }
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+    if (document.hidden || reducedMotion || carousel.matches(":hover") || carousel.querySelector(":focus-visible")) return;
+    activate(activeIndex + 1);
+  }, 4500);
+
   carousel.append(slidesHost, selector, controls);
   const existingTitle = staticContent?.querySelector(".hero-image-art");
   if (existingTitle) existingTitle.alt = "MAISON JB. Tu estilo, tu esencia.";
