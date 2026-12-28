@@ -47,7 +47,11 @@ test("final responsive layout hides duplicate hero copy and removes nested produ
   assert.ok(edgeCss.includes("width:100% !important"));
   assert.ok(edgeCss.includes("#product-page .detail-gallery-main > #product-main-image"));
   assert.ok(edgeCss.includes("object-fit:contain !important"));
-  assert.ok(edgeCss.includes("width:min(74vw,330px) !important"));
+  assert.ok(edgeCss.includes("width:min(100%,330px,calc(29svh * 1.382)) !important"));
+  assert.ok(edgeCss.includes("height:auto !important"));
+  assert.ok(edgeCss.includes("max-height:none !important"));
+  assert.ok(edgeCss.includes("aspect-ratio:4572 / 3308"));
+  assert.ok(!edgeCss.includes("max-height:29svh !important"));
   assert.ok(edgeCss.includes("padding-inline:clamp(6px,1.1vw,16px) !important"));
 });
 
