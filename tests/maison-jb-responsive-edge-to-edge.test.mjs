@@ -15,7 +15,7 @@ test("the compact hero keeps the original master SVG and visually hides its dupl
 
 test("the edge-to-edge stylesheet loads after every existing storefront presentation layer", () => {
   const lastImmersive = html.indexOf("storefront-immersive-fragrance-explorer.css");
-  const edgeLayer = html.indexOf("maison-jb-edge-to-edge-responsive.css?v=20261228-full-width-hero-catalog-product-v4");
+  const edgeLayer = html.indexOf("maison-jb-edge-to-edge-responsive.css?v=20261228-full-width-hero-catalog-product-v5");
   assert.ok(lastImmersive >= 0);
   assert.ok(edgeLayer > lastImmersive);
   assert.ok(edgeLayer > html.indexOf("immersive-product-experience.css"));
