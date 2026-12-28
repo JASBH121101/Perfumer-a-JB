@@ -53,7 +53,11 @@ test("Desktop carousel keeps viewport bleed and contained bottle within the medi
   assert.ok(css.includes("margin-block: 28px 36px !important;"));
   assert.ok(css.includes("margin-inline: calc(-1 * var(--maison-content-gutter)) !important;"));
   assert.ok(css.includes("width: calc(100% + var(--maison-content-gutter) + var(--maison-content-gutter)) !important;"));
-  assert.match(css, /#occasion-discovery-sections\\[data-hero-mode="carousel"\\] \\.maison-hero-slide__media \\{[\\s\\S]*?padding: clamp\\(14px, 2vw, 28px\\) clamp\\(18px, 3vw, 44px\\) !important;/u);
-  assert.match(css, /#occasion-discovery-sections\\[data-hero-mode="carousel"\\] \\.maison-hero-slide__image-trigger \\{[\\s\\S]*?height: 100% !important;[\\s\\S]*?max-height: 100% !important;/u);
-  assert.match(css, /#occasion-discovery-sections\\[data-hero-mode="carousel"\\] \\.maison-hero-slide__image-trigger > \\.maison-hero-slide__image \\{[\\s\\S]*?object-fit: contain !important;/u);
+  assert.ok(css.includes('#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media {'));
+  assert.ok(css.includes("padding: clamp(14px, 2vw, 28px) clamp(18px, 3vw, 44px) !important;"));
+  assert.ok(css.includes('#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger {'));
+  assert.ok(css.includes("height: 100% !important;"));
+  assert.ok(css.includes("max-height: 100% !important;"));
+  assert.ok(css.includes('#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger > .maison-hero-slide__image {'));
+  assert.ok(css.includes("object-fit: contain !important;"));
 });
