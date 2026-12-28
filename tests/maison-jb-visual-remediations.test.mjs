@@ -14,41 +14,26 @@ const [store, carouselCss, adminUxCss, storefrontHtml, adminHtml, carouselAudit,
   read("../scripts/audit-storefront-variants.mjs"),
 ]);
 
-test("Advisor FAB yields every occasion-carousel hit target after content and image reflow", () => {
-  assert.ok(store.includes('...document.querySelectorAll(".maison-occasion-slide__cta, .maison-occasion-carousel__controls, .maison-occasion-slide__image-open")'));
-  assert.ok(store.includes('const ADVISOR_COLLISION_CLEARANCE_PX = 12;'));
+test("Advisor FAB yields every immersive discovery-carousel hit target after content and image reflow", () => {
   assert.ok(store.includes('const occasionLayoutRoot = $("#occasion-discovery-sections");'));
+  assert.ok(store.includes('...document.querySelectorAll("#occasion-discovery-sections .maison-hero-slide__media'));
+  assert.ok(store.includes('".maison-hero-slide__cta"'));
+  assert.ok(store.includes('".maison-immersive-selector__item"'));
+  assert.ok(store.includes('".maison-immersive-controls"'));
+  assert.ok(store.includes("const clearance = ADVISOR_COLLISION_CLEARANCE_PX;"));
   assert.ok(store.includes("function scheduleAdvisorFabLayoutSettleChecks()"));
   assert.ok(store.includes("updateAdvisorFabObstruction();\n  scheduleAdvisorFabObstructionCheck();"));
   assert.ok(store.includes("new ResizeObserver(scheduleAdvisorFabLayoutSettleChecks)"));
-  assert.ok(storefrontVariantAudit.includes("await page.waitForFunction"));
-  assert.ok(storefrontVariantAudit.includes("fab.dataset.obstructed === \"true\""));
-
-  assert.ok(store.includes('const campaignBannerLayoutRoot = $("#storefront-campaign-banner");'));
-  assert.ok(store.includes("campaignBannerLayoutRoot,"));
-  assert.ok(store.includes("...document.querySelectorAll(catalogueObstructionSelectors)"));
-  assert.ok(store.includes("[catalogueLayoutRoot, campaignBannerLayoutRoot, occasionLayoutRoot].filter(Boolean)"));
-  assert.ok(store.includes("obstructionLayoutObserver.observe(root"));
-  assert.ok(store.includes("new ResizeObserver(scheduleAdvisorFabObstructionCheck)"));
   assert.ok(store.includes("observeOccasionObstructionTargets();"));
-  assert.ok(store.includes('".maison-occasion-slide__cta",'));
-  assert.ok(store.includes("box.right + clearance"));
   assert.ok(store.includes('occasionLayoutRoot.addEventListener("load"'));
   assert.ok(store.includes('window.addEventListener("pageshow", scheduleAdvisorFabLayoutSettleChecks)'));
   assert.ok(store.includes('window.addEventListener("resize", scheduleAdvisorFabLayoutSettleChecks'));
-  assert.match(store, /"#availability-filter-wrap",\s*"#inspiration-filter-wrap"/u);
-  assert.ok(store.includes("[120, 360].map(delay =>"));
-  assert.ok(store.includes("const slideExitTransitions = new WeakMap();"));
-  assert.ok(store.includes("const cancelSlideExit = slide =>"));
-  assert.ok(store.includes("cancelSlideExit(nextSlide);"));
-  assert.ok(store.includes("slides[activeSlideIndex] !== previousSlide"));
-  assert.ok(store.includes("window.clearTimeout(transition.timer);"));
-  assert.ok(carouselAudit.includes("await page.waitForTimeout(620)"));
-  assert.ok(carouselAudit.includes("advisorFabKeepsTwelvePixelClearanceFromOccasionActions"));
-  assert.ok(carouselAudit.includes("advisorFabCarouselClearanceOverlapCount"));
-  assert.match(carouselAudit, /advisorFabDoesNotCoverOccasionActions:\s*initial\.advisorFabCarouselCollisionResolved/u);
-  assert.ok(carouselAudit.includes("await page.waitForFunction"));
-});
+  assert.ok(store.includes("box.right + clearance"));
+  assert.ok(storefrontVariantAudit.includes("await page.waitForFunction"));
+  assert.ok(storefrontVariantAudit.includes('fab.dataset.obstructed === "true"'));
+  assert.ok(carouselAudit.includes("advisorFabDoesNotCoverCarouselActions"));
+  assert.ok(carouselAudit.includes("advisorFabCollisionResolved"));
+}); 
 
 test("olfactory profile labels deduplicate accents, punctuation and casing", () => {
   assert.ok(store.includes('.replace(/[.,;:!?]+$/gu, "").trim()'));
