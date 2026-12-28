@@ -1,31 +1,64 @@
-/* MAISON JB — interactive fragrance explorer, inspired by the reference experience.
-   The hero is data-driven; the catalog and commercial flows remain unchanged. */
+/* MAISON JB — storefront fragrance carousel + product-detail explorer.
+   Loaded after the legacy storefront sheets. One source of truth for the hero.
+   Layout order: brand promise -> slide stage -> selector -> controls. */
 
 #inicio.hero.hero-image.hero-brand[data-hero-mode="carousel"] {
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: start;
+  justify-items: stretch;
   width: 100%;
   height: auto;
   min-height: 0;
+  max-height: none;
   margin: 0;
-  padding: 0;
-  overflow: hidden;
+  padding: clamp(15px, 2.4vw, 25px) 0 0;
+  aspect-ratio: auto;
+  overflow: visible;
+  isolation: isolate;
   background: #0B0B0D;
+  color: #F3EEE9;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-hero-static {
-  display: none !important;
+  display: none;
+}
+
+#inicio[data-hero-mode="carousel"] .maison-hero-tagline {
+  display: block;
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(18px, 4vw, 52px) clamp(12px, 1.7vw, 20px);
+  color: #D7BD67;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(25px, 3.2vw, 42px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  text-align: center;
+  text-wrap: balance;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
-  grid-template-rows: minmax(520px, min(76svh, 760px)) auto;
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(500px, min(68svh, 720px)) auto auto;
   align-items: stretch;
-  isolation: isolate;
   width: 100%;
+  min-width: 0;
   min-height: 0;
+  margin: 0;
   overflow: hidden;
+  isolation: isolate;
   border: 0;
   border-block: 1px solid rgba(212,175,55,.32);
   background:
@@ -36,38 +69,33 @@
   transition: background 420ms ease;
 }
 
-#inicio[data-hero-mode="carousel"] .maison-hero-slide {
-  display: contents;
-}
-
-/* The slides wrapper is its own grid: display:contents slides must participate
-   in this grid, not flow in a normal block context. Keep the selector above media. */
 #inicio[data-hero-mode="carousel"] .maison-immersive-slides {
   display: grid;
-  grid-column: 1 / -1;
+  grid-column: 1;
   grid-row: 1;
-  grid-template-columns: inherit;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  position: relative;
-  z-index: 1;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-#inicio[data-hero-mode="carousel"] .maison-immersive-selector {
-  position: relative;
-  z-index: 8;
-  pointer-events: auto;
+#inicio[data-hero-mode="carousel"] .maison-hero-slide {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
 }
-
-#inicio[data-hero-mode="carousel"] .maison-immersive-selector__items,
-#inicio[data-hero-mode="carousel"] .maison-immersive-selector__item {
-  position: relative;
-  z-index: 9;
-  pointer-events: auto;
-}
-
 
 #inicio[data-hero-mode="carousel"] .maison-hero-slide[hidden] {
   display: none !important;
@@ -76,105 +104,71 @@
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
   grid-column: 1;
   grid-row: 1;
-  align-self: center;
-  max-width: 650px;
-  padding: clamp(38px, 6vw, 94px) clamp(26px, 5vw, 76px) 86px clamp(24px, 7vw, 112px);
-  animation: maison-immersive-copy-in 520ms cubic-bezier(.2,.7,.25,1) both;
+  align-self: stretch;
+  width: 100%;
+  max-width: 680px;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: clamp(22px, 2.3vw, 32px) clamp(20px, 2.6vw, 38px) clamp(28px, 4vh, 46px) clamp(26px, 3.8vw, 52px);
+  overflow: hidden;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
-  margin: 0 0 22px;
+  margin: 0 0 12px;
   color: #D4AF37;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: .24em;
-  line-height: 1.5;
+  letter-spacing: .19em;
+  line-height: 1.45;
   text-transform: uppercase;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
-  max-width: 11ch;
+  max-width: 13ch;
   margin: 0;
   color: #F6F0EA;
   font-family: "Bodoni MT", "Didot", "Times New Roman", Georgia, serif;
-  font-size: clamp(48px, 5.5vw, 84px);
+  font-size: clamp(44px, 4.7vw, 68px);
   font-weight: 500;
-  letter-spacing: -.045em;
+  letter-spacing: -.04em;
   line-height: .98;
   text-wrap: balance;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__brand {
-  margin: 20px 0 0;
-  color: #D7C7CA;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__description {
-  max-width: 46ch;
-  margin: 22px 0 0;
-  color: #C7BBC0;
-  font-size: clamp(14px, 1.12vw, 16px);
-  line-height: 1.8;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__profiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__profile {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 5px 10px;
-  border: 1px solid rgba(212,175,55,.42);
-  border-radius: 999px;
-  color: #E8D9B7;
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: .05em;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__notes {
-  max-width: 52ch;
-  margin: 18px 0 0;
-  color: #D4AF37;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: .08em;
-  line-height: 1.6;
+  overflow-wrap: normal;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__price {
-  margin: 20px 0 0;
-  color: #F5E6BE;
-  font-size: clamp(21px, 2vw, 28px);
+  margin: 14px 0 0;
+  color: #E7D39A;
+  font-size: clamp(20px, 2vw, 25px);
   font-weight: 700;
   letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 50px;
-  margin-top: 24px;
-  padding: 0 28px;
+  min-width: 148px;
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 0 20px;
   border: 1px solid #D4AF37;
+  border-radius: 2px;
   background: #D4AF37;
   color: #111114;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 850;
-  letter-spacing: .12em;
+  letter-spacing: .09em;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition: background .2s ease, color .2s ease, transform .2s ease;
 }
@@ -185,37 +179,25 @@
   border-color: #E6C96F;
 }
 
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
-  display: inline-flex;
-  min-height: 50px;
-  align-items: center;
-  margin: 24px 0 0 20px;
-  color: #D5C9CC;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .10em;
-  text-decoration: underline;
-  text-decoration-color: rgba(212,175,55,.5);
-  text-underline-offset: 5px;
-}
-
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
   position: relative;
   z-index: 1;
+  display: grid;
   grid-column: 2;
   grid-row: 1;
-  display: grid;
   place-items: center;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
-  padding: clamp(24px, 4vw, 58px) clamp(28px, 6vw, 90px) 72px 20px;
+  padding: clamp(24px, 3.4vw, 52px) clamp(26px, 5vw, 74px) 34px 16px;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--maison-fragrance-tone, #8D5264) 26%, transparent), transparent 55%);
 }
 
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__glow {
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   width: min(70%, 520px);
   aspect-ratio: 1;
   border-radius: 50%;
@@ -227,6 +209,7 @@
 
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__media::after {
   position: absolute;
+  z-index: 0;
   inset: 10% 8%;
   border: 1px solid rgba(212,175,55,.18);
   content: "";
@@ -239,65 +222,88 @@
   display: block;
   width: min(100%, 680px);
   height: min(58svh, 590px);
-  min-height: 360px;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
   object-fit: contain;
   object-position: center;
-  filter: drop-shadow(0 28px 42px rgba(0,0,0,.46));
+  filter: drop-shadow(0 24px 36px rgba(0,0,0,.38));
   user-select: none;
-  animation: maison-immersive-bottle-in 700ms cubic-bezier(.2,.7,.25,1) both;
+  animation: maison-immersive-bottle-in 650ms cubic-bezier(.2,.7,.25,1) both;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__signature {
   position: absolute;
   z-index: 2;
-  right: clamp(28px, 5vw, 72px);
-  bottom: 30px;
+  right: clamp(18px, 3vw, 38px);
+  bottom: 14px;
   color: rgba(236,219,184,.58);
   font-family: Georgia, serif;
-  font-size: 10px;
-  letter-spacing: .34em;
+  font-size: 9px;
+  letter-spacing: .28em;
+  pointer-events: none;
+}
+
+/* The removed descriptive blocks stay hidden if older cached markup is served. */
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__brand,
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__description,
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__profiles,
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__notes,
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
+  display: none;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-selector {
-  grid-column: 1 / -1;
-  grid-row: 2;
+  position: relative;
+  z-index: 3;
   display: grid;
-  gap: 10px;
-  padding: 15px clamp(20px, 4.5vw, 72px) 20px;
+  grid-column: 1;
+  grid-row: 2;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 13px clamp(16px, 3.5vw, 40px) 12px;
   border-top: 1px solid rgba(212,175,55,.16);
-  background: rgba(7,7,9,.52);
+  background: rgba(7,7,9,.72);
+  pointer-events: auto;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-selector__label {
   margin: 0;
   color: #B7A9AD;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 850;
-  letter-spacing: .17em;
-  line-height: 1.4;
+  letter-spacing: .16em;
+  line-height: 1.5;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-selector__items {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  width: 100%;
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scrollbar-width: thin;
   scrollbar-color: rgba(212,175,55,.42) transparent;
-  padding: 2px 0 7px;
+  padding: 2px 0 6px;
+  -webkit-overflow-scrolling: touch;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-selector__item {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
   min-height: 38px;
-  padding: 8px 14px;
+  padding: 7px 12px;
   border: 1px solid rgba(212,175,55,.24);
   border-radius: 2px;
   background: rgba(255,255,255,.025);
   color: #D8CDD0;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 750;
   letter-spacing: .035em;
   cursor: pointer;
@@ -313,30 +319,36 @@
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-controls {
-  position: absolute;
-  z-index: 5;
-  right: clamp(20px, 4.5vw, 72px);
-  bottom: 104px;
+  position: relative;
+  z-index: 3;
   display: flex;
+  grid-column: 1;
+  grid-row: 3;
   align-items: center;
+  justify-content: center;
   gap: 12px;
-  pointer-events: none;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 14px 10px;
+  border-top: 1px solid rgba(212,175,55,.10);
+  background: rgba(7,7,9,.72);
+  pointer-events: auto;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-arrow {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 1px solid rgba(212,175,55,.62);
   border-radius: 50%;
   background: rgba(12,11,13,.78);
   color: #E3C875;
-  font-size: 25px;
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
-  pointer-events: auto;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-arrow:hover {
@@ -348,7 +360,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  pointer-events: auto;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-dot {
@@ -362,14 +373,14 @@
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-dot[aria-current="true"] {
-  width: 24px;
+  width: 22px;
   border-radius: 10px;
   background: #D4AF37;
 }
 
 #inicio[data-hero-mode="carousel"] .maison-immersive-counter {
   color: #EAD9B5;
-  font-size: 11px;
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
   letter-spacing: .1em;
 }
@@ -379,20 +390,19 @@
 #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta:focus-visible,
 .storefront-fragrance-nav button:focus-visible {
   outline: 2px solid #D4AF37;
-  outline-offset: 4px;
+  outline-offset: 3px;
 }
 
-#inicio[data-hero-mode="carousel"] .maison-hero-slide.is-entering .maison-hero-slide__image {
-  animation: maison-immersive-bottle-in 580ms cubic-bezier(.2,.7,.25,1) both;
+@keyframes maison-immersive-bottle-in {
+  from { opacity: .35; transform: translateY(14px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-#inicio[data-hero-mode="carousel"] .maison-hero-slide.is-entering .maison-hero-slide__copy {
-  animation: maison-immersive-copy-in 480ms cubic-bezier(.2,.7,.25,1) both;
-}
-
+/* Product-detail quick switcher. Horizontal scrolling is intentional here. */
 .storefront-fragrance-nav {
   display: grid;
   gap: 10px;
+  min-width: 0;
   margin: 0 0 24px;
   padding: 14px 16px 13px;
   border: 1px solid rgba(212,175,55,.24);
@@ -425,16 +435,18 @@
 .storefront-fragrance-nav__items {
   display: flex;
   gap: 7px;
+  min-width: 0;
   overflow-x: auto;
   padding: 2px 1px 6px;
   overscroll-behavior-inline: contain;
   scrollbar-width: thin;
   scrollbar-color: rgba(212,175,55,.38) transparent;
+  -webkit-overflow-scrolling: touch;
 }
 
 .storefront-fragrance-nav__item {
-  flex: 0 0 auto;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 8px;
   min-height: 38px;
@@ -460,527 +472,81 @@
   color: #FFF1CC;
 }
 
-@keyframes maison-immersive-bottle-in {
-  from { opacity: .35; transform: translateY(18px) scale(.975); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes maison-immersive-copy-in {
-  from { opacity: .55; transform: translateY(13px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (max-width: 900px) {
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
-    grid-column: 1;
-    grid-row: 1;
-    min-height: clamp(300px, 54vw, 480px);
-    padding: 24px 24px 8px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__image {
-    width: min(100%, 520px);
-    height: clamp(300px, 54vw, 470px);
-    min-height: 260px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    grid-column: 1;
-    grid-row: 2;
-    max-width: 760px;
-    padding: 18px clamp(22px, 5vw, 50px) 92px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-selector {
-    grid-row: 3;
-    padding-inline: clamp(18px, 4vw, 32px);
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-controls {
-    right: 22px;
-    bottom: 128px;
-  }
-}
-
-@media (max-width: 520px) {
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
-    grid-template-rows: auto auto auto;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
-    min-height: 260px;
-    padding: 18px 16px 0;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__image {
-    width: min(100%, 390px);
-    height: clamp(260px, 78vw, 340px);
-    min-height: 240px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    padding: 14px 20px 94px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
-    margin-bottom: 12px;
-    font-size: 10px;
-    letter-spacing: .16em;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
-    font-size: clamp(38px, 10vw, 54px);
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__description {
-    margin-top: 14px;
-    font-size: 14px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta,
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
-    min-height: 44px;
-    margin-top: 18px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
-    margin-left: 14px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-controls {
-    right: 18px;
-    bottom: 132px;
-    gap: 8px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-arrow {
-    width: 36px;
-    height: 36px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-selector__items {
-    gap: 6px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-selector__item {
-    min-height: 36px;
-    padding: 7px 10px;
-    font-size: 10px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-selector__label {
-    font-size: 9px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__notes {
-    font-size: 11px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #inicio[data-hero-mode="carousel"] *,
-  #inicio[data-hero-mode="carousel"] *::before,
-  #inicio[data-hero-mode="carousel"] *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__image {
-    transform: none !important;
-  }
-}
-
-
-/* MAISON JB — mobile composition v2.
-   Explicitly supersedes the legacy 204px two-column hero from phase4.
-   The bottle, editorial copy, selector and controls each get their own row. */
+/* Tablet and mobile: a compact two-column slide with navigation in separate rows. */
 @media (max-width: 900px) {
   #inicio.hero.hero-image.hero-brand[data-hero-mode="carousel"] {
-    display: block !important;
-    width: 100%;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    aspect-ratio: auto !important;
-    padding: 0 !important;
-    overflow: visible !important;
+    padding-top: 16px;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-tagline {
+    padding: 0 16px 13px;
+    font-size: clamp(23px, 6.1vw, 29px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto auto auto !important;
-    width: 100%;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: hidden;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-slides {
-    display: grid !important;
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto !important;
-    width: 100%;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
+    grid-template-rows: clamp(260px, 70vw, 320px) auto auto;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto auto !important;
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    align-items: stretch;
-    width: 100%;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide[hidden] {
-    display: none !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
-    position: relative;
-    z-index: 1;
-    display: grid !important;
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    place-items: center;
-    width: 100%;
-    height: clamp(230px, 62vw, 310px) !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    padding: 18px 18px 8px !important;
-    overflow: hidden;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__image {
-    display: block;
-    width: min(100%, 340px) !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    max-height: 100% !important;
-    object-fit: contain !important;
-    object-position: center;
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    position: relative;
-    z-index: 2;
-    display: block;
-    grid-column: 1 !important;
-    grid-row: 2 !important;
-    align-self: stretch;
-    width: 100%;
-    max-width: none !important;
-    min-width: 0;
-    padding: 16px clamp(20px, 5vw, 34px) 22px !important;
-    overflow-wrap: anywhere;
+    padding: 12px 8px 18px 18px;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
-    margin: 0 0 10px;
-    font-size: 9px;
-    letter-spacing: .17em;
-    line-height: 1.5;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
-    max-width: 14ch;
-    margin: 0;
-    font-size: clamp(34px, 8.8vw, 48px) !important;
-    line-height: .98;
-    letter-spacing: -.035em;
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__brand {
-    margin: 10px 0 0;
-    font-size: 10px;
-    letter-spacing: .12em;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__description {
-    display: -webkit-box !important;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    max-width: 48ch;
-    margin: 12px 0 0;
-    overflow: hidden;
-    font-size: 13px;
-    line-height: 1.55;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__profiles {
-    gap: 6px;
-    margin-top: 11px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__profile {
-    min-height: 25px;
-    padding: 4px 9px;
-    font-size: 10px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__notes {
-    margin: 10px 0 0;
-    font-size: 11px;
-    line-height: 1.5;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__price {
-    margin: 12px 0 0;
-    font-size: 21px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta,
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
-    min-height: 44px;
-    margin-top: 15px;
-    font-size: 10px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta {
-    padding-inline: 20px;
-    letter-spacing: .09em;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
-    margin-left: 14px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__signature {
-    right: 20px;
-    bottom: 18px;
-    font-size: 9px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-selector {
-    position: relative;
-    z-index: 4;
-    grid-column: 1 !important;
-    grid-row: 2 !important;
-    display: grid;
-    width: 100%;
-    gap: 9px;
-    padding: 13px 16px 16px !important;
-    pointer-events: auto;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-selector__label {
-    font-size: 9px;
-    letter-spacing: .14em;
-    line-height: 1.5;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-selector__items {
-    display: flex;
-    gap: 7px;
-    width: 100%;
-    min-width: 0;
-    overflow-x: auto;
-    padding: 2px 0 7px;
-    pointer-events: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-selector__item {
-    flex: 0 0 auto;
-    min-height: 40px;
-    padding: 8px 12px;
-    font-size: 11px;
-    pointer-events: auto;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-controls {
-    position: relative !important;
-    z-index: 5;
-    inset: auto !important;
-    grid-column: 1 !important;
-    grid-row: 3 !important;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    width: 100%;
-    margin: 0;
-    padding: 8px 14px 14px;
-    background: rgba(7,7,9,.52);
-    pointer-events: auto;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-arrow {
-    width: 38px;
-    height: 38px;
-    font-size: 23px;
-    pointer-events: auto;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-dots {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-}
-
-@media (max-width: 380px) {
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
-    height: 226px !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    padding-inline: 17px !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
-    font-size: 33px !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-selector {
-    padding-inline: 12px !important;
-  }
-}
-
-
-/* Mobile refinement: retain the editorial side-by-side bottle/copy composition,
-   but give it enough vertical room and move selector + arrows into their own rows. */
-@media (max-width: 900px) {
-  #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto auto auto !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: hidden;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-immersive-slides {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide {
-    display: grid !important;
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    align-items: center;
-    width: 100%;
-    height: clamp(260px, 70vw, 320px) !important;
-    min-height: 260px !important;
-    max-height: 320px !important;
-    overflow: hidden !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    align-self: center;
-    width: 100%;
-    max-width: none !important;
-    min-width: 0;
-    padding: 12px 8px 42px 18px !important;
-    overflow-wrap: anywhere;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
-    margin: 0 0 9px;
-    font-size: 7.5px;
-    letter-spacing: .085em;
-    line-height: 1.45;
+    margin-bottom: 9px;
+    font-size: 8px;
+    letter-spacing: .10em;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
     max-width: 12ch;
-    font-size: clamp(22px, 6.2vw, 28px) !important;
+    font-size: clamp(22px, 6.2vw, 34px);
     line-height: 1;
     letter-spacing: -.035em;
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__brand {
-    margin: 8px 0 0;
-    font-size: 8px;
-    letter-spacing: .075em;
-    line-height: 1.4;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__description,
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__profiles,
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__notes,
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
-    display: none !important;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__price {
-    margin: 11px 0 0;
-    font-size: 17px;
+    margin-top: 11px;
+    font-size: clamp(16px, 4.4vw, 21px);
     line-height: 1.2;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta {
-    display: inline-flex;
-    justify-content: center;
+    min-width: 0;
     width: 100%;
     min-height: 36px;
     margin-top: 13px;
     padding: 0 7px;
     font-size: 9px;
     letter-spacing: .065em;
-    white-space: nowrap;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    display: grid !important;
-    place-items: center;
-    width: 100%;
-    height: 100% !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    padding: 12px 10px 12px 2px !important;
-    overflow: hidden;
+    padding: 12px 10px 18px 2px;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__image {
-    display: block;
-    width: 100% !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    max-height: 100% !important;
-    object-fit: contain !important;
-    object-position: center;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    object-fit: contain;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__signature {
     right: 13px;
-    bottom: 12px;
-    font-size: 8px;
+    bottom: 9px;
+    font-size: 7px;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-immersive-selector {
-    grid-column: 1 !important;
-    grid-row: 2 !important;
-    padding: 11px 13px 9px !important;
+    gap: 8px;
+    padding: 11px 13px 9px;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-immersive-selector__label {
@@ -1000,282 +566,47 @@
   }
 
   #inicio[data-hero-mode="carousel"] .maison-immersive-controls {
-    position: relative !important;
-    inset: auto !important;
-    grid-column: 1 !important;
-    grid-row: 3 !important;
-    justify-content: center;
-    width: 100%;
     gap: 10px;
-    padding: 7px 12px 11px;
-    background: rgba(7,7,9,.52);
-    pointer-events: auto;
+    min-height: 46px;
+    padding: 5px 12px 8px;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-immersive-arrow {
     width: 34px;
     height: 34px;
     font-size: 21px;
-    pointer-events: auto;
   }
 }
 
 @media (max-width: 380px) {
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide {
-    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr) !important;
-    height: 260px !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    padding-left: 14px !important;
-    padding-right: 5px !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
-    font-size: 22px !important;
-  }
-}
-
-
-/* Desktop slide uses a bounded two-column grid. The copy scrolls within its
-   own stage if a long product description is configured; it cannot stretch
-   the entire carousel or collide with the bottle and navigation controls. */
-@media (min-width: 901px) {
-  #inicio[data-hero-mode="carousel"] .maison-immersive-slides {
-    display: grid !important;
-    grid-column: 1 / -1 !important;
-    grid-row: 1 !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    width: 100%;
-    height: 100%;
-    min-height: 520px;
-    max-height: none;
-    overflow: hidden;
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
+    grid-template-rows: 260px auto auto;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide {
-    display: grid !important;
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    align-items: stretch;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    max-height: none;
-    overflow: hidden;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide[hidden] {
-    display: none !important;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    align-self: stretch;
-    width: 100%;
-    max-width: 680px;
-    height: 100%;
-    max-height: 100%;
-    min-height: 0;
-    box-sizing: border-box;
-    padding: clamp(26px, 3.2vw, 58px) clamp(22px, 3.8vw, 64px) clamp(64px, 7.2vh, 88px) clamp(28px, 5vw, 82px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    align-self: stretch;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    max-height: none;
-    padding: clamp(24px, 3.4vw, 52px) clamp(26px, 5vw, 74px) 72px 16px;
-    overflow: hidden;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__image {
-    width: min(100%, 680px);
-    height: min(58svh, 590px);
-    min-height: 0;
-    max-height: 100%;
-    object-fit: contain;
-    object-position: center;
-  }
-}
-
-
-/* Desktop editorial density: preserve the complete product name, price and CTA
-   inside the stage while limiting the long description to a readable preview. */
-@media (min-width: 901px) {
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    padding: clamp(22px, 2.3vw, 32px) clamp(20px, 2.6vw, 38px) clamp(58px, 6vh, 72px) clamp(26px, 3.8vw, 52px);
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
-    margin-bottom: 12px;
-    font-size: 10px;
-    letter-spacing: .19em;
+    padding-left: 14px;
+    padding-right: 5px;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
-    max-width: 13ch;
-    font-size: clamp(44px, 4.7vw, 68px);
-    line-height: .98;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__brand {
-    margin-top: 12px;
-    font-size: 10px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__description {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    max-width: 44ch;
-    margin-top: 14px;
-    overflow: hidden;
-    font-size: 14px;
-    line-height: 1.5;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__profiles {
-    gap: 6px;
-    margin-top: 12px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__profile {
-    min-height: 25px;
-    padding: 4px 9px;
-    font-size: 10px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__notes {
-    margin-top: 12px;
-    font-size: 11px;
-    line-height: 1.4;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__price {
-    margin-top: 12px;
     font-size: 22px;
   }
 
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__cta {
-    min-height: 44px;
-    margin-top: 16px;
-    padding-inline: 20px;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
-    display: none !important;
+  #inicio[data-hero-mode="carousel"] .maison-immersive-selector {
+    padding-inline: 12px;
   }
 }
 
-
-/* Brand promise remains visible above the fragrance carousel.
-   The carousel is moved down into its own row instead of replacing the slogan. */
-#inicio.hero.hero-image.hero-brand[data-hero-mode="carousel"] {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  grid-template-rows: auto auto !important;
-  align-content: start;
-  justify-items: stretch;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  aspect-ratio: auto !important;
-  padding: clamp(15px, 2.4vw, 25px) 0 0 !important;
-  overflow: visible !important;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-tagline {
-  display: block !important;
-  grid-column: 1 !important;
-  grid-row: 1 !important;
-  position: relative !important;
-  inset: auto !important;
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto !important;
-  padding: 0 clamp(18px, 4vw, 52px) clamp(12px, 1.7vw, 20px) !important;
-  color: #d7bd67;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(25px, 3.2vw, 42px);
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: -.025em;
-  text-align: center;
-  text-wrap: balance;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-carousel {
-  grid-column: 1 !important;
-  grid-row: 2 !important;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-}
-
-@media (max-width: 900px) {
-  #inicio.hero.hero-image.hero-brand[data-hero-mode="carousel"] {
-    padding-top: 16px !important;
+@media (prefers-reduced-motion: reduce) {
+  #inicio[data-hero-mode="carousel"] *,
+  #inicio[data-hero-mode="carousel"] *::before,
+  #inicio[data-hero-mode="carousel"] *::after {
+    animation: none;
+    transition: none;
   }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-tagline {
-    padding: 0 16px 13px !important;
-    font-size: clamp(23px, 6.1vw, 29px);
-    line-height: 1.1;
-    letter-spacing: -.02em;
-  }
-}
-
-
-/* Primary storefront carousel — editorial, low-noise presentation.
-   The brand promise sits above; the bottle, title, price and action lead here. */
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__brand,
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__description,
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__profiles,
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__notes,
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
-  display: none !important;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
-  letter-spacing: .2em;
-  font-weight: 800;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
-  text-wrap: balance;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-hero-slide__price {
-  color: #E7D39A;
-  font-variant-numeric: tabular-nums;
-}
-
-#inicio[data-hero-mode="carousel"] .maison-immersive-selector__label {
-  letter-spacing: .16em;
-}
-
-@media (max-width: 900px) {
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
-    padding-bottom: 18px !important;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
-    margin-bottom: 0;
-    line-height: 1.02;
-  }
-
-  #inicio[data-hero-mode="carousel"] .maison-hero-slide__price {
-    margin-top: 13px;
-  }
+  html { scroll-behavior: auto; }
 }
