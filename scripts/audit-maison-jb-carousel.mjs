@@ -362,6 +362,7 @@ try {
           brandImageLoaded: Boolean(image?.complete && image.naturalWidth > 0),
           brandImageSource: image?.currentSrc || image?.src || "",
           heroHeight: heroRect?.height || 0,
+          heroTop: heroRect?.top || 0,
           imageHeight: imageRect?.height || 0,
           viewportHeight: window.innerHeight,
           viewportWidth: window.innerWidth,
