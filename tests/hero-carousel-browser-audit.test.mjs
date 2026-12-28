@@ -32,7 +32,7 @@ test("immersive fragrance hero browser audit runs only against an isolated synth
 
 test("immersive hero audit verifies the selected fragrance, loaded bottle image, selector and responsive geometry", () => {
   assert.match(explorerCss, /@media \(max-width: 900px\)[\s\S]*?grid-template-columns: minmax\(0, \.92fr\) minmax\(0, 1\.08fr\) !important/u);
-  assert.match(html, /class="maison-hero-tagline" data-brand-tagline>Tu estilo, tu esencia\.<\/h1>/u);
+  assert.match(storefrontHtml, /class="maison-hero-tagline" data-brand-tagline>Tu estilo, tu esencia\.<\/h1>/u);
   assert.match(explorerCss, /\.maison-hero-tagline \{[\s\S]*?display: block !important/u);
   assert.match(explorerCss, /\.maison-hero-carousel \{[\s\S]*?grid-row: 2 !important/u);
   assert.match(explorerCss, /height: auto !important;[\s\S]*?max-height: none !important/u);
