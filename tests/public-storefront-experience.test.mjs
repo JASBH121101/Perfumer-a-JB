@@ -31,7 +31,7 @@ const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-pha
 const desktopStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const globalThemeCss = readFileSync(new URL("../public/assets/catalog-global-theme.css", import.meta.url), "utf8");
-const relatedPhotoAndHeadingCss = readFileSync(new URL("../public/assets/maison-jb-related-photo-and-heading-fix.css", import.meta.url), "utf8");
+const relatedPhotoAndHeadingCss = readFileSync(new URL("../public/assets/catalog-related-photo-and-heading-fix.css", import.meta.url), "utf8");
 const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
 const editorialControlsCss = readFileSync(new URL("../public/assets/catalog-editorial-controls.css", import.meta.url), "utf8");
@@ -422,7 +422,7 @@ test("related product tiles reduce the complete bottle over a filled studio back
   assert.match(relatedPhotoAndHeadingCss, /\.related-product-image \.related-product-backdrop\s*\{/u);
   assert.match(relatedPhotoAndHeadingCss, /object-fit:\s*cover/u);
   assert.match(relatedPhotoAndHeadingCss, /\.related-product-image \.related-product-product[\s\S]*?object-fit:\s*contain[\s\S]*?transform:\s*scale\(\.84\)/u);
-  assert.ok(html.indexOf("maison-jb-related-photo-and-heading-fix.css") > html.indexOf("catalog-global-theme.css"));
+  assert.ok(html.indexOf("catalog-related-photo-and-heading-fix.css") > html.indexOf("catalog-global-theme.css"));
 });
 
 test("mobile order and navigation controls sit on a dedicated row below the catalogue title", () => {
