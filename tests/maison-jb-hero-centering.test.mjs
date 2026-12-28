@@ -23,7 +23,7 @@ test("MAISON JB static desktop fallback spans one grid column and centers the co
 });
 
 test("MAISON JB master logo keeps contain sizing on desktop and mobile", () => {
-  const ruleStart = css.indexOf(".hero.hero-image.hero-brand .hero-image-art{");
+  const ruleStart = css.indexOf('.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art{');
   const ruleEnd = css.indexOf("}", ruleStart);
   const rule = css.slice(ruleStart, ruleEnd);
   assert.ok(rule.includes("object-fit:contain;"));
