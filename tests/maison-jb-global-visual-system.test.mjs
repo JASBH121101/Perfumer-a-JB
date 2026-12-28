@@ -31,9 +31,9 @@ test("availability is plain text inside its status strip and aromatic chips are 
 });
 
 test("modified availability assets use fresh cache keys", () => {
-  assert.ok(html.includes("catalog-sharing.css") && html.includes("photo-status-strip=20261221-v1"));
+  assert.ok(html.includes("catalog-sharing.css?v=20261228-lightbox-zoom-controls-v2"));
   assert.ok(html.includes("catalog-mobile-compact-cards.css") && html.includes("availability-strip=20261221-v1"));
-  assert.ok(html.includes("store.js") && html.includes("availability-strip=20261221-v1"));
+  assert.ok(html.includes("store.js?v=20261228-carousel-pause-fullscreen-zoom-v3"));
   assert.ok(html.includes("catalog-compact-visual-refinements.css?v=20261221-compact-media-v7"));
   assert.ok(html.includes("catalog-global-theme.css?v=20261221-global-theme-v3"));
   assert.ok(!html.includes("photo-availability-overlay=20261218-v1"));
