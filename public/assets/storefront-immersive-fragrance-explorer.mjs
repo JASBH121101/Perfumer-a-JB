@@ -46,6 +46,7 @@ export function renderMaisonImmersiveHero(products, {
   getImageUrl,
   formatPrice = () => "",
   getScene = () => "",
+  getAromaticProfiles = () => [],
   onSelect = () => {},
 } = {}) {
   const mountRoot = root || document.querySelector("#inicio");
@@ -151,9 +152,22 @@ export function renderMaisonImmersiveHero(products, {
     const title = makeElement("h2", "maison-hero-slide__title", text(product.name));
     const priceValue = text(formatPrice(product));
     const price = makeElement("p", "maison-hero-slide__price", priceValue && priceValue !== "Consultar precio" ? priceValue : "Precio bajo consulta");
+    const aromaticProfileValues = getAromaticProfiles(attributes);
+    const aromaticProfiles = Array.isArray(aromaticProfileValues)
+      ? aromaticProfileValues.map(text).filter(Boolean).slice(0, 3)
+      : [];
+    let olfactoryProfile = null;
+    if (aromaticProfiles.length) {
+      olfactoryProfile = makeElement("p", "maison-hero-slide__olfactory-profile");
+      const profileLabel = makeElement("span", "maison-hero-slide__olfactory-profile-label", "PERFIL OLFATIVO");
+      const profileValue = makeElement("span", "maison-hero-slide__olfactory-profile-value", aromaticProfiles.join(" · "));
+      olfactoryProfile.append(profileLabel, profileValue);
+    }
     const cta = makeButton("VER FRAGANCIA", "maison-hero-slide__cta", () => onSelect(text(product.slug)));
     cta.setAttribute("aria-label", "Ver detalles de " + text(product.name));
-    copy.append(eyebrow, title, price, cta);
+    copy.append(eyebrow, title, price);
+    if (olfactoryProfile) copy.append(olfactoryProfile);
+    copy.append(cta);
 
     const media = makeElement("div", "maison-hero-slide__media");
     const glow = makeElement("span", "maison-hero-slide__glow");
