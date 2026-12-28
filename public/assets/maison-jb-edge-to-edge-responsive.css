@@ -2,7 +2,7 @@
    Loaded last so legacy desktop/mobile rules cannot reintroduce oversized
    hero copy, narrow page shells or unnecessary photo gutters. */
 :root {
-  --maison-content-gutter: clamp(10px, 1.4vw, 20px);
+  --maison-content-gutter: clamp(6px, 1.1vw, 16px);
 }
 
 /* The master SVG already contains the complete MAISON JB lockup and slogan.
@@ -200,12 +200,22 @@
     max-width: 520px;
     max-height: 100%;
   }
+
+  /* Preserve the master SVG's intrinsic ratio on short-height mobile screens.
+     Do not clamp only its height: that distorts the complete brand lockup. */
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
+    width: min(100%, 360px, calc(34svh * 1.382)) !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    aspect-ratio: 4572 / 3308;
+  }
   #catalogo.catalog-section {
     padding-inline: 10px;
   }
   #catalogo #occasion-discovery-sections.aromatic-discovery {
-    width: calc(100% + 20px);
-    margin-inline: -10px;
+    width: calc(100% + var(--maison-content-gutter) + var(--maison-content-gutter));
+    margin-inline: calc(-1 * var(--maison-content-gutter));
   }
   #product-page .product-page-shell {
     padding: 10px 10px 44px;
