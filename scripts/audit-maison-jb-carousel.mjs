@@ -485,7 +485,12 @@ try {
         mobileHeroControlsStayInDocumentFlow: initial.viewportWidth > 900 || initial.heroControlsPosition !== "absolute",
         mobileHeroDoesNotClipCopy: initial.viewportWidth > 900 || Boolean(
           initial.heroSlidesHostBottom >= (initial.heroCopyBounds?.bottom || 0) - 2 &&
-          initial.heroHeight >= (initial.heroCopyBounds?.bottom || 0) - (initial.heroRect?.top || 0)
+          initial.heroHeight >= (initial.heroCopyBounds?.bottom || 0) - (initial.heroTop || 0)
+        ),
+        desktopHeroCopyStaysInsideItsStage: initial.viewportWidth <= 900 || Boolean(
+          initial.heroCopyBounds && initial.heroMediaBounds &&
+          initial.heroCopyBounds.top >= initial.heroMediaBounds.top - 2 &&
+          initial.heroCopyBounds.bottom <= initial.heroMediaBounds.bottom + 2
         ),
         mobileBrandHeroUsesCompactHeight: initial.viewportWidth > 650 || (initial.heroHeight <= initial.viewportHeight * 1.2 && initial.imageHeight <= initial.viewportHeight * 0.62),
         heroPrecedesCatalog: initial.heroBeforeCatalog && initial.catalogStartsAfterHero,
