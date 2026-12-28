@@ -793,6 +793,7 @@ test("product detail attributes use Spanish labels, millilitre units and compact
 
 test("olfactory notes are inset, structured and responsive instead of touching the left edge", () => {
   assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-notes[\s\S]*?padding: 24px clamp\(18px, 2\.2vw, 28px\) 26px/u);
+  assert.match(globalThemeCss, /html\[data-theme="light"\][\s\S]*?\.product-detail-summary \.product-olfactory-note\s*\{[\s\S]*?background: #F5EAD7 !important/u);
   assert.match(globalThemeCss, /\.product-detail-summary \.product-olfactory-note-grid[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/u);
   assert.match(globalThemeCss, /@media \(max-width: 650px\)[\s\S]*?\.product-detail-summary \.product-olfactory-note-grid[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/u);
   assert.match(globalThemeCss, /html\[data-theme="light"\] body\[data-theme="light"\][\s\S]*?\.product-detail-summary \.product-olfactory-notes[\s\S]*?background: #FFFDF9 !important/u);
