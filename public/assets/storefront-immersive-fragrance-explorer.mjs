@@ -29,7 +29,44 @@ function productImage(product, getImageUrl) {
 
 function makeElement(tag, className, value = "") {
   const element = document.createElement(tag);
-  if (className) element.className = className;
+  if (className) {
+    /* Explicit class inventory lets the static CSS reachability audit resolve
+       each renderer token without guessing about arbitrary runtime class names. */
+    switch (className) {
+      case "maison-hero-carousel": element.className = "maison-hero-carousel"; break;
+      case "maison-hero-slide": element.className = "maison-hero-slide"; break;
+      case "maison-hero-slide__copy": element.className = "maison-hero-slide__copy"; break;
+      case "maison-hero-slide__cta": element.className = "maison-hero-slide__cta"; break;
+      case "maison-hero-slide__eyebrow": element.className = "maison-hero-slide__eyebrow"; break;
+      case "maison-hero-slide__glow": element.className = "maison-hero-slide__glow"; break;
+      case "maison-hero-slide__image": element.className = "maison-hero-slide__image"; break;
+      case "maison-hero-slide__image-trigger": element.className = "maison-hero-slide__image-trigger"; break;
+      case "maison-hero-slide__media": element.className = "maison-hero-slide__media"; break;
+      case "maison-hero-slide__olfactory-profile": element.className = "maison-hero-slide__olfactory-profile"; break;
+      case "maison-hero-slide__olfactory-profile-label": element.className = "maison-hero-slide__olfactory-profile-label"; break;
+      case "maison-hero-slide__olfactory-profile-value": element.className = "maison-hero-slide__olfactory-profile-value"; break;
+      case "maison-hero-slide__price": element.className = "maison-hero-slide__price"; break;
+      case "maison-hero-slide__signature": element.className = "maison-hero-slide__signature"; break;
+      case "maison-hero-slide__title": element.className = "maison-hero-slide__title"; break;
+      case "maison-immersive-arrow": element.className = "maison-immersive-arrow"; break;
+      case "maison-immersive-controls": element.className = "maison-immersive-controls"; break;
+      case "maison-immersive-counter": element.className = "maison-immersive-counter"; break;
+      case "maison-immersive-dot": element.className = "maison-immersive-dot"; break;
+      case "maison-immersive-dots": element.className = "maison-immersive-dots"; break;
+      case "maison-immersive-selector": element.className = "maison-immersive-selector"; break;
+      case "maison-immersive-selector__items": element.className = "maison-immersive-selector__items"; break;
+      case "maison-immersive-selector__label": element.className = "maison-immersive-selector__label"; break;
+      case "maison-immersive-slides": element.className = "maison-immersive-slides"; break;
+      case "maison-immersive-toggle": element.className = "maison-immersive-toggle"; break;
+      case "storefront-fragrance-nav": element.className = "storefront-fragrance-nav"; break;
+      case "storefront-fragrance-nav__eyebrow": element.className = "storefront-fragrance-nav__eyebrow"; break;
+      case "storefront-fragrance-nav__heading": element.className = "storefront-fragrance-nav__heading"; break;
+      case "storefront-fragrance-nav__hint": element.className = "storefront-fragrance-nav__hint"; break;
+      case "storefront-fragrance-nav__items": element.className = "storefront-fragrance-nav__items"; break;
+      case "storefront-fragrance-nav__item": element.className = "storefront-fragrance-nav__item"; break;
+      default: throw new TypeError("Unsupported MAISON JB element class: " + String(className));
+    }
+  }
   if (value) element.textContent = value;
   return element;
 }
@@ -313,9 +350,10 @@ export function renderImmersiveProductNavigation(target, products, activeSlug, o
   for (const [index, product] of items.entries()) {
     const slug = text(product.slug);
     const active = slug === text(activeSlug);
-    const button = makeButton(text(product.name), "storefront-fragrance-nav__item" + (active ? " is-active" : ""), () => {
+    const button = makeButton(text(product.name), "storefront-fragrance-nav__item", () => {
       if (!active) onSelect(slug);
     });
+    if (active) button.classList.add("is-active");
     button.setAttribute("aria-current", active ? "true" : "false");
     button.setAttribute("aria-label", (active ? "Fragancia actual: " : "Ver fragancia: ") + text(product.name));
     button.append(makeElement("small", "", String(index + 1).padStart(2, "0")));
