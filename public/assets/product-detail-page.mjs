@@ -94,7 +94,8 @@ export function initializeProductDetailPage(dependencies) {
       '<div class="related-product-grid">' + candidates.map(({ item }) => {
         const cover = (item.images || []).map(image => publicImageUrl(image, "card")).find(Boolean);
         const image = cover
-          ? '<img src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy">'
+          ? '<img class="related-product-backdrop" src="' + escapeHtml(cover) + '" alt="" aria-hidden="true" width="480" height="480" loading="lazy" decoding="async">' +
+            '<img class="related-product-product" src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy" decoding="async">'
           : '<span class="related-product-placeholder" aria-hidden="true">Imagen no disponible</span>';
         const audience = normalizeProductAudience(item.attributes?.audience);
         const audienceLabel = formatProductAudienceLabel(audience);
