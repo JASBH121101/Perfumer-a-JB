@@ -348,7 +348,11 @@
 @media (max-width:650px) {
   #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) { padding:8px 4px !important; }
   #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
-    width:min(74vw,330px) !important; max-width:330px !important; max-height:29svh !important;
+    width:min(100%,330px,calc(29svh * 1.382)) !important;
+    max-width:100% !important;
+    height:auto !important;
+    max-height:none !important;
+    aspect-ratio:4572 / 3308;
   }
   #catalogo.catalog-section { padding-inline:6px !important; }
   #catalogo .catalog-tools { width:100% !important; max-width:none !important; margin-inline:0 !important; }
