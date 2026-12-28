@@ -210,6 +210,7 @@ try {
         const heroMedia = activeHeroSlide?.querySelector(".maison-hero-slide__media");
         const heroCopy = activeHeroSlide?.querySelector(".maison-hero-slide__copy");
         const heroControls = carousel?.querySelector(".maison-immersive-controls");
+        const heroSelector = carousel?.querySelector(".maison-immersive-selector");
         const heroSlidesHost = carousel?.querySelector(".maison-immersive-slides");
         const catalog = document.querySelector("#catalogo");
         const heroRect = hero?.getBoundingClientRect();
@@ -219,6 +220,9 @@ try {
         const heroControlsStyle = heroControls ? getComputedStyle(heroControls) : null;
         const heroSlideStyle = activeHeroSlide ? getComputedStyle(activeHeroSlide) : null;
         const heroSlidesHostRect = heroSlidesHost?.getBoundingClientRect();
+        const carouselRect = carousel?.getBoundingClientRect();
+        const heroSelectorRect = heroSelector?.getBoundingClientRect();
+        const heroControlsRect = heroControls?.getBoundingClientRect();
         const catalogRect = catalog?.getBoundingClientRect();
         const slides = [...(carousel?.querySelectorAll(".maison-hero-slide") || [])];
         const occasion = document.querySelector("#occasion-discovery-sections");
@@ -358,6 +362,18 @@ try {
           heroCopyContentFits: Boolean(heroCopy && heroCopy.scrollHeight <= heroCopy.clientHeight + 2),
           heroCtaBottom: heroCopy?.querySelector(".maison-hero-slide__cta")?.getBoundingClientRect().bottom || 0,
           heroSlidesHostBottom: heroSlidesHostRect?.bottom || 0,
+          carouselBounds: carouselRect ? { top: carouselRect.top, bottom: carouselRect.bottom, height: carouselRect.height } : null,
+          selectorBounds: heroSelectorRect ? { top: heroSelectorRect.top, bottom: heroSelectorRect.bottom } : null,
+          controlsBounds: heroControlsRect ? { top: heroControlsRect.top, bottom: heroControlsRect.bottom } : null,
+          carouselHeightMode: carousel ? getComputedStyle(carousel).height : "",
+          carouselMaxHeight: carousel ? getComputedStyle(carousel).maxHeight : "",
+          carouselContentFits: Boolean(carouselRect && heroSlidesHostRect && heroSelectorRect && heroControlsRect &&
+            heroSlidesHostRect.top >= carouselRect.top - 2 &&
+            heroSlidesHostRect.bottom <= carouselRect.bottom + 2 &&
+            heroSelectorRect.top >= carouselRect.top - 2 &&
+            heroSelectorRect.bottom <= carouselRect.bottom + 2 &&
+            heroControlsRect.top >= carouselRect.top - 2 &&
+            heroControlsRect.bottom <= carouselRect.bottom + 2),
           heroControlsPosition: heroControlsStyle?.position || "",
           heroControlsTop: heroControls?.getBoundingClientRect().top || 0,
           renderedProductSlides: slides.length,
@@ -485,6 +501,7 @@ try {
           initial.heroCopyBounds.height >= 60
         ),
         mobileHeroControlsStayInDocumentFlow: initial.viewportWidth > 900 || initial.heroControlsPosition !== "absolute",
+        carouselContainerExpandsToFitItsRows: initial.carouselContentFits,
         mobileHeroDoesNotClipCopy: initial.viewportWidth > 900 || Boolean(
           initial.heroSlidesHostBottom >= (initial.heroCopyBounds?.bottom || 0) - 2 &&
           initial.heroHeight >= (initial.heroCopyBounds?.bottom || 0) - (initial.heroTop || 0)
