@@ -637,3 +637,83 @@
   }
   html { scroll-behavior: auto; }
 }
+
+
+/* Accessible bottle-photo trigger: opens the shared full-screen viewer. */
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: min(100%, 680px);
+  height: min(58svh, 590px);
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: -5px;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger > .maison-hero-slide__image {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 84px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(212,175,55,.62);
+  border-radius: 2px;
+  background: rgba(12,11,13,.78);
+  color: #E3C875;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle:hover,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle[aria-pressed="true"] {
+  background: #D4AF37;
+  color: #111114;
+}
+@media (max-width: 900px) {
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger {
+    width: 100%;
+    height: 100%;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle {
+    min-width: 72px;
+    min-height: 34px;
+    padding-inline: 8px;
+    font-size: 8px;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-controls {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 380px) {
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-controls {
+    gap: 7px;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-dot {
+    width: 7px;
+    height: 7px;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-dots {
+    gap: 5px;
+  }
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-toggle {
+    min-width: 68px;
+  }
+}
