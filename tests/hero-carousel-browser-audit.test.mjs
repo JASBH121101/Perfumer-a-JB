@@ -128,6 +128,7 @@ test("the floating advisor observes the replacement carousel controls and bottle
 
 test("Chromium responsive audit verifies original logo, exact discovery placement, and real fragrance switching", () => {
   assert.match(audit, /brandHero\.dataset\.heroMode === "static"/u);
+  assert.match(audit, /logoImageUrl: logoImageUrl/u);
   assert.match(audit, /logoWidthAttribute === "4572"/u);
   assert.match(audit, /logoHeightAttribute === "3308"/u);
   assert.match(audit, /originalBrandLogoRemainsVisible/u);
