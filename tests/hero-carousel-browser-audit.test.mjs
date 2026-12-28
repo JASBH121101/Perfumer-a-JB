@@ -55,6 +55,10 @@ test("immersive hero audit verifies the selected fragrance, loaded bottle image,
   assert.match(audit, /\.maison-hero-slide__image/u);
   assert.match(explorer, /export function renderMaisonImmersiveHero/u);
   assert.match(explorer, /maison-immersive-selector__item/u);
+  assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.doesNotMatch(explorer, /copy\.append\(eyebrow, title, brand, description\)/u);
+  assert.match(explorer, /"ELEGÍ TU FRAGANCIA"/u);
+  assert.match(explorerCss, /\.maison-hero-slide__description,[\s\S]*?\.maison-hero-slide__catalog-link \{[\s\S]*?display: none !important/u);
   assert.match(explorerCss, /maison-hero-slide__media/u);
 });
 
