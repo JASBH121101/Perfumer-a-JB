@@ -11,6 +11,7 @@ const heroAudit = read("../scripts/audit-maison-jb-hero-centering.mjs");
 const immersiveCss = read("../public/assets/storefront-immersive-fragrance-explorer.css");
 const phase2Css = read("../public/assets/maison-jb-luxury-hybrid-phase2.css");
 const desktopCss = read("../public/assets/maison-jb-desktop-storefront.css");
+const edgeToEdgeCss = read("../public/assets/maison-jb-edge-to-edge-responsive.css");
 
 test("MAISON JB static desktop fallback spans one grid column and centers the complete master logo", () => {
   const rule = css.match(/\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\)\{([^}]*)\}/u)?.[1] ?? "";
@@ -76,4 +77,21 @@ test("the active immersive carousel is isolated from legacy static hero sizing",
   assert.doesNotMatch(mobileCss, /#inicio\[data-hero-mode="carousel"\] \.maison-hero-carousel\s*\{[^}]*height:\s*204px/u);
   assert.doesNotMatch(desktopCss, /#inicio\[data-hero-mode="carousel"\]\s*\{[^}]*height:\s*clamp\(500px/u);
   assert.doesNotMatch(phase2Css, /\.maison-hero-carousel\s*\{/u);
+});
+
+
+test("MAISON JB mobile master logo keeps its natural ratio on short-height screens", () => {
+  assert.ok(edgeToEdgeCss.includes("calc(34svh * 1.382)"));
+  assert.ok(edgeToEdgeCss.includes("height: auto !important;"));
+  assert.ok(edgeToEdgeCss.includes("max-height: none !important;"));
+  assert.ok(edgeToEdgeCss.includes("aspect-ratio: 4572 / 3308;"));
+  assert.ok(html.includes("full-width-hero-catalog-product-v3"));
+});
+
+test("MAISON JB edge-to-edge discovery uses the exact catalogue content gutter", () => {
+  assert.ok(edgeToEdgeCss.includes("--maison-content-gutter: clamp(6px, 1.1vw, 16px);"));
+  assert.ok(edgeToEdgeCss.includes("padding-inline:clamp(6px,1.1vw,16px) !important;"));
+  assert.ok(edgeToEdgeCss.includes("width: calc(100% + var(--maison-content-gutter) + var(--maison-content-gutter));"));
+  assert.ok(edgeToEdgeCss.includes("margin-inline: calc(-1 * var(--maison-content-gutter));"));
+  assert.ok(html.includes("maison-jb-edge-to-edge-responsive.css?v=20261228-full-width-hero-catalog-product-v3"));
 });
