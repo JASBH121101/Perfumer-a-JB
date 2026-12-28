@@ -82,11 +82,11 @@ test("carousel carries the source photograph to the panel edges without a decora
   assert.ok(carousel.includes('backdrop.alt = "";'));
   assert.ok(carousel.includes('backdrop.setAttribute("aria-hidden", "true");'));
   assert.ok(carousel.includes("media.append(backdrop, glow, imageTrigger, signature);"));
-  assert.ok(carouselCss.includes("#occasion-discovery-sections[data-hero-mode=\"carousel\"] .maison-hero-slide__backdrop {"));
+  assert.ok(carouselCss.includes('#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__backdrop {'));
   assert.ok(carouselCss.includes("inset: -18px;"));
   assert.ok(carouselCss.includes("object-fit: cover;"));
   assert.ok(carouselCss.includes("filter: blur(34px) brightness(.42) saturate(.86);"));
-  assert.ok(carouselCss.includes("#occasion-discovery-sections[data-hero-mode=\"carousel\"] .maison-hero-slide__media::after {"));
+  assert.ok(carouselCss.includes('#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media::after {'));
   assert.ok(carouselCss.includes("inset: 0;"));
   assert.ok(carouselCss.includes("border: 0;"));
   assert.equal(carouselCss.includes("inset: 10% 8%;"), false);
