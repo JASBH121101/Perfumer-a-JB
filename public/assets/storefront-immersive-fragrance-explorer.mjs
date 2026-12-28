@@ -70,6 +70,7 @@ function makeButton(label, className, action) {
 export function renderMaisonImmersiveHero(products, {
   getImageUrl,
   formatPrice = () => "",
+  getScene = () => "",
   onSelect = () => {},
 } = {}) {
   const hero = document.querySelector("#inicio");
@@ -128,7 +129,7 @@ export function renderMaisonImmersiveHero(products, {
 
   items.forEach(({ product, imageUrl }, index) => {
     const attributes = product.attributes && typeof product.attributes === "object" ? product.attributes : {};
-    const scene = text(attributes.primaryAromaticScene || attributes.aromaticScene || attributes.visualScene).toLocaleLowerCase("es");
+    const scene = text(getScene(attributes) || attributes.primaryAromaticScene || attributes.aromaticScene || attributes.visualScene).toLocaleLowerCase("es");
     const tone = SCENE_TONES[scene] || "#8D5264";
     const slide = makeElement("article", "maison-hero-slide");
     slide.hidden = index !== 0;
