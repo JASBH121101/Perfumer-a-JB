@@ -77,7 +77,21 @@ test("bottle images in the carousel are keyboard-accessible full-screen viewer t
 
 
 test("carousel carries the source photograph to the panel edges without a decorative gold frame", () => {
-  assert.match(carousel, /const backdrop = makeElement\\("img", "maison-hero-slide__backdrop"\\)/u);
+  assert.ok(carousel.includes('const backdrop = makeElement("img", "maison-hero-slide__backdrop");'));
+  assert.ok(carousel.includes("backdrop.src = imageUrl;"));
+  assert.ok(carousel.includes('backdrop.alt = "";'));
+  assert.ok(carousel.includes('backdrop.setAttribute("aria-hidden", "true");'));
+  assert.ok(carousel.includes("media.append(backdrop, glow, imageTrigger, signature);"));
+  assert.ok(carouselCss.includes("#occasion-discovery-sections[data-hero-mode=\"carousel\"] .maison-hero-slide__backdrop {"));
+  assert.ok(carouselCss.includes("inset: -18px;"));
+  assert.ok(carouselCss.includes("object-fit: cover;"));
+  assert.ok(carouselCss.includes("filter: blur(34px) brightness(.42) saturate(.86);"));
+  assert.ok(carouselCss.includes("#occasion-discovery-sections[data-hero-mode=\"carousel\"] .maison-hero-slide__media::after {"));
+  assert.ok(carouselCss.includes("inset: 0;"));
+  assert.ok(carouselCss.includes("border: 0;"));
+  assert.equal(carouselCss.includes("inset: 10% 8%;"), false);
+  assert.equal(carouselCss.includes("border: 1px solid rgba(212,175,55,.18);"), false);
+});  assert.match(carousel, /const backdrop = makeElement\\("img", "maison-hero-slide__backdrop"\\)/u);
   assert.match(carousel, /backdrop\\.src = imageUrl/u);
   assert.match(carousel, /backdrop\\.alt = ""/u);
   assert.match(carousel, /backdrop\\.setAttribute\\("aria-hidden", "true"\\)/u);
