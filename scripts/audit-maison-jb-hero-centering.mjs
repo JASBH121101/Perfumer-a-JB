@@ -47,17 +47,29 @@ try {
     try {
       await page.goto(targetUrl.href, { waitUntil: "domcontentloaded", timeout: 30000 });
       await page.waitForFunction(() => {
-        const image = document.querySelector(".hero.hero-image.hero-brand .hero-image-art");
+        const hero = document.querySelector(".hero.hero-image.hero-brand");
+        const fragrance = hero?.querySelector(".maison-hero-slide:not([hidden]) .maison-hero-slide__image");
+        const logo = hero?.querySelector(".maison-hero-static .hero-image-art");
+        const image = fragrance?.complete && fragrance.naturalWidth > 0 ? fragrance : logo;
         return Boolean(image && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0);
       }, null, { timeout: 20000 });
 
       const metrics = await page.evaluate(() => {
         const hero = document.querySelector(".hero.hero-image.hero-brand");
-        const image = hero?.querySelector(".hero-image-art");
-        if (!hero || !image) throw new Error("MAISON JB brand hero or master logo is missing");
+        const carousel = hero?.querySelector("[data-hero-carousel]");
+        const activeSlide = carousel?.querySelector(".maison-hero-slide:not([hidden])");
+        const fragranceImage = activeSlide?.querySelector(".maison-hero-slide__image");
+        const logoImage = hero?.querySelector(".maison-hero-static .hero-image-art");
+        const isImmersive = Boolean(fragranceImage && !carousel.hidden && fragranceImage.complete && fragranceImage.naturalWidth > 0);
+        const image = isImmersive ? fragranceImage : logoImage;
+        if (!hero || !image) throw new Error("MAISON JB hero does not contain a loaded fragrance or fallback brand image");
 
         const heroRect = hero.getBoundingClientRect();
         const imageRect = image.getBoundingClientRect();
+        const imageStage = isImmersive
+          ? activeSlide.querySelector(".maison-hero-slide__media")
+          : hero;
+        const imageStageRect = imageStage?.getBoundingClientRect();
         const heroStyle = getComputedStyle(hero);
         const imageStyle = getComputedStyle(image);
         const stylesheetLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
@@ -91,7 +103,8 @@ try {
             objectFit: imageStyle.objectFit,
             src: image.currentSrc
           },
-          centerDeltaPx: round(Math.abs((heroRect.left + heroRect.width / 2) - (imageRect.left + imageRect.width / 2))),
+          heroMode: isImmersive ? "carousel" : "static",
+          centerDeltaPx: round(Math.abs((imageStageRect.left + imageStageRect.width / 2) - (imageRect.left + imageRect.width / 2))),
           viewportCenterDeltaPx: round(Math.abs((heroRect.left + heroRect.width / 2) - window.innerWidth / 2)),
           viewportWidthDeltaPx: round(Math.abs(heroRect.width - window.innerWidth)),
           leftOverflowPx: round(Math.max(0, heroRect.left - imageRect.left)),
@@ -105,18 +118,20 @@ try {
 
       const checks = {
         imageLoaded: metrics.image.naturalWidth > 0 && metrics.image.naturalHeight > 0,
-        centeredWithinTolerance: metrics.centerDeltaPx <= 1.5,
+        centeredWithinTolerance: metrics.centerDeltaPx <= (metrics.heroMode === "carousel" ? 22 : 1.5),
         heroCenteredInViewport: metrics.viewportCenterDeltaPx <= 1.5 && metrics.viewportWidthDeltaPx <= 1.5,
         noHorizontalOverflow: metrics.leftOverflowPx <= 1 && metrics.rightOverflowPx <= 1,
         containSizing: metrics.image.objectFit === "contain",
-        compactDesktopHero: viewport.width <= 650 || (metrics.hero.height <= 620.5 && metrics.image.width <= 820.5),
+        compactDesktopHero: metrics.heroMode === "carousel"
+          ? metrics.hero.height <= viewport.height * 1.15 && metrics.image.width <= metrics.hero.width + 1
+          : viewport.width <= 650 || (metrics.hero.height <= 620.5 && metrics.image.width <= 820.5),
         refreshedStylesheet: Boolean(metrics.stylesheet && metrics.stylesheet.includes(expectedStylesheet)),
         refreshedMobileHeroStylesheet: viewport.width > 650 || Boolean(
           metrics.mobileHeroStylesheet && metrics.mobileHeroStylesheet.includes(expectedMobileHeroStylesheet)
         ),
         brandLogoStaysInsideHeroAtEveryViewport: metrics.verticalOverflowPx <= 1,
-        mobileLogoNaturalAspectRatio: viewport.width > 650 || metrics.imageAspectRatioDelta <= 0.02,
-        singleDesktopGridColumn: viewport.width <= 650 || (
+        mobileLogoNaturalAspectRatio: metrics.heroMode === "carousel" || viewport.width > 650 || metrics.imageAspectRatioDelta <= 0.02,
+        singleDesktopGridColumn: metrics.heroMode === "carousel" || viewport.width <= 650 || (
           metrics.hero.display === "grid" && metrics.hero.gridTemplateColumns.length === 1
         )
       };
@@ -141,7 +156,7 @@ try {
 }
 
 const report = {
-  audit: "MAISON JB hero geometric centering",
+  audit: "MAISON JB hero geometry — static fallback or immersive fragrance presentation",
   target: targetUrl.href,
   expectedStylesheet,
   viewportCount: viewports.length,
