@@ -59,7 +59,11 @@ test("Occasion discovery uses the existing recommendation sequence in the immers
   assert.match(store, /renderMaisonImmersiveHero\(recommendedProducts,\s*\{\s*root: container/u);
   assert.match(store, /container\.hidden = !rendered/u);
   assert.match(immersive, /const mountRoot = root \|\| document\.querySelector\("#inicio"\)/u);
-  assert.match(immersive, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.match(immersive, /copy\.append\(eyebrow, title, price\)/u);
+  assert.match(immersive, /if \(olfactoryProfile\) copy\.append\(olfactoryProfile\)/u);
+  assert.match(immersive, /copy\.append\(cta\)/u);
+  assert.match(immersive, /maison-hero-slide__olfactory-profile/u);
+  assert.doesNotMatch(immersive, /topNotes|heartNotes|baseNotes|attributes\.olfactoryFamily/u);
   assert.match(immersive, /"ELEGÍ TU FRAGANCIA"/u);
   assert.match(immersive, /"VER FRAGANCIA"/u);
   assert.match(immersive, /onSelect\(text\(product\.slug\)\)/u);
