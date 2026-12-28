@@ -192,3 +192,17 @@ test("carousel audit verifies the pause button, clickable product photo and full
   assert.match(explorer, /data-image-preview/u);
   assert.match(explorer, /autoplayPaused/u);
 });
+
+
+test("carousel photo stage does not draw an independent gold frame around the original image", () => {
+  assert.equal(
+    explorerCss.includes('#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media::after'),
+    false,
+    "The photo stage must not add a decorative border separate from the photograph.",
+  );
+  const triggerSelector = '#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger {';
+  const triggerStart = explorerCss.indexOf(triggerSelector);
+  const triggerEnd = explorerCss.indexOf("}", triggerStart);
+  assert.ok(triggerStart >= 0 && triggerEnd > triggerStart);
+  assert.ok(explorerCss.slice(triggerStart, triggerEnd).includes("background: transparent;"));
+});

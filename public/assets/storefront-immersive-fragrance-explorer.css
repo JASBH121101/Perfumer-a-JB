@@ -180,15 +180,6 @@
   pointer-events: none;
 }
 
-#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media::after {
-  position: absolute;
-  z-index: 0;
-  inset: 10% 8%;
-  border: 1px solid rgba(212,175,55,.18);
-  content: "";
-  pointer-events: none;
-}
-
 #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image {
   position: relative;
   z-index: 1;
