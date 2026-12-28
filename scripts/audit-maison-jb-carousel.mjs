@@ -328,7 +328,7 @@ try {
           filterMetrics,
           productGridBounds: rect(gridRect),
           logoBeforeCatalog: Boolean(brandHero && catalog && (brandHero.compareDocumentPosition(catalog) & Node.DOCUMENT_POSITION_FOLLOWING)),
-          discoveryAfterFilters: Boolean(filterRect && sectionRect && sectionRect.top >= filterRect.top),
+          discoveryAfterFilters: Boolean(filterRect && sectionRect && sectionRect.top >= filterRect.bottom - 2),
           discoveryBeforeProductGrid: Boolean(sectionRect && gridRect && gridRect.top >= sectionRect.bottom - 2),
           noDuplicateOccasionCarousel: !discovery?.querySelector(".maison-occasion-carousel, .maison-occasion-slide"),
           noPageHorizontalOverflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -349,7 +349,7 @@ try {
 
       const checks = {
         originalBrandLogoRemainsVisible: initial.logoVisible && initial.logoLoaded,
-        originalBrandLogoSourceAndIntrinsicSize: initial.logoSource ? true : false,
+        originalBrandLogoSourceAndIntrinsicSize: initial.logoImageUrl.includes("maison-jb-logo-principal-borgona.svg") && initial.logoWidthAttribute === "4572" && initial.logoHeightAttribute === "3308",
         originalBrandLogoUsesContain: initial.logoObjectFit === "contain",
         originalBrandLogoRetainsRatio: initial.logoAspectRatioDelta <= 0.02,
         originalBrandTaglineIsPresent: initial.tagline === "Tu estilo, tu esencia.",
@@ -429,7 +429,7 @@ try {
         "; measures=" + JSON.stringify({ logo: initial.logoBounds, carousel: initial.carouselBounds, copy: initial.copyBounds, media: initial.mediaBounds }));
 
       if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
-      await page.screenshot({ path: resolve(screenshotRoot, viewport.name + "-original-logo-discovery-carousel.png"), fullPage: true });
+      await page.screenshot({ path: resolve(screenshotRoot, viewport.name + "-original-logo-discovery-carousel.png"), fullPage: false });
       results.push({ viewport, checks, initial });
     } catch (error) {
       failures.push({
