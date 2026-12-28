@@ -4,6 +4,7 @@
 
 /* The original logo remains in #inicio at the production dimensions.
    The immersive carousel mounts only in the existing discovery slot. */
+#occasion-discovery-sections[hidden] { display: none !important; }
 #occasion-discovery-sections.aromatic-discovery[data-hero-mode="carousel"] {
   display: block;
   width: 100%;
