@@ -82,7 +82,8 @@ test("the immersive stylesheet is scoped to the lower discovery section, not the
 
 test("the floating advisor observes the replacement carousel controls and bottle stage", () => {
   assert.match(store, /#occasion-discovery-sections \.maison-hero-slide__cta/u);
-  assert.match(store, /#occasion-discovery-sections \.maison-immersive-selector/u);\n  assert.match(store, /#occasion-discovery-sections \.maison-immersive-controls/u);
+  assert.match(store, /#occasion-discovery-sections \.maison-immersive-selector/u);
+  assert.match(store, /#occasion-discovery-sections \.maison-immersive-controls/u);
   for (const selector of [
     ".maison-hero-slide",
     ".maison-hero-slide__media",
