@@ -18,13 +18,6 @@ const SCENE_TONES = Object.freeze({
 const $ = (root, selector) => root?.querySelector(selector) ?? null;
 const text = value => String(value ?? "").replace(/\s+/gu, " ").trim();
 
-function list(value, limit = 3) {
-  const source = Array.isArray(value) ? value : [value];
-  const values = source.flatMap(item => String(item ?? "").split(/[,;|\n]+/u))
-    .map(text).filter(Boolean);
-  return [...new Map(values.map(value => [value.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es"), value])).values()].slice(0, limit);
-}
-
 function productImage(product, getImageUrl) {
   const images = Array.isArray(product?.images) ? product.images : [];
   for (const image of images) {
@@ -32,25 +25,6 @@ function productImage(product, getImageUrl) {
     if (url) return url;
   }
   return "";
-}
-
-function productNotes(attributes) {
-  return [
-    ...list(attributes?.topNotes, 2),
-    ...list(attributes?.heartNotes ?? attributes?.middleNotes, 2),
-    ...list(attributes?.baseNotes, 2),
-  ].slice(0, 5);
-}
-
-function productDescription(product) {
-  const attributes = product?.attributes ?? {};
-  const description = text(product?.description || attributes.shortDescription || attributes.description);
-  if (description) return description;
-  const notes = productNotes(attributes);
-  if (notes.length) return "Una composición de " + notes.join(", ") + ".";
-  const profiles = list(attributes.aromaticProfiles, 3);
-  if (profiles.length) return "Una fragancia de carácter " + profiles.join(", ").toLocaleLowerCase("es") + ".";
-  return "Descubrí su carácter y perfil olfativo en los detalles de esta fragancia.";
 }
 
 function makeElement(tag, className, value = "") {
@@ -98,19 +72,19 @@ export function renderMaisonImmersiveHero(products, {
   hero.dataset.heroMode = "carousel";
   carousel.setAttribute("role", "region");
   carousel.setAttribute("aria-roledescription", "carrusel");
-  carousel.setAttribute("aria-label", "Explorador inmersivo de fragancias MAISON JB");
+  carousel.setAttribute("aria-label", "Carrusel destacado de fragancias MAISON JB");
   carousel.tabIndex = 0;
 
   const slidesHost = makeElement("div", "maison-immersive-slides");
   const selector = makeElement("nav", "maison-immersive-selector");
   selector.setAttribute("aria-label", "Elegí una fragancia");
-  const selectorLabel = makeElement("p", "maison-immersive-selector__label", "TOCÁ UNA FRAGANCIA O DESLIZÁ PARA EXPLORAR");
+  const selectorLabel = makeElement("p", "maison-immersive-selector__label", "ELEGÍ TU FRAGANCIA");
   const selectorItems = makeElement("div", "maison-immersive-selector__items");
   selector.append(selectorLabel, selectorItems);
 
   const controls = makeElement("div", "maison-immersive-controls");
   controls.setAttribute("role", "group");
-  controls.setAttribute("aria-label", "Controles del explorador de fragancias");
+  controls.setAttribute("aria-label", "Controles del carrusel destacado de fragancias");
   const previous = makeButton("‹", "maison-immersive-arrow", () => activate(activeIndex - 1));
   previous.setAttribute("aria-label", "Fragancia anterior");
   const dots = makeElement("div", "maison-immersive-dots");
@@ -141,27 +115,13 @@ export function renderMaisonImmersiveHero(products, {
 
     const copy = makeElement("div", "maison-hero-slide__copy");
     const eyebrow = makeElement("p", "maison-hero-slide__eyebrow",
-      "MAISON JB  ·  FRAGANCIA " + String(index + 1).padStart(2, "0") + " / " + String(items.length).padStart(2, "0"));
+      "FRAGANCIA " + String(index + 1).padStart(2, "0") + " / " + String(items.length).padStart(2, "0"));
     const title = makeElement("h2", "maison-hero-slide__title", text(product.name));
-    const brandName = text(attributes.brand);
-    const brand = makeElement("p", "maison-hero-slide__brand", brandName && brandName.toLocaleLowerCase("es") !== text(product.name).toLocaleLowerCase("es") ? brandName : "COLECCIÓN MAISON JB");
-    const description = makeElement("p", "maison-hero-slide__description", productDescription(product));
-    const profiles = makeElement("div", "maison-hero-slide__profiles");
-    const profileValues = list(attributes.aromaticProfiles ?? attributes.olfactoryFamily, 3);
-    for (const profile of profileValues) profiles.append(makeElement("span", "maison-hero-slide__profile", profile));
-    const notes = productNotes(attributes);
-    const notesLine = makeElement("p", "maison-hero-slide__notes", notes.join("  ·  "));
-    notesLine.hidden = notes.length === 0;
     const priceValue = text(formatPrice(product));
     const price = makeElement("p", "maison-hero-slide__price", priceValue && priceValue !== "Consultar precio" ? priceValue : "Precio bajo consulta");
     const cta = makeButton("VER FRAGANCIA", "maison-hero-slide__cta", () => onSelect(text(product.slug)));
     cta.setAttribute("aria-label", "Ver detalles de " + text(product.name));
-    const secondary = makeElement("a", "maison-hero-slide__catalog-link", "EXPLORAR CATÁLOGO");
-    secondary.href = "#catalogo";
-    copy.append(eyebrow, title, brand, description);
-    if (profileValues.length) copy.append(profiles);
-    if (notes.length) copy.append(notesLine);
-    copy.append(price, cta, secondary);
+    copy.append(eyebrow, title, price, cta);
 
     const media = makeElement("div", "maison-hero-slide__media");
     const glow = makeElement("span", "maison-hero-slide__glow");
