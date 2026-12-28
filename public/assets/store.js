@@ -1,5 +1,4 @@
 import { renderMaisonImmersiveHero, renderImmersiveProductNavigation } from "./storefront-immersive-fragrance-explorer.mjs?v=20261228-primary-carousel-clean-v1";
-import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261217-clean-fragrance-carousel-v1";
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { parseOlfactoryNotes } from "./olfactory-notes.js?v=20261218-separated-notes-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
@@ -428,13 +427,15 @@ if (document.fonts?.ready && typeof document.fonts.ready.then === "function") {
   document.fonts.ready.then(scheduleAdvisorFabObstructionCheck).catch(() => {});
 }
 scheduleAdvisorFabObstructionCheck();
-function renderMaisonHeroCarousel(products = []) {
-  return renderMaisonImmersiveHero(products, {
-    getImageUrl: image => publicImageUrl(image),
-    formatPrice: priceText,
-    getScene: attributes => getPrimaryAromaticScene(attributes),
-    onSelect: slug => showDetail(slug),
-  });
+function renderMaisonHeroCarousel() {
+  const hero = $("#inicio");
+  const staticContent = hero?.querySelector("[data-hero-static]");
+  const carousel = hero?.querySelector("[data-hero-carousel]");
+  if (!hero || !staticContent || !carousel) return;
+  carousel.hidden = true;
+  carousel.replaceChildren();
+  staticContent.hidden = false;
+  hero.dataset.heroMode = "static";
 }
 function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
@@ -697,10 +698,6 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
   scheduleAdvisorFabObstructionCheck();
 }
 
-let dailyOccasionAutoplayTimer = null;
-let dailyOccasionVisibilityHandler = null;
-let dailyOccasionIntersectionObserver = null;
-
 function renderOccasionDiscoverySections(products) {
   const container = $("#occasion-discovery-sections");
   if (!container) return;
@@ -717,375 +714,28 @@ function renderOccasionDiscoverySections(products) {
     dailyOccasionIntersectionObserver.disconnect();
     dailyOccasionIntersectionObserver = null;
   }
-  container.replaceChildren();
 
-  const sequence = buildOccasionCarouselSequence(Array.isArray(products) ? products : [], {
-    maxGroups: 12,
-  });
-  if (!sequence.length) {
-    container.hidden = true;
+  container.replaceChildren();
+  container.hidden = true;
+  container.removeAttribute("data-hero-mode");
+  if (!Array.isArray(products) || products.length < 2) {
     scheduleAdvisorFabObstructionCheck();
     return;
   }
 
-  const block = document.createElement("section");
-  block.className = "maison-occasion-block";
-  const heading = document.createElement("header");
-  heading.className = "maison-occasion-heading";
-  const eyebrow = document.createElement("p");
-  eyebrow.className = "eyebrow";
-  eyebrow.textContent = "ENCONTRÁ TU MOMENTO";
-  const title = document.createElement("h2");
-  title.textContent = "Para cada ocasión";
-  heading.append(eyebrow, title);
-  block.append(heading);
-
-  const carousel = document.createElement("div");
-  carousel.className = "maison-occasion-carousel";
-  carousel.dataset.qaCarousel = "maison-jb-fragrances";
-  carousel.setAttribute("role", "region");
-  carousel.setAttribute("aria-roledescription", "carrusel");
-  carousel.setAttribute("aria-label", "Selección de fragancias MAISON JB");
-  carousel.setAttribute("aria-live", "off");
-  const slidesHost = document.createElement("div");
-  slidesHost.className = "maison-occasion-carousel__slides";
-  carousel.append(slidesHost);
-
-  const controls = document.createElement("div");
-  controls.className = "maison-occasion-carousel__controls";
-  controls.setAttribute("role", "group");
-  controls.setAttribute("aria-label", "Controles de fragancias");
-  const previous = document.createElement("button");
-  previous.type = "button";
-  previous.className = "maison-occasion-carousel__arrow";
-  previous.textContent = "‹";
-  previous.setAttribute("aria-label", "Fragancia anterior");
-  const position = document.createElement("span");
-  position.className = "maison-occasion-carousel__position";
-  position.setAttribute("aria-live", "off");
-  position.setAttribute("aria-label", "Posición de la fragancia");
-  const pause = document.createElement("button");
-  pause.type = "button";
-  pause.className = "maison-occasion-carousel__pause";
-  pause.textContent = "Pausar";
-  pause.setAttribute("aria-label", "Pausar rotación automática");
-  pause.setAttribute("aria-pressed", "false");
-  const next = document.createElement("button");
-  next.type = "button";
-  next.className = "maison-occasion-carousel__arrow";
-  next.textContent = "›";
-  next.setAttribute("aria-label", "Siguiente fragancia");
-  controls.append(previous, position, pause, next);
-  carousel.append(controls);
-  block.append(carousel);
-  container.append(block);
-  container.hidden = false;
-
-  let activeSlideIndex = 0;
-  let slides = [];
-  let manuallyPaused = false;
-  let focusInside = false;
-  let inViewport = typeof IntersectionObserver !== "function";
-
-  const stopAutoplay = () => {
-    if (dailyOccasionAutoplayTimer === null) return;
-    window.clearInterval(dailyOccasionAutoplayTimer);
-    dailyOccasionAutoplayTimer = null;
-  };
-  const reducedMotion = () =>
-    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-  const refreshPauseControl = () => {
-    pause.hidden = slides.length < 2 || reducedMotion();
-    pause.textContent = manuallyPaused ? "Reanudar" : "Pausar";
-    pause.setAttribute("aria-label", manuallyPaused
-      ? "Reanudar rotación automática"
-      : "Pausar rotación automática");
-    pause.setAttribute("aria-pressed", manuallyPaused ? "true" : "false");
-  };
-  const startAutoplay = () => {
-    stopAutoplay();
-    refreshPauseControl();
-    if (reducedMotion() || document.hidden || !inViewport ||
-        focusInside || manuallyPaused || slides.length < 2) return;
-    dailyOccasionAutoplayTimer = window.setInterval(
-      () => activateSlide(activeSlideIndex + 1),
-      4000
-    );
-  };
-  const slideExitTransitions = new WeakMap();
-  const cancelSlideExit = slide => {
-    const transition = slideExitTransitions.get(slide);
-    if (!transition) return;
-    window.clearTimeout(transition.timer);
-    slide.removeEventListener("animationend", transition.handleExitEnd);
-    slideExitTransitions.delete(slide);
-    slide.classList.remove("is-leaving-to-left");
-  };
-  const activateSlide = (nextIndex, animate = true) => {
-    if (!slides.length) return;
-    const nextSlideIndex = (nextIndex + slides.length) % slides.length;
-    const previousSlide = slides[activeSlideIndex];
-    const nextSlide = slides[nextSlideIndex];
-    const shouldAnimate = animate && nextSlide !== previousSlide && !reducedMotion();
-
-    // Cancel an older exit fallback before reactivating a slide. Without this,
-    // a stale 560ms timeout could hide a slide after rapid keyboard navigation
-    // had already made that same slide active again.
-    cancelSlideExit(nextSlide);
-    slides.forEach(slide => {
-      const inactive = slide !== nextSlide;
-      slide.inert = inactive;
-      slide.setAttribute("aria-hidden", inactive ? "true" : "false");
-      if (slide !== previousSlide && slide !== nextSlide) {
-        cancelSlideExit(slide);
-        slide.hidden = true;
-        slide.classList.remove("is-active", "is-entering-from-right", "is-leaving-to-left");
-      }
-      slide.setAttribute("aria-label", slides.indexOf(slide) + 1 + " de " + slides.length);
-    });
-
-    if (previousSlide && previousSlide !== nextSlide) {
-      cancelSlideExit(previousSlide);
-      previousSlide.inert = true;
-      previousSlide.setAttribute("aria-hidden", "true");
-      previousSlide.classList.remove("is-active", "is-entering-from-right", "is-leaving-to-left");
-      if (shouldAnimate) {
-        previousSlide.hidden = false;
-        previousSlide.classList.add("is-leaving-to-left");
-        const handleExitEnd = event => {
-          if (event.target === previousSlide && event.animationName === "maison-occasion-slide-exit-left") {
-            finishExit();
-          }
-        };
-        const finishExit = () => {
-          const transition = slideExitTransitions.get(previousSlide);
-          if (!transition || transition.handleExitEnd !== handleExitEnd) return;
-          window.clearTimeout(transition.timer);
-          slideExitTransitions.delete(previousSlide);
-          previousSlide.removeEventListener("animationend", handleExitEnd);
-          // A slide may have been reactivated before this fallback completed.
-          if (slides[activeSlideIndex] !== previousSlide) {
-            previousSlide.hidden = true;
-            previousSlide.classList.remove("is-leaving-to-left");
-          }
-        };
-        const timer = window.setTimeout(finishExit, 560);
-        slideExitTransitions.set(previousSlide, { timer, handleExitEnd });
-        previousSlide.addEventListener("animationend", handleExitEnd);
-      } else {
-        previousSlide.hidden = true;
-      }
-    }
-
-    activeSlideIndex = nextSlideIndex;
-    nextSlide.hidden = false;
-    nextSlide.inert = false;
-    nextSlide.setAttribute("aria-hidden", "false");
-    nextSlide.classList.remove("is-leaving-to-left", "is-entering-from-right", "is-active");
-    nextSlide.classList.add("is-active");
-    if (shouldAnimate) nextSlide.classList.add("is-entering-from-right");
-
-    if (shouldAnimate) {
-      nextSlide.addEventListener("animationend", event => {
-        if (event.target === nextSlide && event.animationName === "maison-occasion-slide-enter-left") {
-          nextSlide.classList.remove("is-entering-from-right");
-        }
-      }, { once: true });
-    }
-
-    position.textContent = String(activeSlideIndex + 1).padStart(2, "0") +
-      " / " + String(slides.length).padStart(2, "0");
-    position.setAttribute("aria-label", "Fragancia " + (activeSlideIndex + 1) + " de " + slides.length);
-  };
-
-  slides = sequence.map((entry, slideIndex) => {
-    const product = entry.product;
-    const attributes = product?.attributes && typeof product.attributes === "object" ? product.attributes : {};
-    const slide = document.createElement("div");
-    slide.className = "maison-occasion-slide";
-    slide.dataset.qaSlide = "true";
-    slide.dataset.qaLayoutPair = "media-copy";
-    slide.dataset.qaLayoutDesktop = "columns";
-    slide.dataset.qaLayoutMobile = "stack";
-    slide.hidden = slideIndex !== 0;
-    slide.inert = slideIndex !== 0;
-    slide.setAttribute("aria-hidden", slideIndex === 0 ? "false" : "true");
-    slide.setAttribute("role", "group");
-    slide.setAttribute("aria-roledescription", "diapositiva");
-    slide.setAttribute("aria-label", (slideIndex + 1) + " de " + sequence.length);
-
-    const media = document.createElement("div");
-    media.className = "maison-occasion-slide__media";
-    media.dataset.qaLayoutSide = "media";
-    media.dataset.aromaticScene = getPrimaryAromaticScene(attributes);
-    const occasionImage = (Array.isArray(product?.images) ? product.images : []).map(image => ({
-      original: publicImageUrl(image),
-      card: publicImageUrl(image, "card"),
-    })).find(entry => entry.original);
-    const cover = occasionImage?.card || occasionImage?.original || null;
-    const originalCover = occasionImage?.original || cover;
-    if (cover) {
-      const imageOpen = document.createElement("button");
-      imageOpen.type = "button";
-      imageOpen.className = "maison-occasion-slide__image-open";
-      imageOpen.dataset.imagePreview = originalCover;
-      imageOpen.dataset.imageAlt = "Fotografía de " + String(product.name || "la fragancia");
-      imageOpen.setAttribute("aria-label", "Ampliar fotografía de " + String(product.name || "la fragancia"));
-      // Use one original product photo only. The media stage supplies a solid
-      // Maison JB color field around the portrait photo; no blurred duplicate.
-      const image = document.createElement("img");
-      image.className = "maison-occasion-slide__image";
-      image.src = cover;
-      image.alt = "";
-      image.width = 1000;
-      image.height = 1000;
-      image.loading = slideIndex === 0 ? "eager" : "lazy";
-      image.decoding = "async";
-      if (slideIndex === 0) image.fetchPriority = "high";
-      imageOpen.append(image);
-      media.append(imageOpen);
-    } else {
-      const imageFallback = document.createElement("span");
-      imageFallback.className = "maison-occasion-slide__fallback";
-      imageFallback.textContent = "MAISON JB";
-      media.append(imageFallback);
-    }
-
-    const copy = document.createElement("div");
-    copy.className = "maison-occasion-slide__copy";
-    copy.dataset.qaLayoutSide = "copy";
-
-    // Desktop uses the existing second column for concise product storytelling.
-    // textContent keeps commercial descriptions inert and prevents HTML injection.
-    const editorialEyebrow = document.createElement("span");
-    editorialEyebrow.className = "maison-occasion-slide__eyebrow";
-    editorialEyebrow.textContent = "MAISON JB · FRAGANCIA";
-    const editorialTitle = document.createElement("h3");
-    editorialTitle.className = "maison-occasion-slide__title";
-    editorialTitle.textContent = String(product?.name || "Fragancia");
-    copy.append(editorialEyebrow, editorialTitle);
-
-    const commercialDescription = String(product?.description ?? "").replace(/\s+/gu, " ").trim();
-    if (commercialDescription) {
-      const description = document.createElement("p");
-      description.className = "maison-occasion-slide__description";
-      description.textContent = commercialDescription;
-      copy.append(description);
-    }
-
-    // Keep aromatic profile and actual fragrance notes as two explicit,
-    // independent sensory groups. Never infer either group from olfactoryFamily.
-    const profileValues = normalizeAromaticProfiles(attributes.aromaticProfiles, 4);
-    const noteValues = parseOlfactoryNotes([
-      attributes.topNotes,
-      attributes.heartNotes,
-      attributes.baseNotes,
-    ]).slice(0, 6);
-
-    const sensory = document.createElement("div");
-    sensory.className = "maison-occasion-slide__sensory";
-
-    if (profileValues.length) {
-      const profileGroup = document.createElement("div");
-      profileGroup.className = "maison-occasion-slide__sensory-group maison-occasion-slide__sensory-group--profile";
-      const profileLabel = document.createElement("span");
-      profileLabel.className = "maison-occasion-slide__sensory-label";
-      profileLabel.textContent = "Perfil olfativo";
-      const profiles = document.createElement("div");
-      profiles.className = "maison-occasion-slide__profiles";
-      profiles.setAttribute("aria-label", "Perfil olfativo");
-      for (const value of profileValues) {
-        const profile = document.createElement("span");
-        profile.className = "maison-occasion-slide__profile";
-        profile.dataset.profile = catalogTagKey(value).replace(/\s+/gu, "-");
-        profile.textContent = value;
-        profiles.append(profile);
-      }
-      profileGroup.append(profileLabel, profiles);
-      sensory.append(profileGroup);
-    }
-
-    if (noteValues.length) {
-      const notesGroup = document.createElement("div");
-      notesGroup.className = "maison-occasion-slide__sensory-group maison-occasion-slide__sensory-group--notes";
-      const notesLabel = document.createElement("span");
-      notesLabel.className = "maison-occasion-slide__sensory-label";
-      notesLabel.textContent = "Notas olfativas";
-      const notes = document.createElement("p");
-      notes.className = "maison-occasion-slide__notes";
-      notes.textContent = noteValues.join(" · ");
-      notes.setAttribute("aria-label", "Notas olfativas: " + noteValues.join(", "));
-      notesGroup.append(notesLabel, notes);
-      sensory.append(notesGroup);
-    }
-
-    if (sensory.childElementCount) copy.append(sensory);
-
-    const action = document.createElement("button");
-    action.type = "button";
-    action.className = "maison-occasion-slide__cta";
-    action.textContent = "VER FRAGANCIA";
-    action.addEventListener("click", () => {
-      window.dispatchEvent(new CustomEvent("jb:analytics-track", {
-        detail: { type: "product_click", productId: product?.id || null },
-      }));
-      showDetail(String(product?.slug || ""));
-    });
-    copy.append(action);
-    slide.append(media, copy);
-    slidesHost.append(slide);
-    return slide;
+  const rendered = renderMaisonImmersiveHero(products, {
+    root: container,
+    getImageUrl: image => publicImageUrl(image),
+    formatPrice: priceText,
+    getScene: attributes => getPrimaryAromaticScene(attributes),
+    onSelect: slug => showDetail(slug),
   });
-
-  const manualChange = index => {
-    activateSlide(index);
-    startAutoplay();
-  };
-  previous.addEventListener("click", () => manualChange(activeSlideIndex - 1));
-  next.addEventListener("click", () => manualChange(activeSlideIndex + 1));
-  carousel.addEventListener("keydown", event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.target?.matches?.(
-      "input, textarea, select, [contenteditable='true']"
-    )) return;
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      manualChange(activeSlideIndex + 1);
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      manualChange(activeSlideIndex - 1);
-    }
-  });
-  pause.addEventListener("click", () => {
-    manuallyPaused = !manuallyPaused;
-    refreshPauseControl();
-    startAutoplay();
-  });
-  carousel.addEventListener("focusin", event => {
-    // Pause for keyboard-visible focus, but do not freeze after a mouse click
-    // leaves focus on an arrow or CTA button.
-    focusInside = event.target?.matches?.(":focus-visible") === true;
-    if (focusInside) stopAutoplay();
-  });
-  carousel.addEventListener("focusout", event => {
-    if (!carousel.contains(event.relatedTarget)) {
-      focusInside = false;
-      startAutoplay();
-    }
-  });
-
-  dailyOccasionVisibilityHandler = () => startAutoplay();
-  document.addEventListener("visibilitychange", dailyOccasionVisibilityHandler);
-  if (typeof IntersectionObserver === "function") {
-    dailyOccasionIntersectionObserver = new IntersectionObserver(entries => {
-      const entry = entries[entries.length - 1];
-      inViewport = Boolean(entry?.isIntersecting);
-      startAutoplay();
-    }, { threshold: 0.15 });
-    dailyOccasionIntersectionObserver.observe(carousel);
+  container.hidden = !rendered;
+  if (rendered) {
+    container.setAttribute("aria-label", "Carrusel destacado de fragancias MAISON JB");
+  } else {
+    container.removeAttribute("aria-label");
   }
-  activateSlide(0, false);
-  refreshPauseControl();
-  startAutoplay();
   scheduleAdvisorFabObstructionCheck();
 }
 function createCategoryOption(value, label) {
@@ -1462,7 +1112,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
       return;
     }
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
-    renderMaisonHeroCarousel(currentCatalogProducts);
+    renderMaisonHeroCarousel();
     catalogCommercialUi.setProducts(currentCatalogProducts);
     const generalProductGrid = $("#product-grid");
     generalProductGrid.hidden = false;
