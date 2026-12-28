@@ -1235,3 +1235,47 @@
     letter-spacing: -.02em;
   }
 }
+
+
+/* Primary storefront carousel — editorial, low-noise presentation.
+   The brand promise sits above; the bottle, title, price and action lead here. */
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__brand,
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__description,
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__profiles,
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__notes,
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__catalog-link {
+  display: none !important;
+}
+
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
+  letter-spacing: .2em;
+  font-weight: 800;
+}
+
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
+  text-wrap: balance;
+}
+
+#inicio[data-hero-mode="carousel"] .maison-hero-slide__price {
+  color: #E7D39A;
+  font-variant-numeric: tabular-nums;
+}
+
+#inicio[data-hero-mode="carousel"] .maison-immersive-selector__label {
+  letter-spacing: .16em;
+}
+
+@media (max-width: 900px) {
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
+    padding-bottom: 18px !important;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__title {
+    margin-bottom: 0;
+    line-height: 1.02;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide__price {
+    margin-top: 13px;
+  }
+}
