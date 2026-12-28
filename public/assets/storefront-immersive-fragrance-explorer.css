@@ -40,6 +40,35 @@
   display: contents;
 }
 
+/* The slides wrapper is its own grid: display:contents slides must participate
+   in this grid, not flow in a normal block context. Keep the selector above media. */
+#inicio[data-hero-mode="carousel"] .maison-immersive-slides {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  grid-template-columns: inherit;
+  grid-template-rows: minmax(0, 1fr);
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#inicio[data-hero-mode="carousel"] .maison-immersive-selector {
+  position: relative;
+  z-index: 8;
+  pointer-events: auto;
+}
+
+#inicio[data-hero-mode="carousel"] .maison-immersive-selector__items,
+#inicio[data-hero-mode="carousel"] .maison-immersive-selector__item {
+  position: relative;
+  z-index: 9;
+  pointer-events: auto;
+}
+
+
 #inicio[data-hero-mode="carousel"] .maison-hero-slide[hidden] {
   display: none !important;
 }
