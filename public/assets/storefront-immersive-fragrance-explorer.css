@@ -1177,3 +1177,61 @@
     display: none !important;
   }
 }
+
+
+/* Brand promise remains visible above the fragrance carousel.
+   The carousel is moved down into its own row instead of replacing the slogan. */
+#inicio.hero.hero-image.hero-brand[data-hero-mode="carousel"] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-content: start;
+  justify-items: stretch;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  padding: clamp(15px, 2.4vw, 25px) 0 0 !important;
+  overflow: visible !important;
+}
+
+#inicio[data-hero-mode="carousel"] .maison-hero-tagline {
+  display: block !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  position: relative !important;
+  inset: auto !important;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto !important;
+  padding: 0 clamp(18px, 4vw, 52px) clamp(12px, 1.7vw, 20px) !important;
+  color: #d7bd67;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(25px, 3.2vw, 42px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+#inicio[data-hero-mode="carousel"] .maison-hero-carousel {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  #inicio.hero.hero-image.hero-brand[data-hero-mode="carousel"] {
+    padding-top: 16px !important;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-tagline {
+    padding: 0 16px 13px !important;
+    font-size: clamp(23px, 6.1vw, 29px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+  }
+}
