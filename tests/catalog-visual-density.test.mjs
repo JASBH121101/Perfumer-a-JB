@@ -36,7 +36,7 @@ test("availability filter keeps all stock states and uses compact theme-aware co
   assert.ok(store.includes("statusStrip.append(availabilityLabel)"));
 });
 test("immersive catalogue carousel replaces the occasion card with a contained full-bottle stage", () => {
-  assert.match(html, /storefront-immersive-fragrance-explorer\.css\?v=20261228-original-logo-discovery-carousel-v1/u);
+  assert.match(html, /storefront-immersive-fragrance-explorer\.css\?v=20261228-carousel-pause-photo-zoom-v2/u);
   assert.match(immersiveCarouselModule, /renderMaisonImmersiveHero/u);
   assert.match(immersiveCarouselModule, /image\.src = imageUrl/u);
   assert.match(immersiveCarouselModule, /image\.decoding = "async"/u);
@@ -71,7 +71,7 @@ test("mobile immersive carousel keeps the bottle, copy, CTA and selector in a co
 });
 
 test("immersive discovery carousel stays minimal and uses its own cache-busted stylesheet", () => {
-  assert.match(html, /storefront-immersive-fragrance-explorer\.css\?v=20261228-original-logo-discovery-carousel-v1/u);
+  assert.match(html, /storefront-immersive-fragrance-explorer\.css\?v=20261228-carousel-pause-photo-zoom-v2/u);
   assert.match(immersiveCarouselModule, /copy\.append\(eyebrow, title, price, cta\)/u);
   assert.match(immersiveCarouselModule, /"ELEGÍ TU FRAGANCIA"/u);
   assert.match(immersiveCarouselModule, /"VER FRAGANCIA"/u);
