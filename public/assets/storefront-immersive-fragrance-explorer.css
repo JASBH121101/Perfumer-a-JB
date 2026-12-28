@@ -717,3 +717,48 @@
     min-width: 68px;
   }
 }
+
+
+/* Featured carousel — one compact olfactory-profile line, sourced only from
+   the product's normalized aromatic-profile attributes. */
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 9px 0 0;
+  color: #E7DDE0;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile-label {
+  flex: 0 0 auto;
+  color: #D4AF37;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .10em;
+  white-space: nowrap;
+}
+
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile {
+    gap: 3px 5px;
+    margin-top: 8px;
+    font-size: 9px;
+  }
+
+  #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__olfactory-profile-label {
+    font-size: 7px;
+  }
+}
