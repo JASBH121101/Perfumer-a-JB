@@ -121,6 +121,13 @@ test("brand hero is an interactive, data-driven fragrance explorer and the occas
   assert.match(store, /renderImmersiveProductNavigation\(\$\("#product-detail"\), currentCatalogProducts, productSlug, showDetail\)/u);
   assert.match(explorer, /export function renderMaisonImmersiveHero/u);
   assert.match(explorer, /maison-immersive-selector__item/u);
+  assert.match(explorer, /"ELEGÍ TU FRAGANCIA"/u);
+  assert.match(explorer, /"Carrusel destacado de fragancias MAISON JB"/u);
+  assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.doesNotMatch(explorer, /copy\.append\(eyebrow, title, brand, description\)/u);
+  assert.match(explorer, /"FRAGANCIA " \+ String\(index \+ 1\)/u);
+  assert.match(explorer, /export function renderImmersiveProductNavigation/u);
+  assert.match(explorer, /"MAISON JB · EXPLORADOR"/u);
   assert.match(explorer, /pointerdown/u);
   assert.match(explorer, /ArrowRight/u);
   assert.match(explorer, /onSelect\(text\(product\.slug\)\)/u);
