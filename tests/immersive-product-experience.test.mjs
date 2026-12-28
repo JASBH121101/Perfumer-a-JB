@@ -7,6 +7,7 @@ const experience = await readFile(new URL("../public/assets/immersive-product-ex
 const scenes = await readFile(new URL("../public/assets/aromatic-visual-scenes.css", import.meta.url), "utf8");
 const detailPage = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 const carousel = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
+const carouselCss = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
 
 test("immersive product-detail stylesheet loads after the global storefront theme", () => {
   const globalTheme = html.indexOf("catalog-global-theme.css");
@@ -39,18 +40,34 @@ test("immersive product detail preserves the full bottle and responsive layouts"
 });
 
 
-test("the featured fragrance carousel advances every 4.5 seconds without interrupting users", () => {
+test("the featured fragrance carousel advances every 4.5 seconds under explicit button control", () => {
   assert.match(carousel, /autoplayInterval = "4500"/u);
   assert.match(carousel, /window\.setInterval\([\s\S]*?4500\)/u);
-  assert.match(carousel, /document\.hidden/u);
-  assert.match(carousel, /prefers-reduced-motion: reduce/u);
-  assert.match(carousel, /carousel\.matches\(":hover"\)/u);
-  assert.match(carousel, /carousel\.querySelector\(":focus-visible"\)/u);
   assert.match(carousel, /window\.clearInterval\(autoplayTimer\)/u);
+  assert.match(carousel, /maison-immersive-toggle/u);
+  assert.match(carousel, /autoplayPaused = !autoplayPaused/u);
+  assert.doesNotMatch(carousel, /carousel\.matches\(":hover"\)|querySelector\(":focus-visible"\)|document\.hidden/u);
 });
 
 test("product attributes use a balanced two-column masonry layout to remove blank cells", () => {
   assert.match(experience, /\.detail-attributes\s*\{[\s\S]*?column-count:\s*2/u);
   assert.match(experience, /\.detail-attributes\s*>\s*div\s*\{[\s\S]*?break-inside:\s*avoid/u);
   assert.match(experience, /column-fill:\s*balance/u);
+});
+
+
+test("the fragrance carousel exposes a manual pause/play control for its 4.5-second rotation", () => {
+  assert.match(carousel, /maison-immersive-toggle/u);
+  assert.match(carousel, /autoplayPaused = !autoplayPaused/u);
+  assert.match(carousel, /Pausar carrusel/u);
+  assert.match(carousel, /Reproducir carrusel/u);
+  assert.match(carousel, /if \(!autoplayPaused\) activate\(activeIndex \+ 1\)/u);
+  assert.doesNotMatch(carousel, /carousel\.matches\(":hover"\)|querySelector\(":focus-visible"\)|document\.hidden/u);
+});
+
+test("bottle images in the carousel are keyboard-accessible full-screen viewer triggers", () => {
+  assert.match(carousel, /maison-hero-slide__image-trigger/u);
+  assert.match(carousel, /setAttribute\("data-image-preview", imageUrl\)/u);
+  assert.match(carousel, /Ampliar fotografía de /u);
+  assert.match(carouselCss, /cursor:\s*zoom-in/u);
 });
