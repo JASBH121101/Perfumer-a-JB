@@ -121,7 +121,7 @@ test("the immersive carousel replaces the existing occasion-discovery carousel w
   assert.match(store, /hero\.dataset\.heroMode = "static"/u);
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
   assert.match(store, /root: container/u);
-  assert.match(store, /renderMaisonImmersiveHero\(products/u);
+  assert.match(store, /renderMaisonImmersiveHero\\(recommendedProducts/u);
   assert.match(store, /container\.hidden = !rendered/u);
   assert.match(store, /buildOccasionCarouselSequence\(Array\.isArray\(products\) \? products : \[\]/u);
   assert.match(store, /const recommendedProducts = sequence\.map\(entry => entry\.product\)\.filter\(Boolean\)/u);
@@ -152,7 +152,7 @@ test("the existing discovery slot now hosts the minimal immersive carousel befor
   const explorer = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
   const carouselCss = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
   assert.match(store, /container\.replaceChildren\(\)/u);
-  assert.match(store, /renderMaisonImmersiveHero\(products,\s*\{\s*root: container/u);
+  assert.match(store, /renderMaisonImmersiveHero\\(recommendedProducts,\s*\{\s*root: container/u);
   assert.match(store, /container\.hidden = !rendered/u);
   assert.match(explorer, /carousel = makeElement\("div", "maison-hero-carousel"\)/u);
   assert.match(explorer, /mountRoot\.append\(carousel\)/u);
@@ -923,7 +923,7 @@ test("MAISON JB keeps the original master logo in its exact hero slot and moves 
   assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
   assert.match(store, /renderMaisonHeroCarousel\(\);/u);
   assert.match(store, /hero\.dataset\.heroMode = "static"/u);
-  assert.match(store, /renderMaisonImmersiveHero\(products,\s*\{\s*root: container/u);
+  assert.match(store, /renderMaisonImmersiveHero\\(recommendedProducts,\s*\{\s*root: container/u);
   assert.match(store, /container\.hidden = !rendered/u);
   assert.match(store, /renderImmersiveProductNavigation/u);
   assert.match(explorer, /root = null/u);
