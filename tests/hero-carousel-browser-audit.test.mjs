@@ -26,7 +26,7 @@ test("immersive fragrance hero browser audit runs only against an isolated synth
   assert.match(audit, /heroProducts: \[\]/u);
   assert.match(audit, /heroCarousel: \{ enabled: false/u);
   assert.match(audit, /mode: "isolated synthetic GET-only preview with interactive fragrance hero"/u);
-  assert.match(audit, /renderMaisonImmersiveHero/u);
+  assert.match(store, /renderMaisonImmersiveHero/u);
   assert.match(audit, /heroCarousel: \{ enabled: false/u);
 });
 
