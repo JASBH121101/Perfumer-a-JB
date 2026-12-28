@@ -68,6 +68,7 @@ test("the main carousel stays minimal and data-driven while detail navigation re
   assert.match(explorer, /export function renderMaisonImmersiveHero/u);
   assert.match(explorer, /switch \(className\)/u);
   assert.match(explorer, /case "maison-hero-slide__olfactory-profile": element\.className = "maison-hero-slide__olfactory-profile"/u);
+  assert.match(explorer, /case "maison-immersive-selector__item": element\.className = "maison-immersive-selector__item"; break;/u);
   assert.match(explorer, /button\.classList\.add\("is-active"\)/u);
   assert.doesNotMatch(explorer, /\.className\s*=\s*[A-Za-z_$][\\w$]*/u);
   assert.match(explorer, /root = null/u);
