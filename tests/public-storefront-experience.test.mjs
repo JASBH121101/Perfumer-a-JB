@@ -1058,12 +1058,11 @@ test("Admin product list uses compact secondary actions and category rows expose
 });
 
 
-test("MAISON JB preserves the intended storefront order: Hero, search and filters, occasion carousel, full catalogue, La Casa and footer", () => {
+test("MAISON JB preserves the original brand lockup and places the immersive carousel between filters and full catalogue", () => {
   const hero = html.indexOf('id="inicio"');
   const search = html.indexOf('class="catalog-tools"');
   const availability = html.indexOf('id="availability-filter-wrap"');
   const discovery = html.indexOf('id="occasion-discovery-sections"');
-  const catalogueHeading = html.indexOf("catalog-section-heading");
   const inventory = html.indexOf('id="product-grid"');
   const pagination = html.indexOf('class="pagination"');
   const house = html.indexOf('id="la-casa"');
@@ -1072,19 +1071,20 @@ test("MAISON JB preserves the intended storefront order: Hero, search and filter
   assert.ok(search > hero);
   assert.ok(availability > search);
   assert.ok(discovery > availability);
-  assert.ok(catalogueHeading > discovery);
-  assert.ok(inventory > catalogueHeading);
+  assert.ok(inventory > discovery);
   assert.ok(pagination > inventory);
   assert.ok(house > pagination);
   assert.ok(footer > house);
+  assert.match(html, /width="4572" height="3308"/u);
+  assert.match(html, /Tu estilo, tu esencia\./u);
   assert.equal(html.includes('id="commercial-line-sections"'), false);
   assert.equal(html.includes('id="aromatic-discovery-sections"'), false);
-  assert.match(store, /function renderMaisonHeroCarousel\(products = \[\]\)/u);
-  assert.match(store, /renderMaisonHeroCarousel\(currentCatalogProducts\)/u);
-  assert.match(store, /renderMaisonImmersiveHero/u);
+  assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
+  assert.match(store, /renderMaisonHeroCarousel\(\)/u);
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
-  assert.doesNotMatch(store, /Familias olfativas/u);
-  assert.match(discoveryCss, /grid-auto-flow:column[\s\S]*?overflow-x:auto[\s\S]*?scroll-snap-type:x mandatory/u);
+  assert.match(store, /renderMaisonImmersiveHero\(recommendedProducts,\s*\{\s*root: container/u);
+  assert.doesNotMatch(store, /maison-occasion-slide|maison-occasion-carousel/u);
+  assert.match(discoveryCss, /\.aromatic-discovery__track/u);
 });
 
 test("MAISON JB mobile catalogue uses independent inspiration, category, classification and availability dropdowns", () => {
