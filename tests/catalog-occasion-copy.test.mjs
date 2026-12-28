@@ -37,15 +37,15 @@ test("copy with missing olfactory fields uses the editorial fallback", () => {
   );
 });
 
-test("the clean carousel uses the stored commercial description without generated copy", async () => {
+test("the immersive discovery carousel uses only the fragrance title, price and detail action", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
-  assert.doesNotMatch(store, /catalog-occasion-copy\.mjs/u);
-  assert.doesNotMatch(store, /buildOccasionProductCopyText/u);
-  assert.match(store, /const commercialDescription = String\(product\?\.description \?\? ""\)/u);
-  assert.match(store, /description\.textContent = commercialDescription/u);
-  assert.match(store, /action\.textContent = "VER FRAGANCIA"/u);
-  assert.match(store, /maison-occasion-slide__profiles/u);
+  const explorer = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(store, /catalog-occasion-copy\.mjs|buildOccasionProductCopyText/u);
+  assert.match(store, /renderMaisonImmersiveHero\(recommendedProducts/u);
+  assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.match(explorer, /"VER FRAGANCIA"/u);
+  assert.doesNotMatch(explorer, /description|olfactoryFamily|maison-occasion-slide/u);
 });
 
 test("the public storefront cache key refreshes after copy-runtime changes", async () => {
