@@ -190,6 +190,8 @@ try {
         const cta = copy?.querySelector(".maison-hero-slide__cta");
         const selector = carousel?.querySelector(".maison-immersive-selector");
         const controls = carousel?.querySelector(".maison-immersive-controls");
+        const pauseControl = controls?.querySelector(".maison-immersive-toggle");
+        const imageTrigger = activeSlide?.querySelector(".maison-hero-slide__image-trigger");
         const slidesHost = carousel?.querySelector(".maison-immersive-slides");
         const catalog = document.querySelector("#catalogo");
         const filters = document.querySelector(".catalog-tools");
@@ -310,6 +312,13 @@ try {
           copyChildren: activeCopyChildren,
           ctaVisible: Boolean(cta && cta.getClientRects().length),
           ctaText: cta?.textContent?.trim() || "",
+          pauseControlVisible: Boolean(pauseControl && pauseControl.getClientRects().length),
+          pauseControlText: pauseControl?.textContent?.trim() || "",
+          pauseControlPressed: pauseControl?.getAttribute("aria-pressed") || "",
+          autoplayInterval: carousel?.dataset.autoplayInterval || "",
+          imageTriggerVisible: Boolean(imageTrigger && imageTrigger.getClientRects().length),
+          imageTriggerAccessibleName: imageTrigger?.getAttribute("aria-label") || "",
+          imageTriggerSource: imageTrigger?.getAttribute("data-image-preview") || "",
           ctaBounds: rect(ctaRect),
           ctaInsideCopy: Boolean(copyRect && ctaRect && ctaRect.bottom <= copyRect.bottom + 1),
           ctaFontSize: Number.parseFloat(ctaStyle?.fontSize || "0"),
@@ -370,6 +379,8 @@ try {
           initial.copyChildren[2] === "maison-hero-slide__price" &&
           initial.copyChildren[3] === "maison-hero-slide__cta",
         fragranceCTAVisible: initial.ctaVisible && initial.ctaText === "VER FRAGANCIA" && initial.ctaInsideCopy,
+        fragranceCarouselPauseControlPresent: initial.pauseControlVisible && ["PAUSAR", "REPRODUCIR"].includes(initial.pauseControlText) && initial.autoplayInterval === "4500",
+        fragranceBottleOpensFullscreen: initial.imageTriggerVisible && initial.imageTriggerAccessibleName.startsWith("Ampliar fotografía de ") && Boolean(initial.imageTriggerSource),
         fragranceCTAReadable: initial.ctaFontSize >= 11,
         selectorLabelReadable: initial.selectorLabelFontSize >= 9,
         carouselEyebrowReadable: initial.eyebrowFontSize >= 8,
@@ -429,6 +440,29 @@ try {
           return document.querySelector("#occasion-discovery-sections .maison-hero-carousel")?.dataset.activeProduct !== previousSlug;
         }, beforeKeyboard, { timeout: 3000 });
         checks.keyboardChangesRecommendedProduct = true;
+
+        const pauseButton = page.locator("#occasion-discovery-sections .maison-immersive-toggle");
+        const originalPauseState = await pauseButton.getAttribute("aria-pressed");
+        await pauseButton.click();
+        const toggledPauseState = await pauseButton.getAttribute("aria-pressed");
+        await pauseButton.click();
+        const restoredPauseState = await pauseButton.getAttribute("aria-pressed");
+        checks.pauseButtonTogglesAutoplay = toggledPauseState !== originalPauseState && restoredPauseState === originalPauseState;
+
+        const photoButton = page.locator("#occasion-discovery-sections .maison-hero-slide:not([hidden]) .maison-hero-slide__image-trigger");
+        await photoButton.click();
+        const viewer = page.locator(".product-image-lightbox:not([hidden])");
+        await viewer.waitFor({ state: "visible", timeout: 4000 });
+        checks.imageOpensFullscreenViewer = await viewer.evaluate(node => {
+          const bounds = node.getBoundingClientRect();
+          return getComputedStyle(node).position === "fixed" &&
+            bounds.width >= innerWidth - 2 && bounds.height >= innerHeight - 2;
+        });
+        const zoomIn = viewer.locator(".product-image-lightbox__zoom-button[aria-label='Aumentar zoom']");
+        await zoomIn.click();
+        checks.fullscreenViewerZoomsProductPhoto = await viewer.locator(".product-image-lightbox__zoom-level").textContent() === "150%";
+        await viewer.locator(".product-image-lightbox__close").click();
+        await viewer.waitFor({ state: "hidden", timeout: 4000 });
       }
 
       const failedChecks = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
