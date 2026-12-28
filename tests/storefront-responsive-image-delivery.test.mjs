@@ -6,6 +6,7 @@ const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const detail = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 const immersiveCarousel = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
+const immersiveCarouselCss = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
 
 test("storefront preconnects to the photo and API origin", () => {
   assert.match(html, /<link rel="preconnect" href="https:\/\/perfumeria-jb-stage\.jaredblancoh19\.workers\.dev" crossorigin>/u);
@@ -29,7 +30,7 @@ test("immersive discovery carousel uses the original product photo and decodes w
   assert.match(immersiveCarousel, /image\.src = imageUrl/u);
   assert.match(immersiveCarousel, /image\.loading = index === 0 \? "eager" : "lazy"/u);
   assert.match(immersiveCarousel, /image\.decoding = "async"/u);
-  assert.match(immersiveCarousel, /object-fit: contain/u);
+  assert.match(immersiveCarouselCss, /object-fit: contain/u);
 });
 
 test("product detail keeps its hero at full resolution and uses small gallery thumbnails", () => {
