@@ -1062,7 +1062,9 @@ test("MAISON JB preserves the intended storefront order: Hero, search and filter
   assert.ok(footer > house);
   assert.equal(html.includes('id="commercial-line-sections"'), false);
   assert.equal(html.includes('id="aromatic-discovery-sections"'), false);
-  assert.match(store, /function renderMaisonHeroCarousel\(\)[\s\S]*?carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false;[\s\S]*?hero\.dataset\.heroMode="static"/u);
+  assert.match(store, /function renderMaisonHeroCarousel\(products = \[\]\)/u);
+  assert.match(store, /renderMaisonHeroCarousel\(currentCatalogProducts\)/u);
+  assert.match(store, /renderMaisonImmersiveHero/u);
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
   assert.doesNotMatch(store, /Familias olfativas/u);
   assert.match(discoveryCss, /grid-auto-flow:column[\s\S]*?overflow-x:auto[\s\S]*?scroll-snap-type:x mandatory/u);
