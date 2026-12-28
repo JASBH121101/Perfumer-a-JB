@@ -133,7 +133,11 @@ test("the immersive carousel replaces the existing occasion-discovery carousel w
   assert.match(explorer, /maison-immersive-selector__item/u);
   assert.match(explorer, /"ELEGÍ TU FRAGANCIA"/u);
   assert.match(explorer, /"Carrusel destacado de fragancias MAISON JB"/u);
-  assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.match(explorer, /copy\.append\(eyebrow, title, price\)/u);
+  assert.match(explorer, /if \(olfactoryProfile\) copy\.append\(olfactoryProfile\)/u);
+  assert.match(explorer, /copy\.append\(cta\)/u);
+  assert.match(store, /getAromaticProfiles: attributes => normalizeAromaticProfiles\(attributes\.aromaticProfiles, 3\)/u);
+  assert.match(explorerCss, /maison-hero-slide__olfactory-profile/u);
   assert.doesNotMatch(explorer, /copy\.append\(eyebrow, title, brand, description\)/u);
   assert.match(explorer, /"FRAGANCIA " \+ String\(index \+ 1\)/u);
   assert.match(explorer, /"MAISON JB · EXPLORADOR"/u);
