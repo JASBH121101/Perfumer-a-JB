@@ -35,6 +35,9 @@ test("immersive hero audit verifies the selected fragrance, loaded bottle image,
   assert.match(storefrontHtml, /class="maison-hero-tagline" data-brand-tagline>Tu estilo, tu esencia\.<\/h1>/u);
   assert.match(explorerCss, /\.maison-hero-tagline \{[\s\S]*?display: block;/u);
   assert.match(explorerCss, /\.maison-hero-carousel \{[\s\S]*?grid-row: 2;/u);
+  assert.match(explorerCss, /\.maison-hero-carousel \{[\s\S]*?height: auto;[\s\S]*?max-height: none;/u);
+  assert.match(audit, /carouselContainerExpandsToFitItsRows/u);
+  assert.match(audit, /carouselContentFits/u);
   assert.match(explorerCss, /height: auto;[\s\S]*?max-height: none;/u);
   assert.match(explorerCss, /\.maison-immersive-controls \{[\s\S]*?position: relative;/u);
   assert.match(explorerCss, /grid-row: 3;/u);
