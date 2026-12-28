@@ -31,11 +31,11 @@ test("immersive fragrance hero browser audit runs only against an isolated synth
 });
 
 test("immersive hero audit verifies the selected fragrance, loaded bottle image, selector and responsive geometry", () => {
-  assert.match(explorerCss, /@media \(max-width: 900px\)[\s\S]*?\.maison-hero-slide \{[\s\S]*?display: grid !important/u);
+  assert.match(explorerCss, /@media \(max-width: 900px\)[\s\S]*?grid-template-columns: minmax\(0, \.92fr\) minmax\(0, 1\.08fr\) !important/u);
   assert.match(explorerCss, /height: auto !important;[\s\S]*?max-height: none !important/u);
   assert.match(explorerCss, /\.maison-immersive-controls \{[\s\S]*?position: relative !important/u);
   assert.match(explorerCss, /grid-row: 3 !important/u);
-  assert.match(audit, /mobileHeroStacksMediaAboveCopy/u);
+  assert.match(audit, /mobileHeroUsesBalancedSideBySideLayout/u);
   assert.match(audit, /mobileHeroControlsStayInDocumentFlow/u);
   assert.match(audit, /mobileHeroDoesNotClipCopy/u);
   for (const viewport of ["desktop-1366", "wide-1920", "tablet-768", "mobile-390", "mobile-short-667"]) assert.ok(audit.includes(viewport));
