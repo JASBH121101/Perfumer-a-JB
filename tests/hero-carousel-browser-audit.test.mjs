@@ -136,7 +136,7 @@ test("carousel audit verifies the pause button, clickable product photo and full
   assert.match(audit, /pauseButtonTogglesAutoplay/u);
   assert.match(audit, /imageOpensFullscreenViewer/u);
   assert.match(audit, /fullscreenViewerZoomsProductPhoto/u);
-  assert.match(audit, /product-image-lightbox__zoom-in/u);
+  assert.match(audit, /product-image-lightbox__zoom-button/u);
   assert.match(audit, /maison-immersive-toggle/u);
   assert.match(explorer, /data-image-preview/u);
   assert.match(explorer, /autoplayPaused/u);
