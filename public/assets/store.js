@@ -390,6 +390,8 @@ const observeOccasionObstructionTargets = () => {
       ".maison-immersive-selector__item",
       ".maison-immersive-controls",
       ".maison-immersive-arrow",
+      ".maison-immersive-toggle",
+      ".maison-hero-slide__image-trigger",
     ].join(", ")),
   ];
   for (const target of targets) {
