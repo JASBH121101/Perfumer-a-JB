@@ -66,6 +66,10 @@ test("the immersive catalogue carousel mounts in the existing discovery slot bet
 
 test("the main carousel stays minimal and data-driven while detail navigation remains contextual", () => {
   assert.match(explorer, /export function renderMaisonImmersiveHero/u);
+  assert.match(explorer, /switch \(className\)/u);
+  assert.match(explorer, /case "maison-hero-slide__olfactory-profile": element\.className = "maison-hero-slide__olfactory-profile"/u);
+  assert.match(explorer, /button\.classList\.add\("is-active"\)/u);
+  assert.doesNotMatch(explorer, /\.className\s*=\s*[A-Za-z_$][\\w$]*/u);
   assert.match(explorer, /root = null/u);
   assert.match(explorer, /const mountRoot = root \|\| document\.querySelector\("#inicio"\)/u);
   assert.match(explorer, /const isBrandHero = mountRoot\?\.id === "inicio"/u);
