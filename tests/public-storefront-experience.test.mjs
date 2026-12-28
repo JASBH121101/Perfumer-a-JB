@@ -123,7 +123,7 @@ test("the immersive carousel replaces the existing occasion-discovery carousel w
   assert.match(store, /root: container/u);
   assert.match(store, /renderMaisonImmersiveHero\(products/u);
   assert.match(store, /container\.hidden = !rendered/u);
-  assert.doesNotMatch(store, /buildOccasionCarouselSequence|maison-occasion-slide/u);
+  assert.match(store, /buildOccasionCarouselSequence\(Array\.isArray\(products\) \? products : \[\]/u);\n  assert.match(store, /const recommendedProducts = sequence\.map\(entry => entry\.product\)\.filter\(Boolean\)/u);\n  assert.doesNotMatch(store, /maison-occasion-slide|maison-occasion-carousel/u);
   assert.match(explorer, /export function renderMaisonImmersiveHero/u);
   assert.match(explorer, /root = null/u);
   assert.match(explorer, /mountRoot\.append\(carousel\)/u);
