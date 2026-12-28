@@ -291,3 +291,16 @@ test("catalog classification filter retains its distinct MAISON JB burgundy boun
   assert.ok(catalogFilterCss.includes("background: #1E1E1E"));
   assert.ok(catalogFilterCss.includes("border: 1px solid #493740"));
 });
+
+
+test("legacy fixed-height hero rules no longer compete with the immersive carousel", () => {
+  const phase4 = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
+  const desktop = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
+  const phase2 = readFileSync(new URL("../public/assets/maison-jb-luxury-hybrid-phase2.css", import.meta.url), "utf8");
+  const storefrontHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(phase4, /\.maison-hero-carousel\s*\{[^}]*height:\s*204px/u);
+  assert.doesNotMatch(phase4, /\.maison-hero-carousel\s*\{[^}]*max-height:\s*214px/u);
+  assert.doesNotMatch(desktop, /#inicio\[data-hero-mode="carousel"\]\s*\{[^}]*height:\s*clamp\(500px/u);
+  assert.doesNotMatch(phase2, /\.maison-hero-carousel\s*\{/u);
+  assert.ok(storefrontHtml.indexOf("storefront-immersive-fragrance-explorer.css") > storefrontHtml.indexOf("catalog-global-theme.css"));
+});
