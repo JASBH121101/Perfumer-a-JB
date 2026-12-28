@@ -1,0 +1,228 @@
+/* MAISON JB — compact brand hero + edge-to-edge storefront geometry.
+   Loaded last so legacy desktop/mobile rules cannot reintroduce oversized
+   hero copy, narrow page shells or unnecessary photo gutters. */
+:root {
+  --maison-content-gutter: clamp(10px, 1.4vw, 20px);
+}
+
+/* The master SVG already contains the complete MAISON JB lockup and slogan.
+   Keep the H1 in the accessibility tree, but do not print it a second time. */
+#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) {
+  display: grid !important;
+  place-items: center;
+  width: 100%;
+  height: clamp(250px, 44vw, 500px);
+  min-height: 0;
+  max-height: 500px;
+  aspect-ratio: auto;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  background: #5A0D1C;
+}
+#inicio.hero.hero-image.hero-brand .maison-hero-tagline[data-brand-tagline] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 1px !important;
+  min-height: 1px !important;
+  max-width: 1px !important;
+  max-height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: min(88%, 680px);
+  max-width: 680px;
+  height: auto;
+  max-height: 100%;
+  margin: 0 auto;
+  object-fit: contain;
+  object-position: center;
+}
+
+/* Main storefront: retain a small, deliberate safety gutter, not a boxed page. */
+#storefront-main,
+#catalogo.catalog-section {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+#catalogo.catalog-section {
+  padding-inline: var(--maison-content-gutter);
+}
+#catalogo .catalog-section-heading,
+#catalogo .catalog-tools,
+#catalogo .pagination,
+#catalogo > .section-heading {
+  max-width: none;
+}
+#catalogo #product-grid,
+#catalogo .commercial-line-section__grid,
+#catalogo .related-product-grid {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+#catalogo :is(#product-grid, .commercial-line-section__grid) > .product-card {
+  min-width: 0;
+  width: 100%;
+}
+#catalogo :is(#product-grid, .commercial-line-section__grid) > .product-card > .product-visual {
+  width: 100%;
+  min-width: 0;
+}
+#catalogo #occasion-discovery-sections.aromatic-discovery {
+  width: calc(100% + var(--maison-content-gutter) + var(--maison-content-gutter));
+  max-width: none;
+  margin-inline: calc(-1 * var(--maison-content-gutter));
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-carousel,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-controls,
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-slides {
+  width: 100%;
+  max-width: none;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media {
+  min-width: 0;
+}
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image {
+  max-width: min(100%, 740px);
+}
+
+/* Product route: remove the 1320px shell and 5vw side padding that narrowed
+   the explorer, the selector and the product photograph on phones/tablets. */
+#product-page .product-page-shell {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: clamp(16px, 2vw, 28px) var(--maison-content-gutter) 64px;
+}
+#product-page .product-page-header,
+#product-page .storefront-fragrance-nav,
+#product-page .product-detail-layout,
+#product-page .product-detail-media,
+#product-page .detail-gallery,
+#product-page .detail-gallery-main,
+#product-page .detail-gallery-thumbnails,
+#product-page .related-products,
+#product-page .related-product-grid {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+#product-page .storefront-fragrance-nav {
+  box-sizing: border-box;
+  margin-inline: 0;
+  padding-inline: clamp(10px, 1.6vw, 18px);
+}
+#product-page .product-detail-layout {
+  margin-inline: 0;
+}
+#product-page .detail-gallery-main,
+#product-page .detail-gallery-empty {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: none;
+  border-radius: 0;
+  border-inline: 0;
+  background: transparent;
+}
+#product-page .detail-gallery-main > #product-main-image {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  object-fit: contain !important;
+  padding: 0;
+}
+#product-page .detail-gallery-thumbnails {
+  margin-inline: 0;
+}
+#product-page .product-detail-summary {
+  width: 100%;
+  min-width: 0;
+}
+#product-page .related-product-grid {
+  margin-inline: 0;
+}
+
+/* Tablet/phone: image and selector use nearly the complete viewport width. */
+@media (max-width: 1100px) {
+  #product-page .product-page-shell {
+    padding: 14px var(--maison-content-gutter) 52px;
+  }
+  #product-page .product-detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-top: 14px;
+  }
+  #product-page .product-detail-media,
+  #product-page .detail-gallery,
+  #product-page .detail-gallery-main {
+    width: 100%;
+  }
+  #product-page .detail-gallery-main,
+  #product-page .detail-gallery-empty {
+    max-height: 78dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  #product-page .detail-gallery-main > #product-main-image {
+    width: 100%;
+    height: 100%;
+    max-height: 78dvh;
+    padding: 0;
+  }
+  #product-page .storefront-fragrance-nav {
+    margin-bottom: 16px;
+  }
+}
+
+@media (max-width: 650px) {
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) {
+    height: clamp(250px, 66vw, 340px);
+    min-height: 0;
+    padding: 6px 8px;
+  }
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
+    width: min(92%, 520px);
+    max-width: 520px;
+    max-height: 100%;
+  }
+  #catalogo.catalog-section {
+    padding-inline: 10px;
+  }
+  #catalogo #occasion-discovery-sections.aromatic-discovery {
+    width: calc(100% + 20px);
+    margin-inline: -10px;
+  }
+  #product-page .product-page-shell {
+    padding: 10px 10px 44px;
+  }
+  #product-page .product-page-header {
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+  #product-page .storefront-fragrance-nav {
+    margin-bottom: 14px;
+    padding: 12px 10px;
+  }
+  #product-page .detail-gallery-main,
+  #product-page .detail-gallery-empty {
+    max-height: 76dvh;
+  }
+  #product-page .detail-gallery-main > #product-main-image {
+    max-height: 76dvh;
+  }
+}
