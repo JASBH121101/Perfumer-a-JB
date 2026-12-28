@@ -248,6 +248,8 @@ try {
             fabRect.top < r.bottom + 12 && fabRect.bottom > r.top - 12;
         }).length : 0;
         const logoStyle = logo ? getComputedStyle(logo) : null;
+        const taglineStyle = tagline ? getComputedStyle(tagline) : null;
+        const catalogStyle = catalog ? getComputedStyle(catalog) : null;
         const carouselStyle = carousel ? getComputedStyle(carousel) : null;
         const copyStyle = copy ? getComputedStyle(copy) : null;
         const slideStyle = activeSlide ? getComputedStyle(activeSlide) : null;
@@ -292,6 +294,14 @@ try {
           logoAspectRatioDelta: logo?.naturalWidth && logo?.naturalHeight && logoRect?.height
             ? Math.abs((logoRect.width / logoRect.height) - (logo.naturalWidth / logo.naturalHeight)) : 0,
           tagline: tagline?.textContent?.trim() || "",
+          taglinePosition: taglineStyle?.position || "",
+          taglineWidth: Number.parseFloat(taglineStyle?.width || "0"),
+          taglineHeight: Number.parseFloat(taglineStyle?.height || "0"),
+          taglineClipPath: taglineStyle?.clipPath || "",
+          catalogPaddingLeft: Number.parseFloat(catalogStyle?.paddingLeft || "0"),
+          catalogPaddingRight: Number.parseFloat(catalogStyle?.paddingRight || "0"),
+          discoveryTouchesViewportEdges: Boolean(sectionRect &&
+            sectionRect.left <= 1 && sectionRect.right >= window.innerWidth - 1),
           heroCarouselInOriginalSlotHidden: Boolean(brandHero?.querySelector("[data-hero-carousel]")?.hidden),
           discoveryVisible: Boolean(discovery && !discovery.hidden),
           discoveryMode: discovery?.dataset.heroMode || "",
@@ -360,12 +370,56 @@ try {
         };
       });
 
+      const productPageLayout = await page.evaluate(() => {
+        const root = document.createElement("div");
+        root.id = "product-page";
+        root.className = "product-page";
+        root.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1;";
+        root.innerHTML = `
+          <div class="product-page-shell">
+            <nav class="storefront-fragrance-nav"><div class="storefront-fragrance-nav__heading"><p class="storefront-fragrance-nav__eyebrow">MAISON JB · EXPLORADOR</p></div><div class="storefront-fragrance-nav__items"><button class="storefront-fragrance-nav__item">Fragancia de prueba</button></div></nav>
+            <div class="product-detail-layout">
+              <div class="product-detail-media"><div class="detail-gallery"><button class="detail-gallery-main"><img id="product-main-image" alt="" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="></button></div></div>
+              <section class="product-detail-summary"><h1 class="detail-title">Perfume de prueba</h1></section>
+            </div>
+          </div>`;
+        document.body.append(root);
+        const bounds = node => {
+          const r = node.getBoundingClientRect();
+          return { left: r.left, right: r.right, width: r.width, height: r.height };
+        };
+        const shell = root.querySelector(".product-page-shell");
+        const selector = root.querySelector(".storefront-fragrance-nav");
+        const photo = root.querySelector(".detail-gallery-main");
+        const image = root.querySelector("#product-main-image");
+        const result = {
+          viewportWidth: innerWidth,
+          root: bounds(root),
+          shell: bounds(shell),
+          shellPaddingLeft: Number.parseFloat(getComputedStyle(shell).paddingLeft),
+          shellPaddingRight: Number.parseFloat(getComputedStyle(shell).paddingRight),
+          selector: bounds(selector),
+          photo: bounds(photo),
+          image: bounds(image),
+          noHorizontalOverflow: root.scrollWidth <= innerWidth + 1,
+        };
+        root.remove();
+        return result;
+      });
+
       const checks = {
         originalBrandLogoRemainsVisible: initial.logoVisible && initial.logoLoaded,
         originalBrandLogoSourceAndIntrinsicSize: initial.logoImageUrl.includes("maison-jb-logo-principal-borgona.svg") && initial.logoWidthAttribute === "4572" && initial.logoHeightAttribute === "3308",
         originalBrandLogoUsesContain: initial.logoObjectFit === "contain",
         originalBrandLogoRetainsRatio: initial.logoAspectRatioDelta <= 0.02,
-        originalBrandTaglineIsPresent: initial.tagline === "Tu estilo, tu esencia.",
+        originalBrandLogoIsVisuallyBalanced: Boolean(initial.logoBounds && initial.brandHeroBounds &&
+          initial.logoBounds.width <= initial.viewportWidth * .92 &&
+          initial.logoBounds.height <= initial.brandHeroBounds.height + 1),
+        originalBrandTaglineIsPresentButNotDuplicatedVisually: initial.tagline === "Tu estilo, tu esencia." &&
+          initial.taglinePosition === "absolute" && initial.taglineWidth <= 1.1 &&
+          initial.taglineHeight <= 1.1 && initial.taglineClipPath.includes("inset"),
+        catalogUsesOnlySmallSideGutters: initial.catalogPaddingLeft <= 20.5 && initial.catalogPaddingRight <= 20.5,
+        discoveryCarouselReachesViewportEdges: initial.discoveryTouchesViewportEdges,
         originalHeroDoesNotHostTheNewCarousel: initial.heroMode === "static" && initial.heroCarouselInOriginalSlotHidden,
         immersiveCarouselUsesExistingDiscoverySlot: initial.discoveryVisible && initial.discoveryMode === "carousel",
         carouselBetweenFiltersAndProductGrid: initial.discoveryAfterFilters && initial.discoveryBeforeProductGrid,
@@ -401,6 +455,13 @@ try {
           metric.width >= 120 && metric.height >= 58 && metric.labelSize >= 12 &&
           metric.selectHeight >= 39 && metric.selectFontSize >= 12 && metric.selectInside
         ),
+        productDetailShellUsesSmallSideGutters: productPageLayout.shellPaddingLeft <= 20.5 &&
+          productPageLayout.shellPaddingRight <= 20.5,
+        productDetailExplorerUsesFullWidth: productPageLayout.selector.width >= productPageLayout.viewportWidth - 44 &&
+          productPageLayout.photo.width >= productPageLayout.viewportWidth - 44,
+        productDetailPhotoAndExplorerRemainWithinViewport: productPageLayout.noHorizontalOverflow &&
+          productPageLayout.photo.left >= 0 && productPageLayout.photo.right <= productPageLayout.viewportWidth + 1 &&
+          productPageLayout.selector.left >= 0 && productPageLayout.selector.right <= productPageLayout.viewportWidth + 1,
       };
 
       if (viewport.name === "mobile-390") {
