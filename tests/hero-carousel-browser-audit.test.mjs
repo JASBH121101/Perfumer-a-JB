@@ -29,7 +29,7 @@ test("the original MAISON JB lockup stays in the original hero slot at its origi
 });
 
 test("the full-width responsive correction removes the duplicated slogan and fills the available catalogue/product width", () => {
-  assert.match(storefrontHtml, /maison-jb-edge-to-edge-responsive\.css\?v=20261228-full-width-hero-catalog-product-v1/u);
+  assert.match(storefrontHtml, /maison-jb-edge-to-edge-responsive\.css\?v=20261228-full-width-hero-catalog-product-v2/u);
   assert.match(edgeCss, /#inicio\.hero\.hero-image\.hero-brand \.maison-hero-tagline\[data-brand-tagline\]/u);
   assert.match(edgeCss, /clip-path: inset\(50%\)/u);
   assert.match(edgeCss, /#catalogo\.catalog-section\s*\{[^}]*width: 100%[^}]*max-width: none/u);
@@ -37,6 +37,18 @@ test("the full-width responsive correction removes the duplicated slogan and fil
   assert.match(edgeCss, /#product-page \.product-page-shell\s*\{[^}]*width: 100%[^}]*max-width: none/u);
   assert.match(edgeCss, /#product-page \.storefront-fragrance-nav/u);
   assert.match(edgeCss, /#product-page \.detail-gallery-main > #product-main-image\s*\{[^}]*width: 100%[^}]*padding: 0/u);
+});
+
+test("final responsive layout hides duplicate hero copy and removes nested product/catalogue width caps", () => {
+  assert.match(storefrontHtml, /maison-jb-edge-to-edge-responsive\\.css\\?v=20261228-full-width-hero-catalog-product-v2/u);
+  assert.match(edgeCss, /#inicio\\.hero\\.hero-image\\.hero-brand:not\\(\\[data-hero-mode="carousel"\\]\\) \\.maison-hero-tagline[\\s\\S]*?clip-path:inset\\(50%\\) !important/u);
+  assert.match(edgeCss, /#inicio\\.hero\\.hero-image\\.hero-brand:not\\(\\[data-hero-mode="carousel"\\]\\) \\.hero-image-art[\\s\\S]*?width:min\\(40vw,500px\\) !important/u);
+  assert.match(edgeCss, /width:min\\(74vw,330px\\) !important/u);
+  assert.match(edgeCss, /#product-page #product-detail[\\s\\S]*?padding:0 !important/u);
+  assert.match(edgeCss, /#product-page \\.storefront-fragrance-nav[\\s\\S]*?width:100% !important/u);
+  assert.match(edgeCss, /#product-page \\.detail-gallery-main,[\\s\\S]*?width:100% !important[\\s\\S]*?max-width:none !important/u);
+  assert.match(edgeCss, /#product-page \\.detail-gallery-main > #product-main-image[\\s\\S]*?object-fit:contain !important/u);
+  assert.match(edgeCss, /#catalogo\\.catalog-section[\\s\\S]*?padding-inline:clamp\\(6px,1\\.1vw,16px\\) !important/u);
 });
 
 test("the immersive catalogue carousel mounts in the existing discovery slot between filters and product grid", () => {
