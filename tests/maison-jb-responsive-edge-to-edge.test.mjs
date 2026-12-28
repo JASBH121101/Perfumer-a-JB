@@ -31,7 +31,7 @@ test("main catalogue, product grid and recommendation carousel use the full avai
 
 test("product-detail shell, fragrance selector and main gallery photo are no longer confined by the old 1320px shell and 5vw inset", () => {
   assert.match(css, /#product-page \.product-page-shell \{[\s\S]*?width: 100%[\s\S]*?max-width: none[\s\S]*?margin-inline: 0/u);
-  assert.match(css, /#product-page \.storefront-fragrance-nav \{[\s\S]*?width: 100%[\s\S]*?max-width: none/u);
+  assert.match(css, /#product-page \.storefront-fragrance-nav,[\s\S]*?width: 100%[\s\S]*?max-width: none/u);
   assert.match(css, /#product-page \.detail-gallery-main > #product-main-image \{[\s\S]*?width: 100%[\s\S]*?object-fit: contain !important[\s\S]*?padding: 0/u);
   assert.match(css, /@media \(max-width: 1100px\)[\s\S]*?#product-page \.product-detail-layout \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/u);
 });
