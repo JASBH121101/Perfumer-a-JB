@@ -69,7 +69,7 @@ test("Admin sales and profit surfaces use the Dark Luxury palette", () => {
 
 test("immersive catalogue carousel stylesheet loads after the global storefront theme with a fresh cache key", () => {
   assert.ok(storefrontHtml.indexOf("storefront-immersive-fragrance-explorer.css") > storefrontHtml.indexOf("catalog-global-theme.css"));
-  assert.ok(storefrontHtml.includes("storefront-immersive-fragrance-explorer.css?v=20261228-carousel-pause-photo-zoom-v2"));
+  assert.ok(storefrontHtml.includes("storefront-immersive-fragrance-explorer.css?v=20261228-carousel-photo-backdrop-v3"));
   assert.ok(storefrontHtml.includes("store.js?v=20261228-carousel-pause-fullscreen-zoom-v3"));
 });
 
