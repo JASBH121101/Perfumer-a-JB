@@ -725,7 +725,7 @@ export function classifyChangedFiles(changedFiles, { forceFull = false, availabl
         continue;
       }
 
-      if (path === "public/assets/catalog-experience.css" || path === "public/assets/styles.css" || path === "public/assets/maison-jb-desktop-storefront.css" || path === "public/assets/aromatic-visual-scenes.css" || path === "public/assets/maison-jb-luxury-hybrid-phase1.css" || path === "public/assets/immersive-product-experience.css" || path === "public/assets/maison-jb-edge-to-edge-responsive.css" || /^public\\/assets\\/(storefront|maison-jb-phase4-mobile-storefront)[^/]*\\.css$/u.test(path)) {
+      if (path === "public/assets/catalog-experience.css" || path === "public/assets/styles.css" || path === "public/assets/maison-jb-desktop-storefront.css" || path === "public/assets/aromatic-visual-scenes.css" || path === "public/assets/maison-jb-luxury-hybrid-phase1.css" || path === "public/assets/immersive-product-experience.css" || path === "public/assets/maison-jb-edge-to-edge-responsive.css" || path.startsWith("public/assets/storefront") || path.startsWith("public/assets/maison-jb-phase4-mobile-storefront")) {
         areas.add("public-storefront-layout");
         addTests("tests/public-storefront-experience.test.mjs", "tests/storefront-product-photo-layout.test.mjs", "tests/maison-jb-desktop-storefront.test.mjs", "tests/catalog-accessibility.test.mjs", "tests/immersive-product-experience.test.mjs", "tests/maison-jb-responsive-edge-to-edge.test.mjs", "tests/maison-jb-hero-centering.test.mjs", "tests/hero-carousel-browser-audit.test.mjs");
         addAudit("storefrontVisual", "storefrontLayout");
