@@ -110,10 +110,24 @@ export function renderMaisonImmersiveHero(products, {
   const counter = makeElement("span", "maison-immersive-counter", "01 / " + String(items.length).padStart(2, "0"));
   const next = makeButton("›", "maison-immersive-arrow", () => activate(activeIndex + 1));
   next.setAttribute("aria-label", "Siguiente fragancia");
-  controls.append(previous, dots, counter, next);
 
   let activeIndex = 0;
   let pointerStart = null;
+  const reducedMotionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+  let autoplayPaused = reducedMotionPreference;
+  const autoplayToggle = makeButton("", "maison-immersive-toggle", () => {
+    autoplayPaused = !autoplayPaused;
+    syncAutoplayControl();
+  });
+  const syncAutoplayControl = () => {
+    autoplayToggle.textContent = autoplayPaused ? "REPRODUCIR" : "PAUSAR";
+    autoplayToggle.setAttribute("aria-label", autoplayPaused ? "Reproducir carrusel" : "Pausar carrusel");
+    autoplayToggle.setAttribute("aria-pressed", autoplayPaused ? "true" : "false");
+    carousel.dataset.autoplayState = autoplayPaused ? "paused" : "playing";
+  };
+  syncAutoplayControl();
+  controls.append(previous, dots, counter, next, autoplayToggle);
+
   const slides = [];
   const selectorButtons = [];
   const dotButtons = [];
@@ -143,14 +157,19 @@ export function renderMaisonImmersiveHero(products, {
     const media = makeElement("div", "maison-hero-slide__media");
     const glow = makeElement("span", "maison-hero-slide__glow");
     glow.setAttribute("aria-hidden", "true");
+    const imageTrigger = makeButton("", "maison-hero-slide__image-trigger");
+    imageTrigger.setAttribute("data-image-preview", imageUrl);
+    imageTrigger.setAttribute("data-image-alt", text(product.name));
+    imageTrigger.setAttribute("aria-label", "Ampliar fotografía de " + text(product.name));
     const image = makeElement("img", "maison-hero-slide__image");
     image.src = imageUrl;
     image.alt = text(product.name);
     image.loading = index === 0 ? "eager" : "lazy";
     image.decoding = "async";
     image.draggable = false;
+    imageTrigger.append(image);
     const signature = makeElement("span", "maison-hero-slide__signature", "MAISON JB");
-    media.append(glow, image, signature);
+    media.append(glow, imageTrigger, signature);
     slide.append(copy, media);
     slidesHost.append(slide);
     slides.push(slide);
@@ -230,17 +249,15 @@ export function renderMaisonImmersiveHero(products, {
   });
   carousel.addEventListener("pointercancel", () => { pointerStart = null; });
 
-  // Advance automatically every 4.5 seconds, but never interrupt an active
-  // interaction or override a reduced-motion preference.
+  // Automatic rotation is user-controlled through the visible Pause/Play button.
+  // The interval stays at 4.5 seconds; reduced-motion users start paused by default.
   carousel.dataset.autoplayInterval = "4500";
   const autoplayTimer = window.setInterval(() => {
     if (!carousel.isConnected) {
       window.clearInterval(autoplayTimer);
       return;
     }
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-    if (document.hidden || reducedMotion || carousel.matches(":hover") || carousel.querySelector(":focus-visible")) return;
-    activate(activeIndex + 1);
+    if (!autoplayPaused) activate(activeIndex + 1);
   }, 4500);
 
   carousel.append(slidesHost, selector, controls);
