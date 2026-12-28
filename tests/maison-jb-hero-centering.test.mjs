@@ -8,9 +8,12 @@ const css = read("../public/assets/styles.css");
 const mobileCss = read("../public/assets/maison-jb-phase4-mobile-storefront.css");
 const adminHtml = read("../public/admin/index.html");
 const heroAudit = read("../scripts/audit-maison-jb-hero-centering.mjs");
+const immersiveCss = read("../public/assets/storefront-immersive-fragrance-explorer.css");
+const phase2Css = read("../public/assets/maison-jb-luxury-hybrid-phase2.css");
+const desktopCss = read("../public/assets/maison-jb-desktop-storefront.css");
 
-test("MAISON JB desktop hero spans one grid column and centers the complete master logo", () => {
-  const rule = css.match(/\.hero\.hero-image\.hero-brand\{([^}]*)\}/u)?.[1] ?? "";
+test("MAISON JB static desktop fallback spans one grid column and centers the complete master logo", () => {
+  const rule = css.match(/\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\)\{([^}]*)\}/u)?.[1] ?? "";
   assert.match(rule, /grid-template-columns\s*:\s*minmax\(0,\s*1fr\)/u);
   assert.match(rule, /place-items\s*:\s*center/u);
   assert.match(rule, /height\s*:\s*clamp\(360px,\s*42vw,\s*620px\)/u);
@@ -36,9 +39,9 @@ test("public catalogue and Admin invalidate the shared stylesheet cache after th
   assert.ok(adminHtml.includes(expected), "Admin must request the refreshed shared stylesheet URL");
 });
 
-test("MAISON JB desktop hero is capped in height and logo width", () => {
-  const heroRule = css.match(/\.hero\.hero-image\.hero-brand\{([^}]*)\}/u)?.[1] ?? "";
-  const imageRule = css.match(/\.hero\.hero-image\.hero-brand \.hero-image-art\{([^}]*)\}/u)?.[1] ?? "";
+test("MAISON JB static desktop fallback is capped in height and logo width", () => {
+  const heroRule = css.match(/\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\)\{([^}]*)\}/u)?.[1] ?? "";
+  const imageRule = css.match(/\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\) \.hero-image-art\{([^}]*)\}/u)?.[1] ?? "";
   assert.match(heroRule, /height\s*:\s*clamp\(360px,\s*42vw,\s*620px\)/u);
   assert.match(imageRule, /width\s*:\s*min\(100%,\s*820px\)/u);
 });
@@ -63,4 +66,13 @@ test("Hero centering audit follows the current mobile storefront stylesheet vers
   const version = "maison-jb-phase4-mobile-storefront.css?v=20261215-mobile-carousel-explain-v5";
   assert.ok(heroAudit.includes(version));
   assert.ok(html.includes(version));
+});
+
+
+test("the active immersive carousel is isolated from legacy static hero sizing", () => {
+  assert.match(immersiveCss, /#inicio\.hero\.hero-image\.hero-brand\[data-hero-mode="carousel"\]\s*\{[\s\S]*?display:\s*block/u);
+  assert.match(immersiveCss, /#inicio\[data-hero-mode="carousel"\] \.maison-hero-carousel\s*\{[\s\S]*?height:\s*auto/u);
+  assert.doesNotMatch(mobileCss, /#inicio\[data-hero-mode="carousel"\] \.maison-hero-carousel\s*\{[^}]*height:\s*204px/u);
+  assert.doesNotMatch(desktopCss, /#inicio\[data-hero-mode="carousel"\]\s*\{[^}]*height:\s*clamp\(500px/u);
+  assert.doesNotMatch(phase2Css, /\.maison-hero-carousel\s*\{/u);
 });
