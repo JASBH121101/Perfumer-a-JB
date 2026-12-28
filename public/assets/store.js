@@ -1,3 +1,4 @@
+import { renderMaisonImmersiveHero, renderImmersiveProductNavigation } from "./storefront-immersive-fragrance-explorer.mjs?v=20261228-immersive-explorer-v1";
 import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261217-clean-fragrance-carousel-v1";
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { parseOlfactoryNotes } from "./olfactory-notes.js?v=20261218-separated-notes-v1";
@@ -427,15 +428,12 @@ if (document.fonts?.ready && typeof document.fonts.ready.then === "function") {
   document.fonts.ready.then(scheduleAdvisorFabObstructionCheck).catch(() => {});
 }
 scheduleAdvisorFabObstructionCheck();
-function renderMaisonHeroCarousel() {
-  const hero=$("#inicio");
-  const staticContent=hero?.querySelector("[data-hero-static]");
-  const carousel=hero?.querySelector("[data-hero-carousel]");
-  if (!hero || !staticContent || !carousel) return;
-  carousel.hidden=true;
-  carousel.replaceChildren();
-  staticContent.hidden=false;
-  hero.dataset.heroMode="static";
+function renderMaisonHeroCarousel(products = []) {
+  return renderMaisonImmersiveHero(products, {
+    getImageUrl: image => publicImageUrl(image),
+    formatPrice: priceText,
+    onSelect: slug => showDetail(slug),
+  });
 }
 function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
@@ -1463,6 +1461,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
       return;
     }
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
+    renderMaisonHeroCarousel(currentCatalogProducts);
     catalogCommercialUi.setProducts(currentCatalogProducts);
     const generalProductGrid = $("#product-grid");
     generalProductGrid.hidden = false;
@@ -1484,6 +1483,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   } catch (error) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
     renderOccasionDiscoverySections([]);
+    renderMaisonHeroCarousel([]);
     $("#product-grid")?.replaceChildren();
     $("#product-grid").hidden = false;
     renderDepartmentNavigation([]);
@@ -1705,6 +1705,7 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
     const rendered = await productDetailPage.render(productSlug, { signal: controller.signal });
     if (requestId !== detailNavigationSequence || controller.signal.aborted) return;
     renderedProductDetailSlug = rendered ? productSlug : "";
+    if (rendered) renderImmersiveProductNavigation($("#product-detail"), currentCatalogProducts, productSlug, showDetail);
   }
   if (fromHistory && Number.isFinite(savedProductScroll) && savedProductScroll > 0) {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
