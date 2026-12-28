@@ -282,10 +282,7 @@ function updateAdvisorFabObstruction() {
     ...catalogueControls,
     // Yield the footer while the fixed advisor overlaps its content or JB monogram.
     document.querySelector("[data-brand-tagline]"),
-    ...document.querySelectorAll("#occasion-discovery-sections .maison-hero-slide__cta, #occasion-discovery-sections .maison-immersive-selector, #occasion-discovery-sections .maison-immersive-controls, #occasion-discovery-sections .maison-immersive-selector__item"),
-    // The image-open button spans the entire photo stage; include it together with
-    // the CTA and controls so the fixed advisor never intercepts carousel actions.
-    ...document.querySelectorAll(".maison-occasion-slide__cta, .maison-occasion-carousel__controls, .maison-occasion-slide__image-open"),
+    ...document.querySelectorAll("#occasion-discovery-sections .maison-hero-slide__media, #occasion-discovery-sections .maison-hero-slide__copy, #occasion-discovery-sections .maison-hero-slide__cta, #occasion-discovery-sections .maison-immersive-selector, #occasion-discovery-sections .maison-immersive-selector__item, #occasion-discovery-sections .maison-immersive-controls"),
     document.querySelector(".site-footer"),
   ].filter(Boolean);
   const obstructed = obstructionTargets.some(node => {
