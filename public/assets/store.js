@@ -1,4 +1,4 @@
-import { renderMaisonImmersiveHero, renderImmersiveProductNavigation } from "./storefront-immersive-fragrance-explorer.mjs?v=20261228-carousel-pause-fullscreen-zoom-v2";
+import { renderMaisonImmersiveHero, renderImmersiveProductNavigation } from "./storefront-immersive-fragrance-explorer.mjs?v=20261228-carousel-pause-fullscreen-zoom-v2&olfactory-profile=20261228-v1";
 import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261217-clean-fragrance-carousel-v1";
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { parseOlfactoryNotes } from "./olfactory-notes.js?v=20261218-separated-notes-v1";
@@ -721,6 +721,7 @@ function renderOccasionDiscoverySections(products) {
     getImageUrl: image => publicImageUrl(image),
     formatPrice: priceText,
     getScene: attributes => getPrimaryAromaticScene(attributes),
+    getAromaticProfiles: attributes => normalizeAromaticProfiles(attributes.aromaticProfiles, 3),
     onSelect: slug => showDetail(slug),
   });
   container.hidden = !rendered;
