@@ -516,7 +516,7 @@
     min-height: 36px;
     margin-top: 13px;
     padding: 0 7px;
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: .065em;
   }
 
@@ -547,7 +547,7 @@
   }
 
   #occasion-discovery-sections[data-hero-mode="carousel"] .maison-immersive-selector__label {
-    font-size: 8px;
+    font-size: 9px;
     letter-spacing: .11em;
   }
 
