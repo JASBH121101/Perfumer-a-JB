@@ -183,7 +183,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(sharingStyles.includes(".product-image-lightbox:not([hidden])"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261221-stock-only-sales-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261217-clean-fragrance-carousel-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261228-carousel-pause-fullscreen-zoom-v3"));
   assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261215-product-detail-order-layer-v1";'));
   assert.doesNotMatch(commercialUi, /catalog-pdf\.js/u, "public storefront must not load the PDF generator");
 });
@@ -195,7 +195,7 @@ test("public storefront invalidates cached CSS, app entrypoint and gesture light
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.ok(storeHtml.includes("catalog-sharing.css?v=20261228-lightbox-zoom-controls-v2"));
-  assert.ok(storeHtml.includes("store.js?v=20261217-clean-fragrance-carousel-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261228-carousel-pause-fullscreen-zoom-v3"));
   assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261228-fullscreen-zoom-controls-v2"));
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1"));
 });
