@@ -112,10 +112,22 @@ test("catalogue exposes data-driven product-template, classification and commerc
 });
 
 
-test("brand Hero stays static while one data-driven occasion section sits between search and the full catalogue", () => {
-  assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
-  assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
-  assert.doesNotMatch(store, /hero\.dataset\.heroMode="carousel"/u);
+test("brand hero is an interactive, data-driven fragrance explorer and the occasion carousel remains separate", () => {
+  const explorer = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
+  const explorerCss = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
+  assert.match(html, /storefront-immersive-fragrance-explorer\.css/u);
+  assert.match(store, /function renderMaisonHeroCarousel\(products = \[\]\)/u);
+  assert.match(store, /renderMaisonHeroCarousel\(currentCatalogProducts\)/u);
+  assert.match(store, /renderImmersiveProductNavigation\(\$\("#product-detail"\), currentCatalogProducts, productSlug, showDetail\)/u);
+  assert.match(explorer, /export function renderMaisonImmersiveHero/u);
+  assert.match(explorer, /maison-immersive-selector__item/u);
+  assert.match(explorer, /pointerdown/u);
+  assert.match(explorer, /ArrowRight/u);
+  assert.match(explorer, /onSelect\(text\(product\.slug\)\)/u);
+  assert.match(explorer, /export function renderImmersiveProductNavigation/u);
+  assert.match(explorerCss, /\.maison-immersive-selector__item\[aria-pressed="true"\]/u);
+  assert.match(explorerCss, /@media \(max-width: 900px\)/u);
+  assert.match(explorerCss, /prefers-reduced-motion: reduce/u);
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
   assert.match(store, /buildOccasionCarouselSequence/u);
   assert.doesNotMatch(store, /Familias olfativas|renderCommercialLineSections/u);
