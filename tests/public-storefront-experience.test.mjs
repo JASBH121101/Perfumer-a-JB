@@ -31,6 +31,7 @@ const mobileStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-pha
 const desktopStorefrontCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const globalThemeCss = readFileSync(new URL("../public/assets/catalog-global-theme.css", import.meta.url), "utf8");
+const relatedPhotoAndHeadingCss = readFileSync(new URL("../public/assets/catalog-related-photo-and-heading-fix.css", import.meta.url), "utf8");
 const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
 const editorialControlsCss = readFileSync(new URL("../public/assets/catalog-editorial-controls.css", import.meta.url), "utf8");
@@ -439,6 +440,21 @@ test("product detail is a full in-page view, not a floating dialog", () => {
   assert.match(store, /document\.body\.classList\.add\("is-product-page"\)/u);
   assert.doesNotMatch(store, /\$\("#product-dialog"\)\.showModal\(\)/u);
   assert.match(store, /\$\("#back-to-catalog"\)\.addEventListener\("click", closeProductDetail\)/u);
+});
+
+test("related product tiles reduce the complete bottle over a filled studio backdrop", () => {
+  assert.match(detailPage, /class="related-product-backdrop"/u);
+  assert.match(detailPage, /class="related-product-product"/u);
+  assert.match(relatedPhotoAndHeadingCss, /\.related-product-image \.related-product-backdrop\s*\{/u);
+  assert.match(relatedPhotoAndHeadingCss, /object-fit:\s*cover/u);
+  assert.match(relatedPhotoAndHeadingCss, /\.related-product-image \.related-product-product[\s\S]*?object-fit:\s*contain[\s\S]*?transform:\s*scale\(\.84\)/u);
+  assert.ok(html.indexOf("catalog-related-photo-and-heading-fix.css") > html.indexOf("catalog-global-theme.css"));
+});
+
+test("mobile order and navigation controls sit on a dedicated row below the catalogue title", () => {
+  assert.match(relatedPhotoAndHeadingCss, /@media\s*\(max-width:\s*650px\)[\s\S]*?\.catalog-section-heading\s*\{[\s\S]*?display:\s*grid[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/u);
+  assert.match(relatedPhotoAndHeadingCss, /\.catalog-heading-actions\[data-ready="true"\]\s*\{[\s\S]*?width:\s*100%[\s\S]*?flex-wrap:\s*wrap/u);
+  assert.match(relatedPhotoAndHeadingCss, /#open-order-dialog\.maison-header-order\s*\{[\s\S]*?max-width:\s*260px/u);
 });
 
 test("product page presents gallery, olfactory notes and real related products", () => {
