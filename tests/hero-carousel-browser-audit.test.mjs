@@ -76,6 +76,7 @@ test("the main carousel stays minimal and data-driven while detail navigation re
   assert.match(explorer, /copy\.append\(cta\)/u);
   assert.match(explorer, /getAromaticProfiles = \(\) => \[\]/u);
   assert.match(explorer, /maison-hero-slide__olfactory-profile/u);
+  assert.doesNotMatch(explorer, /topNotes|heartNotes|baseNotes|parseOlfactoryNotes/u);
   assert.match(store, /getAromaticProfiles: attributes => normalizeAromaticProfiles\(attributes\.aromaticProfiles, 3\)/u);
   assert.match(explorerCss, /maison-hero-slide__olfactory-profile/u);
   assert.match(explorerCss, /maison-hero-slide__olfactory-profile-label/u);
@@ -143,6 +144,8 @@ test("Chromium responsive audit verifies original logo, exact discovery placemen
   assert.match(audit, /carouselBetweenFiltersAndProductGrid/u);
   assert.match(audit, /recommendedBottleImageLoaded/u);
   assert.match(audit, /mobileHeroUsesBalancedSideBySideLayout/u);
+  assert.match(audit, /olfactoryProfileUsesOnlyCompactAromaticLabels/u);
+  assert.match(audit, /olfactoryProfileStaysInsideCopy/u);
   assert.match(audit, /noPageHorizontalOverflow/u);
   assert.match(audit, /advisorFabDoesNotCoverCarouselActions/u);
   assert.match(audit, /nextControlChangesRecommendedProduct/u);
