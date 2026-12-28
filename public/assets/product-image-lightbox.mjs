@@ -36,7 +36,32 @@ export function initializeProductImageLightbox({
   image.style.transformOrigin = "center center";
   image.style.touchAction = "none";
 
-  view.append(closeButton, image);
+  const zoomControls = documentRef.createElement("div");
+  zoomControls.className = "product-image-lightbox__zoom-controls";
+  zoomControls.setAttribute("role", "group");
+  zoomControls.setAttribute("aria-label", "Controles de ampliación");
+  const zoomOutButton = documentRef.createElement("button");
+  zoomOutButton.type = "button";
+  zoomOutButton.className = "product-image-lightbox__zoom-button";
+  zoomOutButton.textContent = "−";
+  zoomOutButton.setAttribute("aria-label", "Reducir zoom");
+  const zoomLevel = documentRef.createElement("span");
+  zoomLevel.className = "product-image-lightbox__zoom-level";
+  zoomLevel.setAttribute("aria-live", "polite");
+  zoomLevel.textContent = "100%";
+  const zoomInButton = documentRef.createElement("button");
+  zoomInButton.type = "button";
+  zoomInButton.className = "product-image-lightbox__zoom-button";
+  zoomInButton.textContent = "+";
+  zoomInButton.setAttribute("aria-label", "Aumentar zoom");
+  const zoomResetButton = documentRef.createElement("button");
+  zoomResetButton.type = "button";
+  zoomResetButton.className = "product-image-lightbox__zoom-reset";
+  zoomResetButton.textContent = "AJUSTAR";
+  zoomResetButton.setAttribute("aria-label", "Ajustar fotografía a pantalla");
+  zoomControls.append(zoomOutButton, zoomLevel, zoomInButton, zoomResetButton);
+
+  view.append(closeButton, image, zoomControls);
   documentRef.body.append(view);
 
   let scale = 1;
@@ -94,6 +119,10 @@ export function initializeProductImageLightbox({
 
   const renderTransform = () => {
     image.style.transform = `translate3d(${offsetX}px,${offsetY}px,0) scale(${scale})`;
+    zoomLevel.textContent = Math.round(scale * 100) + "%";
+    zoomOutButton.disabled = scale <= MIN_ZOOM;
+    zoomInButton.disabled = scale >= MAX_ZOOM;
+    zoomResetButton.disabled = scale === MIN_ZOOM;
   };
   const resetZoom = () => {
     scale = 1;
@@ -135,6 +164,23 @@ export function initializeProductImageLightbox({
     constrainPan(previous);
     renderTransform();
   };
+  const viewportCenter = () => ({
+    x: (Number(view.clientWidth) || Number(windowRef?.innerWidth) || 0) / 2,
+    y: (Number(view.clientHeight) || Number(windowRef?.innerHeight) || 0) / 2,
+  });
+  const onZoomIn = () => {
+    const center = viewportCenter();
+    setZoom(scale + 0.5, center.x, center.y);
+  };
+  const onZoomOut = () => {
+    const center = viewportCenter();
+    setZoom(scale - 0.5, center.x, center.y);
+  };
+  const onZoomReset = () => setZoom(1);
+  zoomInButton.addEventListener("click", onZoomIn);
+  zoomOutButton.addEventListener("click", onZoomOut);
+  zoomResetButton.addEventListener("click", onZoomReset);
+
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
@@ -387,6 +433,10 @@ export function initializeProductImageLightbox({
   return {
     view,
     image,
+    zoomInButton,
+    zoomOutButton,
+    zoomResetButton,
+    zoomLevel,
     open,
     close,
     destroy() {
@@ -411,6 +461,9 @@ export function initializeProductImageLightbox({
       image.removeEventListener("pointerup", onPointerUp);
       image.removeEventListener("pointercancel", onPointerUp);
       image.removeEventListener("wheel", onWheel);
+      zoomInButton.removeEventListener("click", onZoomIn);
+      zoomOutButton.removeEventListener("click", onZoomOut);
+      zoomResetButton.removeEventListener("click", onZoomReset);
       view.remove();
     },
   };
