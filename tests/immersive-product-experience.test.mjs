@@ -14,7 +14,7 @@ test("immersive product-detail stylesheet loads after the global storefront them
   const immersive = html.indexOf("immersive-product-experience.css");
   assert.ok(globalTheme >= 0, "The existing global catalog theme remains loaded.");
   assert.ok(immersive > globalTheme, "The immersive layer must load after the global theme.");
-  assert.match(html, /immersive-product-experience\.css\?v=20261227-immersive-product-v1/u);
+  assert.match(html, /immersive-product-experience\.css\?v=20261228-immersive-product-masonry-v2/u);
 });
 
 test("product ambience follows the aromatic scene already assigned to the real product image", () => {
