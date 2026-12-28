@@ -6,6 +6,7 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 const experience = await readFile(new URL("../public/assets/immersive-product-experience.css", import.meta.url), "utf8");
 const scenes = await readFile(new URL("../public/assets/aromatic-visual-scenes.css", import.meta.url), "utf8");
 const detailPage = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
+const carousel = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
 
 test("immersive product-detail stylesheet loads after the global storefront theme", () => {
   const globalTheme = html.indexOf("catalog-global-theme.css");
@@ -35,4 +36,21 @@ test("immersive product detail preserves the full bottle and responsive layouts"
   assert.match(detailPage, /id="product-main-image"/u);
   assert.match(detailPage, /id="add-product-to-order"/u);
   assert.match(detailPage, /id="share-product-link"/u);
+});
+
+
+test("the featured fragrance carousel advances every 4.5 seconds without interrupting users", () => {
+  assert.match(carousel, /autoplayInterval = "4500"/u);
+  assert.match(carousel, /window\.setInterval\([\s\S]*?4500\)/u);
+  assert.match(carousel, /document\.hidden/u);
+  assert.match(carousel, /prefers-reduced-motion: reduce/u);
+  assert.match(carousel, /carousel\.matches\(":hover"\)/u);
+  assert.match(carousel, /carousel\.querySelector\(":focus-visible"\)/u);
+  assert.match(carousel, /window\.clearInterval\(autoplayTimer\)/u);
+});
+
+test("product attributes use a balanced two-column masonry layout to remove blank cells", () => {
+  assert.match(experience, /\.detail-attributes\s*\{[\s\S]*?column-count:\s*2/u);
+  assert.match(experience, /\.detail-attributes\s*>\s*div\s*\{[\s\S]*?break-inside:\s*avoid/u);
+  assert.match(experience, /column-fill:\s*balance/u);
 });
