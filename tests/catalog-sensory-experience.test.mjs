@@ -68,7 +68,8 @@ test("Occasion discovery uses the existing recommendation sequence in the immers
   assert.match(immersiveCss, /object-fit: contain/u);
   assert.doesNotMatch(store, /maison-occasion-slide|maison-occasion-carousel|dailyOccasionAutoplayTimer|dailyOccasionVisibilityHandler/u);
   assert.match(store, /profileLabel\.textContent = "Perfil aromático"/u);
-  assert.match(store, /notes\.className = "product-key-notes"/u);\n  assert.match(store, /notes\.setAttribute\("aria-label", "Notas principales: "/u);
+  assert.match(store, /notes\.className = "product-key-notes"/u);
+  assert.match(store, /notes\.setAttribute\("aria-label", "Notas principales: "/u);
 });
 test("Product cards show olfactory family, three principal notes and concentration without repeating inspiration copy", () => {
   const cardStart = store.indexOf("function renderProducts(");
