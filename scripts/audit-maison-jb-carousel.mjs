@@ -295,7 +295,7 @@ try {
           logoVisible: Boolean(logo && !logoBox.hidden && logo.getClientRects().length),
           logoLoaded: Boolean(logo?.complete && logo.naturalWidth > 0),
           logoAlt: logo?.alt || "",
-          logoImageUrl,
+          logoImageUrl: logoImageUrl,
           logoWidthAttribute: logo?.getAttribute("width") || "",
           logoHeightAttribute: logo?.getAttribute("height") || "",
           logoNaturalWidth: logo?.naturalWidth || 0,
