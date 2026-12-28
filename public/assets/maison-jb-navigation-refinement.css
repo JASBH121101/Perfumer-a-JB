@@ -81,9 +81,9 @@ body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu:not
   display: none !important;
 }
 
-/* Tablet: give catalogue actions a dedicated bounded row. This keeps the
-   heading title and menu controls inside the content box at 651–900px. */
-@media (min-width: 651px) and (max-width: 900px) {
+/* Tablet and compact desktop: give catalogue actions a bounded dedicated row.
+   At 1365px the desktop menu plus order button must remain inside the content box. */
+@media (min-width: 651px) and (max-width: 1535px) {
   body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-section-heading {
     flex-wrap: wrap;
     align-items: center;
@@ -105,5 +105,9 @@ body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu:not
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-heading-actions[data-ready="true"] > * {
+    min-width: 0;
+    max-width: 100%;
   }
 }
