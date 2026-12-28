@@ -170,21 +170,43 @@
 
 #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__glow {
   position: absolute;
-  z-index: 0;
+  z-index: 1;
   width: min(70%, 520px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--maison-fragrance-tone, #8D5264);
-  opacity: .16;
-  filter: blur(80px);
+  opacity: .08;
+  filter: blur(88px);
   pointer-events: none;
+}
+
+/* The same bottle photo fills the media stage as a soft background layer.
+   It extends only to the media panel edges; the original portrait remains crisp. */
+#occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__backdrop {
+  position: absolute;
+  z-index: 0;
+  inset: -18px;
+  display: block;
+  width: calc(100% + 36px);
+  height: calc(100% + 36px);
+  max-width: none;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(34px) brightness(.42) saturate(.86);
+  opacity: .78;
+  transform: scale(1.03);
+  pointer-events: none;
+  user-select: none;
 }
 
 #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__media::after {
   position: absolute;
-  z-index: 0;
-  inset: 10% 8%;
-  border: 1px solid rgba(212,175,55,.18);
+  z-index: 1;
+  inset: 0;
+  border: 0;
+  background:
+    linear-gradient(90deg, rgba(14,12,13,.32), rgba(14,12,13,.12) 50%, rgba(14,12,13,.32)),
+    linear-gradient(0deg, rgba(12,11,13,.28), transparent 30%, transparent 76%, rgba(12,11,13,.16));
   content: "";
   pointer-events: none;
 }
@@ -207,7 +229,7 @@
 
 #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__signature {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   right: clamp(18px, 3vw, 38px);
   bottom: 14px;
   color: rgba(236,219,184,.58);
@@ -642,7 +664,7 @@
 /* Accessible bottle-photo trigger: opens the shared full-screen viewer. */
 #occasion-discovery-sections[data-hero-mode="carousel"] .maison-hero-slide__image-trigger {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: min(100%, 680px);
