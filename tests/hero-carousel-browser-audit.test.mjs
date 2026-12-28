@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 
 const audit = readFileSync(new URL("../scripts/audit-maison-jb-carousel.mjs", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const explorer = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
+const explorerCss = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
 const scope = readFileSync(new URL("../scripts/select-qa-scope.mjs", import.meta.url), "utf8");
 const desktopCss = readFileSync(new URL("../public/assets/maison-jb-desktop-storefront.css", import.meta.url), "utf8");
@@ -14,7 +16,7 @@ const catalogFilterCss = [
 const storefrontHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const mobileCss = readFileSync(new URL("../public/assets/maison-jb-phase4-mobile-storefront.css", import.meta.url), "utf8");
 
-test("static hero browser audit runs only against an isolated local preview with the product carousel disabled", () => {
+test("immersive fragrance hero browser audit runs only against an isolated synthetic local preview", () => {
   assert.match(audit, /restricted to the isolated localhost preview/u);
   assert.ok(audit.includes("window.PERFUMERIA_CONFIG = Object.freeze"));
   assert.ok(audit.includes("apiBaseUrl: window.location.origin + '/api/'"));
@@ -23,26 +25,31 @@ test("static hero browser audit runs only against an isolated local preview with
   assert.doesNotMatch(audit, /hero\?\.dataset\.heroMode === "static"/u);
   assert.match(audit, /heroProducts: \[\]/u);
   assert.match(audit, /heroCarousel: \{ enabled: false/u);
-  assert.match(audit, /mode: "isolated synthetic GET-only preview with product hero disabled"/u);
+  assert.match(audit, /mode: "isolated synthetic GET-only preview with interactive fragrance hero"/u);
+  assert.match(audit, /renderMaisonImmersiveHero/u);
+  assert.match(audit, /heroCarousel: \{ enabled: false/u);
 });
 
-test("static hero audit verifies the original brand cover, loaded image, geometry and overflow at PC, tablet and mobile widths", () => {
+test("immersive hero audit verifies the selected fragrance, loaded bottle image, selector and responsive geometry", () => {
   for (const viewport of ["desktop-1366", "wide-1920", "tablet-768", "mobile-390", "mobile-short-667"]) assert.ok(audit.includes(viewport));
   for (const check of [
-    "staticCoverVisible", "carouselHidden", "renderedProductSlides", "brandImageLoaded",
+    "staticCoverVisible", "carouselHidden", "renderedProductSlides", "brandImageLoaded", "activeHeroSlug", "heroSelectorCount",
     "imageCentered", "imageWithinHero", "heroBeforeCatalog", "noPageHorizontalOverflow",
   ]) assert.ok(audit.includes(check));
-  assert.match(audit, /\.hero-image-art/u);
+  assert.match(audit, /\.maison-hero-slide__image/u);
+  assert.match(explorer, /export function renderMaisonImmersiveHero/u);
+  assert.match(explorer, /maison-immersive-selector__item/u);
+  assert.match(explorerCss, /maison-hero-slide__media/u);
 });
 
 
-test("the effective mobile hero stylesheet caps the complete brand logo against short and tall viewport heights", () => {
+test("the immersive hero keeps a balanced bottle stage on short and tall mobile viewports", () => {
   assert.match(mobileCss, /calc\(34vh\s*\*\s*1\.382\)/u);
   assert.match(mobileCss, /max-height:\s*34vh/u);
   assert.match(mobileCss, /calc\(34svh\s*\*\s*1\.382\)/u);
   assert.match(mobileCss, /max-height:\s*34svh/u);
   assert.match(audit, /mobileBrandHeroUsesCompactHeight/u);
-  assert.match(audit, /imageHeight\s*<=\s*initial\.viewportHeight\s*\*\s*0\.36/u);
+  assert.match(audit, /imageHeight\s*<=\s*initial\.viewportHeight\s*\*\s*0\.62/u);
 });
 
 test("the same isolated Chromium audit verifies the public Diario carousel copy, selection and autoplay", () => {
@@ -143,21 +150,25 @@ test("the live Chromium fixture keeps punctuation-tainted research attributes ou
   assert.match(audit, /VER FRAGANCIA/u);
 });
 
-test("static hero audit does not simulate product carousel controls or product-detail navigation", () => {
-  assert.doesNotMatch(audit, /\[data-hero-next\]|\[data-hero-previous\]|\[data-hero-dot\]/u);
-  assert.doesNotMatch(audit, /data-hero-product|productCtaOpenedDetail/u);
-  assert.match(audit, /-static-cover\.png/u);
+test("immersive hero audit exercises real fragrance switching and product-detail navigation", () => {
+  assert.match(audit, /maison-immersive-arrow\[aria-label="Siguiente fragancia"\]/u);
+  assert.match(audit, /heroNextControlChangesFragrance/u);
+  assert.match(audit, /heroSelectorChangesFragrance/u);
+  assert.match(audit, /heroSwipeChangesFragrance/u);
+  assert.match(explorer, /onSelect\(text\(product\.slug\)\)/u);
+  assert.match(explorer, /export function renderImmersiveProductNavigation/u);
+  assert.match(store, /renderImmersiveProductNavigation\(\$\("#product-detail"\)/u);
 });
 
-test("the pull-request workflow runs the static brand hero audit when storefront visual coverage is selected", () => {
-  const marker = "Auditoría funcional del hero de marca estático — PC, tablet y móvil (PR)";
+test("the pull-request workflow runs the immersive fragrance hero audit when storefront visual coverage is selected", () => {
+  const marker = "Auditoría funcional del explorador inmersivo de fragancias — PC, tablet y móvil (PR)";
   const start = workflow.indexOf(marker);
   assert.ok(start >= 0);
   const end = workflow.indexOf("\n      - name:", start + marker.length);
   const block = workflow.slice(start, end < 0 ? workflow.length : end);
   assert.match(block, /run_storefront_visual == 'true'/u);
   assert.match(block, /scripts\/audit-maison-jb-carousel\.mjs/u);
-  assert.match(block, /maison-jb-static-hero\.json/u);
+  assert.match(block, /maison-jb-immersive-hero\.json/u);
 });
 
 test("the explicit QA scope selector recognizes the hero audit and desktop brand-cover layout", () => {
