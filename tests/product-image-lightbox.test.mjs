@@ -478,3 +478,22 @@ test("mouse-wheel zoom keeps the image point beneath the cursor anchored across 
   assert.ok(Math.abs(secondAfter.x - secondImagePoint.x) < 0.001);
   assert.ok(Math.abs(secondAfter.y - secondImagePoint.y) < 0.001);
 });
+
+
+test("full-screen viewer provides explicit zoom-in, zoom-out and fit controls", () => {
+  const { viewer } = setup();
+  assert.equal(viewer.open("https://assets.example.test/divine.webp", "Divine"), true);
+  assert.equal(viewer.zoomInButton.disabled, false);
+  viewer.zoomInButton.dispatch("click");
+  assert.match(viewer.image.style.transform, /scale\(1\.5\)/u);
+  assert.equal(viewer.zoomLevel.textContent, "150%");
+  viewer.zoomOutButton.dispatch("click");
+  assert.match(viewer.image.style.transform, /scale\(1\)/u);
+  assert.equal(viewer.zoomOutButton.disabled, true);
+  viewer.zoomInButton.dispatch("click");
+  viewer.zoomInButton.dispatch("click");
+  viewer.zoomResetButton.dispatch("click");
+  assert.match(viewer.image.style.transform, /scale\(1\)/u);
+  assert.equal(viewer.zoomLevel.textContent, "100%");
+  assert.equal(viewer.zoomResetButton.disabled, true);
+});
