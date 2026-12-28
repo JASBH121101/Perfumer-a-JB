@@ -224,8 +224,6 @@ export function renderMaisonImmersiveHero(products, {
     currentSlide?.setAttribute("data-last-active", "true");
   }
 
-  previous.addEventListener("click", () => activate(activeIndex - 1));
-  next.addEventListener("click", () => activate(activeIndex + 1));
   selectorButtons[0]?.classList.add("is-active");
   carousel.style.setProperty("--maison-fragrance-tone", slides[0].style.getPropertyValue("--maison-fragrance-tone"));
   carousel.dataset.activeProduct = text(items[0].product.slug);
