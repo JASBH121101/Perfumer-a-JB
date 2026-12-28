@@ -1,4 +1,4 @@
-import { renderMaisonImmersiveHero, renderImmersiveProductNavigation } from "./storefront-immersive-fragrance-explorer.mjs?v=20261228-primary-carousel-clean-v1";
+import { renderMaisonImmersiveHero, renderImmersiveProductNavigation } from "./storefront-immersive-fragrance-explorer.mjs?v=20261228-original-logo-discovery-carousel-v1";
 import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261217-clean-fragrance-carousel-v1";
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { parseOlfactoryNotes } from "./olfactory-notes.js?v=20261218-separated-notes-v1";
@@ -282,7 +282,7 @@ function updateAdvisorFabObstruction() {
     ...catalogueControls,
     // Yield the footer while the fixed advisor overlaps its content or JB monogram.
     document.querySelector("[data-brand-tagline]"),
-    document.querySelector("#inicio .maison-hero-carousel__controls"),
+    ...document.querySelectorAll("#occasion-discovery-sections .maison-hero-slide__cta, #occasion-discovery-sections .maison-immersive-selector, #occasion-discovery-sections .maison-immersive-controls, #occasion-discovery-sections .maison-immersive-selector__item"),
     // The image-open button spans the entire photo stage; include it together with
     // the CTA and controls so the fixed advisor never intercepts carousel actions.
     ...document.querySelectorAll(".maison-occasion-slide__cta, .maison-occasion-carousel__controls, .maison-occasion-slide__image-open"),
@@ -383,14 +383,16 @@ const observeOccasionObstructionTargets = () => {
   const targets = [
     occasionLayoutRoot,
     ...occasionLayoutRoot.querySelectorAll([
-      ".maison-occasion-slide",
-      ".maison-occasion-slide__media",
-      ".maison-occasion-slide__image-open",
-      ".maison-occasion-slide__copy",
-      ".maison-occasion-slide__profiles",
-      ".maison-occasion-slide__profile",
-      ".maison-occasion-slide__cta",
-      ".maison-occasion-carousel__controls",
+      ".maison-hero-slide",
+      ".maison-hero-slide__media",
+      ".maison-hero-slide__image",
+      ".maison-hero-slide__copy",
+      ".maison-hero-slide__cta",
+      ".maison-immersive-selector",
+      ".maison-immersive-selector__items",
+      ".maison-immersive-selector__item",
+      ".maison-immersive-controls",
+      ".maison-immersive-arrow",
     ].join(", ")),
   ];
   for (const target of targets) {
@@ -702,19 +704,6 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
 function renderOccasionDiscoverySections(products) {
   const container = $("#occasion-discovery-sections");
   if (!container) return;
-
-  if (dailyOccasionAutoplayTimer !== null) {
-    window.clearInterval(dailyOccasionAutoplayTimer);
-    dailyOccasionAutoplayTimer = null;
-  }
-  if (dailyOccasionVisibilityHandler) {
-    document.removeEventListener("visibilitychange", dailyOccasionVisibilityHandler);
-    dailyOccasionVisibilityHandler = null;
-  }
-  if (dailyOccasionIntersectionObserver) {
-    dailyOccasionIntersectionObserver.disconnect();
-    dailyOccasionIntersectionObserver = null;
-  }
 
   container.replaceChildren();
   container.hidden = true;
