@@ -70,8 +70,9 @@ test("Hero centering audit follows the current mobile storefront stylesheet vers
 
 
 test("the active immersive carousel is isolated from legacy static hero sizing", () => {
-  assert.match(immersiveCss, /#inicio\.hero\.hero-image\.hero-brand\[data-hero-mode="carousel"\]\s*\{[\s\S]*?display:\s*block/u);
-  assert.match(immersiveCss, /#inicio\[data-hero-mode="carousel"\] \.maison-hero-carousel\s*\{[\s\S]*?height:\s*auto/u);
+  assert.match(immersiveCss, /#occasion-discovery-sections\.aromatic-discovery\[data-hero-mode="carousel"\]\s*\{[\s\S]*?display:\s*block/u);
+  assert.match(immersiveCss, /#occasion-discovery-sections\[data-hero-mode="carousel"\] \.maison-hero-carousel\s*\{[\s\S]*?height:\s*auto/u);
+  assert.doesNotMatch(immersiveCss, /#inicio\[data-hero-mode="carousel"\]/u);
   assert.doesNotMatch(mobileCss, /#inicio\[data-hero-mode="carousel"\] \.maison-hero-carousel\s*\{[^}]*height:\s*204px/u);
   assert.doesNotMatch(desktopCss, /#inicio\[data-hero-mode="carousel"\]\s*\{[^}]*height:\s*clamp\(500px/u);
   assert.doesNotMatch(phase2Css, /\.maison-hero-carousel\s*\{/u);
