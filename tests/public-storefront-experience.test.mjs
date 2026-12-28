@@ -1033,8 +1033,12 @@ test("public product cards and the occasion carousel render only canonical aroma
   assert.match(cardRenderer, /for \(const aromaticProfile of aromaticProfiles\)/u);
 
   const explorer = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
-  assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
-  assert.doesNotMatch(explorer, /attributes\.olfactoryFamily|maison-hero-slide__profiles/u);
+  assert.match(explorer, /copy\.append\(eyebrow, title, price\)/u);
+  assert.match(explorer, /if \(olfactoryProfile\) copy\.append\(olfactoryProfile\)/u);
+  assert.match(explorer, /copy\.append\(cta\)/u);
+  assert.match(store, /getAromaticProfiles: attributes => normalizeAromaticProfiles\(attributes\.aromaticProfiles, 3\)/u);
+  assert.match(explorer, /maison-hero-slide__olfactory-profile/u);
+  assert.doesNotMatch(explorer, /attributes\.olfactoryFamily|topNotes|heartNotes|baseNotes|maison-hero-slide__profiles/u);
 });
 
 test("MAISON JB mobile product cards keep availability outside product imagery", () => {
