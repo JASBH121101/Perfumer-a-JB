@@ -31,18 +31,20 @@ test("immersive fragrance hero browser audit runs only against an isolated synth
 });
 
 test("immersive hero audit verifies the selected fragrance, loaded bottle image, selector and responsive geometry", () => {
-  assert.match(explorerCss, /@media \(max-width: 900px\)[\s\S]*?grid-template-columns: minmax\(0, \.92fr\) minmax\(0, 1\.08fr\) !important/u);
+  assert.match(explorerCss, /@media \(max-width: 900px\)[\s\S]*?grid-template-columns: minmax\(0, \.92fr\) minmax\(0, 1\.08fr\)/u);
   assert.match(storefrontHtml, /class="maison-hero-tagline" data-brand-tagline>Tu estilo, tu esencia\.<\/h1>/u);
   assert.match(explorerCss, /\.maison-hero-tagline \{[\s\S]*?display: block !important/u);
   assert.match(explorerCss, /\.maison-hero-carousel \{[\s\S]*?grid-row: 2 !important/u);
   assert.match(explorerCss, /height: auto !important;[\s\S]*?max-height: none !important/u);
   assert.match(explorerCss, /\.maison-immersive-controls \{[\s\S]*?position: relative !important/u);
-  assert.match(explorerCss, /grid-row: 3 !important/u);
-  assert.match(explorerCss, /@media \(min-width: 901px\)[\s\S]*?\.maison-hero-slide \{[\s\S]*?display: grid !important/u);
-  assert.match(explorerCss, /max-height: 100%;[\s\S]*?overflow-y: auto/u);
+  assert.match(explorerCss, /grid-row: 3;/u);
+  assert.match(explorerCss, /\.maison-hero-carousel \{[\s\S]*?grid-template-rows: minmax\(500px, min\(68svh, 720px\)\) auto auto/u);
+  assert.match(explorerCss, /\.maison-immersive-controls \{[\s\S]*?position: relative/u);
+  assert.doesNotMatch(explorerCss, /\.maison-immersive-controls \{[^}]*position: absolute/u);
+  assert.doesNotMatch(explorerCss, /overflow-y: auto/u);
   assert.match(audit, /desktopHeroCopyStaysInsideItsStage/u);
   assert.match(audit, /desktopHeroContentAndCTAStayVisible/u);
-  assert.match(explorerCss, /-webkit-line-clamp: 3/u);
+  assert.doesNotMatch(explorerCss, /-webkit-line-clamp: 3/u);
   assert.match(explorerCss, /\.maison-hero-slide__catalog-link \{[\s\S]*?display: none !important/u);
   assert.match(audit, /mobileHeroUsesBalancedSideBySideLayout/u);
   assert.match(audit, /mobileHeroControlsStayInDocumentFlow/u);
@@ -58,7 +60,7 @@ test("immersive hero audit verifies the selected fragrance, loaded bottle image,
   assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
   assert.doesNotMatch(explorer, /copy\.append\(eyebrow, title, brand, description\)/u);
   assert.match(explorer, /"ELEGÍ TU FRAGANCIA"/u);
-  assert.match(explorerCss, /\.maison-hero-slide__description,[\s\S]*?\.maison-hero-slide__catalog-link \{[\s\S]*?display: none !important/u);
+  assert.match(explorerCss, /\.maison-hero-slide__description,[\s\S]*?\.maison-hero-slide__catalog-link \{[\s\S]*?display: none/u);
   assert.match(explorerCss, /maison-hero-slide__media/u);
 });
 
