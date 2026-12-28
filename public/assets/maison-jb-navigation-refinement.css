@@ -112,3 +112,40 @@ body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu:not
     max-width: 100%;
   }
 }
+
+
+/* Wide desktop: do not force the action group to the full catalogue width.
+   Its intrinsic width plus the heading copy would otherwise exceed the row
+   and increase document.scrollWidth at 1536px and wider. */
+@media (min-width: 1536px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-section-heading {
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 12px;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-heading-copy {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-heading-actions[data-ready="true"] {
+    display: flex;
+    flex: 0 1 auto;
+    width: auto !important;
+    max-width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+    gap: 10px;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-heading-actions .maison-mobile-menu,
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-heading-actions .maison-mobile-menu > nav {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
