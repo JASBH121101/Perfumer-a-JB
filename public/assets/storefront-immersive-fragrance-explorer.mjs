@@ -55,6 +55,7 @@ function makeElement(tag, className, value = "") {
       case "maison-immersive-dots": element.className = "maison-immersive-dots"; break;
       case "maison-immersive-selector": element.className = "maison-immersive-selector"; break;
       case "maison-immersive-selector__items": element.className = "maison-immersive-selector__items"; break;
+      case "maison-immersive-selector__item": element.className = "maison-immersive-selector__item"; break;
       case "maison-immersive-selector__label": element.className = "maison-immersive-selector__label"; break;
       case "maison-immersive-slides": element.className = "maison-immersive-slides"; break;
       case "maison-immersive-toggle": element.className = "maison-immersive-toggle"; break;
