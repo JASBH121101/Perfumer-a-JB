@@ -73,3 +73,37 @@
     max-width: min(250px, calc(100vw - 48px));
   }
 }
+
+
+/* Keep the disclosure navigation out of layout until the customer opens it.
+   Some browser UA details rules are weaker than the explicit nav display rule. */
+body[data-storefront-template][data-storefront-campaign] .maison-mobile-menu:not([open]) > nav {
+  display: none !important;
+}
+
+/* Tablet: give catalogue actions a dedicated bounded row. This keeps the
+   heading title and menu controls inside the content box at 651–900px. */
+@media (min-width: 651px) and (max-width: 900px) {
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-section-heading {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 12px;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-heading-copy {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  body[data-storefront-template][data-storefront-campaign] .catalog-section .catalog-heading-actions[data-ready="true"] {
+    display: flex;
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
