@@ -406,6 +406,8 @@ try {
       if (viewport.name === "mobile-390") {
         const carouselSelector = "#occasion-discovery-sections .maison-hero-carousel";
         const getActive = () => page.locator(carouselSelector);
+        const pauseButton = page.locator("#occasion-discovery-sections .maison-immersive-toggle");
+        if (await pauseButton.getAttribute("aria-pressed") !== "true") await pauseButton.click();
         const firstSlug = initial.activeProductSlug;
         const nextButton = page.locator('#occasion-discovery-sections .maison-immersive-arrow[aria-label="Siguiente fragancia"]');
         await nextButton.click();
@@ -441,7 +443,6 @@ try {
         }, beforeKeyboard, { timeout: 3000 });
         checks.keyboardChangesRecommendedProduct = true;
 
-        const pauseButton = page.locator("#occasion-discovery-sections .maison-immersive-toggle");
         const originalPauseState = await pauseButton.getAttribute("aria-pressed");
         await pauseButton.click();
         const toggledPauseState = await pauseButton.getAttribute("aria-pressed");
