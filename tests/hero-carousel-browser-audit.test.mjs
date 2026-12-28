@@ -12,6 +12,7 @@ const storefrontHtml = read("../public/index.html");
 const styles = read("../public/assets/styles.css");
 const mobileCss = read("../public/assets/maison-jb-phase4-mobile-storefront.css");
 const desktopCss = read("../public/assets/maison-jb-desktop-storefront.css");
+const edgeCss = read("../public/assets/maison-jb-edge-to-edge-responsive.css");
 
 test("the original MAISON JB lockup stays in the original hero slot at its original dimensions", () => {
   assert.match(storefrontHtml, /<section class="hero hero-image hero-brand" id="inicio"/u);
@@ -25,6 +26,17 @@ test("the original MAISON JB lockup stays in the original hero slot at its origi
   assert.match(mobileCss, /max-height:\s*34svh/u);
   assert.match(desktopCss, /height: clamp\(280px, 25vw, 370px\)/u);
   assert.doesNotMatch(explorerCss, /#inicio\[data-hero-mode="carousel"\]/u);
+});
+
+test("the full-width responsive correction removes the duplicated slogan and fills the available catalogue/product width", () => {
+  assert.match(storefrontHtml, /maison-jb-edge-to-edge-responsive\.css\?v=20261228-full-width-hero-catalog-product-v1/u);
+  assert.match(edgeCss, /#inicio\.hero\.hero-image\.hero-brand \.maison-hero-tagline\[data-brand-tagline\]/u);
+  assert.match(edgeCss, /clip-path: inset\(50%\)/u);
+  assert.match(edgeCss, /#catalogo\.catalog-section\s*\{[^}]*width: 100%[^}]*max-width: none/u);
+  assert.match(edgeCss, /#catalogo #occasion-discovery-sections\.aromatic-discovery\s*\{[^}]*width: calc\(/u);
+  assert.match(edgeCss, /#product-page \.product-page-shell\s*\{[^}]*width: 100%[^}]*max-width: none/u);
+  assert.match(edgeCss, /#product-page \.storefront-fragrance-nav/u);
+  assert.match(edgeCss, /#product-page \.detail-gallery-main > #product-main-image\s*\{[^}]*width: 100%[^}]*padding: 0/u);
 });
 
 test("the immersive catalogue carousel mounts in the existing discovery slot between filters and product grid", () => {
@@ -100,6 +112,13 @@ test("Chromium responsive audit verifies original logo, exact discovery placemen
   assert.match(audit, /logoHeightAttribute === "3308"/u);
   assert.match(audit, /originalBrandLogoRemainsVisible/u);
   assert.match(audit, /originalBrandLogoRetainsRatio/u);
+  assert.match(audit, /originalBrandLogoIsVisuallyBalanced/u);
+  assert.match(audit, /originalBrandTaglineIsPresentButNotDuplicatedVisually/u);
+  assert.match(audit, /catalogUsesOnlySmallSideGutters/u);
+  assert.match(audit, /discoveryCarouselReachesViewportEdges/u);
+  assert.match(audit, /productDetailShellUsesSmallSideGutters/u);
+  assert.match(audit, /productDetailExplorerUsesFullWidth/u);
+  assert.match(audit, /productDetailPhotoAndExplorerRemainWithinViewport/u);
   assert.match(audit, /originalHeroDoesNotHostTheNewCarousel/u);
   assert.match(audit, /immersiveCarouselUsesExistingDiscoverySlot/u);
   assert.match(audit, /carouselBetweenFiltersAndProductGrid/u);
