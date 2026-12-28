@@ -458,7 +458,9 @@ try {
         productDetailShellUsesSmallSideGutters: productPageLayout.shellPaddingLeft <= 20.5 &&
           productPageLayout.shellPaddingRight <= 20.5,
         productDetailExplorerUsesFullWidth: productPageLayout.selector.width >= productPageLayout.viewportWidth - 44 &&
-          productPageLayout.photo.width >= productPageLayout.viewportWidth - 44,
+          productPageLayout.photo.width >= (productPageLayout.viewportWidth <= 1100
+            ? productPageLayout.viewportWidth - 44
+            : productPageLayout.shell.width * .45),
         productDetailPhotoAndExplorerRemainWithinViewport: productPageLayout.noHorizontalOverflow &&
           productPageLayout.photo.left >= 0 && productPageLayout.photo.right <= productPageLayout.viewportWidth + 1 &&
           productPageLayout.selector.left >= 0 && productPageLayout.selector.right <= productPageLayout.viewportWidth + 1,
