@@ -215,6 +215,7 @@ try {
         const advisorFab = document.querySelector("#advisor-fab");
         const fabRect = advisorFab?.getBoundingClientRect();
         const fabStyle = advisorFab ? getComputedStyle(advisorFab) : null;
+        const advisorFabStyle = fabStyle;
         const slides = [...(carousel?.querySelectorAll(".maison-hero-slide") || [])];
         const selectorButtons = [...(selector?.querySelectorAll(".maison-immersive-selector__item") || [])];
         const activeCopyChildren = [...(copy?.children || [])].map(node => node.className || node.tagName.toLowerCase());
