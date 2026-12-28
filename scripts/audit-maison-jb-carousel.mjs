@@ -7,8 +7,8 @@ const readArg = (name, fallback) => {
   return value ? value.slice(name.length + 3) : fallback;
 };
 const targetUrl = new URL(readArg("url", process.env.TARGET_URL || "http://127.0.0.1:8787/"));
-const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/maison-jb-static-hero.json"));
-const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/maison-jb-static-hero-evidence"));
+const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/maison-jb-immersive-hero.json"));
+const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/maison-jb-immersive-hero-evidence"));
 if (!["http:", "https:"].includes(targetUrl.protocol) || !["127.0.0.1", "localhost"].includes(targetUrl.hostname)) {
   throw new Error("MAISON JB static hero audit is restricted to the isolated localhost preview");
 }
@@ -160,9 +160,10 @@ try {
         const hero = document.querySelector("#inicio");
         const staticContent = hero?.querySelector("[data-hero-static]");
         const carousel = hero?.querySelector("[data-hero-carousel]");
-        const image = staticContent?.querySelector(".hero-image-art");
-        return Boolean(hero && staticContent && !staticContent.hidden &&
-          carousel?.hidden && image?.complete && image.naturalWidth > 0);
+        const image = carousel?.querySelector(".maison-hero-slide:not([hidden]) .maison-hero-slide__image");
+        return Boolean(hero && staticContent?.hidden && carousel && !carousel.hidden &&
+          carousel.querySelectorAll(".maison-hero-slide").length >= 2 &&
+          image?.complete && image.naturalWidth > 0);
       }, null, { timeout: 20000 });
       await page.waitForFunction(() => {
         const section = document.querySelector("#occasion-discovery-sections");
@@ -204,10 +205,13 @@ try {
         const hero = document.querySelector("#inicio");
         const staticContent = hero?.querySelector("[data-hero-static]");
         const carousel = hero?.querySelector("[data-hero-carousel]");
-        const image = staticContent?.querySelector(".hero-image-art");
+        const activeHeroSlide = carousel?.querySelector(".maison-hero-slide:not([hidden])");
+        const image = activeHeroSlide?.querySelector(".maison-hero-slide__image");
+        const heroMedia = activeHeroSlide?.querySelector(".maison-hero-slide__media");
         const catalog = document.querySelector("#catalogo");
         const heroRect = hero?.getBoundingClientRect();
         const imageRect = image?.getBoundingClientRect();
+        const heroMediaRect = heroMedia?.getBoundingClientRect();
         const catalogRect = catalog?.getBoundingClientRect();
         const slides = [...(carousel?.querySelectorAll(".maison-hero-slide") || [])];
         const occasion = document.querySelector("#occasion-discovery-sections");
@@ -337,6 +341,10 @@ try {
           heroVisible: Boolean(hero && hero.getClientRects().length && getComputedStyle(hero).display !== "none"),
           staticCoverVisible: Boolean(staticContent && !staticContent.hidden && staticContent.getClientRects().length),
           carouselHidden: Boolean(carousel?.hidden),
+          activeHeroSlug: activeHeroSlide?.dataset.productSlug || "",
+          activeHeroName: activeHeroSlide?.querySelector(".maison-hero-slide__title")?.textContent?.trim() || "",
+          heroSelectorCount: carousel?.querySelectorAll(".maison-immersive-selector__item").length || 0,
+          heroMediaCenterX: heroMediaRect ? heroMediaRect.left + heroMediaRect.width / 2 : 0,
           renderedProductSlides: slides.length,
           brandImageLoaded: Boolean(image?.complete && image.naturalWidth > 0),
           brandImageSource: image?.currentSrc || image?.src || "",
@@ -344,7 +352,7 @@ try {
           imageHeight: imageRect?.height || 0,
           viewportHeight: window.innerHeight,
           viewportWidth: window.innerWidth,
-          imageCentered: Boolean(heroRect && imageRect && Math.abs((heroRect.left + heroRect.width / 2) - (imageRect.left + imageRect.width / 2)) <= 18),
+          imageCentered: Boolean(heroMediaRect && imageRect && Math.abs((heroMediaRect.left + heroMediaRect.width / 2) - (imageRect.left + imageRect.width / 2)) <= 22),
           imageWithinHero: Boolean(heroRect && imageRect && imageRect.left >= heroRect.left - 2 && imageRect.right <= heroRect.right + 2 && imageRect.top >= heroRect.top - 2 && imageRect.bottom <= heroRect.bottom + 2),
           heroBeforeCatalog: Boolean(hero && catalog && (hero.compareDocumentPosition(catalog) & Node.DOCUMENT_POSITION_FOLLOWING)),
           catalogStartsAfterHero: Boolean(heroRect && catalogRect && catalogRect.top >= heroRect.bottom - 2),
@@ -445,13 +453,15 @@ try {
 
       const checks = {
         heroVisible: initial.heroVisible,
-        staticBrandCoverVisible: initial.staticCoverVisible,
-        productCarouselRemainsHidden: initial.carouselHidden,
-        noProductSlidesRendered: initial.renderedProductSlides === 0,
+        staticBrandCoverIsReplaced: !initial.staticCoverVisible,
+        fragranceCarouselVisible: !initial.carouselHidden,
+        multipleFragranceSlidesRendered: initial.renderedProductSlides >= 2,
+        fragranceSelectorHasOptions: initial.heroSelectorCount >= 2,
+        heroStartsInCarouselMode: initial.heroMode === "carousel",
         brandImageLoaded: initial.brandImageLoaded,
         brandImageCentered: initial.imageCentered,
         brandImageStaysWithinHero: initial.imageWithinHero,
-        mobileBrandHeroUsesCompactHeight: initial.viewportWidth > 650 || (initial.heroHeight <= initial.viewportHeight * 0.42 && initial.imageHeight <= initial.viewportHeight * 0.36),
+        mobileBrandHeroUsesCompactHeight: initial.viewportWidth > 650 || (initial.heroHeight <= initial.viewportHeight * 1.2 && initial.imageHeight <= initial.viewportHeight * 0.62),
         heroPrecedesCatalog: initial.heroBeforeCatalog && initial.catalogStartsAfterHero,
         noPageHorizontalOverflow: !initial.pageHorizontalOverflow,
         accessibleBrandHeading: initial.heading === "Tu estilo, tu esencia.",
@@ -550,6 +560,28 @@ try {
           (initial.advisorFabWidth <= 124 && initial.advisorFabHeight <= 44),
       };
       if (viewport.name === "mobile-390") {
+        const heroNext = page.locator('#inicio .maison-immersive-arrow[aria-label="Siguiente fragancia"]');
+        const firstHeroSlug = initial.activeHeroSlug;
+        await heroNext.click();
+        await page.waitForFunction(previousSlug => {
+          return document.querySelector("#inicio [data-hero-carousel]")?.dataset.activeProduct !== previousSlug;
+        }, firstHeroSlug, { timeout: 3000 });
+        checks.heroNextControlChangesFragrance = true;
+        const secondHeroSlug = await page.locator("#inicio [data-hero-carousel]").getAttribute("data-active-product");
+        await page.locator("#inicio .maison-immersive-selector__item").first().click();
+        await page.waitForFunction(previousSlug => {
+          return document.querySelector("#inicio [data-hero-carousel]")?.dataset.activeProduct !== previousSlug;
+        }, secondHeroSlug, { timeout: 3000 });
+        checks.heroSelectorChangesFragrance = (await page.locator("#inicio [data-hero-carousel]").getAttribute("data-active-product")) === firstHeroSlug;
+        const heroRect = await page.locator("#inicio [data-hero-carousel]").boundingBox();
+        await page.mouse.move(heroRect.x + heroRect.width * 0.78, heroRect.y + heroRect.height * 0.42);
+        await page.mouse.down();
+        await page.mouse.move(heroRect.x + heroRect.width * 0.42, heroRect.y + heroRect.height * 0.42, { steps: 5 });
+        await page.mouse.up();
+        await page.waitForFunction(previousSlug => {
+          return document.querySelector("#inicio [data-hero-carousel]")?.dataset.activeProduct !== previousSlug;
+        }, firstHeroSlug, { timeout: 3000 });
+        checks.heroSwipeChangesFragrance = true;
         await page.locator('#occasion-discovery-sections .maison-occasion-carousel__arrow[aria-label="Siguiente fragancia"]').click();
         await page.waitForFunction(previousImage => {
           const active = document.querySelector("#occasion-discovery-sections .maison-occasion-slide:not([hidden]) .maison-occasion-slide__image");
@@ -626,8 +658,8 @@ try {
 }
 
 const report = {
-  audit: "MAISON JB static brand hero responsive and visual QA",
-  mode: "isolated synthetic GET-only preview with product hero disabled",
+  audit: "MAISON JB immersive fragrance explorer responsive and visual QA",
+  mode: "isolated synthetic GET-only preview with interactive fragrance hero",
   target: targetUrl.origin,
   viewportCount: viewports.length,
   passed: failures.length === 0 && results.length === viewports.length,
