@@ -196,7 +196,7 @@ test("public storefront invalidates cached CSS, app entrypoint and gesture light
   const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.ok(storeHtml.includes("catalog-sharing.css?v=20261228-lightbox-zoom-controls-v2"));
   assert.ok(storeHtml.includes("store.js?v=20261217-clean-fragrance-carousel-v1"));
-  assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261216-double-tap-reset-v1"));
+  assert.ok(storefront.includes("product-image-lightbox.mjs?v=20261228-fullscreen-zoom-controls-v2"));
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1"));
 });
 
