@@ -226,3 +226,132 @@
     max-height: 76dvh;
   }
 }
+
+
+/* Final MAISON JB viewport fit — loaded after every legacy stylesheet. */
+#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) {
+  display:grid !important; place-items:center !important;
+  width:100% !important; height:auto !important; min-height:0 !important; max-height:none !important;
+  margin:0 !important; padding:10px 8px !important; overflow:hidden !important;
+}
+#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .maison-hero-tagline[data-brand-tagline] {
+  position:absolute !important; width:1px !important; height:1px !important;
+  min-width:1px !important; min-height:1px !important; max-width:1px !important; max-height:1px !important;
+  margin:-1px !important; padding:0 !important; overflow:hidden !important;
+  clip:rect(0,0,0,0) !important; clip-path:inset(50%) !important;
+  white-space:nowrap !important; border:0 !important;
+}
+#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .maison-hero-static {
+  display:grid !important; place-items:center !important; width:100% !important;
+  min-width:0 !important; height:auto !important; min-height:0 !important;
+}
+#inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
+  position:relative !important; inset:auto !important; display:block !important;
+  width:min(40vw,500px) !important; max-width:500px !important; height:auto !important;
+  max-height:100% !important; margin:0 auto !important;
+  object-fit:contain !important; object-position:center !important;
+}
+
+/* Main catalogue: retain only a small safety gutter on all viewport sizes. */
+#storefront-main, #catalogo.catalog-section {
+  width:100% !important; max-width:none !important; margin-inline:0 !important;
+}
+#catalogo.catalog-section {
+  box-sizing:border-box !important; padding-inline:clamp(6px,1.1vw,16px) !important;
+}
+#catalogo .catalog-tools, #catalogo .catalog-section-heading, #catalogo .catalog-heading-copy,
+#catalogo .catalog-heading-actions, #catalogo .search-wrap, #catalogo .filter-select-wrap,
+#catalogo .pagination {
+  width:100%; max-width:none !important; min-width:0;
+}
+#catalogo .catalog-tools .search-wrap { flex:1 1 100%; }
+#catalogo #product-grid, #catalogo .commercial-line-section__grid, #catalogo .related-product-grid {
+  width:100% !important; max-width:none !important; margin-inline:0 !important;
+}
+#catalogo #product-grid > .product-card, #catalogo .commercial-line-section__grid > .product-card {
+  min-width:0; max-width:none;
+}
+#catalogo #product-grid > .product-card > .product-visual,
+#catalogo .commercial-line-section__grid > .product-card > .product-visual {
+  width:100%; max-width:none;
+}
+
+/* Product detail: remove legacy #product-detail padding and 1320/495px caps. */
+#product-page.product-page {
+  width:100% !important; max-width:none !important; margin:0 !important; padding:0 !important;
+  overflow-x:clip !important;
+}
+#product-page .product-page-shell {
+  box-sizing:border-box !important; width:100% !important; max-width:none !important;
+  margin:0 !important; padding:12px 0 52px !important;
+}
+#product-page .product-page-header {
+  box-sizing:border-box; width:100%; max-width:none;
+  padding-inline:clamp(10px,1.6vw,22px);
+}
+#product-page #product-detail, #product-page .product-detail-page {
+  box-sizing:border-box !important; display:block; width:100% !important; max-width:none !important;
+  min-width:0; margin:0 !important; padding:0 !important;
+}
+#product-page .storefront-fragrance-nav {
+  box-sizing:border-box !important; display:grid !important; width:100% !important;
+  max-width:none !important; min-width:0 !important; margin:0 0 16px !important;
+  padding:14px clamp(10px,1.6vw,22px) 13px !important;
+  border-inline:0 !important; border-radius:0 !important;
+}
+#product-page .product-detail-layout {
+  box-sizing:border-box !important; display:grid; width:100% !important; max-width:none !important;
+  min-width:0 !important; margin:0 !important; padding-inline:0 !important;
+}
+#product-page .product-detail-media, #product-page .detail-gallery {
+  display:grid; justify-items:stretch !important; width:100% !important;
+  max-width:none !important; min-width:0 !important; margin:0 !important;
+}
+#product-page .detail-gallery-main, #product-page .detail-gallery-empty {
+  box-sizing:border-box !important; display:grid !important; place-items:center !important;
+  width:100% !important; max-width:none !important; min-width:0 !important; margin:0 !important;
+  border-inline:0 !important; border-radius:0 !important; background:#171216 !important;
+}
+#product-page .detail-gallery-main > #product-main-image {
+  display:block !important; width:100% !important; max-width:none !important;
+  height:100% !important; max-height:none !important;
+  padding:clamp(8px,1.4vw,20px) !important;
+  object-fit:contain !important; object-position:center !important;
+}
+#product-page .detail-gallery-thumbnails, #product-page .related-products, #product-page .related-product-grid {
+  box-sizing:border-box; width:100% !important; max-width:none !important;
+  min-width:0 !important; margin-inline:0 !important;
+}
+#product-page .product-detail-summary {
+  box-sizing:border-box; width:100% !important; max-width:none !important;
+  min-width:0 !important; padding-inline:clamp(10px,1.8vw,24px) !important;
+}
+@media (min-width:651px) and (max-width:1100px) {
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
+    width:min(56vw,430px) !important; max-width:430px !important;
+  }
+  #product-page .product-page-shell { padding-top:14px !important; }
+  #product-page .detail-gallery-main, #product-page .detail-gallery-empty {
+    aspect-ratio:4 / 4.8; max-height:78dvh;
+  }
+}
+@media (max-width:650px) {
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) { padding:8px 4px !important; }
+  #inicio.hero.hero-image.hero-brand:not([data-hero-mode="carousel"]) .hero-image-art {
+    width:min(74vw,330px) !important; max-width:330px !important; max-height:29svh !important;
+  }
+  #catalogo.catalog-section { padding-inline:6px !important; }
+  #catalogo .catalog-tools { width:100% !important; max-width:none !important; margin-inline:0 !important; }
+  #catalogo .catalog-tools .filter-select-wrap { max-width:none !important; }
+  #product-page .product-page-shell { padding:8px 0 44px !important; }
+  #product-page .product-page-header { padding-inline:10px !important; }
+  #product-page .storefront-fragrance-nav { padding-inline:10px !important; margin-bottom:12px !important; }
+  #product-page .detail-gallery-main, #product-page .detail-gallery-empty {
+    width:100% !important; max-width:none !important; aspect-ratio:3 / 4; max-height:76dvh;
+  }
+  #product-page .detail-gallery-main > #product-main-image {
+    width:100% !important; height:100% !important; max-height:76dvh !important; padding:6px !important;
+  }
+  #product-page .detail-gallery-thumbnails { padding-inline:8px; }
+  #product-page .product-detail-summary { padding-inline:10px !important; }
+}
