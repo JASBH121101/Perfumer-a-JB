@@ -72,7 +72,11 @@ test("mobile immersive carousel keeps the bottle, copy, CTA and selector in a co
 
 test("immersive discovery carousel stays minimal and uses its own cache-busted stylesheet", () => {
   assert.match(html, /storefront-immersive-fragrance-explorer\.css\?v=20261228-carousel-pause-photo-zoom-v2/u);
-  assert.match(immersiveCarouselModule, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.match(immersiveCarouselModule, /copy\.append\(eyebrow, title, price\)/u);
+  assert.match(immersiveCarouselModule, /if \(olfactoryProfile\) copy\.append\(olfactoryProfile\)/u);
+  assert.match(immersiveCarouselModule, /copy\.append\(cta\)/u);
+  assert.match(immersiveCarouselModule, /maison-hero-slide__olfactory-profile/u);
+  assert.doesNotMatch(immersiveCarouselModule, /topNotes|heartNotes|baseNotes|attributes\.olfactoryFamily/u);
   assert.match(immersiveCarouselModule, /"ELEGÍ TU FRAGANCIA"/u);
   assert.match(immersiveCarouselModule, /"VER FRAGANCIA"/u);
   assert.doesNotMatch(immersiveCarouselModule, /maison-occasion-slide|olfactoryFamily/iu);
