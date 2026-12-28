@@ -71,7 +71,14 @@ test("the main carousel stays minimal and data-driven while detail navigation re
   assert.match(explorer, /const isBrandHero = mountRoot\?\.id === "inicio"/u);
   assert.match(explorer, /carousel = makeElement\("div", "maison-hero-carousel"\)/u);
   assert.match(explorer, /mountRoot\.append\(carousel\)/u);
-  assert.match(explorer, /copy\.append\(eyebrow, title, price, cta\)/u);
+  assert.match(explorer, /copy\.append\(eyebrow, title, price\)/u);
+  assert.match(explorer, /if \(olfactoryProfile\) copy\.append\(olfactoryProfile\)/u);
+  assert.match(explorer, /copy\.append\(cta\)/u);
+  assert.match(explorer, /getAromaticProfiles = \(\) => \[\]/u);
+  assert.match(explorer, /maison-hero-slide__olfactory-profile/u);
+  assert.match(store, /getAromaticProfiles: attributes => normalizeAromaticProfiles\(attributes\.aromaticProfiles, 3\)/u);
+  assert.match(explorerCss, /maison-hero-slide__olfactory-profile/u);
+  assert.match(explorerCss, /maison-hero-slide__olfactory-profile-label/u);
   assert.doesNotMatch(explorer, /copy\.append\(eyebrow, title, brand, description\)/u);
   assert.match(explorer, /"ELEGÍ TU FRAGANCIA"/u);
   assert.match(explorer, /"VER FRAGANCIA"/u);
