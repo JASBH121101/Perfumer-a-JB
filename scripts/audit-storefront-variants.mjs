@@ -294,9 +294,45 @@ try {
           const bodyBackground = getComputedStyle(document.body).backgroundColor;
           const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const scrollWidth = document.documentElement.scrollWidth;
+          const horizontalOverflowElements = [...document.querySelectorAll("body *")]
+            .flatMap(node => {
+              if (node.closest("[hidden]")) return [];
+              const style = getComputedStyle(node);
+              if (style.display === "none" || style.visibility === "hidden") return [];
+              const bounds = node.getBoundingClientRect();
+              const overflowRight = Math.max(0, bounds.right - window.innerWidth);
+              const overflowLeft = Math.max(0, -bounds.left);
+              if (bounds.width <= 0 || (overflowRight <= 1 && overflowLeft <= 1)) return [];
+              const className = typeof node.className === "string" ? node.className.trim().replace(/\\s+/gu, " ").slice(0, 160) : "";
+              return [{
+                tag: node.tagName.toLowerCase(),
+                id: node.id || "",
+                className,
+                left: Number(bounds.left.toFixed(2)),
+                right: Number(bounds.right.toFixed(2)),
+                width: Number(bounds.width.toFixed(2)),
+                overflowLeft: Number(overflowLeft.toFixed(2)),
+                overflowRight: Number(overflowRight.toFixed(2)),
+                position: style.position,
+                widthStyle: style.width,
+                minWidth: style.minWidth,
+                maxWidth: style.maxWidth,
+                marginInlineStart: style.marginInlineStart,
+                marginInlineEnd: style.marginInlineEnd,
+                transform: style.transform,
+                parentTag: node.parentElement?.tagName.toLowerCase() || "",
+                parentId: node.parentElement?.id || "",
+                parentClass: typeof node.parentElement?.className === "string" ? node.parentElement.className.slice(0, 160) : ""
+              }];
+            })
+            .sort((a, b) => (b.overflowRight + b.overflowLeft) - (a.overflowRight + a.overflowLeft))
+            .slice(0, 20);
           return {
             viewportWidth: window.innerWidth,
+            documentClientWidth: document.documentElement.clientWidth,
+            bodyScrollWidth: document.body.scrollWidth,
             documentScrollWidth: scrollWidth,
+            horizontalOverflowElements,
             horizontalOverflow: scrollWidth > window.innerWidth,
             campaignBannerVisible: Boolean(banner && !banner.hidden),
             campaignTitleClipped: bannerTitleClipped,
