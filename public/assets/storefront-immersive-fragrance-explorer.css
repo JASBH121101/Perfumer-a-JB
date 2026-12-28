@@ -3,11 +3,7 @@
    Layout order: brand promise -> slide stage -> selector -> controls. */
 
 #inicio.hero.hero-image.hero-brand[data-hero-mode="carousel"] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-content: start;
-  justify-items: stretch;
+  display: block;
   width: 100%;
   height: auto;
   min-height: 0;
@@ -27,8 +23,6 @@
 
 #inicio[data-hero-mode="carousel"] .maison-hero-tagline {
   display: block;
-  grid-column: 1;
-  grid-row: 1;
   position: relative;
   inset: auto;
   width: 100%;
@@ -48,8 +42,6 @@
 #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
   position: relative;
   display: grid;
-  grid-column: 1;
-  grid-row: 2;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(500px, min(68svh, 720px)) auto auto;
   align-items: stretch;
@@ -474,9 +466,15 @@
   color: #FFF1CC;
 }
 
-/* Tablet and mobile: a compact two-column slide with navigation in separate rows. */
+/* Single responsive source of truth for the primary fragrance carousel.
+   Legacy 204px mobile sizing and desktop hero caps are removed from older sheets. */
 @media (max-width: 900px) {
   #inicio.hero.hero-image.hero-brand[data-hero-mode="carousel"] {
+    display: block;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
     padding-top: 16px;
   }
 
@@ -488,15 +486,30 @@
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
+    display: grid;
     grid-template-rows: clamp(260px, 70vw, 320px) auto auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-immersive-slides {
+    grid-row: 1;
+    height: 100%;
+    min-height: 0;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide {
+    display: grid;
     grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__copy {
     padding: 12px 8px 18px 18px;
+    overflow: hidden;
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__eyebrow {
@@ -529,6 +542,8 @@
   }
 
   #inicio[data-hero-mode="carousel"] .maison-hero-slide__media {
+    height: 100%;
+    min-height: 0;
     padding: 12px 10px 18px 2px;
   }
 
@@ -547,6 +562,7 @@
   }
 
   #inicio[data-hero-mode="carousel"] .maison-immersive-selector {
+    grid-row: 2;
     gap: 8px;
     padding: 11px 13px 9px;
   }
@@ -568,6 +584,8 @@
   }
 
   #inicio[data-hero-mode="carousel"] .maison-immersive-controls {
+    position: relative;
+    grid-row: 3;
     gap: 10px;
     min-height: 46px;
     padding: 5px 12px 8px;
@@ -600,6 +618,34 @@
 
   #inicio[data-hero-mode="carousel"] .maison-immersive-selector {
     padding-inline: 12px;
+  }
+}
+
+@media (min-width: 901px) {
+  #inicio.hero.hero-image.hero-brand[data-hero-mode="carousel"] {
+    display: block;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-carousel {
+    display: grid;
+    grid-template-rows: minmax(500px, min(68svh, 720px)) auto auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-immersive-slides {
+    grid-row: 1;
+    min-height: 0;
+  }
+
+  #inicio[data-hero-mode="carousel"] .maison-hero-slide {
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 }
 
