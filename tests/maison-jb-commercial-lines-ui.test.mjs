@@ -60,7 +60,8 @@ test("occasion recommendations keep Carousel Intelligence ordering and use the i
   assert.doesNotMatch(cardRenderer, /attributes\.olfactoryFamily/u);
   assert.match(store, /parseOlfactoryNotes|catalogTagValues/u);
   assert.match(store, /profileLabel\.textContent = "Perfil aromático"/u);
-  assert.match(cardRenderer, /notes\.className = "product-key-notes"/u);\n  assert.match(cardRenderer, /notes\.setAttribute\("aria-label", "Notas principales: "/u);
+  assert.match(cardRenderer, /notes\.className = "product-key-notes"/u);
+  assert.match(cardRenderer, /notes\.setAttribute\("aria-label", "Notas principales: "/u);
   assert.doesNotMatch(store, /maison-occasion-slide|maison-occasion-carousel|dailyOccasionAutoplayTimer|dailyOccasionVisibilityHandler/u);
   assert.match(explorerCss, /\.maison-hero-slide__image\s*\{[\s\S]*?object-fit: contain/u);
   assert.match(explorerCss, /@media \(max-width: 900px\)/u);
