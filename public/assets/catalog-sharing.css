@@ -299,3 +299,59 @@
 }
 .product-image-lightbox__image.is-zoomed{cursor:grab}
 .product-image-lightbox__image.is-dragging{cursor:grabbing}
+
+
+/* Full-screen product viewer: explicit zoom actions for touch and desktop users. */
+.product-image-lightbox__zoom-controls {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 9px;
+  border: 1px solid rgba(212,175,55,.52);
+  border-radius: 3px;
+  background: rgba(17,16,18,.92);
+  box-shadow: 0 10px 36px rgba(0,0,0,.35);
+  transform: translateX(-50%);
+}
+.product-image-lightbox__zoom-button,
+.product-image-lightbox__zoom-reset {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid rgba(212,175,55,.52);
+  border-radius: 2px;
+  background: transparent;
+  color: #E7D39A;
+  font: 700 19px/1 Arial,sans-serif;
+  cursor: pointer;
+}
+.product-image-lightbox__zoom-reset {
+  min-width: 66px;
+  font-size: 9px;
+  letter-spacing: .09em;
+}
+.product-image-lightbox__zoom-button:disabled,
+.product-image-lightbox__zoom-reset:disabled {
+  opacity: .38;
+  cursor: not-allowed;
+}
+.product-image-lightbox__zoom-level {
+  min-width: 48px;
+  color: #F3EEE9;
+  font: 700 11px/1 var(--sans,Arial,sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.product-image-lightbox__zoom-button:focus-visible,
+.product-image-lightbox__zoom-reset:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 3px;
+}
