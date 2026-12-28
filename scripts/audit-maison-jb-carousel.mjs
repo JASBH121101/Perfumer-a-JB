@@ -188,6 +188,7 @@ try {
         const media = activeSlide?.querySelector(".maison-hero-slide__media");
         const copy = activeSlide?.querySelector(".maison-hero-slide__copy");
         const cta = copy?.querySelector(".maison-hero-slide__cta");
+        const olfactoryProfile = copy?.querySelector(".maison-hero-slide__olfactory-profile");
         const selector = carousel?.querySelector(".maison-immersive-selector");
         const controls = carousel?.querySelector(".maison-immersive-controls");
         const pauseControl = controls?.querySelector(".maison-immersive-toggle");
@@ -206,6 +207,7 @@ try {
         const imageRect = image?.getBoundingClientRect();
         const copyRect = copy?.getBoundingClientRect();
         const ctaRect = cta?.getBoundingClientRect();
+        const olfactoryProfileRect = olfactoryProfile?.getBoundingClientRect();
         const selectorRect = selector?.getBoundingClientRect();
         const controlsRect = controls?.getBoundingClientRect();
         const slidesHostRect = slidesHost?.getBoundingClientRect();
@@ -230,6 +232,12 @@ try {
         const activeImageUrl = image?.currentSrc || image?.src || "";
         const logoImageUrl = logo?.currentSrc || logo?.src || "";
         const copyFits = Boolean(copy && copy.scrollHeight <= copy.clientHeight + 2);
+        const olfactoryProfileStyle = olfactoryProfile ? getComputedStyle(olfactoryProfile) : null;
+        const olfactoryProfileInsideCopy = Boolean(copyRect && olfactoryProfileRect &&
+          olfactoryProfileRect.left >= copyRect.left - 1 &&
+          olfactoryProfileRect.right <= copyRect.right + 1 &&
+          olfactoryProfileRect.top >= copyRect.top - 1 &&
+          olfactoryProfileRect.bottom <= copyRect.bottom + 1);
         const activeImageInsideMedia = Boolean(mediaRect && imageRect &&
           imageRect.left >= mediaRect.left - 2 && imageRect.right <= mediaRect.right + 2 &&
           imageRect.top >= mediaRect.top - 2 && imageRect.bottom <= mediaRect.bottom + 2);
@@ -321,6 +329,11 @@ try {
           imageInsideMedia: activeImageInsideMedia,
           copyContentFits: copyFits,
           copyChildren: activeCopyChildren,
+          olfactoryProfileVisible: Boolean(olfactoryProfile && olfactoryProfile.getClientRects().length),
+          olfactoryProfileText: olfactoryProfile?.textContent?.trim() || "",
+          olfactoryProfileBounds: rect(olfactoryProfileRect),
+          olfactoryProfileInsideCopy,
+          olfactoryProfileFontSize: Number.parseFloat(olfactoryProfileStyle?.fontSize || "0"),
           ctaVisible: Boolean(cta && cta.getClientRects().length),
           ctaText: cta?.textContent?.trim() || "",
           pauseControlVisible: Boolean(pauseControl && pauseControl.getClientRects().length),
@@ -428,11 +441,17 @@ try {
         selectorHasRecommendedOptions: initial.selectorCount >= 2 && initial.selectorLabel === "ELEGÍ TU FRAGANCIA",
         recommendedBottleImageLoaded: initial.imageLoaded,
         bottleImageStaysInsideMedia: initial.imageInsideMedia,
-        minimalCopyOnly: initial.copyChildren.length === 4 &&
+        minimalCopyOnly: initial.copyChildren.length === (initial.olfactoryProfileVisible ? 5 : 4) &&
           initial.copyChildren[0] === "maison-hero-slide__eyebrow" &&
           initial.copyChildren[1] === "maison-hero-slide__title" &&
           initial.copyChildren[2] === "maison-hero-slide__price" &&
-          initial.copyChildren[3] === "maison-hero-slide__cta",
+          initial.copyChildren[initial.olfactoryProfileVisible ? 3 : 3] ===
+            (initial.olfactoryProfileVisible ? "maison-hero-slide__olfactory-profile" : "maison-hero-slide__cta") &&
+          initial.copyChildren[initial.olfactoryProfileVisible ? 4 : 3] === "maison-hero-slide__cta",
+        olfactoryProfileUsesOnlyCompactAromaticLabels: !initial.olfactoryProfileVisible ||
+          /^PERFIL OLFATIVO\\s+[A-ZÁÉÍÓÚÜÑ\\s·]+$/u.test(initial.olfactoryProfileText),
+        olfactoryProfileStaysInsideCopy: !initial.olfactoryProfileVisible ||
+          (initial.olfactoryProfileInsideCopy && initial.olfactoryProfileFontSize >= 7),
         fragranceCTAVisible: initial.ctaVisible && initial.ctaText === "VER FRAGANCIA" && initial.ctaInsideCopy,
         fragranceCarouselPauseControlPresent: initial.pauseControlVisible && ["PAUSAR", "REPRODUCIR"].includes(initial.pauseControlText) && initial.autoplayInterval === "4500",
         fragranceBottleOpensFullscreen: initial.imageTriggerVisible && initial.imageTriggerAccessibleName.startsWith("Ampliar fotografía de ") && Boolean(initial.imageTriggerSource),
