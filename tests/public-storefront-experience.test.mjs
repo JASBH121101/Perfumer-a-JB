@@ -901,13 +901,14 @@ test("availability filter is compact, flush-aligned and does not retain a touch 
 });
 
 
-test("MAISON JB brand Hero preserves the original logo artwork and never becomes a product carousel", () => {
+test("MAISON JB brand Hero keeps the logo as fallback and enables the immersive fragrance selector when catalogue images exist", () => {
   assert.match(html, /class="hero-image-art"[^>]*maison-jb-logo-principal-borgona\.svg/u);
   assert.match(html, /data-hero-static/u);
   assert.match(html, /data-hero-carousel[^>]*hidden/u);
-  assert.match(store, /function renderMaisonHeroCarousel\(\)/u);
-  assert.match(store, /carousel\.hidden=true;[\s\S]*?staticContent\.hidden=false/u);
-  assert.doesNotMatch(store, /maison-hero-slide__cta|data-hero-product/u);
+  assert.match(store, /function renderMaisonHeroCarousel\(products = \[\]\)/u);
+  assert.match(store, /renderMaisonHeroCarousel\(currentCatalogProducts\)/u);
+  assert.match(store, /renderImmersiveProductNavigation/u);
+  assert.doesNotMatch(store, /hero\.dataset\.heroMode="static"/u);
 });
 
 test("product cards prefer an approved transparent image and retain the original fallback", () => {
