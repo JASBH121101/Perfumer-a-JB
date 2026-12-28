@@ -1,4 +1,5 @@
 import { renderMaisonImmersiveHero, renderImmersiveProductNavigation } from "./storefront-immersive-fragrance-explorer.mjs?v=20261228-primary-carousel-clean-v1";
+import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261217-clean-fragrance-carousel-v1";
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { parseOlfactoryNotes } from "./olfactory-notes.js?v=20261218-separated-notes-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
@@ -718,12 +719,16 @@ function renderOccasionDiscoverySections(products) {
   container.replaceChildren();
   container.hidden = true;
   container.removeAttribute("data-hero-mode");
-  if (!Array.isArray(products) || products.length < 2) {
+  const sequence = buildOccasionCarouselSequence(Array.isArray(products) ? products : [], {
+    maxGroups: 12,
+  });
+  const recommendedProducts = sequence.map(entry => entry.product).filter(Boolean);
+  if (recommendedProducts.length < 2) {
     scheduleAdvisorFabObstructionCheck();
     return;
   }
 
-  const rendered = renderMaisonImmersiveHero(products, {
+  const rendered = renderMaisonImmersiveHero(recommendedProducts, {
     root: container,
     getImageUrl: image => publicImageUrl(image),
     formatPrice: priceText,
