@@ -124,6 +124,7 @@ test("brand hero is an interactive, data-driven fragrance explorer and the occas
   assert.match(explorer, /pointerdown/u);
   assert.match(explorer, /ArrowRight/u);
   assert.match(explorer, /onSelect\(text\(product\.slug\)\)/u);
+  assert.match(explorer, /getScene\(attributes\)/u);
   assert.match(explorer, /export function renderImmersiveProductNavigation/u);
   assert.match(explorerCss, /\.maison-immersive-selector__item\[aria-pressed="true"\]/u);
   assert.match(explorerCss, /@media \(max-width: 900px\)/u);
