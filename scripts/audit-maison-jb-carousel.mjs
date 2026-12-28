@@ -475,9 +475,11 @@ try {
         brandImageLoaded: initial.brandImageLoaded,
         brandImageCentered: initial.imageCentered,
         brandImageStaysWithinHero: initial.imageWithinHero,
-        mobileHeroStacksMediaAboveCopy: initial.viewportWidth > 900 || Boolean(
+        mobileHeroUsesBalancedSideBySideLayout: initial.viewportWidth > 900 || Boolean(
           initial.heroSlideDisplay === "grid" && initial.heroMediaBounds && initial.heroCopyBounds &&
-          initial.heroMediaBounds.bottom <= initial.heroCopyBounds.top + 2 &&
+          initial.heroCopyBounds.right <= initial.heroMediaBounds.left + 2 &&
+          initial.heroMediaBounds.width >= initial.viewportWidth * 0.38 &&
+          initial.heroCopyBounds.width >= initial.viewportWidth * 0.35 &&
           initial.heroCopyBounds.height >= 60
         ),
         mobileHeroControlsStayInDocumentFlow: initial.viewportWidth > 900 || initial.heroControlsPosition !== "absolute",
