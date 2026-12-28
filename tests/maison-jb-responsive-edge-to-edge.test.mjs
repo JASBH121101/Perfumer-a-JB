@@ -15,7 +15,7 @@ test("the compact hero keeps the original master SVG and visually hides its dupl
 
 test("the edge-to-edge stylesheet loads after every existing storefront presentation layer", () => {
   const lastImmersive = html.indexOf("storefront-immersive-fragrance-explorer.css");
-  const edgeLayer = html.indexOf("maison-jb-edge-to-edge-responsive.css?v=20261228-full-width-hero-catalog-product-v5");
+  const edgeLayer = html.indexOf("maison-jb-edge-to-edge-responsive.css?v=20261228-full-width-hero-catalog-product-v6");
   assert.ok(lastImmersive >= 0);
   assert.ok(edgeLayer > lastImmersive);
   assert.ok(edgeLayer > html.indexOf("immersive-product-experience.css"));
@@ -34,4 +34,15 @@ test("product-detail shell, fragrance selector and main gallery photo are no lon
   assert.match(css, /#product-page \.storefront-fragrance-nav,[\s\S]*?width: 100%[\s\S]*?max-width: none/u);
   assert.match(css, /#product-page \.detail-gallery-main > #product-main-image \{[\s\S]*?width: 100%[\s\S]*?object-fit: contain !important[\s\S]*?padding: 0/u);
   assert.match(css, /@media \(max-width: 1100px\)[\s\S]*?#product-page \.product-detail-layout \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/u);
+});
+
+
+test("desktop first viewport is tighter without changing mobile filter geometry", () => {
+  assert.match(css, /@media \(min-width: 901px\)[\s\S]*?\.hero-image-art\s*\{[\s\S]*?width: min\(36vw, 450px\) !important;/u);
+  assert.match(css, /#catalogo\.catalog-section\s*\{[\s\S]*?padding-block-start: 26px !important;/u);
+  assert.match(css, /#catalogo \.catalog-theme-switch-row\s*\{[\s\S]*?margin: 0 0 6px !important;/u);
+  assert.match(css, /#catalogo \.catalog-tools\s*\{[\s\S]*?margin: 16px 0 16px !important;/u);
+  assert.match(css, /#occasion-discovery-sections\.aromatic-discovery\[data-hero-mode="carousel"\]\s*\{[\s\S]*?margin: 28px 0 36px !important;/u);
+  assert.match(css, /#occasion-discovery-sections\[data-hero-mode="carousel"\] \.maison-hero-carousel\s*\{[\s\S]*?grid-template-rows: minmax\(420px, min\(58svh, 620px\)\) auto auto !important;/u);
+  assert.match(css, /#product-page \.detail-gallery-main > #product-main-image\s*\{[\s\S]*?object-fit: contain !important;[\s\S]*?transform: none !important;/u);
 });
