@@ -74,3 +74,15 @@ test("bottle images in the carousel are keyboard-accessible full-screen viewer t
   assert.match(carousel, /closest\("\.maison-hero-slide__image-trigger"\)/u);
   assert.match(carouselCss, /cursor:\s*zoom-in/u);
 });
+
+
+test("carousel carries the source photograph to the panel edges without a decorative gold frame", () => {
+  assert.match(carousel, /const backdrop = makeElement\\("img", "maison-hero-slide__backdrop"\\)/u);
+  assert.match(carousel, /backdrop\\.src = imageUrl/u);
+  assert.match(carousel, /backdrop\\.alt = ""/u);
+  assert.match(carousel, /backdrop\\.setAttribute\\("aria-hidden", "true"\\)/u);
+  assert.match(carousel, /media\\.append\\(backdrop, glow, imageTrigger, signature\\)/u);
+  assert.match(carouselCss, /\\.maison-hero-slide__backdrop\\s*\\{[\\s\\S]*?inset: -18px;[\\s\\S]*?object-fit: cover;[\\s\\S]*?filter: blur\\(34px\\)/u);
+  assert.match(carouselCss, /\\.maison-hero-slide__media::after\\s*\\{[\\s\\S]*?inset: 0;[\\s\\S]*?border: 0;[\\s\\S]*?background:/u);
+  assert.doesNotMatch(carouselCss, /\\.maison-hero-slide__media::after\\s*\\{[\\s\\S]*?inset: 10% 8%;[\\s\\S]*?border: 1px solid rgba\\(212,175,55/u);
+});
