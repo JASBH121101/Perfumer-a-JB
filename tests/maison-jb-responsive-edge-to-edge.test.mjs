@@ -7,7 +7,7 @@ const css = readFileSync(new URL("../public/assets/maison-jb-edge-to-edge-respon
 
 test("the compact hero keeps the original master SVG and visually hides its duplicated HTML slogan", () => {
   assert.match(html, /<h1 class="maison-hero-tagline" data-brand-tagline>Tu estilo, tu esencia\.<\/h1>/u);
-  assert.match(html, /maison-jb-logo-principal-borgona\.svg[^"]* alt="MAISON JB\. Tu estilo, tu esencia\." width="4572" height="3308"/u);
+  assert.match(html, /maison-jb-logo-principal-borgona\.svg[^"]*" alt="MAISON JB\. Tu estilo, tu esencia\." width="4572" height="3308"/u);
   assert.match(css, /#inicio\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\) \{[\s\S]*?height: clamp\(250px, 44vw, 500px\)/u);
   assert.match(css, /#inicio\.hero\.hero-image\.hero-brand \.maison-hero-tagline\[data-brand-tagline\] \{[\s\S]*?clip-path: inset\(50%\)/u);
   assert.match(css, /#inicio\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\) \.hero-image-art \{[\s\S]*?object-fit: contain/u);
