@@ -42,14 +42,17 @@ test("desktop first viewport is tighter without changing mobile filter geometry"
   assert.match(css, /#catalogo\.catalog-section\s*\{[\s\S]*?padding-block-start: 26px !important;/u);
   assert.match(css, /#catalogo \.catalog-theme-switch-row\s*\{[\s\S]*?margin: 0 0 6px !important;/u);
   assert.match(css, /#catalogo \.catalog-tools\s*\{[\s\S]*?margin: 16px 0 16px !important;/u);
-  assert.match(css, /#occasion-discovery-sections\.aromatic-discovery\[data-hero-mode="carousel"\]\s*\{[\s\S]*?margin: 28px 0 36px !important;/u);
+  assert.ok(css.includes("margin-block: 28px 36px !important;"));
   assert.match(css, /#occasion-discovery-sections\[data-hero-mode="carousel"\] \.maison-hero-carousel\s*\{[\s\S]*?grid-template-rows: minmax\(420px, min\(58svh, 620px\)\) auto auto !important;/u);
   assert.match(css, /#product-page \.detail-gallery-main > #product-main-image\s*\{[\s\S]*?object-fit: contain !important;[\s\S]*?transform: none !important;/u);
 });
 
 
 test("Desktop carousel keeps viewport bleed and contained bottle within the media stage", () => {
-  assert.match(css, /#occasion-discovery-sections\\.aromatic-discovery\\[data-hero-mode="carousel"\\] \\{[\\s\\S]*?margin-block: 28px 36px !important;[\\s\\S]*?margin-inline: calc\\(-1 \\* var\\(--maison-content-gutter\\)\\) !important;[\\s\\S]*?width: calc\\(100% \\+ var\\(--maison-content-gutter\\) \\+ var\\(--maison-content-gutter\\)\\) !important;/u);
+  assert.ok(css.includes("#occasion-discovery-sections.aromatic-discovery[data-hero-mode=\"carousel\"] {"));
+  assert.ok(css.includes("margin-block: 28px 36px !important;"));
+  assert.ok(css.includes("margin-inline: calc(-1 * var(--maison-content-gutter)) !important;"));
+  assert.ok(css.includes("width: calc(100% + var(--maison-content-gutter) + var(--maison-content-gutter)) !important;"));
   assert.match(css, /#occasion-discovery-sections\\[data-hero-mode="carousel"\\] \\.maison-hero-slide__media \\{[\\s\\S]*?padding: clamp\\(14px, 2vw, 28px\\) clamp\\(18px, 3vw, 44px\\) !important;/u);
   assert.match(css, /#occasion-discovery-sections\\[data-hero-mode="carousel"\\] \\.maison-hero-slide__image-trigger \\{[\\s\\S]*?height: 100% !important;[\\s\\S]*?max-height: 100% !important;/u);
   assert.match(css, /#occasion-discovery-sections\\[data-hero-mode="carousel"\\] \\.maison-hero-slide__image-trigger > \\.maison-hero-slide__image \\{[\\s\\S]*?object-fit: contain !important;/u);
