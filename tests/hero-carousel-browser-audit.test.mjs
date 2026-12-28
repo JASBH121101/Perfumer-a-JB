@@ -22,7 +22,7 @@ test("the original MAISON JB lockup stays in the original hero slot at its origi
   assert.match(store, /staticContent\.hidden = false/u);
   assert.match(store, /hero\.dataset\.heroMode = "static"/u);
   assert.match(styles, /\.hero\.hero-image\.hero-brand:not\(\[data-hero-mode="carousel"\]\)/u);
-  assert.match(mobileCss, /max-height:26svh;/u);
+  assert.match(mobileCss, /max-height:\s*34svh/u);
   assert.match(desktopCss, /height: clamp\(280px, 25vw, 370px\)/u);
   assert.doesNotMatch(explorerCss, /#inicio\[data-hero-mode="carousel"\]/u);
 });
