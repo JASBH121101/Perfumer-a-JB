@@ -495,6 +495,16 @@ export class PostgresCatalogRepository {
           ]);
           inserted = true;
         } catch (error) {
+          // If the connection failed after a transaction committed, recognize the
+          // already-created customer instead of retrying with a second code.
+          const createdCustomer = await this.queryFirst(
+            "SELECT id FROM customers WHERE id = ?",
+            [id],
+          );
+          if (createdCustomer) {
+            inserted = true;
+            break;
+          }
           const collision = await this.queryFirst(
             `SELECT customer_code FROM customers WHERE customer_code = ?
              UNION ALL
