@@ -63,7 +63,6 @@ test("customer-code migration backfills existing customers and enforces permanen
   assert.match(migration, /ON DELETE SET NULL/u);
   assert.match(repository, /INSERT INTO customer_code_registry/u);
   assert.match(repository, /this\.db\.batch\(\[/u);
-  assert.match(repository, /INSERT INTO customer_code_registry/u);
   assert.match(migration, /\^JB-\[0-9\]\{6\}\$/u);
   assert.match(repository, /customerCode: String\(row\.customer_code \?\? ""\)/u);
   assert.match(repository, /SELECT MAX\(so\.sold_at\).*FROM sales_orders/u);
