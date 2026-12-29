@@ -88,7 +88,7 @@ test("inspiration filtering and product sharing are connected to the storefront"
   assert.match(store, /jbProductPage: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /hasShopifyCatalogRouteChanged\(previous, next\)/u);
-  assert.match(historyNavigation, /syncCatalogUrl\(\{ push: hasShopifyCatalogRouteChanged\(previousRoute, state\) \}\)/u);
+  assert.match(historyNavigation, /syncCatalogUrl\(\{ push: false \}\)/u);
   assert.doesNotMatch(productDetail, /id="copy-product-link"/u);
   assert.match(productDetail, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
