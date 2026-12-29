@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v122";
+const CACHE_NAME="perfumeria-jb-admin-shell-v123";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -15,6 +15,8 @@ const STATIC_ASSETS=[
   "/assets/admin-catalog-navigation.js",
   "/assets/admin-v2.js",
   "/assets/admin-credit-status.css",
+  "/assets/customer-loyalty.css",
+  "/assets/customer-loyalty.mjs",
   "/assets/credit-portfolio.mjs",
   "/assets/admin-creative-studio.js",
   "/assets/admin-creative-studio-canvas.js",
@@ -80,7 +82,7 @@ self.addEventListener("install",event=>{
     // Refresh Admin navigation, JBAE evidence diagnostics, local research cache, duplicate advisor, product photo studio, and the original-preserving photo editor before precaching the shell.
     await cache.delete("/assets/admin-mobile-pwa.css");
     await cache.delete("/assets/admin-full-page-views.css");
-    // Refresh compact form density and flexible five-filter catalog grid rules.
+    // Refresh compact form density, customer codes and loyalty reminder helpers.
     await cache.delete("/assets/admin-mobile-ux.css");
     await cache.delete("/assets/admin-mobile-ux-category-hierarchy.css");
     await cache.delete("/assets/admin-fragrance-assistant.mjs");
@@ -90,6 +92,8 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/admin-product-wizard.js");
     await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");
+    await cache.delete("/assets/customer-loyalty.css");
+    await cache.delete("/assets/customer-loyalty.mjs");
     await cache.delete("/assets/admin-auth-ui.js");
     await cache.delete("/assets/admin-auth-watchdog.js");
     await cache.delete("/assets/admin-passkeys.js");
