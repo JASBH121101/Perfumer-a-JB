@@ -342,3 +342,222 @@
     white-space:nowrap !important;
   }
 }
+
+
+/* MAISON JB — editorial refinement for Destacados (preview only).
+   Keep the product data, photo source, links and rail behavior unchanged. */
+.featured-products-section {
+  padding-top: clamp(26px, 3.8vw, 48px);
+  padding-bottom: clamp(24px, 3.4vw, 42px);
+}
+.featured-products-heading {
+  margin-bottom: 18px;
+}
+.featured-products-eyebrow {
+  margin-bottom: 8px;
+  color: #CDB477;
+  font-size: 9px;
+  letter-spacing: .22em;
+}
+.featured-products-heading h2 {
+  font-size: clamp(30px, 3.1vw, 40px);
+  letter-spacing: -.018em;
+}
+.featured-products-subtitle {
+  max-width: none;
+  margin-top: 7px;
+  color: #BDB4B0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.featured-products-grid > .product-card.product-card--sensory {
+  border: 1px solid rgba(190, 163, 111, .24) !important;
+  border-radius: 4px !important;
+  background: #191718 !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .19) !important;
+  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.featured-products-grid > .product-card.product-card--sensory:hover {
+  border-color: rgba(205, 180, 119, .48) !important;
+  box-shadow: 0 11px 26px rgba(0, 0, 0, .24) !important;
+  transform: translateY(-2px);
+}
+.featured-products-grid > .product-card.product-card--sensory > .product-status-strip {
+  min-height: 26px !important;
+  padding: 4px 11px !important;
+  border-bottom: 1px solid rgba(205, 180, 119, .1);
+  background: linear-gradient(90deg, rgba(205, 180, 119, .075), rgba(90, 13, 28, .12)) !important;
+}
+.featured-products-grid .product-status-strip .product-availability {
+  gap: 7px;
+  color: #D8C58C !important;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: .025em;
+}
+.featured-products-grid .product-availability::before {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #BDA66F;
+  content: "";
+}
+.featured-products-grid .product-availability[data-availability="available"] {
+  color: #D8C58C !important;
+}
+.featured-products-grid .product-availability[data-availability="on_order"] {
+  color: #C9B8A4 !important;
+}
+.featured-products-grid .product-availability[data-availability="out_of_stock"] {
+  color: #C99B9B !important;
+}
+.featured-products-grid .product-availability[data-availability="on_order"]::before {
+  background: #A9957D;
+}
+.featured-products-grid .product-availability[data-availability="out_of_stock"]::before {
+  background: #A86F75;
+}
+.featured-products-grid > .product-card.product-card--sensory > .product-visual {
+  aspect-ratio: 4 / 5 !important;
+  background: #151314 !important;
+}
+.featured-products-grid .product-visual.has-image .product-image-frame > img {
+  padding: 7px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+}
+.featured-products-grid .product-open > .product-info {
+  gap: 6px !important;
+  padding: 12px 13px 13px !important;
+  background: #191718 !important;
+}
+.featured-products-grid .product-kind {
+  min-height: 26px;
+  padding: 5px 9px;
+  border-color: rgba(205, 180, 119, .58);
+  border-radius: 3px;
+  color: #D7BD82 !important;
+  font-size: 9px;
+  letter-spacing: .09em;
+}
+.featured-products-grid .product-info h3 {
+  margin: 1px 0 2px !important;
+  color: #F2EBE5 !important;
+  font-size: clamp(17px, 1.5vw, 20px) !important;
+  line-height: 1.18 !important;
+  letter-spacing: -.01em;
+}
+.featured-products-grid .product-sensory-profile {
+  column-gap: 6px !important;
+  row-gap: 5px !important;
+  margin-top: 4px !important;
+}
+.featured-products-grid .product-sensory-profile__label {
+  color: #D7C69D !important;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: .005em;
+}
+.featured-products-grid .product-sensory-family {
+  min-height: 24px;
+  padding: 4px 8px !important;
+  border-radius: 999px;
+  font-size: 10px !important;
+  line-height: 1.15 !important;
+}
+.featured-products-grid .product-key-notes,
+.featured-products-grid .product-card-specs {
+  color: #BEB3AD !important;
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+}
+.featured-products-grid .product-card-stock {
+  margin: 1px 0 0;
+  color: #D0C2A8 !important;
+  font-size: 10px !important;
+  font-weight: 650;
+  line-height: 1.3 !important;
+}
+.featured-products-grid .product-bottom {
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 6px !important;
+  padding-top: 8px;
+  border-top: 1px solid rgba(205, 180, 119, .13);
+}
+.featured-products-grid .product-bottom .product-price {
+  color: #E4D2A9 !important;
+  font-size: 14px !important;
+  font-weight: 750;
+  letter-spacing: .005em;
+}
+.featured-products-grid .product-bottom .text-link {
+  min-height: 35px !important;
+  padding: 0 11px !important;
+  border: 1px solid rgba(205, 180, 119, .48) !important;
+  border-radius: 3px !important;
+  background: rgba(90, 13, 28, .2) !important;
+  color: #E8D9B5 !important;
+  font-size: 10px !important;
+  font-weight: 650;
+}
+.featured-products-swipe-hint {
+  color: #AFA39B;
+  font-size: 10px;
+  letter-spacing: .055em;
+  text-transform: none;
+}
+.featured-products-swipe-hint span {
+  color: #CDB477;
+}
+@media (max-width: 760px) {
+  .featured-products-section {
+    padding: 24px 16px 21px;
+  }
+  .featured-products-heading {
+    margin-bottom: 14px;
+  }
+  .featured-products-heading h2 {
+    font-size: 30px;
+  }
+  .featured-products-subtitle {
+    max-width: none;
+    font-size: 11px;
+  }
+  .featured-products-grid {
+    gap: 11px !important;
+  }
+  .featured-products-grid > .product-card.product-card--sensory > .product-visual {
+    aspect-ratio: 4 / 5 !important;
+  }
+  .featured-products-grid .product-open > .product-info {
+    gap: 5px !important;
+    padding: 10px 11px 11px !important;
+  }
+  .featured-products-grid .product-bottom {
+    margin-top: 4px !important;
+    padding-top: 7px;
+  }
+  .featured-products-grid .product-bottom .product-price {
+    font-size: 13px !important;
+  }
+  .featured-products-grid .product-bottom .text-link {
+    min-height: 34px !important;
+    height: 34px !important;
+    padding-inline: 9px !important;
+    font-size: 9px !important;
+  }
+  .featured-products-swipe-hint {
+    margin-top: 8px;
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .featured-products-grid > .product-card.product-card--sensory {
+    transition: none;
+  }
+  .featured-products-grid > .product-card.product-card--sensory:hover {
+    transform: none;
+  }
+}

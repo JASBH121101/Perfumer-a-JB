@@ -143,3 +143,14 @@ test("featured rail resolves before catalog rendering to prevent late layout shi
   const catalogRequest = loadCatalog.indexOf("const data = await request");
   assert.ok(start >= 0 && featuredReady >= 0 && catalogRequest > featuredReady);
 });
+
+
+test("Destacados uses the editorial card treatment without changing product content or photo fitting", () => {
+  assert.match(featuredCss, /featured-products-subtitle[\\s\\S]*?max-width:\\s*none/u);
+  assert.match(featuredCss, /product-availability\\[data-availability="available"\\][\\s\\S]*?color:\\s*#D8C58C/u);
+  assert.match(featuredCss, /aspect-ratio:\\s*4 \/ 5 !important/u);
+  assert.match(featuredCss, /object-fit:\\s*contain !important/u);
+  assert.match(featuredCss, /product-sensory-family[\\s\\S]*?border-radius:\\s*999px/u);
+  assert.match(featuredCss, /product-bottom \\.product-price[\\s\\S]*?color:\\s*#E4D2A9/u);
+  assert.match(featuredCss, /@media \\(prefers-reduced-motion: reduce\\)/u);
+});
