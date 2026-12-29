@@ -31,3 +31,13 @@ test("liquidity chart keeps currencies separate and labels ledger limitations", 
   assert.match(liquidityCss, /conic-gradient/u);
   assert.match(liquidityCss, /max-width: 520px/u);
 });
+
+test("liquidity summary preserves negative cash or bank balances and suppresses misleading percentages", () => {
+  assert.match(liquidityModule, /Number\.isFinite\(amount\) \? amount : 0/u);
+  assert.doesNotMatch(liquidityModule, /amount >= 0 \? amount : 0/u);
+  assert.match(liquidityModule, /distributionAvailable = total > 0 && cashAmount >= 0 && bankAmount >= 0/u);
+  assert.match(liquidityModule, /Saldo esperado de caja · faltante/u);
+  assert.match(liquidityModule, /finance-liquidity-chart-unavailable/u);
+  assert.match(liquidityModule, /cashPercent === null \? 'N\/D'/u);
+  assert.match(liquidityCss, /\.finance-liquidity-chart-unavailable\s*\{/u);
+});
