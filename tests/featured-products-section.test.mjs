@@ -46,10 +46,7 @@ test("featured lookup returns an empty list when no public product is highlighte
   let requestCount = 0;
   const featured = await fetchPublicFeaturedProducts(async () => {
     requestCount += 1;
-    return {
-      pages: 3,
-      products: [{ id: "regular-1", isFeatured: false }],
-    };
+    return { pages: 3, products: [{ id: "regular-1", isFeatured: false }] };
   });
   assert.deepEqual(featured, []);
   assert.equal(requestCount, 1);
@@ -113,16 +110,16 @@ test("featured products remain a separate section after the brand Hero and befor
 });
 
 test("featured rail has a four-column desktop grid and a touch-scroll carousel on mobile", () => {
-  assert.match(featuredCss, /grid-template-columns:\\s*repeat\\(4,minmax\\(0,1fr)\\)/u);
-  assert.match(featuredCss, /grid-auto-flow:\\s*column/u);
-  assert.match(featuredCss, /overflow-x:\\s*auto/u);
-  assert.match(featuredCss, /scroll-snap-type:\\s*x mandatory/u);
-  assert.match(featuredCss, /@media\\(prefers-reduced-motion:reduce\\)/u);
+  assert.match(featuredCss, /grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/u);
+  assert.match(featuredCss, /grid-auto-flow:\s*column/u);
+  assert.match(featuredCss, /overflow-x:\s*auto/u);
+  assert.match(featuredCss, /scroll-snap-type:\s*x mandatory/u);
+  assert.match(featuredCss, /@media\(prefers-reduced-motion:reduce\)/u);
 });
 
 test("featured rail resolves before catalog rendering to prevent late layout shifts during history restoration", () => {
   const start = storeScript.indexOf("async function loadCatalog(");
-  const end = storeScript.indexOf("\\n}", start);
+  const end = storeScript.indexOf("\n}", start);
   const loadCatalog = storeScript.slice(start, end);
   const featuredReady = loadCatalog.indexOf("await loadFeaturedProductsOnce();");
   const catalogRequest = loadCatalog.indexOf("const data = await request");
