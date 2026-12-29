@@ -2396,6 +2396,90 @@ export async function handleRequest(request, env, { clock } = {}) {
       },
     });
   }
+
+  if (url.pathname === "/api/advisor/similar-fragrance" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        typeof body.query !== "string" || body.query.trim().length < 2 || body.query.trim().length > 100) {
+      throw new HttpError(400, "invalid_fragrance_reference", "Indicá el nombre de una fragancia válido.");
+    }
+    if (!env?.JBAE_FRAGRANCE || typeof env.JBAE_FRAGRANCE.fetch !== "function") {
+      throw new HttpError(503, "jbae_fragrance_unavailable", "El motor olfativo no está disponible para comparar esta fragancia en este momento.");
+    }
+    const query = body.query.trim();
+    let upstream;
+    try {
+      upstream = await env.JBAE_FRAGRANCE.fetch(new Request("https://jbae.internal/v1/fragrance/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ query, limit: 6 }),
+      }));
+    } catch {
+      throw new HttpError(503, "jbae_fragrance_unavailable", "No se pudo consultar la ficha olfativa de referencia.");
+    }
+    if (!upstream.ok) throw new HttpError(503, "jbae_fragrance_unavailable", "No se pudo consultar la ficha olfativa de referencia.");
+    const result = await upstream.json().catch(() => null);
+    if (!result || result.engine !== "JBAE" || !Array.isArray(result.matches)) {
+      throw new HttpError(502, "invalid_jbae_response", "El motor olfativo devolvió una respuesta no reconocida.");
+    }
+    const normalizeIdentity = value => String(value ?? "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es")
+      .replace(/[^a-z0-9]+/gu, " ").trim();
+    const queryKey = normalizeIdentity(query);
+    const identity = match => {
+      if (!match || typeof match !== "object" || Array.isArray(match)) return null;
+      const nested = match.product ?? match.perfume ?? match.fragrance ?? match;
+      const value = match.value && typeof match.value === "object" && !Array.isArray(match.value) ? match.value : {};
+      const attributes = nested.attributes ?? nested.profile ?? match.attributes ?? value.attributes ?? value;
+      const pyramid = attributes.pyramid ?? value.pyramid ?? {};
+      const name = String(nested.name ?? match.name ?? value.name ?? value.identity ?? "").trim();
+      const brand = String(nested.brand ?? nested.house ?? match.brand ?? match.house ?? value.brand ?? value.house ?? "").trim();
+      if (!name || !brand) return null;
+      const aliases = [name, brand + " " + name, name + " " + brand].map(normalizeIdentity);
+      if (!aliases.includes(queryKey)) return null;
+      const noteList = input => Array.isArray(input) ? input.filter(item => typeof item === "string" && item.trim()).slice(0, 24)
+        : typeof input === "string" ? input.split(/[,;|\n/]+/u).map(item => item.trim()).filter(Boolean).slice(0, 24) : [];
+      const source = match.evidence?.source ?? match.source ?? value.source ?? {};
+      return {
+        name,
+        brand,
+        olfactoryFamily: attributes.olfactoryFamily ?? attributes.scentFamily ?? attributes.family ?? nested.family ?? value.family ?? "",
+        accords: noteList(attributes.accords ?? value.accords),
+        aromaticProfiles: noteList(attributes.aromaticProfiles ?? value.aromaticProfiles),
+        topNotes: noteList(attributes.topNotes ?? attributes.top_notes ?? pyramid.top ?? value.topNotes),
+        heartNotes: noteList(attributes.heartNotes ?? attributes.middleNotes ?? attributes.heart_notes ?? attributes.middle_notes ?? pyramid.heart ?? value.heartNotes),
+        baseNotes: noteList(attributes.baseNotes ?? attributes.base_notes ?? pyramid.base ?? value.baseNotes),
+        evidenceStatus: String(match.evidence?.status ?? match.status ?? "unconfirmed").slice(0, 40),
+        source: {
+          name: String(source.name ?? source.label ?? "").slice(0, 120),
+          url: String(source.url ?? "").slice(0, 500),
+        },
+      };
+    };
+    const reference = result.matches.map(identity).find(Boolean);
+    if (!reference) {
+      return json({
+        success: true,
+        referenceFound: false,
+        query,
+        minimumSimilarity: 60,
+        referenceDataSufficient: false,
+        alternatives: [],
+      });
+    }
+    const database = requireDatabase(env);
+    const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
+    const recommendations = await application.recommendSimilarFragrances(reference);
+    return json({
+      success: true,
+      referenceFound: true,
+      reference: { name: reference.name, brand: reference.brand, sourceStatus: reference.evidenceStatus, sourceName: reference.source.name },
+      query,
+      ...recommendations,
+    });
+  }
+
   if (url.pathname === "/api/advisor/fragrance" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
@@ -2524,7 +2608,7 @@ export default {
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
-      if (request.method === "POST" && url.pathname === "/api/advisor/fragrance") {
+      if (request.method === "POST" && ["/api/advisor/fragrance", "/api/advisor/similar-fragrance"].includes(url.pathname)) {
         const rateLimitResponse = await checkPublicAdvisorRateLimit(request, env || {});
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }

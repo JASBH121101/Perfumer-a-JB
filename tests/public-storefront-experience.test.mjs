@@ -7,6 +7,7 @@ import { getCatalogCategoryLabel } from "../public/assets/catalog-options.js";
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const shopifyCatalogCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const catalogExperienceCss = readFileSync(new URL("../public/assets/catalog-experience.css", import.meta.url), "utf8");
 const occasionCarouselCss = readFileSync(new URL("../public/assets/catalog-occasion-carousel.css", import.meta.url), "utf8");
 const adminCompactCss = readFileSync(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8");
@@ -1244,4 +1245,16 @@ test("public category and availability filters keep a visible 3:1 control bounda
   assert.ok(darkRule.includes("border: 1px solid #D4AF37 !important;"));
   assert.ok(contrastRatio("#88672F", "#FFFDF9") >= 3, "Light filter boundary must meet WCAG non-text contrast.");
   assert.ok(contrastRatio("#D4AF37", "#1E1E1E") >= 3, "Dark filter boundary must meet WCAG non-text contrast.");
+});
+
+ 
+test("unmatched free-text fragrance searches show inventory-backed recommendations and a WhatsApp request", () => {
+  assert.match(store, /data\.total === 0 && isUnfilteredFragranceSearch\(state\)/u);
+  assert.match(store, /postRequest\("advisor\/similar-fragrance", \{ query \}\)/u);
+  assert.match(store, /Similitud estimada/u);
+  assert.match(store, /Solicitar esta fragancia/u);
+  assert.match(store, /currentPublicContacts\.find/u);
+  assert.match(shopifyCatalogCss, /\.smart-recommendations__request\s*\{/u);
+  assert.match(shopifyCatalogCss, /@media \(max-width: 650px\)[\s\S]*?\.smart-recommendations__request/u);
+  assert.match(html, /smart-recommendations=20261228-v1/u);
 });

@@ -93,6 +93,9 @@ test("Customer module is linked to dashboard and authenticated admin API routes"
   assert.match(html, /id="dashboard-active-customers"/u);
   assert.match(script, /api\("\/api\/admin\/customers"\)/u);
   assert.match(worker, /\/api\/admin\/customers/u);
+  assert.match(html, /id="customer-loyalty-reminders-list"/u);
+  assert.match(script, /buildWhatsAppDraftUrl/u);
+  assert.match(script, /normalizeCustomerCodeSearch/u);
   assert.match(html, /La ganancia se calcula una vez sobre la venta neta/u);
-  assert.match(html, /No se enviarán mensajes por WhatsApp desde este módulo/u);
+  assert.match(html, /Los recordatorios de WhatsApp se preparan manualmente y solo se envían cuando vos los confirmás/u);
 });

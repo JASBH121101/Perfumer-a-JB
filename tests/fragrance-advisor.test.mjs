@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildFragranceAdvice } from "../src/advisor/fragrance/advisor.mjs";
+import { buildFragranceAdvice, buildSimilarFragranceAlternatives } from "../src/advisor/fragrance/advisor.mjs";
 
 const categories = [{ id: "jb-inspiration", name: "Esencias de Inspiración JB" }];
 const product = (id, name, attributes, extra = {}) => ({
@@ -238,4 +238,82 @@ test("recognizes plural Inspiraciones as a commercial classification filter", ()
     message: "Busco inspiraciones florales",
   });
   assert.deepEqual(advice.candidates.map(item => item.id), ["inspiration-plural"]);
+});
+
+ 
+test("similar fragrance alternatives use note/profile overlap and require published in-stock perfume records", () => {
+  const reference = {
+    name: "Stronger With You",
+    brand: "Emporio Armani",
+    olfactoryFamily: "Amaderada acuática",
+    accords: ["Woody", "Aquatic", "Sweet"],
+    topNotes: ["Cardamom", "Pink pepper"],
+    heartNotes: ["Sage"],
+    baseNotes: ["Vanilla", "Chestnut", "Cedar"],
+  };
+  const close = product("close", "Ámbar Nocturno", {
+    olfactoryFamily: "Amaderada acuática",
+    aromaticProfiles: ["Amaderado", "Acuático", "Dulce"],
+    topNotes: ["Cardamomo", "Pimienta rosa"],
+    heartNotes: ["Salvia"],
+    baseNotes: ["Vainilla", "Castaña", "Cedro"],
+  }, { availability: "available", availableQuantity: 2 });
+  const low = product("low", "Brisa Floral", {
+    olfactoryFamily: "Floral",
+    aromaticProfiles: ["Floral"],
+    topNotes: ["Limón", "Naranja"],
+    heartNotes: ["Lavanda"],
+    baseNotes: ["Musgo"],
+  }, { availability: "available", availableQuantity: 3 });
+  const outOfStock = product("out", "Reserva Nocturna", close.attributes, {
+    availability: "out_of_stock", availableQuantity: 0,
+  });
+  const onOrder = product("order", "Pedido Nocturno", close.attributes, {
+    availability: "on_order", availableQuantity: 0,
+  });
+  const bodyMist = product("mist", "Bruma Similar", close.attributes, {
+    productType: "body_mist", availability: "available", availableQuantity: 5,
+  });
+  const result = buildSimilarFragranceAlternatives({
+    products: [low, outOfStock, onOrder, bodyMist, close],
+    reference,
+  });
+  assert.equal(result.referenceDataSufficient, true);
+  assert.deepEqual(result.alternatives.map(item => item.id), ["close"]);
+  assert.equal(result.alternatives[0].similarity, 100);
+  assert.equal(result.minimumSimilarity, 60);
+});
+
+test("similarity preserves Gourmand and Dulce as separate olfactory profile signals", () => {
+  const reference = {
+    name: "Referencia Gourmand",
+    accords: ["Gourmand"],
+    topNotes: ["Bergamota", "Cardamomo"],
+    heartNotes: ["Lavanda"],
+    baseNotes: ["Vainilla"],
+    olfactoryFamily: "Amaderada",
+  };
+  const candidate = product("sweet", "Dulce Amaderado", {
+    olfactoryFamily: "Amaderado",
+    aromaticProfiles: ["Dulce"],
+    topNotes: ["Bergamota", "Cardamomo"],
+    heartNotes: ["Lavanda"],
+    baseNotes: ["Vainilla"],
+  }, { availability: "available", availableQuantity: 1 });
+  const result = buildSimilarFragranceAlternatives({ products: [candidate], reference });
+  assert.equal(result.alternatives.length, 1);
+  assert.deepEqual(result.alternatives[0].matchedProfiles, []);
+  assert.ok(result.alternatives[0].similarity >= 60);
+});
+
+test("similarity never invents a percentage when the researched reference has fewer than three notes", () => {
+  const candidate = product("candidate", "Candidato", {
+    topNotes: ["Bergamota", "Cardamomo", "Lavanda"],
+  }, { availability: "available", availableQuantity: 1 });
+  const result = buildSimilarFragranceAlternatives({
+    products: [candidate],
+    reference: { name: "Referencia incompleta", topNotes: ["Bergamota", "Cardamomo"] },
+  });
+  assert.equal(result.referenceDataSufficient, false);
+  assert.deepEqual(result.alternatives, []);
 });

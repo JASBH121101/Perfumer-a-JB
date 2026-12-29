@@ -97,7 +97,7 @@ const API_ROOT = apiBaseUrl
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const customerAccountUi = initializeCustomerAccountUI({ apiRoot: API_ROOT, apiConfigured: !API_NOT_CONFIGURED });
 const state = readShopifyCatalogRoute(location.search);
-let currentCatalogProducts = []; let productPageReturnScrollY = 0; let renderedProductDetailSlug = "";
+let currentCatalogProducts = []; let currentPublicContacts = []; let productPageReturnScrollY = 0; let renderedProductDetailSlug = "";
 let detailNavigationSequence = 0; let detailAbortController = null;
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const productHistoryNavigation = initializeProductHistoryNavigation({
@@ -700,6 +700,102 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
   scheduleAdvisorFabObstructionCheck();
 }
 
+
+function renderSmartSearchEmptyState(query, response = null, { loading = false } = {}) {
+  const grid = $("#product-grid");
+  if (!grid) return;
+  const alternatives = Array.isArray(response?.alternatives) ? response.alternatives : [];
+  const heading = document.createElement("div");
+  heading.className = "smart-recommendations__heading";
+  const eyebrow = document.createElement("p");
+  eyebrow.className = "smart-recommendations__eyebrow";
+  eyebrow.textContent = "MAISON JB · SELECCIÓN INTELIGENTE";
+  const title = document.createElement("h3");
+  title.textContent = "No encontramos “" + query + "” en nuestro catálogo.";
+  const intro = document.createElement("p");
+  intro.textContent = alternatives.length
+    ? "Pero encontramos algunas fragancias disponibles que podrían interesarte por sus notas y perfiles olfativos."
+    : "Revisamos la posibilidad de encontrar aromas relacionados antes de dejarte sin opciones.";
+  heading.append(eyebrow, title, intro);
+
+  if (alternatives.length) {
+    renderProducts(alternatives, grid);
+    grid.prepend(heading);
+    const cards = [...grid.querySelectorAll(".product-card")];
+    cards.forEach((card, index) => {
+      const alternative = alternatives[index];
+      const info = card.querySelector(".product-info");
+      if (!info || !alternative) return;
+      const score = document.createElement("span");
+      score.className = "smart-recommendations__score";
+      score.textContent = "Similitud estimada · " + Math.round(Number(alternative.similarity) || 0) + "%";
+      score.setAttribute("aria-label", "Similitud olfativa estimada: " + Math.round(Number(alternative.similarity) || 0) + " por ciento");
+      const productBottom = info.querySelector(".product-bottom");
+      if (productBottom) info.insertBefore(score, productBottom);
+      else info.append(score);
+    });
+  } else {
+    const empty = document.createElement("div");
+    empty.className = "empty-state smart-search-empty";
+    empty.append(heading);
+    const message = document.createElement("p");
+    message.className = "smart-search-empty__message";
+    message.textContent = loading
+      ? "Estamos comparando sus notas y perfiles olfativos con las fragancias disponibles."
+      : response?.referenceFound === false
+        ? "No pudimos confirmar una ficha olfativa exacta para realizar una comparación fiable."
+        : response?.referenceDataSufficient === false
+          ? "La ficha de referencia no contiene suficientes notas registradas para calcular una similitud responsable."
+          : "No encontramos alternativas con una similitud estimada del 60% o superior y datos suficientes.";
+    empty.append(message);
+    grid.replaceChildren(empty);
+  }
+
+  const footer = document.createElement("div");
+  footer.className = "smart-recommendations__footer";
+  const disclaimer = document.createElement("p");
+  disclaimer.className = "smart-recommendations__disclaimer";
+  disclaimer.textContent = "La similitud es una estimación basada en las notas y perfiles registrados; no garantiza que dos fragancias huelan idénticas.";
+  footer.append(disclaimer);
+  const contact = currentPublicContacts.find(item =>
+    item && (item.showPublic ?? item.show_public) !== false && safeWhatsAppContactUrl(item),
+  );
+  const messageText = alternatives.length
+    ? "Hola, MAISON JB. Estoy buscando la fragancia " + query + ". Revisé las alternativas recomendadas, pero ninguna fue de mi interés. ¿Podrían ayudarme a conseguir esta fragancia o consultar su disponibilidad?"
+    : "Hola, MAISON JB. Estoy buscando la fragancia " + query + ". No encontré una alternativa adecuada en el catálogo. ¿Podrían ayudarme a conseguirla o consultar su disponibilidad?";
+  const requestUrl = contact ? safeWhatsAppContactUrl(contact, messageText) : null;
+  if (requestUrl) {
+    const action = document.createElement("a");
+    action.className = "smart-recommendations__request";
+    action.href = requestUrl;
+    action.target = "_blank";
+    action.rel = "noopener noreferrer";
+    action.textContent = "Solicitar esta fragancia";
+    action.setAttribute("aria-label", "Solicitar por WhatsApp la fragancia " + query);
+    footer.append(action);
+  }
+  grid.append(footer);
+  scheduleAdvisorFabObstructionCheck();
+}
+
+function isUnfilteredFragranceSearch(currentState) {
+  return Boolean(String(currentState.query ?? "").trim()) &&
+    !currentState.category && !currentState.segment && !currentState.productType &&
+    !currentState.classification && !currentState.family && !currentState.department &&
+    !currentState.collection && !currentState.availability && currentState.page <= 1;
+}
+
+async function loadSmartSearchAlternatives(query, requestSequence) {
+  let response = null;
+  try {
+    response = await postRequest("advisor/similar-fragrance", { query });
+  } catch {
+    // The request CTA remains available even when the external reference engine is offline.
+  }
+  if (requestSequence !== catalogRequestSequence || state.query !== query) return;
+  renderSmartSearchEmptyState(query, response);
+}
+
 function renderOccasionDiscoverySections(products) {
   const container = $("#occasion-discovery-sections");
   if (!container) return;
@@ -1110,7 +1206,14 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     catalogCommercialUi.setProducts(currentCatalogProducts);
     const generalProductGrid = $("#product-grid");
     generalProductGrid.hidden = false;
-    renderProducts(currentCatalogProducts);
+    currentPublicContacts = Array.isArray(data.contacts) ? data.contacts : [];
+    const shouldShowSmartAlternatives = data.total === 0 && isUnfilteredFragranceSearch(state);
+    if (shouldShowSmartAlternatives) {
+      renderSmartSearchEmptyState(state.query.trim(), null, { loading: true });
+      void loadSmartSearchAlternatives(state.query.trim(), requestSequence);
+    } else {
+      renderProducts(currentCatalogProducts);
+    }
     renderOccasionDiscoverySections(currentCatalogProducts);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);

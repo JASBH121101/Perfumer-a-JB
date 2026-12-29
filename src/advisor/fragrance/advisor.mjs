@@ -146,6 +146,156 @@ function publicCandidate(product, ranking, categories) {
     eligibility: ranking.eligibility, reasons: ranking.reasons ?? [],
   };
 }
+
+const SIMILARITY_NOTE_ALIASES = Object.freeze({
+  "vainilla":"vanilla","bourbon vanilla":"vanilla","vanilla bean":"vanilla",
+  "bergamota":"bergamot","bergamot orange":"bergamot",
+  "limon":"lemon","lemon zest":"lemon","pimienta rosa":"pink pepper","pink peppercorn":"pink pepper",
+  "cardamomo":"cardamom","nuez moscada":"nutmeg","canela":"cinnamon","jengibre":"ginger",
+  "lavanda":"lavender","jazmin":"jasmine","rosa":"rose","flor de azahar":"orange blossom",
+  "ambar":"amber","ambar gris":"ambergris","almizcle":"musk","almizcle blanco":"white musk",
+  "cedro":"cedar","sándalo":"sandalwood","sandalo":"sandalwood","pachuli":"patchouli",
+  "vetiver":"vetiver","oud":"oud","madera de oud":"oud","cuero":"leather",
+  "pomelo":"grapefruit","mandarina":"mandarin","naranja":"orange","manzana":"apple",
+  "pera":"pear","durazno":"peach","ciruela":"plum","piña":"pineapple",
+  "cacao":"cocoa","chocolate":"cocoa","caramelo":"caramel","praline":"praline",
+  "haba tonka":"tonka bean","tonka":"tonka bean","avellana":"hazelnut","castaña":"chestnut",
+  "castana":"chestnut","salvia":"sage","romero":"rosemary","laurel":"bay leaf",
+});
+const SIMILARITY_PROFILE_ALIASES = Object.freeze({
+  "amaderado":"woody","amaderada":"woody","madera":"woody","wood":"woody",
+  "acuatico":"aquatic","acuatica":"aquatic","marino":"aquatic","marina":"aquatic",
+  "citrico":"citrus","citrica":"citrus","fresco":"fresh","fresca":"fresh",
+  "aromatico":"aromatic","aromatica":"aromatic","especiado":"spicy","especiada":"spicy",
+  "frutal":"fruity","frutales":"fruity","ambarado":"amber","ambarada":"amber",
+  "avainillado":"vanilla","avainillada":"vanilla","atalcado":"powdery","atalcada":"powdery",
+  "almizclado":"musky","almizclada":"musky","ahumado":"smoky","ahumada":"smoky",
+  "resinoso":"resinous","resinosa":"resinous","cremoso":"creamy","cremosa":"creamy",
+  "terroso":"earthy","terrosa":"earthy","ozonico":"ozonic","ozonica":"ozonic",
+  "musgoso":"mossy","musgosa":"mossy","dulce":"sweet","sweet":"sweet","gourmand":"gourmand",
+});
+const SIMILARITY_PROFILE_STOP_WORDS = new Set(["con","de","del","la","el","y","and","with","the","notes","note","accord","accords"]);
+function similarityKey(value) {
+  return normalizeText(value).replace(/[^a-z0-9]+/gu, " ").trim();
+}
+function similarityValues(value) {
+  if (Array.isArray(value)) return value.flatMap(similarityValues);
+  if (typeof value !== "string" || !value.trim()) return [];
+  return value.split(/[,;|\n/]+/u).map(item => item.trim()).filter(Boolean);
+}
+function similarityNoteSet(attributes = {}) {
+  const values = [
+    ...similarityValues(attributes.allNotes),
+    ...similarityValues(attributes.topNotes),
+    ...similarityValues(attributes.heartNotes),
+    ...similarityValues(attributes.middleNotes),
+    ...similarityValues(attributes.baseNotes),
+  ];
+  return new Set(values.map(value => {
+    const key = similarityKey(value);
+    return SIMILARITY_NOTE_ALIASES[key] ?? key;
+  }).filter(Boolean));
+}
+function similarityProfileSet(attributes = {}) {
+  const values = [
+    ...similarityValues(attributes.aromaticProfiles),
+    ...similarityValues(attributes.accords),
+  ];
+  const tokens = values.flatMap(value => similarityKey(value).split(/\s+/u));
+  return new Set(tokens.filter(token => token.length > 2 && !SIMILARITY_PROFILE_STOP_WORDS.has(token))
+    .map(token => SIMILARITY_PROFILE_ALIASES[token] ?? token));
+}
+function similarityFamilySet(attributes = {}) {
+  const values = [
+    ...similarityValues(attributes.olfactoryFamily),
+    ...similarityValues(attributes.scentFamilies),
+  ];
+  const tokens = values.flatMap(value => similarityKey(value).split(/\s+/u));
+  return new Set(tokens.filter(token => token.length > 2 && !SIMILARITY_PROFILE_STOP_WORDS.has(token))
+    .map(token => SIMILARITY_PROFILE_ALIASES[token] ?? token));
+}
+function diceSimilarity(left, right) {
+  if (!left.size || !right.size) return null;
+  let intersection = 0;
+  for (const value of left) if (right.has(value)) intersection += 1;
+  return (2 * intersection / (left.size + right.size)) * 100;
+}
+/**
+ * Rank only published, in-stock perfumes against a researched reference profile.
+ * The score is a transparent Dice overlap: notes 70%, aromatic accords 20%,
+ * and olfactory family 10%. Missing dimensions are omitted and the remaining
+ * weights are re-normalized. At least three reference notes are required.
+ */
+export function buildSimilarFragranceAlternatives({
+  products = [], reference = {}, minimumSimilarity = 60, limit = 3,
+} = {}) {
+  if (!Array.isArray(products)) throw new TypeError("products must be an array");
+  if (!reference || typeof reference !== "object" || Array.isArray(reference)) {
+    throw new TypeError("A researched reference fragrance profile is required");
+  }
+  if (!Number.isFinite(minimumSimilarity) || minimumSimilarity < 0 || minimumSimilarity > 100) {
+    throw new TypeError("minimumSimilarity must be between 0 and 100");
+  }
+  const safeLimit = Number.isInteger(limit) ? Math.max(1, Math.min(6, limit)) : 3;
+  const referenceName = String(reference.name ?? "").trim().slice(0, 160);
+  const referenceNotes = similarityNoteSet(reference);
+  const referenceProfiles = similarityProfileSet(reference);
+  const referenceFamilies = similarityFamilySet(reference);
+  const referenceDataSufficient = referenceNotes.size >= 3;
+  if (!referenceDataSufficient) {
+    return Object.freeze({
+      referenceDataSufficient: false,
+      minimumSimilarity,
+      alternatives: Object.freeze([]),
+    });
+  }
+  const ranked = [];
+  for (const product of products) {
+    if (!product || !["active","published"].includes(String(product.status ?? "").toLowerCase())) continue;
+    if (String(product.productType ?? "").toLowerCase() !== "perfume") continue;
+    if (product.availability !== "available" || !Number.isFinite(Number(product.availableQuantity)) || Number(product.availableQuantity) <= 0) continue;
+    if (referenceName && normalizeText(product.name) === normalizeText(referenceName)) continue;
+    const attributes = product.attributes ?? {};
+    const candidateNotes = similarityNoteSet(attributes);
+    if (candidateNotes.size < 3) continue;
+    const candidateProfiles = similarityProfileSet(attributes);
+    const candidateFamilies = similarityFamilySet(attributes);
+    const components = [];
+    const noteScore = diceSimilarity(referenceNotes, candidateNotes);
+    if (noteScore !== null) components.push({ key: "notes", weight: 70, score: noteScore });
+    const profileScore = diceSimilarity(referenceProfiles, candidateProfiles);
+    if (profileScore !== null) components.push({ key: "profiles", weight: 20, score: profileScore });
+    const familyScore = diceSimilarity(referenceFamilies, candidateFamilies);
+    if (familyScore !== null) components.push({ key: "family", weight: 10, score: familyScore });
+    const totalWeight = components.reduce((sum, item) => sum + item.weight, 0);
+    if (!totalWeight) continue;
+    const similarity = Number((components.reduce((sum, item) => sum + item.score * item.weight, 0) / totalWeight).toFixed(1));
+    if (similarity < minimumSimilarity) continue;
+    const matchedNotes = [...referenceNotes].filter(note => candidateNotes.has(note));
+    const matchedProfiles = [...referenceProfiles].filter(profile => candidateProfiles.has(profile));
+    const reasons = [];
+    if (matchedNotes.length) reasons.push("Comparte " + matchedNotes.length + " notas olfativas registradas.");
+    if (matchedProfiles.length) reasons.push("Coincide en perfiles como " + matchedProfiles.slice(0, 3).join(", ") + ".");
+    if (familyScore !== null && familyScore >= 50) reasons.push("Su familia olfativa presenta similitudes.");
+    ranked.push({
+      ...product,
+      similarity,
+      similarityBreakdown: Object.freeze(components.map(item => Object.freeze({
+        criterion: item.key, weight: item.weight, score: Number(item.score.toFixed(1)),
+      }))),
+      matchedNotes: Object.freeze(matchedNotes),
+      matchedProfiles: Object.freeze(matchedProfiles),
+      reasons: Object.freeze(reasons),
+    });
+  }
+  ranked.sort((a, b) => b.similarity - a.similarity || String(a.name).localeCompare(String(b.name), "es"));
+  return Object.freeze({
+    referenceDataSufficient: true,
+    minimumSimilarity,
+    alternatives: Object.freeze(ranked.slice(0, safeLimit).map(item => Object.freeze(item))),
+  });
+}
+
 function result(decision, text, extra = {}) {
   return {
     decision,

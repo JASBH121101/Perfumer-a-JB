@@ -652,3 +652,20 @@ test("Meta webhook endpoints fail closed when verification secrets are missing",
 test("Worker exposes a scheduled handler for retryable Automation Admin alert delivery", () => {
   assert.equal(typeof worker.scheduled, "function");
 });
+
+ 
+test("public similar-fragrance lookup fails closed when the JBAE service binding is unavailable", async () => {
+  await assert.rejects(
+    () => handleRequest(post("/api/advisor/similar-fragrance", { query: "Stronger With You" }), {}),
+    error => error.status === 503 && error.code === "jbae_fragrance_unavailable",
+  );
+});
+
+test("public similar-fragrance lookup validates the requested fragrance before calling JBAE", async () => {
+  await assert.rejects(
+    () => handleRequest(post("/api/advisor/similar-fragrance", { query: "x" }), {
+      JBAE_FRAGRANCE: { fetch: async () => { throw new Error("must not be called"); } },
+    }),
+    error => error.status === 400 && error.code === "invalid_fragrance_reference",
+  );
+});
