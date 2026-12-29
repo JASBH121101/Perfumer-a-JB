@@ -43,9 +43,11 @@ export async function fetchPublicFeaturedProducts(request, { locale = "es" } = {
 
   const featured = [...featuredById.values()];
   const previewHostname = String(globalThis.location?.hostname ?? "").trim().toLowerCase();
-  const isCloudflarePreviewHost = previewHostname.endsWith(".perfumeria-jb.pages.dev") &&
-    previewHostname !== "perfumeria-jb.pages.dev";
-  const previewDemoEnabled = isCloudflarePreviewHost &&
+  // Allow only this branch's explicit Pages preview alias. Deployment-hash URLs
+  // can also represent Production deployments, so a generic *.pages.dev check
+  // is not a sufficient environment boundary.
+  const isApprovedPreviewHost = previewHostname === "feature-maison-jb-featured-p.perfumeria-jb.pages.dev";
+  const previewDemoEnabled = isApprovedPreviewHost &&
     new URLSearchParams(globalThis.location?.search || "").get("featuredPreviewDemo") === "1";
 
   // The fallback is explicitly opt-in and is only a visual fixture. It never
