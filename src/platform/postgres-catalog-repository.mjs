@@ -482,22 +482,17 @@ export class PostgresCatalogRepository {
           throw new TypeError("El generador produjo un código de cliente inválido.");
         }
         try {
-          await this.queryRun(`
-            WITH new_customer AS (
+          await this.db.batch([
+            this.db.prepare(`
               INSERT INTO customers
                 (id, full_name, phone, email, notes, is_active, customer_code, created_at, updated_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-              RETURNING id, customer_code
-            ),
-            reserved_code AS (
+            `).bind(id, ...values.slice(0, 5), code, now, now),
+            this.db.prepare(`
               INSERT INTO customer_code_registry (customer_code, customer_id, assigned_at)
-              SELECT customer_code, id, ? FROM new_customer
-              RETURNING customer_code
-            )
-            SELECT new_customer.id
-            FROM new_customer
-            JOIN reserved_code USING (customer_code)
-          `, [id, ...values.slice(0, 5), code, now, now, now]);
+              VALUES (?, ?, ?)
+            `).bind(code, id, now),
+          ]);
           inserted = true;
         } catch (error) {
           const collision = await this.queryFirst(
