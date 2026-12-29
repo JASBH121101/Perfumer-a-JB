@@ -46,6 +46,7 @@ test("manual WhatsApp reminders are prefilled only and use Nicaraguan local phon
   const message = buildCustomerReminderMessage(customer, "75");
   assert.match(message, /María/u);
   assert.match(message, /15 días/u);
+  assert.match(buildCustomerReminderMessage(customer, "75", 80), /10 días/u);
   const url = buildWhatsAppDraftUrl(customer.phone, message);
   assert.match(url, /^https:\/\/wa\.me\/50587654321\?text=/u);
   assert.equal(buildWhatsAppDraftUrl("", message), null);
