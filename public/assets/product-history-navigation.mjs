@@ -101,30 +101,47 @@ export function initializeProductHistoryNavigation({
 
   function bindSearchInput({ input, loadCatalog, abortCurrentRequest, debounceMs = 280 } = {}) {
     let timer = null;
-    let previousConfirmedRoute = null;
 
     function cancel() {
       if (timer !== null) clearTimeout(timer);
       timer = null;
-      previousConfirmedRoute = null;
     }
 
-    input?.addEventListener("input", event => {
-      if (timer === null) previousConfirmedRoute = readShopifyCatalogRoute(location.search);
-      state.query = event.target.value.trim();
+    function commitSearch({ closeKeyboard = false } = {}) {
+      if (!input) return;
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      state.query = input.value.trim();
+      state.page = 1;
+      abortCurrentRequest?.();
+      // Typing replaces the current URL entry instead of stacking one history
+      // entry per query. Android Back can then dismiss the keyboard normally.
+      syncCatalogUrl({ push: false });
+      void loadCatalog();
+      if (closeKeyboard) input.blur();
+    }
+
+    input?.addEventListener("input", () => {
+      state.query = input.value.trim();
       state.page = 1;
       abortCurrentRequest?.();
       if (timer !== null) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = null;
-        const previousRoute = previousConfirmedRoute || readShopifyCatalogRoute(location.search);
-        previousConfirmedRoute = null;
-        syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) });
-        void loadCatalog();
-      }, debounceMs);
+      timer = setTimeout(() => commitSearch(), debounceMs);
     });
 
-    return { cancel };
+    input?.addEventListener("keydown", event => {
+      if (event.isComposing) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commitSearch({ closeKeyboard: true });
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        cancel();
+        input.blur();
+      }
+    });
+
+    return { cancel, commit: () => commitSearch({ closeKeyboard: true }) };
   }
 
   function persistProductScrollPosition() {

@@ -95,7 +95,7 @@ test("inspiration filtering and product sharing are connected to the storefront"
 });
 
 
-test("search debounce preserves confirmed browser history through the shared navigation module", async () => {
+test("search typing replaces its URL state and Enter closes the mobile keyboard without adding history entries", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
   const navigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
@@ -104,13 +104,12 @@ test("search debounce preserves confirmed browser history through the shared nav
   const handler = navigation.slice(start, end);
   assert.ok(store.includes("productHistoryNavigation.bindSearchInput("));
   assert.ok(store.includes("searchNavigation.cancel();"));
-  assert.ok(handler.includes('input?.addEventListener("input", event => {'));
-  assert.ok(handler.includes("previousConfirmedRoute = readShopifyCatalogRoute(location.search)"));
-  assert.ok(handler.includes("const previousRoute = previousConfirmedRoute || readShopifyCatalogRoute(location.search)"));
-  assert.ok(handler.includes("syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) })"));
-  assert.ok(handler.includes("previousConfirmedRoute = null"));
-  assert.doesNotMatch(handler, /syncCatalogUrl\(\);/u,
-    "Typing must not replace the confirmed history entry before the debounced search is committed");
+  assert.ok(handler.includes('input?.addEventListener("input", () => {'));
+  assert.ok(handler.includes("syncCatalogUrl({ push: false })"));
+  assert.ok(handler.includes('event.key === "Enter"'));
+  assert.ok(handler.includes('event.key === "Escape"'));
+  assert.ok(handler.includes("input.blur()"));
+  assert.doesNotMatch(handler, /syncCatalogUrl\(\{\s*push:\s*hasShopifyCatalogRouteChanged/u);
 });
 
 

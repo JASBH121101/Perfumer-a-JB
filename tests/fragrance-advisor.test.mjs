@@ -317,3 +317,35 @@ test("similarity never invents a percentage when the researched reference has fe
   assert.equal(result.referenceDataSufficient, false);
   assert.deepEqual(result.alternatives, []);
 });
+
+
+test("profile fallback recommends clean and fresh alternatives when exact note overlap is below threshold", () => {
+  const reference = {
+    name: "Sauvage", brand: "Dior",
+    aromaticProfiles: ["Fresco", "Especiado", "Aromático"],
+    olfactoryFamily: "Aromática",
+    topNotes: ["Bergamota", "Pimienta"],
+  };
+  const invictus = product("invictus", "Invictus clásico", {
+    aromaticProfiles: ["Fresco", "Acuático", "Limpio", "Jabonoso"],
+    olfactoryFamily: "Aromática acuática",
+    topNotes: ["Toronja", "Laurel", "Notas marinas"],
+  }, { availability: "available", availableQuantity: 2 });
+  const result = buildSimilarFragranceAlternatives({ products: [invictus], reference });
+  assert.equal(result.referenceDataSufficient, true);
+  assert.equal(result.alternatives[0].id, "invictus");
+  assert.equal(result.alternatives[0].matchType, "profile");
+  assert.ok(result.alternatives[0].matchedProfiles.includes("fresh"));
+});
+
+test("profile-only fallback never recommends products with no shared aromatic profile", () => {
+  const candidate = product("floral", "Floral", {
+    aromaticProfiles: ["Floral", "Dulce"],
+    olfactoryFamily: "Floral",
+  }, { availability: "available", availableQuantity: 2 });
+  const result = buildSimilarFragranceAlternatives({
+    products: [candidate],
+    reference: { name: "Sauvage", aromaticProfiles: ["Fresco", "Especiado"], olfactoryFamily: "Aromática" },
+  });
+  assert.deepEqual(result.alternatives, []);
+});

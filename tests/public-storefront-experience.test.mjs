@@ -1253,6 +1253,7 @@ test("public category and availability filters keep a visible 3:1 control bounda
 test("unmatched free-text fragrance searches show inventory-backed recommendations and a WhatsApp request", () => {
   assert.match(store, /data\.total === 0 && isUnfilteredFragranceSearch\(state\)/u);
   assert.match(store, /postRequest\("advisor\/similar-fragrance", \{ query \}\)/u);
+  assert.match(store, /Afinidad de perfil/u);
   assert.match(store, /Similitud estimada/u);
   assert.match(store, /Solicitar esta fragancia/u);
   assert.match(store, /currentPublicContacts\.find/u);

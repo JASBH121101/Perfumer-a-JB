@@ -766,7 +766,7 @@ function renderSmartSearchEmptyState(query, response = null, { loading = false }
       if (!info || !alternative) return;
       const score = document.createElement("span");
       score.className = "smart-recommendations__score";
-      score.textContent = "Similitud estimada · " + Math.round(Number(alternative.similarity) || 0) + "%";
+      score.textContent = (alternative.matchType === "profile" ? "Afinidad de perfil · " : "Similitud estimada · ") + Math.round(Number(alternative.similarity) || 0) + "%";
       score.setAttribute("aria-label", "Similitud olfativa estimada: " + Math.round(Number(alternative.similarity) || 0) + " por ciento");
       const productBottom = info.querySelector(".product-bottom");
       if (productBottom) info.insertBefore(score, productBottom);
