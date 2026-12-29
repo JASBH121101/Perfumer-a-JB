@@ -483,15 +483,29 @@ export class PostgresCatalogRepository {
         }
         try {
           await this.queryRun(`
-            INSERT INTO customers
-              (id, full_name, phone, email, notes, is_active, customer_code, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `, [id, ...values.slice(0, 5), code, now, now]);
+            WITH new_customer AS (
+              INSERT INTO customers
+                (id, full_name, phone, email, notes, is_active, customer_code, created_at, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+              RETURNING id, customer_code
+            ),
+            reserved_code AS (
+              INSERT INTO customer_code_registry (customer_code, customer_id, assigned_at)
+              SELECT customer_code, id, ? FROM new_customer
+              RETURNING customer_code
+            )
+            SELECT new_customer.id
+            FROM new_customer
+            JOIN reserved_code USING (customer_code)
+          `, [id, ...values.slice(0, 5), code, now, now, now]);
           inserted = true;
         } catch (error) {
           const collision = await this.queryFirst(
-            "SELECT id FROM customers WHERE customer_code = ?",
-            [code],
+            `SELECT customer_code FROM customers WHERE customer_code = ?
+             UNION ALL
+             SELECT customer_code FROM customer_code_registry WHERE customer_code = ?
+             LIMIT 1`,
+            [code, code],
           );
           if (!collision) throw error;
         }
