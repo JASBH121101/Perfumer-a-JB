@@ -4811,9 +4811,11 @@ function renderCustomerLoyaltyReminders() {
   const counts = Object.fromEntries(["30", "60", "75", "expired"].map(stage => [
     stage, entries.filter(item => item.stage === stage).length,
   ]));
+  const withoutPurchaseDate = customers.filter(customer => customer.isActive && !customer.lastPurchaseAt).length;
   if (summary) {
     summary.textContent = "30 días: " + counts["30"] + " · 60 días: " + counts["60"] +
-      " · 75 días: " + counts["75"] + " · 90+: " + counts.expired;
+      " · 75 días: " + counts["75"] + " · 90+: " + counts.expired +
+      (withoutPurchaseDate ? " · " + withoutPurchaseDate + " sin fecha de compra vinculada" : "");
   }
   list.innerHTML = entries.map(({ customer, daysInactive, stage }) => {
     const code = escapeHtml(customer.customerCode || "Código pendiente");
@@ -4837,7 +4839,7 @@ function renderCustomerLoyaltyReminders() {
       '<span class="customer-loyalty-reminder__identity"><strong>' + name + ' · ' + code + '</strong>' +
       '<small class="customer-loyalty-reminder__stage">' + stageLabel + '</small><small>' + escapeHtml(detail) +
       '</small><small>' + phone + '</small></span>' + action + '</li>';
-  }).join("") || '<li class="muted">No hay recordatorios pendientes. Los avisos aparecen a partir de 30 días sin compras registradas.</li>';
+  }).join("") || '<li class="muted">No hay clientes que hayan alcanzado el umbral de recordatorio con compras vinculadas.</li>';
 }
 
 function renderCustomers() {
