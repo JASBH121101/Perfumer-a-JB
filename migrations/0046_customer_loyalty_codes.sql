@@ -44,4 +44,18 @@ END $$;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_customer_code
   ON customers(customer_code);
 
+-- A separate registry preserves every issued code even if a customer profile
+-- is ever physically removed. Deletion clears the association, never the code.
+CREATE TABLE IF NOT EXISTS customer_code_registry (
+  customer_code TEXT PRIMARY KEY CHECK (customer_code ~ '^JB-[0-9]{6}
+),
+  customer_id TEXT UNIQUE REFERENCES customers(id) ON DELETE SET NULL,
+  assigned_at TIMESTAMPTZ NOT NULL
+);
+
+INSERT INTO customer_code_registry (customer_code, customer_id, assigned_at)
+SELECT customer_code, id, created_at::timestamptz
+FROM customers
+ON CONFLICT (customer_code) DO NOTHING;
+
 COMMIT;
