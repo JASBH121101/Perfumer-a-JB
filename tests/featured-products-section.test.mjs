@@ -54,7 +54,7 @@ test("featured lookup returns an empty list when no public product is highlighte
 
 test("preview demo borrows real public perfume records only when explicitly requested", async () => {
   const previousLocation = globalThis.location;
-  globalThis.location = { hostname: "82e1a0fd.perfumeria-jb.pages.dev", search: "?featuredPreviewDemo=1" };
+  globalThis.location = { hostname: "feature-maison-jb-featured-p.perfumeria-jb.pages.dev", search: "?featuredPreviewDemo=1" };
   const requestedPages = [];
   const sourceProducts = [
     { id: "designer-1", slug: "designer-1", productType: "perfume", categoryName: "Perfumes", availability: "available", images: [{ path: "/media/one.webp" }], isFeatured: false },
@@ -92,6 +92,28 @@ test("featured preview demo stays disabled on the production Pages hostname even
         categoryName: "Perfumes",
         availability: "available",
         images: [{ path: "/media/production.webp" }],
+        isFeatured: false,
+      }],
+    }));
+    assert.deepEqual(featured, []);
+  } finally {
+    if (previousLocation === undefined) delete globalThis.location;
+    else globalThis.location = previousLocation;
+  }
+});
+
+test("featured preview demo rejects hash-based deployment URLs even with the query flag", async () => {
+  const previousLocation = globalThis.location;
+  globalThis.location = { hostname: "2be0c71d.perfumeria-jb.pages.dev", search: "?featuredPreviewDemo=1" };
+  try {
+    const featured = await fetchPublicFeaturedProducts(async () => ({
+      pages: 1,
+      products: [{
+        id: "regular-production-hash",
+        productType: "perfume",
+        categoryName: "Perfumes",
+        availability: "available",
+        images: [{ path: "/media/production-hash.webp" }],
         isFeatured: false,
       }],
     }));
