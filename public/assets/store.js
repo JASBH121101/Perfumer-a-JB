@@ -1373,6 +1373,12 @@ const productDetailPage = initializeProductDetailPage({
   onBackToCatalog: () => closeProductDetail(),
 });
 
+function restoreCatalogScrollAfterLayout(fallback = 0) {
+  // Let the catalog become visible and recalculate its document height before
+  // restoring the saved position after a product-history transition.
+  requestAnimationFrame(() => requestAnimationFrame(() => restoreCatalogScrollFromHistory(fallback)));
+}
+
 function hideProductPage({ restoreScroll = true } = {}) {
   detailNavigationSequence += 1;
   detailAbortController?.abort();
@@ -1390,7 +1396,7 @@ function hideProductPage({ restoreScroll = true } = {}) {
   }
   document.body.classList.remove("is-product-page");
   state.productSlug = "";
-  if (restoreScroll) restoreCatalogScrollFromHistory(productPageReturnScrollY);
+  if (restoreScroll) restoreCatalogScrollAfterLayout(productPageReturnScrollY);
 }
 
 function closeProductDetail() {
@@ -1587,12 +1593,12 @@ window.addEventListener("popstate", () => {
   }
   if (!catalogRouteChanged) {
     if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
-    restoreCatalogScrollFromHistory();
+    restoreCatalogScrollAfterLayout();
     return;
   }
 
   void loadCatalog({ preserveHistoryScroll: true }).then(() => {
-    restoreCatalogScrollFromHistory();
+    restoreCatalogScrollAfterLayout();
     if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
   });
 });
