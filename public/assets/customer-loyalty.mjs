@@ -30,17 +30,20 @@ export function getCustomerReminderStage(daysInactive) {
   return "30";
 }
 
-export function buildCustomerReminderMessage(customer, stage) {
+export function buildCustomerReminderMessage(customer, stage, daysInactive = Number(stage)) {
   const firstName = String(customer?.fullName ?? "cliente").trim().split(/\s+/u)[0] || "cliente";
+  const days = Number.isFinite(Number(daysInactive)) ? Math.max(0, Math.floor(Number(daysInactive))) : Number(stage);
+  const remaining = Math.max(0, 90 - days);
   const greeting = "¡Hola, " + firstName + "! 👋 Te saludamos de MAISON JB. ";
   if (stage === "30") {
-    return greeting + "Han pasado 30 días desde tu última compra y queríamos agradecerte por formar parte de nuestro programa de fidelización. ¡Esperamos verte pronto!";
+    return greeting + "Han transcurrido al menos 30 días desde tu última compra y queríamos agradecerte por formar parte de nuestro programa de fidelización. ¡Esperamos verte pronto!";
   }
   if (stage === "60") {
-    return greeting + "Han pasado 60 días desde tu última compra. Recordá que basta con realizar al menos una compra dentro de cada período de 90 días para conservar la continuidad de tus sellos. ¡Será un gusto atenderte de nuevo!";
+    return greeting + "Han transcurrido al menos 60 días desde tu última compra. Recordá que basta con realizar al menos una compra dentro de cada período de 90 días para conservar la continuidad de tus sellos. ¡Será un gusto atenderte de nuevo!";
   }
   if (stage === "75") {
-    return greeting + "Han pasado 75 días desde tu última compra. Te quedan 15 días antes de cumplir 90 días sin compras y reiniciar el progreso de sellos pendiente. Tu código de cliente y tu historial se conservan. ¡Te esperamos!";
+    return greeting + "Han transcurrido " + days + " días desde tu última compra. Te quedan " + remaining +
+      " días antes de cumplir 90 días sin compras y reiniciar el progreso de sellos pendiente. Tu código, historial y premios ya ganados se conservan. ¡Te esperamos!";
   }
   throw new TypeError("El recordatorio de fidelización no es válido.");
 }
