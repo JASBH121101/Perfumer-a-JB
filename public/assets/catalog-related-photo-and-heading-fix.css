@@ -1,26 +1,41 @@
-/* MAISON JB — related-photo composition and collision-free mobile catalogue heading.
-   Scoped to the public storefront; main product gallery and catalogue-card framing stay untouched. */
+/* MAISON JB — related-product composition.
+   Keep a portrait stage like the catalogue, extend only the studio background,
+   and display the original square photo at native scale with no crop or zoom. */
+body[data-storefront-template][data-storefront-campaign] .related-products {
+  border-top: 0 !important;
+  padding-top: clamp(20px, 3vw, 30px);
+}
+
+body[data-storefront-template][data-storefront-campaign] .related-product-card {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
 
 body[data-storefront-template][data-storefront-campaign] .related-product-image {
   position: relative;
   isolation: isolate;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4 !important;
   overflow: hidden;
-  background: #111114;
+  background: radial-gradient(ellipse at 50% 38%, #66303E 0%, #42232D 54%, #171216 100%) !important;
 }
 
 body[data-storefront-template][data-storefront-campaign] .related-product-image .related-product-backdrop {
   position: absolute;
   z-index: 0;
-  inset: -9%;
+  inset: 0 !important;
   display: block;
-  width: 118%;
-  height: 118%;
+  width: 100% !important;
+  height: 100% !important;
   padding: 0 !important;
-  object-fit: cover;
+  object-fit: cover !important;
   object-position: center;
-  filter: blur(16px) brightness(.42) saturate(.78);
-  opacity: .78;
-  transform: scale(1.08);
+  filter: blur(20px) brightness(.62) saturate(.95);
+  opacity: .96;
+  transform: scale(1.12);
   pointer-events: none;
   user-select: none;
 }
@@ -30,8 +45,8 @@ body[data-storefront-template][data-storefront-campaign] .related-product-image:
   z-index: 1;
   inset: 0;
   background:
-    radial-gradient(ellipse at 50% 48%, rgba(90,13,28,.12), rgba(17,17,20,.2) 72%),
-    linear-gradient(180deg, rgba(17,17,20,.06), rgba(17,17,20,.28));
+    radial-gradient(ellipse at 50% 42%, rgba(90,13,28,.08), rgba(17,17,20,.12) 76%),
+    linear-gradient(180deg, rgba(17,17,20,.02), rgba(17,17,20,.14));
   content: "";
   pointer-events: none;
 }
@@ -42,10 +57,12 @@ body[data-storefront-template][data-storefront-campaign] .related-product-image 
   display: block;
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   padding: 0 !important;
-  object-fit: contain;
+  object-fit: contain !important;
   object-position: center;
-  transform: scale(.84);
+  transform: none !important;
   transform-origin: center;
 }
 

@@ -447,12 +447,15 @@ test("product detail is a full in-page view, not a floating dialog", () => {
   assert.match(store, /\$\("#back-to-catalog"\)\.addEventListener\("click", closeProductDetail\)/u);
 });
 
-test("related product tiles reduce the complete bottle over a filled studio backdrop", () => {
+test("related product tiles show the complete original photo over a full-bleed studio backdrop without card borders", () => {
   assert.match(detailPage, /class="related-product-backdrop"/u);
   assert.match(detailPage, /class="related-product-product"/u);
-  assert.match(relatedPhotoAndHeadingCss, /\.related-product-image \.related-product-backdrop\s*\{/u);
-  assert.match(relatedPhotoAndHeadingCss, /object-fit:\s*cover/u);
-  assert.match(relatedPhotoAndHeadingCss, /\.related-product-image \.related-product-product[\s\S]*?object-fit:\s*contain[\s\S]*?transform:\s*scale\(\.84\)/u);
+  assert.match(relatedPhotoAndHeadingCss, /\.related-product-image\s*\{[\s\S]*?aspect-ratio:\s*3\s*\/\s*4/u);
+  assert.match(relatedPhotoAndHeadingCss, /\.related-product-image \.related-product-backdrop\s*\{[\s\S]*?inset:\s*0 !important;[\s\S]*?object-fit:\s*cover !important/u);
+  assert.match(relatedPhotoAndHeadingCss, /\.related-product-image \.related-product-product[\s\S]*?object-fit:\s*contain !important;[\s\S]*?transform:\s*none !important/u);
+  assert.match(relatedPhotoAndHeadingCss, /\.related-products\s*\{[\s\S]*?border-top:\s*0 !important/u);
+  assert.match(relatedPhotoAndHeadingCss, /\.related-product-card\s*\{[\s\S]*?border:\s*0 !important/u);
+  assert.ok(html.includes("catalog-related-photo-and-heading-fix.css?v=20261228-related-fullbleed-portrait-v2"));
   assert.ok(html.indexOf("catalog-related-photo-and-heading-fix.css") > html.indexOf("catalog-global-theme.css"));
 });
 
