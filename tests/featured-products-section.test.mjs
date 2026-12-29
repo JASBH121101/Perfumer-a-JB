@@ -109,12 +109,21 @@ test("featured products remain a separate section after the brand Hero and befor
   assert.match(storeScript, /product\.isFeatured === true/u);
 });
 
-test("featured rail has a four-column desktop grid and a touch-scroll carousel on mobile", () => {
+test("featured rail isolates card geometry and uses a wide touch-scroll carousel", () => {
   assert.match(featuredCss, /grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/u);
-  assert.match(featuredCss, /grid-auto-flow:\s*column/u);
-  assert.match(featuredCss, /overflow-x:\s*auto/u);
-  assert.match(featuredCss, /scroll-snap-type:\s*x mandatory/u);
+  assert.match(featuredCss, /aspect-ratio:3 \/ 4/u);
+  assert.match(featuredCss, /display:flex !important/u);
+  assert.match(featuredCss, /flex-flow:row nowrap !important/u);
+  assert.match(featuredCss, /flex:0 0 min\(82%,340px\) !important/u);
+  assert.match(featuredCss, /overflow-x:auto !important/u);
+  assert.match(featuredCss, /scroll-snap-type:x mandatory !important/u);
   assert.match(featuredCss, /@media\(prefers-reduced-motion:reduce\)/u);
+});
+
+test("featured preview skips automatic subject framing while the normal catalog keeps it", () => {
+  assert.match(storeScript, /renderProducts\(featured, grid, \{ frameImages: false \}\)/u);
+  assert.match(storeScript, /frameImages = true/u);
+  assert.match(storeScript, /if \(frameImages\) frameProductImages\(targetGrid\)/u);
 });
 
 test("featured rail resolves before catalog rendering to prevent late layout shifts during history restoration", () => {

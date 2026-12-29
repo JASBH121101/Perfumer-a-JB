@@ -519,7 +519,7 @@ function renderFeaturedProducts(products = []) {
     section.hidden = true;
     return;
   }
-  renderProducts(featured, grid);
+  renderProducts(featured, grid, { frameImages: false });
   grid.dataset.count = String(featured.length);
   grid.classList.toggle("has-multiple-products", featured.length > 1);
   section.hidden = false;
@@ -543,7 +543,7 @@ function loadFeaturedProductsOnce() {
   return featuredProductsPromise;
 }
 
-function renderProducts(products, targetGrid = $("#product-grid")) {
+function renderProducts(products, targetGrid = $("#product-grid"), { frameImages = true } = {}) {
   if (!targetGrid) return;
   if (!products.length) {
     if (targetGrid.id === "product-grid") {
@@ -734,7 +734,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
   });
 
   targetGrid.replaceChildren(...cards);
-  frameProductImages(targetGrid);
+  if (frameImages) frameProductImages(targetGrid);
   scheduleAdvisorFabObstructionCheck();
 }
 
