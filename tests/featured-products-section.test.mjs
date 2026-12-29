@@ -120,6 +120,15 @@ test("featured rail isolates card geometry and uses a wide touch-scroll carousel
   assert.match(featuredCss, /@media\(prefers-reduced-motion:reduce\)/u);
 });
 
+test("featured rail compacts only mobile cards without cropping photos", () => {
+  assert.match(featuredCss, /flex:0 0 min\(75%,310px\) !important/u);
+  assert.match(featuredCss, /aspect-ratio:5 \/ 6 !important/u);
+  assert.match(featuredCss, /object-fit:contain !important/u);
+  assert.match(featuredCss, /product-sensory-family[\s\S]*?font-size:10px !important/u);
+  assert.match(featuredCss, /product-bottom \.text-link[\s\S]*?min-height:36px !important/u);
+  assert.match(featuredCss, /@media\(max-width:760px\)/u);
+});
+
 test("featured preview skips automatic subject framing while the normal catalog keeps it", () => {
   assert.match(storeScript, /renderProducts\(featured, grid, \{ frameImages: false \}\)/u);
   assert.match(storeScript, /frameImages = true/u);

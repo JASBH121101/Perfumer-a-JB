@@ -248,3 +248,97 @@
     flex-basis:min(86%,340px) !important;width:min(86%,340px) !important;
   }
 }
+
+
+/* Mobile editorial compaction — scoped to the Destacados rail only.
+   Preserve the bottle in full while reducing the card's visual footprint. */
+@media(max-width:760px){
+  .featured-products-grid > .product-card.product-card--sensory{
+    flex:0 0 min(75%,310px) !important;
+    width:min(75%,310px) !important;
+    max-width:310px !important;
+  }
+  .featured-products-grid > .product-card.product-card--sensory > .product-visual{
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    aspect-ratio:5 / 6 !important;
+  }
+  .featured-products-grid .product-visual.has-image .product-image-frame > img{
+    padding:8px !important;
+    object-fit:contain !important;
+    object-position:center !important;
+    transform:none !important;
+  }
+  .featured-products-grid > .product-card.product-card--sensory > .product-status-strip{
+    min-height:28px !important;
+    padding:3px 8px !important;
+  }
+  .featured-products-grid .product-open > .product-info{
+    gap:5px !important;
+    padding:10px !important;
+  }
+  .featured-products-grid .product-info h3{
+    margin:2px 0 1px !important;
+    font-size:18px !important;
+    line-height:1.15 !important;
+  }
+  .featured-products-grid .product-sensory-profile{
+    display:flex !important;
+    align-items:center !important;
+    flex-wrap:wrap !important;
+    column-gap:6px !important;
+    row-gap:5px !important;
+    margin:3px 0 0 !important;
+  }
+  .featured-products-grid .product-sensory-profile__label{
+    margin:0 3px 0 0 !important;
+    font-size:10px !important;
+    line-height:1.2 !important;
+  }
+  .featured-products-grid .product-sensory-family{
+    padding:3px 6px !important;
+    font-size:10px !important;
+    line-height:1.1 !important;
+  }
+  .featured-products-grid .product-key-notes,
+  .featured-products-grid .product-card-specs{
+    font-size:10px !important;
+    line-height:1.3 !important;
+  }
+  .featured-products-grid .product-card-stock{
+    font-size:11px !important;
+    line-height:1.25 !important;
+  }
+  .featured-products-grid .product-bottom{
+    display:flex !important;
+    flex-flow:row nowrap !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    gap:8px !important;
+    margin-top:3px !important;
+  }
+  .featured-products-grid .product-bottom .product-price{
+    font-size:13px !important;
+    line-height:1.2 !important;
+    white-space:nowrap !important;
+  }
+  .featured-products-grid .product-bottom .text-link{
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    width:auto !important;
+    min-width:0 !important;
+    min-height:36px !important;
+    height:36px !important;
+    margin:0 !important;
+    padding:0 10px !important;
+    border:1px solid rgba(212,175,55,.58) !important;
+    border-radius:3px !important;
+    background:rgba(90,13,28,.2) !important;
+    color:#E8D4A7 !important;
+    font-size:10px !important;
+    line-height:1 !important;
+    white-space:nowrap !important;
+  }
+}
