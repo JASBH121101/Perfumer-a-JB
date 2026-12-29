@@ -41,7 +41,17 @@ export async function fetchPublicFeaturedProducts(request, { locale = "es" } = {
     page += 1;
   }
 
-  return [...featuredById.values()];
+  const featured = [...featuredById.values()];
+  const previewDemoEnabled = new URLSearchParams(globalThis.location?.search || "")
+    .get("featuredPreviewDemo") === "1";
+
+  // The fallback is explicitly opt-in and is only a visual fixture. It never
+  // changes database records, Admin state, inventory or the production catalog.
+  if (!featured.length && previewDemoEnabled) {
+    return fetchPreviewFeaturedProducts(request, { locale });
+  }
+
+  return featured;
 }
 
 /**
