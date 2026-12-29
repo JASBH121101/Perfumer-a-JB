@@ -55,7 +55,7 @@ test("occasion recommendations keep Carousel Intelligence ordering and use the i
   assert.doesNotMatch(explorer, /topNotes|heartNotes|baseNotes|attributes\.olfactoryFamily/u);
   assert.match(explorer, /"VER FRAGANCIA"/u);
   assert.match(explorer, /getScene\(attributes\)/u);
-  const cardStart = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const cardStart = store.indexOf("function renderProducts(");
   const cardEnd = store.indexOf("\nfunction renderOccasionDiscoverySections", cardStart);
   const cardRenderer = store.slice(cardStart, cardEnd);
   assert.ok(cardStart >= 0 && cardEnd > cardStart);
@@ -76,7 +76,7 @@ test("occasion recommendations keep Carousel Intelligence ordering and use the i
 });
 test("product cards do not interpolate catalogue data into dynamic HTML sinks", () => {
   const store = read("public/assets/store.js");
-  const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const start = store.indexOf("function renderProducts(");
   const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
