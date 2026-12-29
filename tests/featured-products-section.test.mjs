@@ -73,3 +73,12 @@ test("featured rail has a four-column desktop grid and a touch-scroll carousel o
   assert.match(featuredCss, /scroll-snap-type:\s*x mandatory/u);
   assert.match(featuredCss, /@media\(prefers-reduced-motion:reduce\)/u);
 });
+
+test("featured rail resolves before catalog rendering to prevent late layout shifts during history restoration", () => {
+  const start = storeScript.indexOf("async function loadCatalog(");
+  const end = storeScript.indexOf("\n}", start);
+  const loadCatalog = storeScript.slice(start, end);
+  const featuredReady = loadCatalog.indexOf("await loadFeaturedProductsOnce();");
+  const catalogRequest = loadCatalog.indexOf("const data = await request");
+  assert.ok(start >= 0 && featuredReady >= 0 && catalogRequest > featuredReady);
+});
