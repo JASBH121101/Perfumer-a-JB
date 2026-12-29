@@ -53,7 +53,7 @@ function cashBalancesByCurrency(cashState) {
     const amount = session.status === "open"
       ? Number(balance.expected ?? 0)
       : Number(balance.closing ?? balance.expected ?? 0);
-    values.set(currency, Number.isFinite(amount) && amount >= 0 ? amount : 0);
+    values.set(currency, Number.isFinite(amount) ? amount : 0);
   }
   return { values, session };
 }
@@ -65,45 +65,51 @@ function bankBalancesByCurrency(accounts) {
     const currency = String(account?.currency ?? "").trim().toUpperCase();
     if (!currency) continue;
     const amount = Number(account.balance ?? 0);
-    values.set(currency, (values.get(currency) ?? 0) + (Number.isFinite(amount) && amount >= 0 ? amount : 0));
+    values.set(currency, (values.get(currency) ?? 0) + (Number.isFinite(amount) ? amount : 0));
   }
   return values;
 }
 
 function renderCurrencyCard(currency, cashAmount, bankAmount, accounts, session) {
   const total = cashAmount + bankAmount;
-  const cashShare = total > 0 ? (cashAmount / total) * 100 : 0;
-  const cashPercent = total > 0 ? cashShare : 0;
-  const bankPercent = total > 0 ? 100 - cashShare : 0;
-  const cashLabel = session?.status === "closed" ? "Último arqueo de caja" : "Saldo esperado de caja";
+  const distributionAvailable = total > 0 && cashAmount >= 0 && bankAmount >= 0;
+  const cashShare = distributionAvailable ? (cashAmount / total) * 100 : 0;
+  const cashPercent = distributionAvailable ? cashShare : null;
+  const bankPercent = distributionAvailable ? 100 - cashShare : null;
+  const cashLabel = cashAmount < 0
+    ? "Saldo esperado de caja · faltante"
+    : session?.status === "closed" ? "Último arqueo de caja" : "Saldo esperado de caja";
   const accountRows = (accounts ?? [])
     .filter(account => account?.isActive !== false && String(account?.currency ?? "").toUpperCase() === currency)
     .map(account => '<li><span>' + escapeHtml(account.bankName + " · " + account.accountAlias) +
       '</span><strong>' + escapeHtml(formatMoney(account.balance, currency)) + '</strong></li>')
     .join("");
 
-  const chartStyle = total > 0
-    ? '--cash-share:' + cashShare.toFixed(3) + '%'
-    : '--cash-share:0%';
-  const chartAria = total > 0
+  const chartStyle = '--cash-share:' + cashShare.toFixed(3) + '%';
+  const chartAria = distributionAvailable
     ? 'Distribución de ' + currency + ': saldo de caja registrado ' + cashPercent.toFixed(1) +
       ' por ciento y bancos ' + bankPercent.toFixed(1) + ' por ciento'
-    : 'No hay saldos registrados para ' + currency;
+    : 'Distribución no disponible para ' + currency +
+      ': hay un saldo negativo o no existe un saldo neto positivo.';
+  const chart = distributionAvailable
+    ? '<div class="finance-liquidity-pie" style="' + chartStyle + '" role="img" aria-label="' +
+      escapeHtml(chartAria) + '"></div>'
+    : '<div class="finance-liquidity-chart-unavailable" role="status" aria-label="' +
+      escapeHtml(chartAria) + '">Distribución no disponible</div>';
 
   return '<article class="finance-liquidity-currency">' +
     '<div class="finance-liquidity-currency__heading"><div><p class="eyebrow">DISPONIBILIDAD · ' +
     escapeHtml(currency) + '</p><h3>' + escapeHtml(formatMoney(total, currency)) +
-    '</h3><small class="muted">Total registrado en esta moneda</small></div></div>' +
+    '</h3><small class="muted">Total neto registrado en esta moneda</small></div></div>' +
     '<div class="finance-liquidity-currency__body">' +
-      '<div class="finance-liquidity-pie" style="' + chartStyle + '" role="img" aria-label="' +
-        escapeHtml(chartAria) + '"></div>' +
+      chart +
       '<div class="finance-liquidity-legend">' +
         '<div class="finance-liquidity-legend__item"><span class="finance-liquidity-swatch is-cash"></span>' +
           '<div><span>Saldo de caja</span><strong>' + escapeHtml(formatMoney(cashAmount, currency)) +
-          '</strong><small>' + cashPercent.toFixed(1) + '%</small></div></div>' +
+          '</strong><small>' + (cashPercent === null ? 'N/D' : cashPercent.toFixed(1) + '%') + '</small></div></div>' +
         '<div class="finance-liquidity-legend__item"><span class="finance-liquidity-swatch is-bank"></span>' +
           '<div><span>Saldo bancario</span><strong>' + escapeHtml(formatMoney(bankAmount, currency)) +
-          '</strong><small>' + bankPercent.toFixed(1) + '%</small></div></div>' +
+          '</strong><small>' + (bankPercent === null ? 'N/D' : bankPercent.toFixed(1) + '%') + '</small></div></div>' +
       '</div>' +
     '</div>' +
     '<div class="finance-liquidity-details">' +
