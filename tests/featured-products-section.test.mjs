@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fetchPublicFeaturedProducts } from "../public/assets/featured-products.mjs";
+import { fetchPublicFeaturedProducts } from "../public/assets/catalog-featured-products.mjs";
 
 const storefrontHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const featuredCss = readFileSync(new URL("../public/assets/catalog-featured-products.css", import.meta.url), "utf8");
