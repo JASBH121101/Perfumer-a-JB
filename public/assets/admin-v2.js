@@ -4855,7 +4855,7 @@ function renderCustomers() {
     const searchText = [customer.fullName, customer.phone, customer.email].map(normalizeProductSearch).join(" ");
     const code = normalizeCustomerCodeSearch(customer.customerCode);
     const codeWithoutPrefix = code.replace(/^JB/u, "");
-    const phoneDigits = String(customer.phone ?? "").replace(/\\D/gu, "");
+    const phoneDigits = String(customer.phone ?? "").replace(/\D/gu, "");
     const codeMatch = Boolean(codeSearch) && (code.includes(codeSearch) || codeWithoutPrefix.includes(codeSearch));
     const phoneMatch = Boolean(codeSearch) && phoneDigits.includes(codeSearch);
     return !search || searchText.includes(search) || codeMatch || phoneMatch;
