@@ -59,6 +59,10 @@ test("customer-code migration backfills existing customers and enforces permanen
   assert.match(migration, /WHERE customer_code IS NULL/u);
   assert.match(migration, /SET NOT NULL/u);
   assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_customer_code/u);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS customer_code_registry/u);
+  assert.match(migration, /ON DELETE SET NULL/u);
+  assert.match(repository, /INSERT INTO customer_code_registry/u);
+  assert.match(repository, /WITH new_customer AS/u);
   assert.match(migration, /\^JB-\[0-9\]\{6\}\$/u);
   assert.match(repository, /customerCode: String\(row\.customer_code \?\? ""\)/u);
   assert.match(repository, /SELECT MAX\(so\.sold_at\).*FROM sales_orders/u);
