@@ -154,3 +154,11 @@ test("Destacados uses the editorial card treatment without changing product cont
   assert.match(featuredCss, /product-bottom \.product-price[\s\S]*?color:\s*#E4D2A9/u);
   assert.match(featuredCss, /@media \(prefers-reduced-motion: reduce\)/u);
 });
+
+
+test("Destacados removes inherited card and image padding for full-bleed 3:4 photography", () => {
+  assert.match(featuredCss, /\.featured-products-grid > \.product-card\.product-card--sensory\s*\{[\s\S]*?padding:\s*0 !important/u);
+  assert.match(featuredCss, /\.featured-products-grid > \.product-card\.product-card--sensory > \.product-visual\s*\{[\s\S]*?aspect-ratio:\s*3 \/ 4 !important/u);
+  assert.match(featuredCss, /\.featured-products-grid \.product-visual\.has-image \.product-image-frame > img\s*\{[\s\S]*?padding:\s*0 !important/u);
+  assert.match(featuredCss, /object-fit:\s*contain !important/u);
+});

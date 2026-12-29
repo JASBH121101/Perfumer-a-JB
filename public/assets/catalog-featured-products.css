@@ -561,3 +561,47 @@
     transform: none;
   }
 }
+
+
+/* Featured card full-bleed photo fix.
+   Remove inherited card padding and match the 3:4 source photograph ratio. */
+.featured-products-grid > .product-card.product-card--sensory {
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.featured-products-grid > .product-card.product-card--sensory > .product-visual {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  aspect-ratio: 3 / 4 !important;
+  background: #171516 !important;
+}
+.featured-products-grid .product-visual.has-image > .product-image-open,
+.featured-products-grid .product-visual.has-image .product-image-frame {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.featured-products-grid .product-visual.has-image .product-image-frame > img {
+  box-sizing: border-box !important;
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  background: transparent !important;
+}
