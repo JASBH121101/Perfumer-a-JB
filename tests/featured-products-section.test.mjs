@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fetchPublicFeaturedProducts } from "../public/assets/featured-products.mjs";
+
+const storefrontHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const featuredCss = readFileSync(new URL("../public/assets/catalog-featured-products.css", import.meta.url), "utf8");
+const storeScript = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+
+test("featured lookup is global, ignores active filters and stops at the first regular product page", async () => {
+  const pages = new Map([
+    [1, {
+      pages: 4,
+      products: Array.from({ length: 12 }, (_, index) => ({
+        id: "featured-" + (index + 1), isFeatured: true,
+      })),
+    }],
+    [2, {
+      pages: 4,
+      products: [
+        { id: "featured-13", isFeatured: true },
+        { id: "featured-14", isFeatured: true },
+        ...Array.from({ length: 10 }, (_, index) => ({
+          id: "regular-" + (index + 1), isFeatured: false,
+        })),
+      ],
+    }],
+    [3, { pages: 4, products: [{ id: "featured-too-late", isFeatured: true }] }],
+  ]);
+  const requestedPages = [];
+  const featured = await fetchPublicFeaturedProducts(async path => {
+    const url = new URL(path, "https://preview.example");
+    assert.equal(url.pathname, "/api/catalog");
+    assert.deepEqual([...url.searchParams.keys()].sort(), ["locale", "page"]);
+    requestedPages.push(Number(url.searchParams.get("page")));
+    return pages.get(Number(url.searchParams.get("page")));
+  });
+
+  assert.deepEqual(requestedPages, [1, 2]);
+  assert.equal(featured.length, 14);
+  assert.equal(featured.some(product => product.id.startsWith("regular-")), false);
+  assert.deepEqual(featured.map(product => product.id).slice(-2), ["featured-13", "featured-14"]);
+});
+
+test("featured lookup returns an empty list when no public product is highlighted", async () => {
+  let requestCount = 0;
+  const featured = await fetchPublicFeaturedProducts(async () => {
+    requestCount += 1;
+    return {
+      pages: 3,
+      products: [{ id: "regular-1", isFeatured: false }],
+    };
+  });
+  assert.deepEqual(featured, []);
+  assert.equal(requestCount, 1);
+});
+
+test("featured products remain a separate section after the brand Hero and before the catalog", () => {
+  const heroIndex = storefrontHtml.indexOf('<section class="hero hero-image hero-brand" id="inicio"');
+  const featuredIndex = storefrontHtml.indexOf('id="featured-products-section"');
+  const catalogIndex = storefrontHtml.indexOf('<section class="catalog-section" id="catalogo">');
+  assert.ok(heroIndex >= 0 && featuredIndex > heroIndex && catalogIndex > featuredIndex);
+  assert.ok(storefrontHtml.includes('id="featured-products-grid"'));
+  assert.ok(storefrontHtml.includes('featured-products-section" aria-labelledby="featured-products-title" hidden'));
+  assert.match(storeScript, /fetchPublicFeaturedProducts\(request\)/u);
+  assert.match(storeScript, /product\.isFeatured === true/u);
+});
+
+test("featured rail has a four-column desktop grid and a touch-scroll carousel on mobile", () => {
+  assert.match(featuredCss, /grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/u);
+  assert.match(featuredCss, /grid-auto-flow:\s*column/u);
+  assert.match(featuredCss, /overflow-x:\s*auto/u);
+  assert.match(featuredCss, /scroll-snap-type:\s*x mandatory/u);
+  assert.match(featuredCss, /@media\(prefers-reduced-motion:reduce\)/u);
+});
