@@ -25,11 +25,9 @@ function formatMoney(value, currency) {
 }
 
 async function api(path) {
-  const cleanPath = String(path).replace(/^\/?api\//u, "");
-  const endpoint = new URL(cleanPath, API_ROOT);
+  const endpoint = new URL(String(path).replace(/^\\//u, ""), API_ROOT);
   const token = readAdminSessionToken();
   const response = await fetch(endpoint, {
-    cache: "no-store",
     method: "GET",
     credentials: "include",
     headers: {
