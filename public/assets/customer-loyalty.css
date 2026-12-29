@@ -19,7 +19,7 @@
   color: #F0D98B;
   font-size: 15px;
 }
-.customer-loyalty-reminders__heading p {
+.customer-loyalty-reminders__heading > div > p:last-child {
   margin: 0;
   color: #C8B9BF;
   font-size: 12px;
