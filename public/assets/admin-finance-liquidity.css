@@ -177,10 +177,27 @@
     grid-template-columns: minmax(92px, 112px) minmax(0, 1fr);
     gap: 12px;
   }
+  .admin-body .finance-liquidity-chart-unavailable { width: min(100%, 108px); }
   .admin-body .finance-liquidity-pie {
     width: min(100%, 108px);
   }
   .admin-body .finance-liquidity-legend__item strong {
     font-size: 12px;
   }
+}
+
+.admin-body .finance-liquidity-chart-unavailable {
+  width: min(100%, 144px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border: 1px dashed rgba(205, 180, 119, .38);
+  border-radius: 50%;
+  background: repeating-linear-gradient(135deg, rgba(205, 180, 119, .08) 0 8px, rgba(111, 36, 56, .12) 8px 16px);
+  color: #D0C5C0;
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: center;
 }
