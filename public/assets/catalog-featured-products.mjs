@@ -43,3 +43,50 @@ export async function fetchPublicFeaturedProducts(request, { locale = "es" } = {
 
   return [...featuredById.values()];
 }
+
+/**
+ * Explicit, read-only visual fixture for the isolated Cloudflare preview.
+ * It borrows real public perfume records and changes isFeatured only on
+ * in-memory copies; no API write or product mutation is performed.
+ *
+ * Enable with ?featuredPreviewDemo=1. Never runs on a normal catalog visit.
+ */
+export async function fetchPreviewFeaturedProducts(request, {
+  locale = "es",
+  limit = 4,
+  maxPages = 4,
+} = {}) {
+  if (typeof request !== "function") {
+    throw new TypeError("A public catalogue request function is required");
+  }
+
+  const selected = [];
+  const seen = new Set();
+  let pages = 1;
+
+  for (let page = 1; page <= pages && page <= maxPages && selected.length < limit; page += 1) {
+    const params = new URLSearchParams({ page: String(page), locale });
+    const result = await request("/api/catalog?" + params.toString());
+    if (!result || !Array.isArray(result.products)) {
+      throw new TypeError("The public catalogue returned an invalid products list");
+    }
+    const reportedPages = Number(result.pages);
+    pages = Number.isInteger(reportedPages) && reportedPages > 0 ? reportedPages : page;
+
+    for (const product of result.products) {
+      const id = String(product?.id ?? product?.slug ?? "").trim();
+      const isPerfume = product?.productType === "perfume" ||
+        String(product?.categoryName || "").trim().toLocaleLowerCase(locale) === "perfumes";
+      const hasPhoto = Array.isArray(product?.images) && product.images.some(image =>
+        typeof image === "string" ? image.trim() : Boolean(image?.path || image?.transparentPath)
+      );
+      const isPubliclyOrderable = product?.availability !== "out_of_stock";
+      if (!id || seen.has(id) || !isPerfume || !hasPhoto || !isPubliclyOrderable) continue;
+      seen.add(id);
+      selected.push({ ...product, isFeatured: true });
+      if (selected.length >= limit) break;
+    }
+  }
+
+  return selected;
+}
