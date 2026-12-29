@@ -4,9 +4,14 @@ export function generateCustomerCode({ cryptoProvider = globalThis.crypto } = {}
   if (!cryptoProvider || typeof cryptoProvider.getRandomValues !== "function") {
     throw new Error("No hay un generador criptográfico seguro disponible.");
   }
+  const rejectionLimit = Math.floor(0x1_0000_0000 / 1_000_000) * 1_000_000;
   const values = new Uint32Array(1);
-  cryptoProvider.getRandomValues(values);
-  return "JB-" + String(values[0] % 1_000_000).padStart(6, "0");
+  let randomValue;
+  do {
+    cryptoProvider.getRandomValues(values);
+    randomValue = values[0];
+  } while (randomValue >= rejectionLimit);
+  return "JB-" + String(randomValue % 1_000_000).padStart(6, "0");
 }
 
 export function isValidCustomerCode(value) {
