@@ -4823,7 +4823,7 @@ function renderCustomerLoyaltyReminders() {
     const stageLabel = expired ? "Continuidad vencida" : "Recordatorio de " + stage + " días";
     const daysLabel = daysInactive + (daysInactive === 1 ? " día" : " días") + " sin compra";
     const detail = expired
-      ? "Se alcanzó el plazo de 90 días. El progreso pendiente de sellos queda vencido según la regla del programa."
+      ? "Se alcanzó el plazo de 90 días. Corresponde reiniciar la continuidad de los sellos pendientes; el código y el historial se conservan."
       : daysLabel + " · " + (90 - daysInactive) + " días restantes del período";
     let action = '<span class="customer-loyalty-reminder__identity"><small>Sin teléfono para WhatsApp</small></span>';
     if (!expired) {
