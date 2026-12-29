@@ -25,6 +25,8 @@ test("liquidity chart keeps currencies separate and labels ledger limitations", 
   assert.match(liquidityModule, /currency/u);
   assert.match(liquidityModule, /cashPercent/u);
   assert.match(liquidityModule, /bankPercent/u);
+  assert.match(liquidityModule, /Saldo de caja/u);
+  assert.match(liquidityModule, /Saldo bancario/u);
   assert.match(adminMarkup, /no se suma porque aún no existe una ubicación independiente registrada/u);
   assert.match(liquidityCss, /conic-gradient/u);
   assert.match(liquidityCss, /max-width: 520px/u);

@@ -75,7 +75,7 @@ function renderCurrencyCard(currency, cashAmount, bankAmount, accounts, session)
   const cashShare = total > 0 ? (cashAmount / total) * 100 : 0;
   const cashPercent = total > 0 ? cashShare : 0;
   const bankPercent = total > 0 ? 100 - cashShare : 0;
-  const cashLabel = session?.status === "closed" ? "Último efectivo contado" : "Efectivo esperado en caja";
+  const cashLabel = session?.status === "closed" ? "Último arqueo de caja" : "Saldo esperado de caja";
   const accountRows = (accounts ?? [])
     .filter(account => account?.isActive !== false && String(account?.currency ?? "").toUpperCase() === currency)
     .map(account => '<li><span>' + escapeHtml(account.bankName + " · " + account.accountAlias) +
@@ -86,7 +86,7 @@ function renderCurrencyCard(currency, cashAmount, bankAmount, accounts, session)
     ? '--cash-share:' + cashShare.toFixed(3) + '%'
     : '--cash-share:0%';
   const chartAria = total > 0
-    ? 'Distribución de ' + currency + ': efectivo físico ' + cashPercent.toFixed(1) +
+    ? 'Distribución de ' + currency + ': saldo de caja registrado ' + cashPercent.toFixed(1) +
       ' por ciento y bancos ' + bankPercent.toFixed(1) + ' por ciento'
     : 'No hay saldos registrados para ' + currency;
 
@@ -99,10 +99,10 @@ function renderCurrencyCard(currency, cashAmount, bankAmount, accounts, session)
         escapeHtml(chartAria) + '"></div>' +
       '<div class="finance-liquidity-legend">' +
         '<div class="finance-liquidity-legend__item"><span class="finance-liquidity-swatch is-cash"></span>' +
-          '<div><span>Efectivo físico</span><strong>' + escapeHtml(formatMoney(cashAmount, currency)) +
+          '<div><span>Saldo de caja</span><strong>' + escapeHtml(formatMoney(cashAmount, currency)) +
           '</strong><small>' + cashPercent.toFixed(1) + '%</small></div></div>' +
         '<div class="finance-liquidity-legend__item"><span class="finance-liquidity-swatch is-bank"></span>' +
-          '<div><span>Bancos / tarjeta</span><strong>' + escapeHtml(formatMoney(bankAmount, currency)) +
+          '<div><span>Saldo bancario</span><strong>' + escapeHtml(formatMoney(bankAmount, currency)) +
           '</strong><small>' + bankPercent.toFixed(1) + '%</small></div></div>' +
       '</div>' +
     '</div>' +
