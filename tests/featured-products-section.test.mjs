@@ -55,6 +55,52 @@ test("featured lookup returns an empty list when no public product is highlighte
   assert.equal(requestCount, 1);
 });
 
+test("preview demo borrows real public perfume records only when explicitly requested", async () => {
+  const previousLocation = globalThis.location;
+  globalThis.location = { search: "?featuredPreviewDemo=1" };
+  const requestedPages = [];
+  const sourceProducts = [
+    { id: "designer-1", slug: "designer-1", productType: "perfume", categoryName: "Perfumes", availability: "available", images: [{ path: "/media/one.webp" }], isFeatured: false },
+    { id: "body-mist-1", productType: "body_mist", categoryName: "Body Mist", availability: "available", images: [{ path: "/media/mist.webp" }], isFeatured: false },
+    { id: "no-photo-1", productType: "perfume", categoryName: "Perfumes", availability: "available", images: [], isFeatured: false },
+    { id: "sold-out-1", productType: "perfume", categoryName: "Perfumes", availability: "out_of_stock", images: [{ path: "/media/sold.webp" }], isFeatured: false },
+    { id: "niche-1", slug: "niche-1", productType: "perfume", categoryName: "Perfumes", availability: "on_order", images: [{ path: "/media/two.webp" }], isFeatured: false },
+  ];
+  try {
+    const featured = await fetchPublicFeaturedProducts(async path => {
+      const url = new URL(path, "https://preview.example");
+      requestedPages.push(Number(url.searchParams.get("page")));
+      return { pages: 1, products: sourceProducts };
+    });
+    assert.deepEqual(requestedPages, [1, 1]);
+    assert.deepEqual(featured.map(product => product.id), ["designer-1", "niche-1"]);
+    assert.ok(featured.every(product => product.isFeatured === true));
+    assert.ok(sourceProducts.every(product => product.isFeatured === false), "source catalog objects must remain unchanged");
+  } finally {
+    if (previousLocation === undefined) delete globalThis.location;
+    else globalThis.location = previousLocation;
+  }
+});
+
+test("preview demo remains disabled without the explicit query flag", async () => {
+  const previousLocation = globalThis.location;
+  delete globalThis.location;
+  let requestCount = 0;
+  try {
+    const featured = await fetchPublicFeaturedProducts(async () => {
+      requestCount += 1;
+      return {
+        pages: 1,
+        products: [{ id: "regular-1", productType: "perfume", categoryName: "Perfumes", availability: "available", images: [{ path: "/media/one.webp" }], isFeatured: false }],
+      };
+    });
+    assert.deepEqual(featured, []);
+    assert.equal(requestCount, 1);
+  } finally {
+    if (previousLocation !== undefined) globalThis.location = previousLocation;
+  }
+});
+
 test("featured products remain a separate section after the brand Hero and before the catalog", () => {
   const heroIndex = storefrontHtml.indexOf('<section class="hero hero-image hero-brand" id="inicio"');
   const featuredIndex = storefrontHtml.indexOf('id="featured-products-section"');
@@ -67,16 +113,16 @@ test("featured products remain a separate section after the brand Hero and befor
 });
 
 test("featured rail has a four-column desktop grid and a touch-scroll carousel on mobile", () => {
-  assert.match(featuredCss, /grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/u);
-  assert.match(featuredCss, /grid-auto-flow:\s*column/u);
-  assert.match(featuredCss, /overflow-x:\s*auto/u);
-  assert.match(featuredCss, /scroll-snap-type:\s*x mandatory/u);
-  assert.match(featuredCss, /@media\(prefers-reduced-motion:reduce\)/u);
+  assert.match(featuredCss, /grid-template-columns:\\s*repeat\\(4,minmax\\(0,1fr)\\)/u);
+  assert.match(featuredCss, /grid-auto-flow:\\s*column/u);
+  assert.match(featuredCss, /overflow-x:\\s*auto/u);
+  assert.match(featuredCss, /scroll-snap-type:\\s*x mandatory/u);
+  assert.match(featuredCss, /@media\\(prefers-reduced-motion:reduce\\)/u);
 });
 
 test("featured rail resolves before catalog rendering to prevent late layout shifts during history restoration", () => {
   const start = storeScript.indexOf("async function loadCatalog(");
-  const end = storeScript.indexOf("\n}", start);
+  const end = storeScript.indexOf("\\n}", start);
   const loadCatalog = storeScript.slice(start, end);
   const featuredReady = loadCatalog.indexOf("await loadFeaturedProductsOnce();");
   const catalogRequest = loadCatalog.indexOf("const data = await request");
