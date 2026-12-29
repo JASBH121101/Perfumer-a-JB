@@ -4825,11 +4825,11 @@ function renderCustomerLoyaltyReminders() {
     const stageLabel = expired ? "Continuidad vencida" : "Recordatorio de " + stage + " días";
     const daysLabel = daysInactive + (daysInactive === 1 ? " día" : " días") + " sin compra";
     const detail = expired
-      ? "Se alcanzó el plazo de 90 días. Corresponde reiniciar la continuidad de los sellos pendientes; el código y el historial se conservan."
+      ? "Se alcanzó el plazo de 90 días. Corresponde reiniciar la continuidad de los sellos pendientes; el código, el historial y los premios ya ganados se conservan."
       : daysLabel + " · " + (90 - daysInactive) + " días restantes del período";
     let action = '<span class="customer-loyalty-reminder__identity"><small>Sin teléfono para WhatsApp</small></span>';
     if (!expired) {
-      const url = buildWhatsAppDraftUrl(customer.phone, buildCustomerReminderMessage(customer, stage));
+      const url = buildWhatsAppDraftUrl(customer.phone, buildCustomerReminderMessage(customer, stage, daysInactive));
       if (url) {
         action = '<a class="customer-loyalty-reminder__action" href="' + escapeHtml(url) +
           '" target="_blank" rel="noopener noreferrer">Preparar WhatsApp</a>';
