@@ -3,6 +3,7 @@ import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowTh
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { normalizeProductTemplateDefinition } from "../domain/product-template-registry.mjs";
 import { normalizeCatalogDepartmentId } from "../domain/catalog-departments.mjs";
+import { generateCustomerCode } from "../domain/customer-codes.mjs";
 import { parseJson, asBoolean } from "./postgres-catalog-mappers.mjs";
 import * as catalogOperations from "./postgres-catalog-operations.mjs";
 import * as salesOperations from "./postgres-sales-operations.mjs";
@@ -15,12 +16,13 @@ import * as inventoryOperations from "./postgres-inventory-operations.mjs";
  * All external values are supplied as prepared-statement bindings.
  */
 export class PostgresCatalogRepository {
-  constructor(database, { clock = () => new Date() } = {}) {
+  constructor(database, { clock = () => new Date(), customerCodeFactory = generateCustomerCode } = {}) {
     if (!database || typeof database.prepare !== "function" || typeof database.batch !== "function") {
       throw new TypeError("A PostgreSQL database adapter is required");
     }
     this.db = database;
     this.clock = clock;
+    this.customerCodeFactory = customerCodeFactory;
   }
 
   async queryAll(sql, values = []) {
@@ -428,9 +430,11 @@ export class PostgresCatalogRepository {
 
   async listCustomers() {
     const rows = await this.queryAll(
-      `SELECT id, full_name, phone, email, notes, is_active, created_at, updated_at
-       FROM customers
-       ORDER BY is_active DESC, lower(full_name) ASC, id ASC`,
+      `SELECT c.id, c.full_name, c.phone, c.email, c.notes, c.is_active,
+         c.customer_code, c.created_at, c.updated_at,
+         (SELECT MAX(so.sold_at) FROM sales_orders so WHERE so.customer_id = c.id) AS last_purchase_at
+       FROM customers c
+       ORDER BY c.is_active DESC, lower(c.full_name) ASC, c.id ASC`,
     );
     return rows.map(row => ({
       id: String(row.id),
@@ -438,6 +442,8 @@ export class PostgresCatalogRepository {
       phone: String(row.phone ?? ""),
       email: String(row.email ?? ""),
       notes: String(row.notes ?? ""),
+      customerCode: String(row.customer_code ?? ""),
+      lastPurchaseAt: row.last_purchase_at == null ? null : String(row.last_purchase_at),
       isActive: asBoolean(row.is_active),
       createdAt: String(row.created_at ?? ""),
       updatedAt: String(row.updated_at ?? ""),
@@ -450,34 +456,52 @@ export class PostgresCatalogRepository {
     }
     const nowValue = this.clock();
     const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
-    await this.queryRun(`
-      INSERT INTO customers
-        (id, full_name, phone, email, notes, is_active, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        full_name = excluded.full_name,
-        phone = excluded.phone,
-        email = excluded.email,
-        notes = excluded.notes,
-        is_active = excluded.is_active,
-        updated_at = excluded.updated_at
-    `, [
-      String(customer.id), String(customer.fullName), String(customer.phone ?? ""),
-      String(customer.email ?? ""), String(customer.notes ?? ""),
-      customer.isActive === false ? 0 : 1, now, now,
-    ]);
-    return (await this.listCustomers()).find(item => item.id === String(customer.id)) ?? null;
-  }
-
-  async setCustomerActive(customerId, isActive) {
-    if (typeof isActive !== "boolean") throw new TypeError("Customer active state must be boolean");
-    const nowValue = this.clock();
-    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
-    await this.queryRun(
-      "UPDATE customers SET is_active = ?, updated_at = ? WHERE id = ?",
-      [isActive ? 1 : 0, now, String(customerId)],
+    const id = String(customer.id);
+    const existing = await this.queryFirst(
+      "SELECT id, customer_code FROM customers WHERE id = ?",
+      [id],
     );
-    return (await this.listCustomers()).find(item => item.id === String(customerId)) ?? null;
+    const values = [
+      String(customer.fullName), String(customer.phone ?? ""),
+      String(customer.email ?? ""), String(customer.notes ?? ""),
+      customer.isActive === false ? 0 : 1, now,
+    ];
+
+    if (existing) {
+      // Customer codes are immutable: profile edits never replace or release them.
+      await this.queryRun(`
+        UPDATE customers SET
+          full_name = ?, phone = ?, email = ?, notes = ?, is_active = ?, updated_at = ?
+        WHERE id = ?
+      `, [...values, id]);
+    } else {
+      let inserted = false;
+      for (let attempt = 0; attempt < 25 && !inserted; attempt += 1) {
+        const code = String(this.customerCodeFactory()).toUpperCase();
+        if (!/^JB-[0-9]{6}$/u.test(code)) {
+          throw new TypeError("El generador produjo un código de cliente inválido.");
+        }
+        try {
+          await this.queryRun(`
+            INSERT INTO customers
+              (id, full_name, phone, email, notes, is_active, customer_code, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `, [id, ...values.slice(0, 5), code, now, now]);
+          inserted = true;
+        } catch (error) {
+          const collision = await this.queryFirst(
+            "SELECT id FROM customers WHERE customer_code = ?",
+            [code],
+          );
+          if (!collision) throw error;
+        }
+      }
+      if (!inserted) {
+        throw new Error("No fue posible generar un código único para el cliente. Intentá nuevamente.");
+      }
+    }
+
+    return (await this.listCustomers()).find(item => item.id === id) ?? null;
   }
 
   async listBusinessContacts() {
