@@ -1208,7 +1208,8 @@ function renderCatalogSkeletons() {
 }
 
 async function loadCatalog({ preserveHistoryScroll = false } = {}) {
-  void loadFeaturedProductsOnce();
+  // Resolve the one-time promotional rail before the catalog establishes its scroll geometry.
+  await loadFeaturedProductsOnce();
   catalogAbortController?.abort();
   const controller = new AbortController();
   catalogAbortController = controller;
