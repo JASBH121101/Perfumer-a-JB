@@ -4,6 +4,7 @@ import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, rankJbaeEvid
 import { createJbaeResearchCache, isJbaeResearchCacheReusable } from "./jbae-research-cache.mjs?v=20261217-indexeddb-b2-v2";
 import { initializeAdminProductDuplicateAdvisor } from "./admin-product-duplicate-advisor.mjs?v=20261221-jb-collection-adapt-v1";
 import { filterCreditAccounts, groupCreditOrdersByCustomer } from "./credit-portfolio.mjs?v=20261223-credit-accounts-v1";
+import { normalizeCustomerCodeSearch, getCustomerInactivityDays, getCustomerReminderStage, buildCustomerReminderMessage, buildWhatsAppDraftUrl } from "./customer-loyalty.mjs?v=20261228-customer-codes-reminders-v1";
 
 const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 
@@ -4792,10 +4793,59 @@ async function openCustomerProfile(customerId) {
   }
 }
 $("#customer-profile-close")?.addEventListener("click",()=>closeAdminInlineOperation($("#customer-profile-dialog")));
+function renderCustomerLoyaltyReminders() {
+  const list = $("#customer-loyalty-reminders-list");
+  if (!list) return;
+  const summary = $("#customer-loyalty-reminders-summary");
+  const now = new Date();
+  const entries = customers
+    .filter(customer => customer.isActive && customer.lastPurchaseAt)
+    .map(customer => ({
+      customer,
+      daysInactive: getCustomerInactivityDays(customer.lastPurchaseAt, now),
+    }))
+    .filter(item => item.daysInactive !== null)
+    .map(item => ({ ...item, stage: getCustomerReminderStage(item.daysInactive) }))
+    .filter(item => item.stage)
+    .sort((a, b) => b.daysInactive - a.daysInactive || String(a.customer.fullName).localeCompare(String(b.customer.fullName), "es-NI"));
+  const counts = Object.fromEntries(["30", "60", "75", "expired"].map(stage => [
+    stage, entries.filter(item => item.stage === stage).length,
+  ]));
+  if (summary) {
+    summary.textContent = "30 días: " + counts["30"] + " · 60 días: " + counts["60"] +
+      " · 75 días: " + counts["75"] + " · 90+: " + counts.expired;
+  }
+  list.innerHTML = entries.map(({ customer, daysInactive, stage }) => {
+    const code = escapeHtml(customer.customerCode || "Código pendiente");
+    const name = escapeHtml(customer.fullName || "Cliente");
+    const phone = escapeHtml(customer.phone || "Sin teléfono registrado");
+    const expired = stage === "expired";
+    const stageLabel = expired ? "Continuidad vencida" : "Recordatorio de " + stage + " días";
+    const daysLabel = daysInactive + (daysInactive === 1 ? " día" : " días") + " sin compra";
+    const detail = expired
+      ? "Se alcanzó el plazo de 90 días. El progreso pendiente de sellos queda vencido según la regla del programa."
+      : daysLabel + " · " + (90 - daysInactive) + " días restantes del período";
+    let action = '<span class="customer-loyalty-reminder__identity"><small>Sin teléfono para WhatsApp</small></span>';
+    if (!expired) {
+      const url = buildWhatsAppDraftUrl(customer.phone, buildCustomerReminderMessage(customer, stage));
+      if (url) {
+        action = '<a class="customer-loyalty-reminder__action" href="' + escapeHtml(url) +
+          '" target="_blank" rel="noopener noreferrer">Preparar WhatsApp</a>';
+      }
+    }
+    return '<li class="customer-loyalty-reminder' + (expired ? ' customer-loyalty-reminder__expired' : '') + '">' +
+      '<span class="customer-loyalty-reminder__identity"><strong>' + name + ' · ' + code + '</strong>' +
+      '<small class="customer-loyalty-reminder__stage">' + stageLabel + '</small><small>' + escapeHtml(detail) +
+      '</small><small>' + phone + '</small></span>' + action + '</li>';
+  }).join("") || '<li class="muted">No hay recordatorios pendientes. Los avisos aparecen a partir de 30 días sin compras registradas.</li>';
+}
+
 function renderCustomers() {
   const list = $("#customers-list");
   if (!list) return;
-  const search = normalizeProductSearch($("#customers-search")?.value || "");
+  const rawSearch = $("#customers-search")?.value || "";
+  const search = normalizeProductSearch(rawSearch);
+  const codeSearch = normalizeCustomerCodeSearch(rawSearch);
   const statusFilter = $("#customers-status-filter")?.value || "all";
   const sort = $("#customers-sort")?.value || "name-asc";
   const collator = new Intl.Collator("es-NI", { sensitivity: "base", numeric: true });
@@ -4803,7 +4853,12 @@ function renderCustomers() {
     if (statusFilter === "active" && !customer.isActive) return false;
     if (statusFilter === "inactive" && customer.isActive) return false;
     const searchText = [customer.fullName, customer.phone, customer.email].map(normalizeProductSearch).join(" ");
-    return !search || searchText.includes(search);
+    const code = normalizeCustomerCodeSearch(customer.customerCode);
+    const codeWithoutPrefix = code.replace(/^JB/u, "");
+    const phoneDigits = String(customer.phone ?? "").replace(/\\D/gu, "");
+    const codeMatch = Boolean(codeSearch) && (code.includes(codeSearch) || codeWithoutPrefix.includes(codeSearch));
+    const phoneMatch = Boolean(codeSearch) && phoneDigits.includes(codeSearch);
+    return !search || searchText.includes(search) || codeMatch || phoneMatch;
   }).sort((a, b) => collator.compare(a.fullName || "", b.fullName || "") * (sort === "name-desc" ? -1 : 1));
   const summary = $("#customers-list-summary");
   if (summary) summary.textContent = rows.length === customers.length && !search && statusFilter === "all"
@@ -4812,6 +4867,7 @@ function renderCustomers() {
   list.innerHTML = rows.map(customer => {
     const contact = [customer.phone, customer.email].filter(Boolean).join(" · ") || "Sin teléfono ni correo";
     return '<li class="credits-customer-row"><span class="credits-customer-identity"><strong>' + escapeHtml(customer.fullName) + '</strong>' +
+      '<small class="credits-customer-code">' + escapeHtml(customer.customerCode || "Código pendiente") + '</small>' +
       '<small>' + escapeHtml(contact) + '</small><small class="credits-customer-status ' + (customer.isActive ? "is-active" : "is-inactive") + '">' + (customer.isActive ? "Activo" : "Inactivo") + '</small></span>' +
       '<span class="credits-customer-actions"><button type="button" data-customer-profile="' + escapeHtml(customer.id) + '">Expediente</button><button type="button" data-edit-customer="' + escapeHtml(customer.id) + '">Editar</button>' +
       '<button type="button" data-toggle-customer="' + escapeHtml(customer.id) + '" data-next-active="' + (customer.isActive ? "false" : "true") + '">' + (customer.isActive ? "Desactivar" : "Reactivar") + '</button></span></li>';
@@ -4825,6 +4881,7 @@ function renderCustomers() {
   list.querySelectorAll("[data-toggle-customer]").forEach(button => {
     button.addEventListener("click", () => { void setCustomerActive(button.dataset.toggleCustomer, button.dataset.nextActive === "true"); });
   });
+  renderCustomerLoyaltyReminders();
 }
 async function refreshCustomers() {
   const result = await api("/api/admin/customers");
