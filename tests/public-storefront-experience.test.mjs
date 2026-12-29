@@ -529,7 +529,8 @@ test("product detail isolates scroll chaining and persists catalog/product histo
   assert.match(store, /history\.scrollRestoration = "manual"/u);
   assert.match(historyNavigation, /jbCatalogScrollY/u);
   assert.match(historyNavigation, /jbProductScrollY/u);
-  assert.match(store, /function restoreCatalogScrollAfterLayout\(fallback = 0\)[\\s\\S]*requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => restoreCatalogScrollFromHistory\(fallback\)\)\)/u);
+  assert.ok(store.includes("function restoreCatalogScrollAfterLayout(fallback = 0)"));
+  assert.ok(store.includes("requestAnimationFrame(() => requestAnimationFrame(() => restoreCatalogScrollFromHistory(fallback)))"));
   assert.match(store, /restoreCatalogScrollAfterLayout\(\)/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
   assert.match(historyNavigation, /root\.style\.scrollBehavior = "auto"/u);
