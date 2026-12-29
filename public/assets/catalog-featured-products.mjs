@@ -42,8 +42,11 @@ export async function fetchPublicFeaturedProducts(request, { locale = "es" } = {
   }
 
   const featured = [...featuredById.values()];
-  const previewDemoEnabled = new URLSearchParams(globalThis.location?.search || "")
-    .get("featuredPreviewDemo") === "1";
+  const previewHostname = String(globalThis.location?.hostname ?? "").trim().toLowerCase();
+  const isCloudflarePreviewHost = previewHostname.endsWith(".perfumeria-jb.pages.dev") &&
+    previewHostname !== "perfumeria-jb.pages.dev";
+  const previewDemoEnabled = isCloudflarePreviewHost &&
+    new URLSearchParams(globalThis.location?.search || "").get("featuredPreviewDemo") === "1";
 
   // The fallback is explicitly opt-in and is only a visual fixture. It never
   // changes database records, Admin state, inventory or the production catalog.
@@ -59,7 +62,7 @@ export async function fetchPublicFeaturedProducts(request, { locale = "es" } = {
  * It borrows real public perfume records and changes isFeatured only on
  * in-memory copies; no API write or product mutation is performed.
  *
- * Enable with ?featuredPreviewDemo=1. Never runs on a normal catalog visit.
+ * Enable with ?featuredPreviewDemo=1 on a non-production *.perfumeria-jb.pages.dev preview hostname only.
  */
 export async function fetchPreviewFeaturedProducts(request, {
   locale = "es",

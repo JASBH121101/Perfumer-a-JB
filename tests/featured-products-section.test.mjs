@@ -54,7 +54,7 @@ test("featured lookup returns an empty list when no public product is highlighte
 
 test("preview demo borrows real public perfume records only when explicitly requested", async () => {
   const previousLocation = globalThis.location;
-  globalThis.location = { search: "?featuredPreviewDemo=1" };
+  globalThis.location = { hostname: "82e1a0fd.perfumeria-jb.pages.dev", search: "?featuredPreviewDemo=1" };
   const requestedPages = [];
   const sourceProducts = [
     { id: "designer-1", slug: "designer-1", productType: "perfume", categoryName: "Perfumes", availability: "available", images: [{ path: "/media/one.webp" }], isFeatured: false },
@@ -73,6 +73,29 @@ test("preview demo borrows real public perfume records only when explicitly requ
     assert.deepEqual(featured.map(product => product.id), ["designer-1", "niche-1"]);
     assert.ok(featured.every(product => product.isFeatured === true));
     assert.ok(sourceProducts.every(product => product.isFeatured === false), "source catalog objects must remain unchanged");
+  } finally {
+    if (previousLocation === undefined) delete globalThis.location;
+    else globalThis.location = previousLocation;
+  }
+});
+
+
+test("featured preview demo stays disabled on the production Pages hostname even with the query flag", async () => {
+  const previousLocation = globalThis.location;
+  globalThis.location = { hostname: "perfumeria-jb.pages.dev", search: "?featuredPreviewDemo=1" };
+  try {
+    const featured = await fetchPublicFeaturedProducts(async () => ({
+      pages: 1,
+      products: [{
+        id: "regular-production",
+        productType: "perfume",
+        categoryName: "Perfumes",
+        availability: "available",
+        images: [{ path: "/media/production.webp" }],
+        isFeatured: false,
+      }],
+    }));
+    assert.deepEqual(featured, []);
   } finally {
     if (previousLocation === undefined) delete globalThis.location;
     else globalThis.location = previousLocation;

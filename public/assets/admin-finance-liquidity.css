@@ -1,0 +1,186 @@
+.admin-body .finance-liquidity-panel {
+  margin: 14px 0;
+  padding: 16px 18px;
+  border: 1px solid rgba(189, 166, 111, .25);
+  background: linear-gradient(145deg, rgba(31, 25, 27, .98), rgba(18, 18, 18, .98));
+  color: #F5EFE9;
+}
+.admin-body .finance-liquidity-panel > .card-heading {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-body .finance-liquidity-panel h2,
+.admin-body .finance-liquidity-panel h3 {
+  color: #F5EFE9;
+}
+.admin-body .finance-liquidity-panel .eyebrow {
+  color: #CDB477;
+  letter-spacing: .16em;
+}
+.admin-body .finance-liquidity-panel .muted {
+  color: #BEB4B0;
+}
+.admin-body .finance-liquidity-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.admin-body .finance-liquidity-currency {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(205, 180, 119, .2);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .025);
+}
+.admin-body .finance-liquidity-currency__heading h3 {
+  margin: 2px 0 3px;
+  font-size: clamp(21px, 3vw, 27px);
+  font-variant-numeric: tabular-nums;
+}
+.admin-body .finance-liquidity-currency__heading small {
+  display: block;
+  font-size: 11px;
+}
+.admin-body .finance-liquidity-currency__body {
+  display: grid;
+  grid-template-columns: minmax(112px, 150px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin: 14px 0;
+}
+.admin-body .finance-liquidity-pie {
+  width: min(100%, 144px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 50%;
+  background: conic-gradient(#CDB477 0 var(--cash-share), #6F2438 var(--cash-share) 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+}
+.admin-body .finance-liquidity-legend {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.admin-body .finance-liquidity-legend__item {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+}
+.admin-body .finance-liquidity-swatch {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border-radius: 2px;
+}
+.admin-body .finance-liquidity-swatch.is-cash {
+  background: #CDB477;
+}
+.admin-body .finance-liquidity-swatch.is-bank {
+  background: #6F2438;
+}
+.admin-body .finance-liquidity-legend__item div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.admin-body .finance-liquidity-legend__item span:not(.finance-liquidity-swatch) {
+  color: #D0C5C0;
+  font-size: 11px;
+}
+.admin-body .finance-liquidity-legend__item strong {
+  color: #F5EFE9;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.admin-body .finance-liquidity-legend__item small {
+  color: #BDA66F;
+  font-size: 10px;
+}
+.admin-body .finance-liquidity-details {
+  display: grid;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(205, 180, 119, .14);
+}
+.admin-body .finance-liquidity-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.admin-body .finance-liquidity-details span {
+  color: #BEB4B0;
+}
+.admin-body .finance-liquidity-details strong {
+  color: #F5EFE9;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.admin-body .finance-liquidity-account-details {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(205, 180, 119, .12);
+  color: #E4D5B7;
+  font-size: 11px;
+}
+.admin-body .finance-liquidity-account-details summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.admin-body .finance-liquidity-account-details ul {
+  display: grid;
+  gap: 7px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-body .finance-liquidity-account-details li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.admin-body .finance-liquidity-account-details li span {
+  color: #BEB4B0;
+}
+.admin-body .finance-liquidity-account-details li strong {
+  color: #F5EFE9;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.admin-body .finance-liquidity-empty {
+  margin: 10px 0 0;
+  font-size: 11px;
+}
+.admin-body .finance-liquidity-disclaimer {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(205, 180, 119, .12);
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 520px) {
+  .admin-body .finance-liquidity-panel {
+    padding: 13px;
+  }
+  .admin-body .finance-liquidity-heading {
+    flex-wrap: wrap;
+  }
+  .admin-body .finance-liquidity-heading > button {
+    width: 100%;
+  }
+  .admin-body .finance-liquidity-currency__body {
+    grid-template-columns: minmax(92px, 112px) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .admin-body .finance-liquidity-pie {
+    width: min(100%, 108px);
+  }
+  .admin-body .finance-liquidity-legend__item strong {
+    font-size: 12px;
+  }
+}

@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1&lightbox-gestures=20261214-v1">
   <link rel="stylesheet" href="../assets/admin-full-page-views.css?v=20261225-full-page-views-v3">
   <link rel="stylesheet" href="../assets/admin-push-notifications.css?v=20261227-admin-push-v2">
+  <link rel="stylesheet" href="../assets/admin-finance-liquidity.css?v=20261229-liquidity-chart-v1">
   <script src="../assets/runtime-config.js"></script>
   <script defer src="../assets/admin-auth-watchdog.js?v=20261217-bootstrap-watchdog-v1"></script>
   <script defer src="../assets/admin-auth-ui.js?v=20261218-access-network-diagnostics-v3"></script>
@@ -773,6 +774,23 @@
           <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al resumen">← Resumen</button>
           <div><p class="eyebrow">FINANZAS</p><h2 id="home-finance-title">Ventas y finanzas</h2></div>
         </header>
+
+        <section id="finance-liquidity-panel" class="admin-card finance-liquidity-panel" aria-labelledby="finance-liquidity-title">
+          <div class="card-heading finance-liquidity-heading">
+            <div>
+              <p class="eyebrow">TESORERÍA · DISPONIBILIDAD</p>
+              <h2 id="finance-liquidity-title">Distribución del dinero</h2>
+              <p class="muted">Comparación de efectivo físico registrado contra saldos de cuentas bancarias.</p>
+            </div>
+            <button id="finance-liquidity-refresh" class="button button-outline" type="button">Actualizar</button>
+          </div>
+          <p id="finance-liquidity-status" class="muted" role="status" aria-live="polite">Consultando saldos registrados…</p>
+          <div id="finance-liquidity-content" class="finance-liquidity-content" aria-live="polite">
+            <p class="muted">Cargando distribución por moneda…</p>
+          </div>
+          <p class="muted finance-liquidity-disclaimer">El efectivo físico corresponde al saldo esperado de caja si la sesión sigue abierta, o al último arqueo si está cerrada. El dinero resguardado fuera de caja (por ejemplo, en casa) no se suma porque aún no existe una ubicación independiente registrada. Los bancos reflejan el libro de movimientos de la PWA, no una verificación automática contra la app bancaria. NIO y USD siempre se muestran por separado.</p>
+        </section>
+
 <section class="admin-card admin-home-credit-summary" aria-labelledby="admin-home-credit-title">
           <div class="admin-home-credit-copy">
             <p class="eyebrow">CLIENTES</p>
@@ -1689,6 +1707,7 @@
   <script type="module" src="../assets/admin-product-wizard.js?v=20261221-no-auto-keyboard-v1"></script>
   <script type="module" src="../assets/admin-passkeys.js?v=20261218-dual-rp-network-diagnostics-v5"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261221-lazy-account-options-v1&async-form-reset=20261221-v1"></script>
+<script type="module" src="../assets/admin-finance-liquidity.js?v=20261229-liquidity-chart-v1"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 <script type="module" src="../assets/admin-locations.js?v=20261221-inventory-write-permissions-v2"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261221-split-security-routes-rbac-v7"></script>
