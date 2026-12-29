@@ -3,7 +3,7 @@ import { normalizeProductTemplateDefinition } from "../domain/product-template-r
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 import { CATALOG_DEPARTMENTS } from "../domain/catalog-departments.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
-import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
+import { buildFragranceAdvice, buildSimilarFragranceAlternatives } from "../advisor/fragrance/advisor.mjs";
 import { buildCatalogCollectionIndex, resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
 import {
   createAdminCategory,
@@ -1341,6 +1341,42 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         categories,
         message: request?.message,
         primaryCurrency: settings?.primaryCurrency ?? "USD",
+      });
+    },
+
+
+    async recommendSimilarFragrances(reference) {
+      const productsPromise = typeof repository.listPublicAdvisorProducts === "function"
+        ? repository.listPublicAdvisorProducts()
+        : repository.listProducts();
+      const [products, categories, fieldDefinitions, settings] = await Promise.all([
+        productsPromise,
+        repository.listCategories(),
+        repository.listFieldDefinitions(),
+        repository.getCatalogSettings(),
+      ]);
+      const publicProducts = products.flatMap(product => {
+        const slug = typeof product.slug === "string" && product.slug.trim()
+          ? product.slug : String(product.id);
+        const projected = getPublicProductDetail({
+          products: [product],
+          categories,
+          fieldDefinitions,
+          slug,
+          photosEnabled: settings?.photosEnabled !== false,
+          locale: settings?.locale ?? "es",
+        });
+        return projected ? [{
+          ...projected,
+          categoryId: product.categoryId,
+          catalogCategoryId: projected.categoryId,
+        }] : [];
+      });
+      return buildSimilarFragranceAlternatives({
+        products: publicProducts,
+        reference,
+        minimumSimilarity: 60,
+        limit: 3,
       });
     },
 
