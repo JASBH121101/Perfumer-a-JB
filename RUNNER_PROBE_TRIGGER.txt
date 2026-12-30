@@ -1,1 +1,0 @@
-Temporary empty-scope trigger used only to request one ubuntu-24.04 runner allocation.
