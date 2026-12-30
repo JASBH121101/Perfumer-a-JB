@@ -305,6 +305,21 @@ export async function receivePurchaseOrder(orderId, receipt) {
       SET status = 'received', received_at = ?, updated_at = ?
       WHERE po.id = ? AND po.status = 'reserved'
         AND EXISTS (SELECT 1 FROM purchase_order_items i WHERE i.order_id = po.id)
+        AND (SELECT COUNT(*) FROM movement_ids) = (
+          SELECT COUNT(*) FROM purchase_order_items i WHERE i.order_id = po.id
+        )
+        AND (SELECT COUNT(DISTINCT m.purchase_item_id) FROM movement_ids m) = (
+          SELECT COUNT(*) FROM purchase_order_items i WHERE i.order_id = po.id
+        )
+        AND (SELECT COUNT(DISTINCT m.movement_id) FROM movement_ids m) = (
+          SELECT COUNT(*) FROM purchase_order_items i WHERE i.order_id = po.id
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM movement_ids m
+          LEFT JOIN purchase_order_items i ON i.id = m.purchase_item_id AND i.order_id = po.id
+          WHERE i.id IS NULL
+        )
         AND NOT EXISTS (
           SELECT 1
           FROM purchase_order_items i
@@ -334,33 +349,65 @@ export async function receivePurchaseOrder(orderId, receipt) {
         i.unit_cost_base_minor, i.movement_id
       FROM linked_items i
     ),
+    receipt_totals AS (
+      SELECT
+        i.product_id,
+        SUM(i.quantity)::integer AS quantity,
+        ROUND(
+          SUM(i.unit_cost_base_minor::numeric * i.quantity) / NULLIF(SUM(i.quantity), 0)
+        )::bigint AS weighted_unit_cost_base_minor
+      FROM receipt_items i
+      GROUP BY i.product_id
+    ),
     updated_products AS (
       UPDATE products p
-      SET stock_quantity = p.stock_quantity + i.quantity,
+      SET stock_quantity = p.stock_quantity + t.quantity,
         attributes_json = CASE
           WHEN COALESCE(p.attributes_json::jsonb ->> 'availabilityMode', '') = 'manual'
             OR (COALESCE(p.attributes_json::jsonb ->> 'availabilityMode', '') = ''
               AND COALESCE(p.attributes_json::jsonb ->> 'availability', '') IN ('on_order', 'out_of_stock'))
           THEN p.attributes_json
           ELSE jsonb_set(jsonb_set(COALESCE(p.attributes_json::jsonb, '{}'::jsonb), '{availabilityMode}', '"automatic"'::jsonb, true), '{availability}',
-            to_jsonb(CASE WHEN p.stock_quantity + i.quantity > 0 THEN 'available' ELSE 'on_order' END), true)::text
+            to_jsonb(CASE WHEN p.stock_quantity + t.quantity > 0 THEN 'available' ELSE 'on_order' END), true)::text
         END,
-        purchase_cost_minor = i.unit_cost_base_minor,
+        purchase_cost_minor = t.weighted_unit_cost_base_minor,
         purchase_cost_currency_code = o.base_currency_code,
         updated_at = ?
-      FROM receipt_items i
+      FROM receipt_totals t
       CROSS JOIN received_order o
-      WHERE p.id = i.product_id
-      RETURNING p.id, p.name, p.stock_quantity, i.quantity, i.movement_id
+      WHERE p.id = t.product_id
+      RETURNING p.id, p.name, p.stock_quantity
+    ),
+    movement_entries AS (
+      SELECT
+        i.movement_id,
+        p.id AS product_id,
+        p.name AS product_name,
+        i.quantity,
+        p.stock_quantity - t.quantity +
+          SUM(i.quantity) OVER (
+            PARTITION BY i.product_id
+            ORDER BY i.id
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+          ) - i.quantity AS quantity_before,
+        p.stock_quantity - t.quantity +
+          SUM(i.quantity) OVER (
+            PARTITION BY i.product_id
+            ORDER BY i.id
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+          ) AS quantity_after
+      FROM receipt_items i
+      JOIN updated_products p ON p.id = i.product_id
+      JOIN receipt_totals t ON t.product_id = i.product_id
     ),
     inserted_movements AS (
       INSERT INTO inventory_stock_movements
         (id, product_id, product_name, movement_type, quantity_change,
          quantity_before, quantity_after, reason, reference_id, created_at)
-      SELECT u.movement_id, u.id, u.name, 'purchase', u.quantity,
-        u.stock_quantity - u.quantity, u.stock_quantity,
+      SELECT m.movement_id, m.product_id, m.product_name, 'purchase', m.quantity,
+        m.quantity_before, m.quantity_after,
         ?, o.id, ?
-      FROM updated_products u
+      FROM movement_entries m
       CROSS JOIN received_order o
       RETURNING id
     )
