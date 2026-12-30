@@ -283,26 +283,44 @@ export async function createPurchaseOrder(order) {
 }
 
 export async function receivePurchaseOrder(orderId, receipt) {
-  if (!receipt?.receivedAt || !Array.isArray(receipt.movements) || receipt.movements.length === 0) {
-    throw new TypeError("A validated purchase receipt is required");
+  if (!receipt?.receivedAt || !Array.isArray(receipt.movements) || receipt.movements.length === 0 ||
+      receipt.movements.some(item => !item?.purchaseItemId || !item?.productId || !item?.movementId)) {
+    throw new TypeError("A validated purchase receipt with catalog links is required");
   }
   const nowValue = this.clock();
   const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
   const movementPayload = receipt.movements.map(item => ({
     purchase_item_id: String(item.purchaseItemId),
+    product_id: String(item.productId),
     movement_id: String(item.movementId),
   }));
   const received = await this.queryFirst(`
-    WITH received_order AS (
-      UPDATE purchase_orders
+    WITH movement_ids AS (
+      SELECT * FROM jsonb_to_recordset(?::jsonb) AS x(
+        purchase_item_id text, product_id text, movement_id text
+      )
+    ),
+    received_order AS (
+      UPDATE purchase_orders po
       SET status = 'received', received_at = ?, updated_at = ?
-      WHERE id = ? AND status = 'reserved'
+      WHERE po.id = ? AND po.status = 'reserved'
+        AND EXISTS (SELECT 1 FROM purchase_order_items i WHERE i.order_id = po.id)
+        AND NOT EXISTS (
+          SELECT 1
+          FROM purchase_order_items i
+          LEFT JOIN movement_ids m ON m.purchase_item_id = i.id
+          WHERE i.order_id = po.id
+            AND (m.purchase_item_id IS NULL OR COALESCE(i.product_id, NULLIF(m.product_id, '')) IS NULL)
+        )
       RETURNING id, base_currency_code, invoice_number
     ),
-    movement_ids AS (
-      SELECT * FROM jsonb_to_recordset(?::jsonb) AS x(
-        purchase_item_id text, movement_id text
-      )
+    linked_items AS (
+      UPDATE purchase_order_items i
+      SET product_id = m.product_id
+      FROM movement_ids m CROSS JOIN received_order o
+      WHERE i.id = m.purchase_item_id AND i.order_id = o.id
+        AND i.product_id IS NULL AND m.product_id IS NOT NULL
+      RETURNING i.id, i.product_id, i.product_name, i.quantity, i.unit_cost_base_minor, m.movement_id
     ),
     receipt_items AS (
       SELECT i.id, i.product_id, i.product_name, i.quantity,
@@ -310,6 +328,11 @@ export async function receivePurchaseOrder(orderId, receipt) {
       FROM purchase_order_items i
       JOIN movement_ids m ON m.purchase_item_id = i.id
       JOIN received_order o ON o.id = i.order_id
+      WHERE i.product_id IS NOT NULL
+      UNION ALL
+      SELECT i.id, i.product_id, i.product_name, i.quantity,
+        i.unit_cost_base_minor, i.movement_id
+      FROM linked_items i
     ),
     updated_products AS (
       UPDATE products p
@@ -343,7 +366,7 @@ export async function receivePurchaseOrder(orderId, receipt) {
     )
     SELECT id FROM received_order
   `, [
-    receipt.receivedAt, now, String(orderId), JSON.stringify(movementPayload),
+    JSON.stringify(movementPayload), receipt.receivedAt, now, String(orderId),
     now, receipt.movementReason, now,
   ]);
   if (!received?.id) return null;
