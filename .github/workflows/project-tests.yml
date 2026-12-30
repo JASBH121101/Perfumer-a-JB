@@ -35,6 +35,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "wrangler.api.toml"
+      - "wrangler.staging.toml"
       - "jb-expert-qa.config.json"
       - "public/assets/runtime-config.js"
       - "scripts/audit-api-readonly-smoke.mjs"
