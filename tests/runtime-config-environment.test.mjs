@@ -17,6 +17,23 @@ function resolveApi(hostname) {
   return window.PERFUMERIA_CONFIG.apiBaseUrl;
 }
 
+
+test("storefront and Admin CSP permit the production and isolated staging API Workers", async () => {
+  const hosts = [
+    "https://perfumeria-jb-stage.jaredblancoh19.workers.dev",
+    "https://perfumeria-jb-staging.jaredblancoh19.workers.dev",
+  ];
+  for (const path of ["../public/index.html", "../public/admin/index.html"]) {
+    const html = await readFile(new URL(path, import.meta.url), "utf8");
+    const csp = html.match(/<meta http-equiv="Content-Security-Policy"[^>]*>/u)?.[0] || "";
+    assert.ok(csp, path + " must define a Content Security Policy");
+    for (const directive of ["img-src", "connect-src"]) {
+      const value = csp.match(new RegExp(directive + "[^;]*", "u"))?.[0] || "";
+      for (const host of hosts) assert.ok(value.includes(host), path + " " + directive + " must include " + host);
+    }
+  }
+});
+
 test("only the exact approved Pages preview alias uses the staging API", () => {
   for (const hostname of stagingPreviewHosts) {
     assert.equal(resolveApi(hostname), stagingApi);
