@@ -167,6 +167,30 @@ test("Receiving requires a catalog match for each provisional line", async () =>
   }]);
 });
 
+test("Receiving allows separate provisional lines to link to the same catalog product", async () => {
+  const linked = makeRepository();
+  linked.listPurchases = async () => [{
+    id: "purchase-duplicate-links", status: "reserved", purchasedAt: "2026-11-20", invoiceNumber: "",
+    items: [
+      { id: "item-new-a", productId: null, productName: "Fragancia nueva A", quantity: 2 },
+      { id: "item-new-b", productId: null, productName: "Fragancia nueva B", quantity: 3 },
+    ],
+  }];
+
+  await createApp(linked, ["movement-a", "movement-b"]).receivePurchaseOrder("purchase-duplicate-links", {
+    receivedAt: "2026-11-30",
+    productLinks: [
+      { purchaseItemId: "item-new-a", productId: "product-1" },
+      { purchaseItemId: "item-new-b", productId: "product-1" },
+    ],
+  });
+
+  assert.deepEqual(linked.calls.receipt.movements, [
+    { purchaseItemId: "item-new-a", productId: "product-1", movementId: "stock-purchase-receipt-movement-a" },
+    { purchaseItemId: "item-new-b", productId: "product-1", movementId: "stock-purchase-receipt-movement-b" },
+  ]);
+});
+
 test("Purchase reservations retain their deposit without treating the merchandise as received", async () => {
   const repository = makeRepository();
   await createApp(repository).createPurchaseOrder({
