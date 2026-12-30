@@ -791,6 +791,7 @@ try {
     return settledTop;
   });
   check(catalogScrollY > 0, "Catalog history stores a non-zero scroll position", { catalogScrollY });
+  report.measurements.catalogScrollY = catalogScrollY;
 
   await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
   await page.waitForFunction(() =>
@@ -1119,10 +1120,46 @@ try {
   report.passed = report.failures.length === 0;
   await context.close();
 } catch (error) {
-  if (!report.failures.length) report.failures.push({
-    name: "Unexpected catalog navigation audit runtime failure",
-    message: error instanceof Error ? error.message : String(error),
-  });
+  if (!report.failures.length) {
+    let diagnostics = null;
+    let diagnosticsError = null;
+    try {
+      const activePage = browser?.contexts()?.[0]?.pages()?.[0];
+      if (activePage && !activePage.isClosed()) {
+        diagnostics = await activePage.evaluate(expectedCatalogScrollY => {
+          const catalog = document.querySelector("#storefront-main");
+          const productPage = document.querySelector("#product-page");
+          const root = document.documentElement;
+          return {
+            expectedCatalogScrollY,
+            windowScrollY: window.scrollY,
+            rootScrollTop: root.scrollTop,
+            bodyScrollTop: document.body.scrollTop,
+            documentScrollHeight: root.scrollHeight,
+            bodyScrollHeight: document.body.scrollHeight,
+            documentClientHeight: root.clientHeight,
+            documentScrollWidth: root.scrollWidth,
+            catalogHidden: catalog?.hidden ?? null,
+            catalogDisplay: catalog ? getComputedStyle(catalog).display : null,
+            catalogHeight: catalog?.getBoundingClientRect().height ?? null,
+            productPageHidden: productPage?.hidden ?? null,
+            bodyClass: document.body.className,
+            rootScrollBehavior: getComputedStyle(root).scrollBehavior,
+            historyState: history.state,
+            url: location.href,
+          };
+        }, report.measurements.catalogScrollY ?? null);
+      }
+    } catch (diagnosticFailure) {
+      diagnosticsError = diagnosticFailure instanceof Error ? diagnosticFailure.message : String(diagnosticFailure);
+    }
+    report.failures.push({
+      name: "Unexpected catalog navigation audit runtime failure",
+      message: error instanceof Error ? error.message : String(error),
+      diagnostics,
+      diagnosticsError,
+    });
+  }
 } finally {
   await browser?.close().catch(() => {});
   await mkdir(dirname(outputPath), { recursive: true });
