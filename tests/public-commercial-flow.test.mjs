@@ -45,8 +45,10 @@ test("Commercial browser audit isolates catalog reads, persists public order req
   assert.match(script, /Adding an on-order product keeps the same product detail mounted behind the cart/u);
   assert.match(script, /#product-page"\)\.waitFor\(\{ state: "hidden" \}\)/u);
   assert.doesNotMatch(script, /backToAmbarResponse|backToInitialResponse|forwardToAmbarResponse/u);
-  assert.match(script, /Browser Back restores the previous search input and result route/u);
-  assert.match(script, /Browser Forward restores the confirmed search/u);
+  assert.match(script, /Successive searches do not create stale browser-history entries/u);
+  assert.match(script, /Enter commits the current search and releases focus for the mobile keyboard/u);
+  assert.doesNotMatch(script, /Browser Back restores the previous search input and result route/u);
+  assert.doesNotMatch(script, /Browser Forward restores the confirmed search/u);
 });
 
 
