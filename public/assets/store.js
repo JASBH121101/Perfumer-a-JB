@@ -1584,12 +1584,17 @@ window.addEventListener("popstate", () => {
     collection: state.collection,
     availability: state.availability,
     department: state.department,
+    productType: state.productType,
+    classification: state.classification,
+    family: state.family,
   };
   const next = routeStateFromLocation();
   const catalogRouteChanged = hasShopifyCatalogRouteChanged(previous, next);
 
   if (!next.productSlug) {
-    hideProductPage({ restoreScroll: !catalogRouteChanged });
+    // The popstate handler owns the restoration below. Do not schedule a
+    // second restore from hideProductPage or it can overwrite the saved Y.
+    hideProductPage({ restoreScroll: false });
   }
   if (!catalogRouteChanged) {
     if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
