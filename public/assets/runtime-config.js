@@ -1,5 +1,5 @@
-// Select the API by exact deployed hostname so only the two approved
-// Pages Preview aliases use isolated staging; production and hash URLs stay live.
+// Select the API by exact Pages preview hostname. Production and every
+// unapproved alias remain pinned to the production Worker.
 // Never place credentials or database connection strings in this browser file.
 const STAGING_PREVIEW_HOSTS = new Set([
   "feature-maison-jb-featured-p.perfumeria-jb.pages.dev",
