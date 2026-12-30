@@ -39,7 +39,7 @@ on:
       - "scripts/audit-api-readonly-smoke.mjs"
       - ".github/workflows/project-tests.yml"
 
-workflow_dispatch:
+  workflow_dispatch:
     inputs:
       run_live_api_smoke:
         description: "Ejecutar el smoke real de staging después de configurar DATABASE_URL y el catálogo sintético"
