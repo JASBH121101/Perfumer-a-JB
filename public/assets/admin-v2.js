@@ -1560,15 +1560,34 @@ async function toggleSupplier(id,isActive) {
     message("#supplier-message",isActive?"Proveedor activado.":"Proveedor desactivado.");
   }catch(error){message("#supplier-message",error.message,true);}
 }
+function syncPurchaseLineMode() {
+  const mode=$("#purchase-line-mode")?.value||"existing";
+  const existingField=$("#purchase-existing-product-field");
+  const newField=$("#purchase-new-product-field");
+  const product=$("#purchase-product");
+  const newName=$("#purchase-new-product-name");
+  if(existingField)existingField.hidden=mode!=="existing";
+  if(newField)newField.hidden=mode!=="new";
+  if(product)product.required=mode==="existing";
+  if(newName)newName.required=mode==="new";
+}
 function renderPurchaseCart() {
   const host=$("#purchase-cart-items");if(!host)return;
   const currency=$("#purchase-currency")?.value||"NIO";
   const subtotal=purchaseCart.reduce((sum,item)=>sum+item.unitCost*item.quantity,0);
   const discount=Math.max(0,Number($("#purchase-discount")?.value)||0);
   const total=Math.max(0,subtotal-discount);
-  const count=$("#purchase-cart-count");if(count)count.textContent=purchaseCart.length+" productos";
-  host.innerHTML=purchaseCart.map(item=>'<li><span><strong>'+escapeHtml(item.productName)+'</strong><small>'+item.quantity+' × '+formatMoney(item.unitCost,currency)+'</small></span><strong>'+formatMoney(item.quantity*item.unitCost,currency)+'</strong><button type="button" data-purchase-remove="'+escapeHtml(item.productId)+'" aria-label="Quitar '+escapeHtml(item.productName)+'">Quitar</button></li>').join("")||'<li class="muted">Agregá los productos de la compra.</li>';
-  host.querySelectorAll("[data-purchase-remove]").forEach(button=>button.addEventListener("click",()=>{purchaseCart=purchaseCart.filter(item=>item.productId!==button.dataset.purchaseRemove);renderPurchaseCart();}));
+  const count=$("#purchase-cart-count");if(count)count.textContent=purchaseCart.length+" líneas";
+  host.innerHTML=purchaseCart.map(item=>{
+    const key=String(item.lineId||item.productId||"");
+    const provisional=item.productId?"":'<small>Pendiente de registrar en catálogo</small>';
+    return '<li><span><strong>'+escapeHtml(item.productName)+'</strong>'+provisional+'<small>'+item.quantity+' × '+formatMoney(item.unitCost,currency)+'</small></span><strong>'+formatMoney(item.quantity*item.unitCost,currency)+'</strong><button type="button" data-purchase-remove="'+escapeHtml(key)+'" aria-label="Quitar '+escapeHtml(item.productName)+'">Quitar</button></li>';
+  }).join("")||'<li class="muted">Agregá los productos de la compra.</li>';
+  host.querySelectorAll("[data-purchase-remove]").forEach(button=>button.addEventListener("click",()=>{
+    const key=button.dataset.purchaseRemove;
+    purchaseCart=purchaseCart.filter(item=>String(item.lineId||item.productId||"")!==key);
+    renderPurchaseCart();
+  }));
   $("#purchase-subtotal").textContent=purchaseCart.length?formatMoney(subtotal,currency):"—";
   $("#purchase-discount-preview").textContent=purchaseCart.length?formatMoney(discount,currency):"—";
   $("#purchase-total").textContent=purchaseCart.length?formatMoney(total,currency):"—";
@@ -1577,6 +1596,7 @@ function renderPurchaseCart() {
   renderPurchaseFxSummary();
   const payment=$("#purchase-initial-payment");
   if(payment){payment.max=String(total);if(Number(payment.value)>total)payment.value=String(total);}
+  syncPurchaseStatusControls();
 }
 function purchaseConversion(currency) {
   const settings=data.currencySettings||{};
@@ -1671,7 +1691,7 @@ function renderPurchases() {
     }
   }
   host.innerHTML=visiblePurchases.map(item=>{
-    const detail=(item.items||[]).map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
+    const detail=(item.items||[]).map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)+(!String(line.productId||"").trim()?" · pendiente de catálogo":"")).join(", ");
     const statusLabel=item.status==="reserved"?"Apartada · pendiente de retiro":"Recibida · stock ingresado";
     const paymentStatusLabel=canReadProcurement
       ?'<small class="purchase-status">'+(Number(item.balance)>0?"Saldo pendiente":"Liquidada")+'</small>'
@@ -1832,9 +1852,20 @@ async function openPurchaseReceive(id) {
   const order=[...purchases,...pendingPurchases].find(item=>String(item.id)===String(id));
   if(!order||order.status!=="reserved")return;
   activePurchaseId=String(order.id);
-  const lines=(order.items||[]).map(item=>escapeHtml(item.productName)+" × "+Number(item.quantity)).join(", ");
+  const lines=(order.items||[]);
+  const unlinkedCount=lines.filter(item=>!String(item.productId||"").trim()).length;
   $("#purchase-receive-title").textContent="Recibir · "+order.supplierName;
-  $("#purchase-receive-summary").textContent="Compra "+(order.invoiceNumber||"sin factura")+" · "+lines+". Al confirmar se ingresará este detalle al inventario.";
+  $("#purchase-receive-summary").textContent="Compra "+(order.invoiceNumber||"sin factura")+" · "+lines.map(item=>item.productName+" × "+Number(item.quantity)).join(", ")+".";
+  const host=$("#purchase-receive-items");
+  if(host){
+    const productOptions='<option value="">Seleccionar ficha del catálogo</option>'+(data.products||[]).map(product=>'<option value="'+escapeHtml(product.id)+'">'+escapeHtml(product.name)+'</option>').join("");
+    host.innerHTML=lines.map(item=>{
+      const linked=String(item.productId||"").trim();
+      if(linked)return '<article class="purchase-receive-item"><strong>'+escapeHtml(item.productName)+'</strong><small>Ya vinculado al catálogo · '+Number(item.quantity)+' unidades</small></article>';
+      return '<article class="purchase-receive-item"><label>'+escapeHtml(item.productName)+' · '+Number(item.quantity)+' unidades<select required data-purchase-link-item="'+escapeHtml(item.id)+'">'+productOptions+'</select></label><small>Pendiente de vincular. Si aún no existe, registralo primero en Catálogo.</small></article>';
+    }).join("");
+  }
+  $("#purchase-receive-submit").textContent=unlinkedCount?"Vincular y confirmar recepción":"Confirmar recepción e ingresar stock";
   setDayFirstDateInputValue($("#purchase-receive-date"),currentLocalDate());
   $("#purchase-receive-message").textContent="";
   const dialog=$("#purchase-receive-dialog");
@@ -1866,11 +1897,16 @@ async function openPurchasePayment(id) {
   }catch(error){message("#purchase-payment-message",error.message,true);}
 }
 function syncPurchaseStatusControls() {
-  const status=String($("#purchase-status")?.value||"received");
+  const hasUnlinkedItems=purchaseCart.some(item=>!String(item.productId||"").trim());
+  const statusSelect=$("#purchase-status");
+  const receivedOption=statusSelect?.querySelector('option[value="received"]');
+  if(receivedOption)receivedOption.disabled=hasUnlinkedItems;
+  if(hasUnlinkedItems&&statusSelect)statusSelect.value="reserved";
+  const status=String(statusSelect?.value||"received");
   const kind=$("#purchase-initial-payment-kind");
   if(kind&&kind.dataset.touched!=="true")kind.value=status==="reserved"?"reservation":"installment";
   const submit=$("#purchase-submit");
-  if(submit)submit.textContent=status==="reserved"?"Registrar apartado":"Registrar compra y entrada de stock";
+  if(submit)submit.textContent=hasUnlinkedItems?"Registrar pedido pendiente":status==="reserved"?"Registrar apartado":"Registrar compra y entrada de stock";
   const list=$("#purchase-cart-items");
   if(list&&purchaseCart.length===0)list.innerHTML='<li class="muted">'+(status==="reserved"?"Agregá los productos que vas a retirar.":"Agregá los productos de la compra.")+'</li>';
 }
@@ -1941,20 +1977,35 @@ function initializeProcurement() {
   $("#purchase-initial-payment").addEventListener("input",renderPurchaseCart);
   $("#purchase-status").addEventListener("change",syncPurchaseStatusControls);
   $("#purchase-initial-payment-kind").addEventListener("change",event=>{event.currentTarget.dataset.touched="true";});
+  $("#purchase-line-mode")?.addEventListener("change",()=>{
+    syncPurchaseLineMode();
+    if($("#purchase-line-mode").value==="new")$("#purchase-new-product-name")?.focus();
+    else $("#purchase-product")?.focus();
+  });
   $("#purchase-add-item").addEventListener("click",()=>{
-    const productId=$("#purchase-product").value,product=data.products.find(item=>String(item.id)===String(productId));
+    const mode=$("#purchase-line-mode")?.value||"existing";
+    const productId=mode==="existing"?$("#purchase-product").value:"";
+    const product=mode==="existing"?data.products.find(item=>String(item.id)===String(productId)):null;
+    const productName=mode==="new"?String($("#purchase-new-product-name")?.value||"").trim().replace(/\s+/gu," "):String(product?.name||"");
     const quantity=Number($("#purchase-quantity").value),unitCost=Number($("#purchase-unit-cost").value);
-    if(!product||!Number.isSafeInteger(quantity)||quantity<1||quantity>100000||!Number.isFinite(unitCost)||unitCost<0){
-      message("#purchase-message","Revisá el producto, la cantidad y el costo unitario.",true);return;
+    if((mode==="existing"&&!product)||(mode==="new"&&(productName.length<2||productName.length>140))||
+       !Number.isSafeInteger(quantity)||quantity<1||quantity>100000||!Number.isFinite(unitCost)||unitCost<0){
+      message("#purchase-message","Revisá el origen, nombre del producto, cantidad y costo unitario.",true);return;
     }
-    const existing=purchaseCart.find(item=>item.productId===productId);
+    const existing=mode==="existing"?purchaseCart.find(item=>String(item.productId)===String(productId)):null;
     if(existing){existing.quantity+=quantity;existing.unitCost=unitCost;}
-    else purchaseCart.push({productId,productName:product.name,quantity,unitCost});
-    $("#purchase-quantity").value="1";renderPurchaseCart();message("#purchase-message",product.name+" añadido a la compra.");
+    else purchaseCart.push({
+      lineId:"purchase-line-"+globalThis.crypto.randomUUID(),
+      productId:product?String(product.id):null,productName,quantity,unitCost,
+    });
+    $("#purchase-quantity").value="1";
+    if(mode==="new")$("#purchase-new-product-name").value="";
+    renderPurchaseCart();
+    message("#purchase-message",mode==="new"?productName+" añadido como línea provisional.":productName+" añadido a la compra.");
   });
   purchaseForm.addEventListener("submit",async event=>{
     event.preventDefault();
-    if(!purchaseCart.length){message("#purchase-message","Agregá al menos un producto recibido.",true);return;}
+    if(!purchaseCart.length){message("#purchase-message","Agregá al menos un producto a la compra.",true);return;}
     const selectedCurrency=String($("#purchase-currency").value||"").toUpperCase();
     if(purchaseConversion(selectedCurrency)===null){message("#purchase-message","Configurá la tasa $/C$ en Ajustes antes de registrar esta compra.",true);return;}
     const button=$("#purchase-submit");button.disabled=true;
@@ -1962,7 +2013,7 @@ function initializeProcurement() {
       supplierId:$("#purchase-supplier").value,currency:$("#purchase-currency").value,
       status:$("#purchase-status").value,initialPaymentKind:$("#purchase-initial-payment-kind").value,
       purchasedAt:readDayFirstDateInputValue($("#purchase-date")),invoiceNumber:$("#purchase-invoice").value,
-      items:purchaseCart.map(item=>({productId:item.productId,quantity:item.quantity,unitCost:item.unitCost})),
+      items:purchaseCart.map(item=>({productId:item.productId,productName:item.productName,quantity:item.quantity,unitCost:item.unitCost})),
       discount:Number($("#purchase-discount").value||0),initialPayment:Number($("#purchase-initial-payment").value||0),
       paymentMethod:$("#purchase-initial-payment-method").value,
       bankAccountId:$("#purchase-initial-payment-bank-account")?.value||null,
@@ -1977,6 +2028,7 @@ function initializeProcurement() {
       $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
       $("#purchase-status").value="received";
       $("#purchase-initial-payment-kind").dataset.touched="";
+      syncPurchaseLineMode();
       await refresh();await refreshProcurement();
       if(payload.status==="received")await refreshInventoryIntelligence();
       renderPurchaseCart();syncPurchaseStatusControls();
@@ -1992,7 +2044,12 @@ function initializeProcurement() {
     try{
       const result=await api("/api/admin/purchases/"+encodeURIComponent(activePurchaseId)+"/receive",{
         method:"POST",
-        body:JSON.stringify({receivedAt:readDayFirstDateInputValue($("#purchase-receive-date"))})
+        body:JSON.stringify({
+          receivedAt:readDayFirstDateInputValue($("#purchase-receive-date")),
+          productLinks:Array.from($("#purchase-receive-items")?.querySelectorAll("[data-purchase-link-item]")||[]).map(select=>({
+            purchaseItemId:select.dataset.purchaseLinkItem,productId:select.value
+          }))
+        })
       });
       if(!result.success||!result.purchase||result.purchase.status!=="received")throw new Error("La API no confirmó la recepción.");
       closeAdminInlineOperation($("#purchase-receive-dialog"));
@@ -2024,7 +2081,7 @@ function initializeProcurement() {
   $("#purchase-quantity").value="1";
   $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
   supplierCurrencyOptions(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
-  syncPurchaseStatusControls();renderPurchaseCart();
+  syncPurchaseLineMode();syncPurchaseStatusControls();renderPurchaseCart();
   const loadForPurchasesRoute=()=>{
     const dashboard=$("#dashboard");
     if(dashboard?.dataset.adminPermissionsReady!=="true") return;

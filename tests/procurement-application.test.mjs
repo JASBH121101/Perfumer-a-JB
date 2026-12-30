@@ -115,6 +115,82 @@ test("Purchase transfers require an active bank account reference", async () => 
   assert.equal(order.paidMinor, 30000);
 });
 
+test("Purchase application accepts provisional lines in a reserved mixed order without stock intake", async () => {
+  const repository = makeRepository();
+  await createApp(repository).createPurchaseOrder({
+    ...validPurchase, status: "reserved", initialPayment: 0,
+    items: [
+      { productId: "product-1", quantity: 2, unitCost: 550 },
+      { productName: "Nueva fragancia sin ficha", quantity: 3, unitCost: 400 },
+    ],
+  });
+  assert.equal(repository.calls.purchase.items[0].productId, "product-1");
+  assert.equal(repository.calls.purchase.items[1].productId, null);
+  assert.equal(repository.calls.purchase.items[1].productName, "Nueva fragancia sin ficha");
+  assert.equal(repository.calls.purchase.status, "reserved");
+});
+
+test("Purchase application rejects provisional lines in a received order and invalid provisional names", async () => {
+  await assert.rejects(() => createApp(makeRepository()).createPurchaseOrder({
+    ...validPurchase, status: "received",
+    items: [{ productName: "Nueva fragancia", quantity: 1, unitCost: 400 }],
+  }), /pendientes de recepción/u);
+  await assert.rejects(() => createApp(makeRepository()).createPurchaseOrder({
+    ...validPurchase, status: "reserved",
+    items: [{ productName: "x", quantity: 1, unitCost: 400 }],
+  }), /nombre provisional/u);
+});
+
+test("Receiving requires a catalog match for each provisional line", async () => {
+  const missingLinks = makeRepository();
+  missingLinks.listPurchases = async () => [{
+    id: "purchase-1", status: "reserved", purchasedAt: "2026-11-20", invoiceNumber: "",
+    items: [{ id: "item-new", productId: null, productName: "Fragancia nueva", quantity: 2 }],
+  }];
+  await assert.rejects(() => createApp(missingLinks).receivePurchaseOrder("purchase-1", {
+    receivedAt: "2026-11-30",
+  }), /vinculá cada producto nuevo/u);
+
+  const linked = makeRepository();
+  linked.listPurchases = async () => [{
+    id: "purchase-1", status: "reserved", purchasedAt: "2026-11-20", invoiceNumber: "",
+    items: [{ id: "item-new", productId: null, productName: "Fragancia nueva", quantity: 2 }],
+  }];
+  await createApp(linked, ["movement-linked"]).receivePurchaseOrder("purchase-1", {
+    receivedAt: "2026-11-30",
+    productLinks: [{ purchaseItemId: "item-new", productId: "product-1" }],
+  });
+  assert.deepEqual(linked.calls.receipt.movements, [{
+    purchaseItemId: "item-new",
+    productId: "product-1",
+    movementId: "stock-purchase-receipt-movement-linked",
+  }]);
+});
+
+test("Receiving allows separate provisional lines to link to the same catalog product", async () => {
+  const linked = makeRepository();
+  linked.listPurchases = async () => [{
+    id: "purchase-duplicate-links", status: "reserved", purchasedAt: "2026-11-20", invoiceNumber: "",
+    items: [
+      { id: "item-new-a", productId: null, productName: "Fragancia nueva A", quantity: 2 },
+      { id: "item-new-b", productId: null, productName: "Fragancia nueva B", quantity: 3 },
+    ],
+  }];
+
+  await createApp(linked, ["movement-a", "movement-b"]).receivePurchaseOrder("purchase-duplicate-links", {
+    receivedAt: "2026-11-30",
+    productLinks: [
+      { purchaseItemId: "item-new-a", productId: "product-1" },
+      { purchaseItemId: "item-new-b", productId: "product-1" },
+    ],
+  });
+
+  assert.deepEqual(linked.calls.receipt.movements, [
+    { purchaseItemId: "item-new-a", productId: "product-1", movementId: "stock-purchase-receipt-movement-a" },
+    { purchaseItemId: "item-new-b", productId: "product-1", movementId: "stock-purchase-receipt-movement-b" },
+  ]);
+});
+
 test("Purchase reservations retain their deposit without treating the merchandise as received", async () => {
   const repository = makeRepository();
   await createApp(repository).createPurchaseOrder({
@@ -215,6 +291,7 @@ test("Receiving a reserved purchase updates once with one movement ID per purcha
   assert.equal(repository.calls.receipt.receivedAt, "2026-11-30");
   assert.deepEqual(repository.calls.receipt.movements, [{
     purchaseItemId: "item-1",
+    productId: "product-1",
     movementId: "stock-purchase-receipt-receipt-movement-1",
   }]);
   assert.equal(repository.calls.receipt.movementReason, "Recepción de apartado");

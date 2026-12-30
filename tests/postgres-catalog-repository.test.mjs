@@ -650,9 +650,9 @@ test("Postgres repository receives a reserved order atomically and never re-rece
   const originalFirst = database.first.bind(database);
   let receiptStatement = null;
   database.first = (sql, values) => {
-    if (sql.includes("WITH received_order AS")) {
+    if (sql.includes("WITH movement_ids AS")) {
       receiptStatement = { sql, values };
-      return { id: values[2] };
+      return { id: values[3] };
     }
     return originalFirst(sql, values);
   };
@@ -663,25 +663,25 @@ test("Postgres repository receives a reserved order atomically and never re-rece
   const result = await repository.receivePurchaseOrder("purchase-1", {
     receivedAt: "2026-11-30",
     movementReason: "Recepción de apartado · Factura FAC-001",
-    movements: [{ purchaseItemId: "item-1", movementId: "movement-receipt-1" }],
+    movements: [{ purchaseItemId: "item-1", productId: "product-1", movementId: "movement-receipt-1" }],
   });
   assert.equal(result.status, "received");
   assert.equal(receiptStatement.values.length, 7);
   assert.match(receiptStatement.sql, /SET status = 'received', received_at = \?, updated_at = \?/u);
-  assert.match(receiptStatement.sql, /WHERE id = \? AND status = 'reserved'/u);
-  assert.match(receiptStatement.sql, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
-  assert.match(receiptStatement.sql, /purchase_cost_minor = i\.unit_cost_base_minor/u);
+  assert.match(receiptStatement.sql, /WHERE po\.id = \? AND po\.status = 'reserved'/u);
+  assert.match(receiptStatement.sql, /stock_quantity = p\.stock_quantity \+ t\.quantity/u);
+  assert.match(receiptStatement.sql, /purchase_cost_minor = t\.weighted_unit_cost_base_minor/u);
   assert.match(receiptStatement.sql, /INSERT INTO inventory_stock_movements/u);
   assert.match(receiptStatement.sql, /JOIN received_order o ON o\.id = i\.order_id/u);
-  assert.deepEqual(JSON.parse(receiptStatement.values[3]), [{
-    purchase_item_id: "item-1", movement_id: "movement-receipt-1",
+  assert.deepEqual(JSON.parse(receiptStatement.values[0]), [{
+    purchase_item_id: "item-1", product_id: "product-1", movement_id: "movement-receipt-1",
   }]);
 
   const retryDatabase = new FakePostgresDatabase();
   const retryFirst = retryDatabase.first.bind(retryDatabase);
   let retryCalls = 0;
   retryDatabase.first = (sql, values) => {
-    if (sql.includes("WITH received_order AS")) {
+    if (sql.includes("WITH movement_ids AS")) {
       retryCalls++;
       return null;
     }
@@ -691,7 +691,7 @@ test("Postgres repository receives a reserved order atomically and never re-rece
   assert.equal(await retryRepository.receivePurchaseOrder("purchase-1", {
     receivedAt: "2026-11-30",
     movementReason: "Recepción de apartado",
-    movements: [{ purchaseItemId: "item-1", movementId: "movement-retry-1" }],
+    movements: [{ purchaseItemId: "item-1", productId: "product-1", movementId: "movement-retry-1" }],
   }), null);
   assert.equal(retryCalls, 1);
 });
