@@ -39,6 +39,14 @@ on:
       - "scripts/audit-api-readonly-smoke.mjs"
       - ".github/workflows/project-tests.yml"
 
+workflow_dispatch:
+    inputs:
+      run_live_api_smoke:
+        description: "Ejecutar el smoke real de staging después de configurar DATABASE_URL y el catálogo sintético"
+        required: false
+        default: false
+        type: boolean
+
 permissions:
   contents: read
 
@@ -74,6 +82,7 @@ jobs:
 
 
   readonly-live-api-smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_api_smoke == true
     name: Live API read-only smoke (GET + OPTIONS)
     runs-on: ubuntu-24.04
     timeout-minutes: 6
