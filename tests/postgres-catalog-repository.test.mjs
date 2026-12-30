@@ -681,7 +681,7 @@ test("Postgres repository receives a reserved order atomically and never re-rece
   const retryFirst = retryDatabase.first.bind(retryDatabase);
   let retryCalls = 0;
   retryDatabase.first = (sql, values) => {
-    if (sql.includes("WITH received_order AS")) {
+    if (sql.includes("WITH movement_ids AS")) {
       retryCalls++;
       return null;
     }
