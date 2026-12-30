@@ -8,10 +8,18 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 test("admin Passkeys use pinned SimpleWebAuthn and explicit relying-party configuration", async () => {
   const packageJson = JSON.parse(await read("../package.json"));
   const workerConfig = await read("../wrangler.api.toml");
+  const stagingWorkerConfig = await read("../wrangler.staging.toml");
   assert.equal(packageJson.dependencies["@simplewebauthn/server"], "14.2.0");
+
+  // Production remains pinned to its own origin; preview origins live only in Staging.
   assert.match(workerConfig, /WEBAUTHN_RP_ID\s*=\s*"perfumeria-jb\.pages\.dev"/u);
-  assert.match(workerConfig, /WEBAUTHN_ORIGIN\s*=\s*"https:\/\/feature-maison-jb-featured-p\.perfumeria-jb\.pages\.dev"/u);
-  assert.match(workerConfig, /ALLOWED_ORIGINS\s*=\s*"https:\/\/feature-maison-jb-featured-p\.perfumeria-jb\.pages\.dev,https:\/\/jasbh121101\.github\.io/u);
+  assert.match(workerConfig, /WEBAUTHN_ORIGIN\s*=\s*"https:\/\/perfumeria-jb\.pages\.dev"/u);
+  assert.match(workerConfig, /ALLOWED_ORIGINS\s*=\s*"https:\/\/jasbh121101\.github\.io,https:\/\/perfumeria-jb\.pages\.dev/u);
+  assert.doesNotMatch(workerConfig, /feature-maison-jb-featured-p|feature-purchase-intake-unli/u);
+
+  assert.match(stagingWorkerConfig, /WEBAUTHN_RP_ID\s*=\s*"perfumeria-jb\.pages\.dev"/u);
+  assert.match(stagingWorkerConfig, /WEBAUTHN_ORIGIN\s*=\s*"https:\/\/feature-maison-jb-featured-p\.perfumeria-jb\.pages\.dev"/u);
+  assert.match(stagingWorkerConfig, /ALLOWED_ORIGINS\s*=\s*"https:\/\/feature-maison-jb-featured-p\.perfumeria-jb\.pages\.dev,https:\/\/feature-purchase-intake-unli\.perfumeria-jb\.pages\.dev,https:\/\/jasbh121101\.github\.io/u);
 });
 
 test("WebAuthn accepts the configured Pages RP and the exact GitHub Pages RP only", () => {
