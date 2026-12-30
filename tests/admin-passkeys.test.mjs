@@ -10,7 +10,8 @@ test("admin Passkeys use pinned SimpleWebAuthn and explicit relying-party config
   const workerConfig = await read("../wrangler.api.toml");
   assert.equal(packageJson.dependencies["@simplewebauthn/server"], "14.2.0");
   assert.match(workerConfig, /WEBAUTHN_RP_ID\s*=\s*"perfumeria-jb\.pages\.dev"/u);
-  assert.match(workerConfig, /WEBAUTHN_ORIGIN\s*=\s*"https:\/\/perfumeria-jb\.pages\.dev"/u);
+  assert.match(workerConfig, /WEBAUTHN_ORIGIN\s*=\s*"https:\/\/feature-maison-jb-featured-p\.perfumeria-jb\.pages\.dev"/u);
+  assert.match(workerConfig, /ALLOWED_ORIGINS\s*=\s*"https:\/\/feature-maison-jb-featured-p\.perfumeria-jb\.pages\.dev,https:\/\/jasbh121101\.github\.io/u);
 });
 
 test("WebAuthn accepts the configured Pages RP and the exact GitHub Pages RP only", () => {
@@ -43,6 +44,35 @@ test("WebAuthn accepts the configured Pages RP and the exact GitHub Pages RP onl
       () => webAuthnSettings(request(origin), env),
       error => error.code === "passkey_origin_rejected" && error.status === 403,
       "must reject the unapproved WebAuthn origin " + origin,
+    );
+  }
+});
+
+test("WebAuthn accepts the exact MAISON JB Pages preview under the configured parent RP", () => {
+  const previewOrigin = "https://feature-maison-jb-featured-p.perfumeria-jb.pages.dev";
+  const env = {
+    WEBAUTHN_RP_ID: "perfumeria-jb.pages.dev",
+    WEBAUTHN_ORIGIN: previewOrigin,
+  };
+  const request = origin => new Request("https://worker.example/api/auth/passkeys/login/options", {
+    method: "POST",
+    headers: { Origin: origin },
+  });
+
+  assert.deepEqual(
+    webAuthnSettings(request(previewOrigin), env),
+    { rpID: "perfumeria-jb.pages.dev", origin: previewOrigin },
+  );
+
+  for (const origin of [
+    "https://another-preview.pages.dev",
+    "https://feature-maison-jb-featured-p.perfumeria-jb.pages.dev.evil.example",
+    "http://feature-maison-jb-featured-p.perfumeria-jb.pages.dev",
+  ]) {
+    assert.throws(
+      () => webAuthnSettings(request(origin), env),
+      error => error.code === "passkey_origin_rejected" && error.status === 403,
+      "must reject the unapproved preview origin " + origin,
     );
   }
 });
