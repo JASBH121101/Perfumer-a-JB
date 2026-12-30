@@ -9,7 +9,7 @@ const immersiveCarousel = readFileSync(new URL("../public/assets/storefront-imme
 const immersiveCarouselCss = readFileSync(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
 
 test("storefront preconnects to the photo and API origin", () => {
-  assert.match(html, /<link rel="preconnect" href="https:\/\/perfumeria-jb-stage\.jaredblancoh19\.workers\.dev" crossorigin>/u);
+  assert.match(html, /<link rel="preconnect" href="https:\/\//perfumeria-jb-staging\\.jaredblancoh19\\.workers\\.dev/u" crossorigin>/u);
 });
 
 test("catalog module URLs are versioned to bypass stale browser-cached image logic", () => {
