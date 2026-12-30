@@ -77,6 +77,41 @@ test("WebAuthn accepts the exact MAISON JB Pages preview under the configured pa
   }
 });
 
+test("WebAuthn accepts only exact additional Pages Preview origins in ALLOWED_ORIGINS", () => {
+  const configuredOrigin = "https://feature-maison-jb-featured-p.perfumeria-jb.pages.dev";
+  const secondPreview = "https://feature-purchase-intake-unli.perfumeria-jb.pages.dev";
+  const env = {
+    WEBAUTHN_RP_ID: "perfumeria-jb.pages.dev",
+    WEBAUTHN_ORIGIN: configuredOrigin,
+    ALLOWED_ORIGINS: [
+      configuredOrigin,
+      secondPreview,
+      "https://jasbh121101.github.io",
+    ].join(","),
+  };
+  const request = origin => new Request("https://worker.example/api/auth/passkeys/login/options", {
+    method: "POST",
+    headers: { Origin: origin },
+  });
+
+  assert.deepEqual(
+    webAuthnSettings(request(secondPreview), env),
+    { rpID: "perfumeria-jb.pages.dev", origin: secondPreview },
+  );
+
+  for (const unapproved of [
+    "https://another-preview.perfumeria-jb.pages.dev",
+    "https://feature-purchase-intake-unli.perfumeria-jb.pages.dev.evil.example",
+    "http://feature-purchase-intake-unli.perfumeria-jb.pages.dev",
+  ]) {
+    assert.throws(
+      () => webAuthnSettings(request(unapproved), env),
+      error => error.code === "passkey_origin_rejected" && error.status === 403,
+      "must reject the unapproved WebAuthn origin " + unapproved,
+    );
+  }
+});
+
 test("WebAuthn rejects a malformed configured relying-party origin", () => {
   const request = new Request("https://worker.example/api/auth/passkeys/login/options", {
     method: "POST",
