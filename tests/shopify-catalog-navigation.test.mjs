@@ -237,3 +237,34 @@ test("commercial classification and family filters round-trip through shareable 
   assert.equal(restored.classification, route.classification);
   assert.equal(restored.family, route.family);
 });
+
+
+test("popstate compares every storefront facet and restores catalog scroll only once", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const start = store.indexOf('window.addEventListener("popstate", () => {');
+  const end = store.indexOf("\\n});", start);
+  const handler = store.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /productType: state\\.productType/u);
+  assert.match(handler, /classification: state\\.classification/u);
+  assert.match(handler, /family: state\\.family/u);
+  assert.match(handler, /hideProductPage\\(\\{ restoreScroll: false \\}\\)/u);
+  assert.doesNotMatch(handler, /hideProductPage\\(\\{ restoreScroll: !catalogRouteChanged \\}\\)/u);
+  assert.match(handler, /restoreCatalogScrollAfterLayout\\(\\)/u);
+});
+
+test("commercial browser audit validates replace-only search history and Enter blur", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const audit = await readFile(new URL("../scripts/audit-public-commercial-flow.mjs", import.meta.url), "utf8");
+  const start = audit.indexOf('auditPhase = "search-history-replace"');
+  const end = audit.indexOf("const preservedCatalogScrollY", start);
+  const searchAudit = audit.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(searchAudit, /initialSearchHistoryLength/u);
+  assert.match(searchAudit, /history\\.length/u);
+  assert.match(searchAudit, /await searchInput\\.press\\("Enter"\\)/u);
+  assert.match(searchAudit, /document\\.activeElement !== input/u);
+  assert.doesNotMatch(searchAudit, /page\\.goBack\\(\\)/u);
+  assert.doesNotMatch(searchAudit, /page\\.goForward\\(\\)/u);
+});
