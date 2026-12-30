@@ -1,4 +1,4 @@
-name = "perfumeria-jb-stage"
+name = "perfumeria-jb-staging"
 main = "src/worker/index.mjs"
 compatibility_date = "2026-11-14"
 compatibility_flags = ["nodejs_compat"]
@@ -24,25 +24,25 @@ bucket_name = "perfumeria-jb-stage-assets"
 # JB Security Guard: owner setup/login, per Cloudflare client IP, 10 requests per minute.
 [[ratelimits]]
 name = "AUTH_RATE_LIMIT"
-namespace_id = "2026111601"
+namespace_id = "2026123001"
 simple = { limit = 10, period = 60 }
 
 # Public catalog and product-detail reads share one per-IP budget.
 [[ratelimits]]
 name = "CATALOG_RATE_LIMIT"
-namespace_id = "2026111701"
+namespace_id = "2026123002"
 simple = { limit = 40, period = 60 }
 
 # The fragrance advisor is intentionally unavailable in staging until a staging-only JBAE exists.
 [[ratelimits]]
 name = "ADVISOR_RATE_LIMIT"
-namespace_id = "2026111702"
+namespace_id = "2026123003"
 simple = { limit = 20, period = 60 }
 
 # Product images use a higher threshold for ordinary product galleries.
 [[ratelimits]]
 name = "MEDIA_RATE_LIMIT"
-namespace_id = "2026111703"
+namespace_id = "2026123004"
 simple = { limit = 120, period = 60 }
 
 # Set DATABASE_URL manually as a Worker secret using the independent Neon staging project.
