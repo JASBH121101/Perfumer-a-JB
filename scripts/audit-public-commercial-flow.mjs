@@ -644,6 +644,7 @@ try {
   );
   await page.locator("#back-to-catalog").click();
   await page.locator("#product-page").waitFor({ state: "hidden", timeout: 10000 });
+  await page.waitForFunction(() => Math.abs(window.scrollY - 620) < 12, null, { timeout: 5000 });
   verify(
     Math.abs(await page.evaluate(() => window.scrollY) - 620) < 12,
     "Closing product detail returns to the preserved catalog position",

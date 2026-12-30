@@ -1598,7 +1598,9 @@ window.addEventListener("popstate", () => {
   }
   if (!catalogRouteChanged) {
     if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
-    restoreCatalogScrollAfterLayout();
+    // Keep the originating catalog position as a fallback when a browser history
+    // entry does not retain its custom scroll field during Back/Forward traversal.
+    restoreCatalogScrollAfterLayout(productPageReturnScrollY);
     return;
   }
 

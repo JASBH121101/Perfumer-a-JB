@@ -251,7 +251,7 @@ test("popstate compares every storefront facet and restores catalog scroll only 
   assert.match(handler, /family: state\.family/u);
   assert.match(handler, /hideProductPage\(\{ restoreScroll: false \}\)/u);
   assert.doesNotMatch(handler, /hideProductPage\(\{ restoreScroll: !catalogRouteChanged \}\)/u);
-  assert.match(handler, /restoreCatalogScrollAfterLayout\(\)/u);
+  assert.match(handler, /restoreCatalogScrollAfterLayout\(productPageReturnScrollY\)/u);
 });
 
 test("commercial browser audit validates replace-only search history and Enter blur", async () => {
