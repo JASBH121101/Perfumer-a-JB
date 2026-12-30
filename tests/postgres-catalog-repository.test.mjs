@@ -669,8 +669,8 @@ test("Postgres repository receives a reserved order atomically and never re-rece
   assert.equal(receiptStatement.values.length, 7);
   assert.match(receiptStatement.sql, /SET status = 'received', received_at = \?, updated_at = \?/u);
   assert.match(receiptStatement.sql, /WHERE po\.id = \? AND po\.status = 'reserved'/u);
-  assert.match(receiptStatement.sql, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
-  assert.match(receiptStatement.sql, /purchase_cost_minor = i\.unit_cost_base_minor/u);
+  assert.match(receiptStatement.sql, /stock_quantity = p\.stock_quantity \+ t\.quantity/u);
+  assert.match(receiptStatement.sql, /purchase_cost_minor = t\.weighted_unit_cost_base_minor/u);
   assert.match(receiptStatement.sql, /INSERT INTO inventory_stock_movements/u);
   assert.match(receiptStatement.sql, /JOIN received_order o ON o\.id = i\.order_id/u);
   assert.deepEqual(JSON.parse(receiptStatement.values[0]), [{
