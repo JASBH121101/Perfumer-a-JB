@@ -61,6 +61,27 @@ export function webAuthnSettings(request, env) {
   const requestOrigin = request.headers.get("Origin") || "";
   if (requestOrigin === origin) return { rpID, origin };
 
+  // A second exact Preview alias may share the configured Pages RP only when
+  // it is explicitly present in ALLOWED_ORIGINS and remains below that RP ID.
+  const configuredAllowedOrigins = Array.isArray(env?.ALLOWED_ORIGINS)
+    ? env.ALLOWED_ORIGINS
+    : typeof env?.ALLOWED_ORIGINS === "string"
+      ? env.ALLOWED_ORIGINS.split(",")
+      : [];
+  if (configuredAllowedOrigins.some(value => String(value).trim() === requestOrigin)) {
+    try {
+      const allowedPreview = new URL(requestOrigin);
+      const allowedPreviewHost = allowedPreview.hostname.toLowerCase();
+      if (allowedPreview.origin === requestOrigin &&
+          allowedPreview.protocol === "https:" &&
+          (allowedPreviewHost === rpID || allowedPreviewHost.endsWith("." + rpID))) {
+        return { rpID, origin: requestOrigin };
+      }
+    } catch {
+      // Continue to the exact GitHub Pages exception or reject below.
+    }
+  }
+
   // GitHub Pages is an explicit, separate RP. Never accept arbitrary *.github.io
   // hosts or share credentials between the Pages and pages.dev RP identifiers.
   if (requestOrigin === GITHUB_PAGES_WEBAUTHN_ORIGIN) {
