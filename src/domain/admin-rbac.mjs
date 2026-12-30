@@ -138,5 +138,16 @@ export function permissionForAdminRoute(pathname, method = "GET") {
 }
 
 export function canAccessAdminRoute(session, pathname, method = "GET") {
-  return hasAdminPermission(session, permissionForAdminRoute(pathname, method));
+  const path = String(pathname ?? "");
+  const verb = String(method).toUpperCase();
+
+  // The read-only cash-register session endpoint is also a finance data source.
+  // Finance readers may inspect the expected/last-counted balance, but sales
+  // permissions remain required for opening, closing, or recording cash movements.
+  if (path === "/api/admin/cash-register/session" && verb === "GET") {
+    return hasAdminPermission(session, "sales.read") ||
+      hasAdminPermission(session, "finance.read");
+  }
+
+  return hasAdminPermission(session, permissionForAdminRoute(path, verb));
 }
