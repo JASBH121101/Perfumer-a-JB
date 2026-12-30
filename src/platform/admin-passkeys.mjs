@@ -51,10 +51,15 @@ export function webAuthnSettings(request, env) {
   let parsed;
   try { parsed = new URL(origin); }
   catch { throw new AdminPasskeyError(503, "passkeys_not_configured", "La configuración del dominio de autenticación no es válida."); }
-  const localDevelopment = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+  const hostname = parsed.hostname.toLowerCase();
+  const localDevelopment = hostname === "localhost" || hostname === "127.0.0.1";
+  // WebAuthn permits an RP ID to be the origin host or a parent domain suffix.
+  // This lets an isolated Pages preview use its own exact HTTPS origin while
+  // keeping credentials scoped to the MAISON JB Pages RP.
+  const rpIDMatchesHostname = hostname === rpID || hostname.endsWith("." + rpID);
   if (parsed.origin !== origin ||
       (!localDevelopment && parsed.protocol !== "https:") ||
-      parsed.hostname.toLowerCase() !== rpID) {
+      !rpIDMatchesHostname) {
     throw new AdminPasskeyError(503, "passkeys_not_configured", "El dominio y el origen de WebAuthn no coinciden.");
   }
 
