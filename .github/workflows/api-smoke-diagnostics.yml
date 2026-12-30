@@ -44,7 +44,7 @@ jobs:
     steps:
       - name: Verify public API, CORS preflight and Access protection
         env:
-          API_BASE: https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api
+          API_BASE: https://perfumeria-jb-staging.jaredblancoh19.workers.dev/api
           EXPECTED_ORIGINS: https://jasbh121101.github.io,https://feature-maison-jb-featured-p.perfumeria-jb.pages.dev
         run: |
           node --input-type=module <<'NODE'
