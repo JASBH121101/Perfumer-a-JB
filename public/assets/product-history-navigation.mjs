@@ -1,3 +1,13 @@
+export function resolveCatalogScrollPosition(savedValue, fallback = 0) {
+  const saved = Number(savedValue);
+  const fallbackTop = Number(fallback);
+  const savedTop = Number.isFinite(saved) && saved >= 0 ? saved : 0;
+  const fallbackY = Number.isFinite(fallbackTop) && fallbackTop >= 0 ? fallbackTop : 0;
+  // A stale/default zero must not erase the scroll position captured when the
+  // product detail was opened. Keep whichever valid position is farther down.
+  return Math.max(savedTop, fallbackY);
+}
+
 export function initializeProductHistoryNavigation({
   $,
   state,
@@ -30,8 +40,7 @@ export function initializeProductHistoryNavigation({
   }
 
   function restoreCatalogScrollFromHistory(fallback = 0) {
-    const saved = Number(history.state?.jbCatalogScrollY);
-    const top = Number.isFinite(saved) && saved >= 0 ? saved : Math.max(0, Number(fallback) || 0);
+    const top = resolveCatalogScrollPosition(history.state?.jbCatalogScrollY, fallback);
     const root = document.documentElement;
     const previousScrollBehavior = root.style.scrollBehavior;
     root.style.scrollBehavior = "auto";

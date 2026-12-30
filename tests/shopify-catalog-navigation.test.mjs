@@ -123,6 +123,14 @@ test("Shopify mobile product cards keep inspiration, availability and action lab
 });
 
 
+test("catalog navigation restores the maximum of history scroll and the opening-page fallback", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const historyNavigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+  assert.match(historyNavigation, /export function resolveCatalogScrollPosition\(savedValue, fallback = 0\)/u);
+  assert.match(historyNavigation, /return Math\.max\(savedTop, fallbackY\)/u);
+  assert.match(historyNavigation, /resolveCatalogScrollPosition\(history\.state\?\.jbCatalogScrollY, fallback\)/u);
+});
+
 test("product detail has isolated scroll and catalog history restores route and scroll state", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
