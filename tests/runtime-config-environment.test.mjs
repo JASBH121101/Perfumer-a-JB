@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const source = await readFile(new URL("../public/assets/runtime-config.js", import.meta.url), "utf8");
+const productionApi = "https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api/";
+const stagingApi = "https://perfumeria-jb-staging.jaredblancoh19.workers.dev/api/";
+const stagingPreviewHost = "feature-maison-jb-featured-p.perfumeria-jb.pages.dev";
+
+function resolveApi(hostname) {
+  const window = { location: { hostname } };
+  vm.runInNewContext(source, { window });
+  return window.PERFUMERIA_CONFIG.apiBaseUrl;
+}
+
+test("only the exact approved Pages preview alias uses the staging API", () => {
+  assert.equal(resolveApi(stagingPreviewHost), stagingApi);
+  assert.equal(resolveApi(stagingPreviewHost.toUpperCase()), stagingApi);
+});
+
+test("production and all unapproved hosts retain the production API", () => {
+  for (const hostname of [
+    "perfumeria-jb.pages.dev",
+    "jasbh121101.github.io",
+    "f2556af6.perfumeria-jb.pages.dev",
+    "preview.perfumeria-jb.pages.dev",
+    "feature-maison-jb-featured-p.perfumeria-jb.pages.dev.evil.example",
+    "",
+  ]) {
+    assert.equal(resolveApi(hostname), productionApi, hostname || "empty hostname");
+  }
+});
