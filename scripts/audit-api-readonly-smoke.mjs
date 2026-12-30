@@ -22,7 +22,7 @@ function owns(value, key) {
 }
 
 const runtimeConfig = await readFile(CONFIG_PATH, "utf8");
-const apiMatch = runtimeConfig.match(/apiBaseUrl\\s*:\\s*["']([^"']+)["']/u);
+const apiMatch = runtimeConfig.match(/apiBaseUrl\s*:\s*["']([^"']+)["']/u);
 if (!apiMatch) throw new Error("No se encontró apiBaseUrl en " + CONFIG_PATH);
 
 const apiBase = new URL(apiMatch[1]);
@@ -50,7 +50,7 @@ async function request(path, origin, method = "GET") {
     headers["Access-Control-Request-Headers"] = "authorization,content-type";
   }
 
-  const response = await fetch(new URL(path.replace(/^\\/+/, ""), apiBase), {
+  const response = await fetch(new URL(path.replace(/^\/+/, ""), apiBase), {
     method,
     headers,
     redirect: "manual",
@@ -62,7 +62,7 @@ async function request(path, origin, method = "GET") {
   console.log(JSON.stringify({
     origin,
     method,
-    path: "/" + path.replace(/^\\/+/, ""),
+    path: "/" + path.replace(/^\/+/, ""),
     status: response.status,
     contentType: response.headers.get("content-type"),
     allowOrigin: response.headers.get("access-control-allow-origin"),
@@ -167,11 +167,11 @@ async function auditOrigin(origin) {
 }
 
 for (const origin of EXPECTED_ORIGINS) {
-  console.log("\\nAuditing origin:", origin);
+  console.log("\nAuditing origin:", origin);
   await auditOrigin(origin);
 }
 
-console.log("\\nRead-only remote API smoke summary:", JSON.stringify({
+console.log("\nRead-only remote API smoke summary:", JSON.stringify({
   checks,
   failures: failures.length,
   methodsUsed: ["GET", "OPTIONS"],
