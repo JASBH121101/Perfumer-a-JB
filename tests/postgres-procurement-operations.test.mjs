@@ -48,7 +48,7 @@ test("Receiving an older reserved purchase reloads the updated order directly by
 
   const result = await receivePurchaseOrder.call(repository, purchaseId, {
     receivedAt: "2026-12-12",
-    movements: [{ purchaseItemId: "purchase-item-1", movementId: "movement-1" }],
+    movements: [{ purchaseItemId: "purchase-item-1", productId: "product-1", movementId: "movement-1" }],
     movementReason: "Recepción de apartado",
   });
 
