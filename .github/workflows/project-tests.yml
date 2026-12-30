@@ -16,6 +16,8 @@ on:
       - "package-lock.json"
       - "wrangler.api.toml"
       - "jb-expert-qa.config.json"
+      - "public/assets/runtime-config.js"
+      - "scripts/audit-api-readonly-smoke.mjs"
       - ".github/workflows/project-tests.yml"
   pull_request:
     branches:
@@ -33,6 +35,8 @@ on:
       - "package-lock.json"
       - "wrangler.api.toml"
       - "jb-expert-qa.config.json"
+      - "public/assets/runtime-config.js"
+      - "scripts/audit-api-readonly-smoke.mjs"
       - ".github/workflows/project-tests.yml"
 
 permissions:
@@ -67,3 +71,23 @@ jobs:
 
       - name: Validate Worker bundle without deployment
         run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/perfumeria-jb-worker" --config wrangler.api.toml
+
+
+  readonly-live-api-smoke:
+    name: Live API read-only smoke (GET + OPTIONS)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout exact PR HEAD
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Configure Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Verify live API, CORS, catalog and finance authorization without writes
+        run: node scripts/audit-api-readonly-smoke.mjs
