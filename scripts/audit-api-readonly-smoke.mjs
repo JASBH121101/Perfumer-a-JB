@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 const CONFIG_PATH = "public/assets/runtime-config.js";
 const EXPECTED_ORIGINS = [
   "https://jasbh121101.github.io",
-  "https://perfumeria-jb.pages.dev",
+  "https://feature-maison-jb-featured-p.perfumeria-jb.pages.dev",
 ];
 const ALLOWED_AVAILABILITY = new Set(["available", "on_order", "out_of_stock", "unknown"]);
 const failures = [];
