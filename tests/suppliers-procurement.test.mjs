@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
 const currencyMigration = await read("migrations/0012_multicurrency_procurement.sql");
+const provisionalPurchaseMigration = await read("migrations/0047_unlinked_purchase_order_items.sql");
 const repository = (await Promise.all([
   "src/platform/postgres-catalog-repository.mjs",
   "src/platform/postgres-procurement-operations.mjs",
@@ -43,6 +44,23 @@ test("Migration 0012 backfills historical purchases without inventing rates and 
   assert.match(currencyMigration, /exchange_rate = 1/u);
   assert.match(currencyMigration, /unit_cost_base_minor = unit_cost_minor/u);
   assert.match(currencyMigration, /line_total_base_minor = line_total_minor/u);
+});
+
+test("Provisional procurement migration makes the purchase-item catalog link nullable", () => {
+  assert.match(provisionalPurchaseMigration, /ALTER COLUMN product_id DROP NOT NULL/u);
+  assert.match(provisionalPurchaseMigration, /reserved purchase line awaits catalog registration/u);
+});
+
+test("Purchase intake supports existing, provisional and mixed product lines", () => {
+  assert.match(html, /id="purchase-line-mode"/u);
+  assert.match(html, /id="purchase-new-product-name"/u);
+  assert.match(html, /id="purchase-receive-items"/u);
+  assert.match(js, /productId:product\?String\(product\.id\):null/u);
+  assert.match(js, /productLinks:Array\.from/u);
+  assert.match(application, /Los productos nuevos deben quedar pendientes de recepción/u);
+  assert.match(application, /Antes de recibir, vinculá cada producto nuevo/u);
+  assert.match(repository, /SET product_id = m\.product_id/u);
+  assert.match(repository, /purchase_item_id text, product_id text, movement_id text/u);
 });
 
 test("Purchase intake atomically inserts lines, increases stock and appends an auditable movement", () => {

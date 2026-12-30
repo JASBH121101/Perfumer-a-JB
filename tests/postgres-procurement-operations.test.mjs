@@ -48,7 +48,7 @@ test("Receiving an older reserved purchase reloads the updated order directly by
 
   const result = await receivePurchaseOrder.call(repository, purchaseId, {
     receivedAt: "2026-12-12",
-    movements: [{ purchaseItemId: "purchase-item-1", movementId: "movement-1" }],
+    movements: [{ purchaseItemId: "purchase-item-1", productId: "product-1", movementId: "movement-1" }],
     movementReason: "Recepción de apartado",
   });
 
@@ -93,4 +93,41 @@ test("Recording an installment for an older purchase reloads the updated order d
   assert.equal(result.order.id, purchaseId);
   assert.equal(result.order.balance, 0);
   assert.equal(result.payments.length, 1);
+});
+
+test("Receiving aggregates duplicate catalog links once per product and records every source line", async () => {
+  let captured = null;
+  const repository = {
+    clock: () => new Date("2026-12-12T12:00:00.000Z"),
+    async queryFirst(sql, values) {
+      captured = { sql, values };
+      return { id: "purchase-duplicate-links" };
+    },
+    async listPurchases() {
+      return [{ id: "purchase-duplicate-links", status: "received" }];
+    },
+  };
+
+  await receivePurchaseOrder.call(repository, "purchase-duplicate-links", {
+    receivedAt: "2026-12-12",
+    movementReason: "Recepción de apartado",
+    movements: [
+      { purchaseItemId: "purchase-item-a", productId: "product-shared", movementId: "movement-a" },
+      { purchaseItemId: "purchase-item-b", productId: "product-shared", movementId: "movement-b" },
+    ],
+  });
+
+  assert.ok(captured);
+  const movements = JSON.parse(captured.values[0]);
+  assert.equal(movements.length, 2);
+  assert.deepEqual(movements.map(item => item.product_id), ["product-shared", "product-shared"]);
+  assert.deepEqual(movements.map(item => item.movement_id), ["movement-a", "movement-b"]);
+  assert.match(captured.sql, /receipt_totals AS \([\s\S]*?GROUP BY i\.product_id/u);
+  assert.match(captured.sql, /SUM\(i\.quantity\)::integer AS quantity/u);
+  assert.match(captured.sql, /weighted_unit_cost_base_minor/u);
+  assert.match(captured.sql, /WHERE p\.id = t\.product_id/u);
+  assert.match(captured.sql, /PARTITION BY i\.product_id/u);
+  assert.match(captured.sql, /INSERT INTO inventory_stock_movements/u);
+  assert.match(captured.sql, /COUNT\(DISTINCT m\.purchase_item_id\)/u);
+  assert.match(captured.sql, /COUNT\(DISTINCT m\.movement_id\)/u);
 });
