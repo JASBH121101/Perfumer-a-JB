@@ -369,7 +369,7 @@ test("product-detail WhatsApp links render all valid public contacts in primary-
 });
 
 test("storefront product cards keep long descriptions inside the detail view and prioritize photography", () => {
-  const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const start = store.indexOf("function renderProducts(");
   const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
@@ -384,7 +384,7 @@ test("storefront product cards keep long descriptions inside the detail view and
 
 
 test("storefront product category label renders beside product details, never over the image", () => {
-  const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const start = store.indexOf("function renderProducts(");
   const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
@@ -529,7 +529,9 @@ test("product detail isolates scroll chaining and persists catalog/product histo
   assert.match(store, /history\.scrollRestoration = "manual"/u);
   assert.match(historyNavigation, /jbCatalogScrollY/u);
   assert.match(historyNavigation, /jbProductScrollY/u);
-  assert.match(store, /restoreCatalogScrollFromHistory\(\)/u);
+  assert.ok(store.includes("function restoreCatalogScrollAfterLayout(fallback = 0)"));
+  assert.ok(store.includes("requestAnimationFrame(() => requestAnimationFrame(() => restoreCatalogScrollFromHistory(fallback)))"));
+  assert.match(store, /restoreCatalogScrollAfterLayout\(\)/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
   assert.match(historyNavigation, /root\.style\.scrollBehavior = "auto"/u);
 });
@@ -1030,7 +1032,7 @@ test("MAISON JB image zoom hit area is isolated and the tablet menu stays out of
 });
 
 test("public product cards and the occasion carousel render only canonical aromatic profiles", () => {
-  const cardStart = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const cardStart = store.indexOf("function renderProducts(");
   const cardEnd = store.indexOf("\nfunction renderOccasionDiscoverySections", cardStart);
   const cardRenderer = store.slice(cardStart, cardEnd);
   assert.ok(cardStart >= 0 && cardEnd > cardStart);
@@ -1194,7 +1196,7 @@ test("the immersive catalogue carousel stays in its original discovery location 
 });
 
 test("product availability sits in a dedicated strip above the photo", async () => {
-  const start = store.indexOf('function renderProducts(products, targetGrid = $("#product-grid"))');
+  const start = store.indexOf("function renderProducts(");
   const end = store.indexOf("\nfunction renderOccasionDiscoverySections", start);
   const renderer = store.slice(start, end);
   const sharing = await readFile(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
@@ -1251,6 +1253,7 @@ test("public category and availability filters keep a visible 3:1 control bounda
 test("unmatched free-text fragrance searches show inventory-backed recommendations and a WhatsApp request", () => {
   assert.match(store, /data\.total === 0 && isUnfilteredFragranceSearch\(state\)/u);
   assert.match(store, /postRequest\("advisor\/similar-fragrance", \{ query \}\)/u);
+  assert.match(store, /Afinidad de perfil/u);
   assert.match(store, /Similitud estimada/u);
   assert.match(store, /Solicitar esta fragancia/u);
   assert.match(store, /currentPublicContacts\.find/u);

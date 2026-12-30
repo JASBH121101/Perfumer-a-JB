@@ -1,4 +1,5 @@
 import { renderMaisonImmersiveHero, renderImmersiveProductNavigation } from "./storefront-immersive-fragrance-explorer.mjs?v=20261228-carousel-pause-fullscreen-zoom-v2&olfactory-profile=20261228-v1&class-inventory=20261228-v1";
+import { fetchPublicFeaturedProducts } from "./catalog-featured-products.mjs?v=20261229-preview-host-gated-v2";
 import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?v=20261217-clean-fragrance-carousel-v1";
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { parseOlfactoryNotes } from "./olfactory-notes.js?v=20261218-separated-notes-v1";
@@ -20,6 +21,7 @@ import {
   readShopifyCatalogRoute,
 } from "./shopify-catalog.mjs?v=20261210-dynamic-filters-v2&independent-facets=20261216-v2";
 const $ = selector => document.querySelector(selector);
+let featuredProductsPromise = null;
 
 const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
 
@@ -505,7 +507,43 @@ function buildDiscoveryGroups(products, getLabels, limit = 3) {
     .slice(0, limit);
 }
 
-function renderProducts(products, targetGrid = $("#product-grid")) {
+function renderFeaturedProducts(products = []) {
+  const section = $("#featured-products-section");
+  const grid = $("#featured-products-grid");
+  if (!section || !grid) return;
+  const featured = Array.isArray(products)
+    ? products.filter(product => product && product.isFeatured === true)
+    : [];
+  if (!featured.length) {
+    grid.replaceChildren();
+    section.hidden = true;
+    return;
+  }
+  renderProducts(featured, grid, { frameImages: false });
+  grid.dataset.count = String(featured.length);
+  grid.classList.toggle("has-multiple-products", featured.length > 1);
+  section.hidden = false;
+}
+
+function loadFeaturedProductsOnce() {
+  if (!featuredProductsPromise) {
+    featuredProductsPromise = fetchPublicFeaturedProducts(request)
+      .then(products => {
+        renderFeaturedProducts(products);
+        return products;
+      })
+      .catch(error => {
+        // Featured merchandising is optional: an upstream failure must not
+        // prevent the primary catalogue from loading or filtering.
+        console.warn("No se pudo cargar la selección de productos destacados.", error);
+        renderFeaturedProducts([]);
+        return [];
+      });
+  }
+  return featuredProductsPromise;
+}
+
+function renderProducts(products, targetGrid = $("#product-grid"), { frameImages = true } = {}) {
   if (!targetGrid) return;
   if (!products.length) {
     if (targetGrid.id === "product-grid") {
@@ -696,7 +734,7 @@ function renderProducts(products, targetGrid = $("#product-grid")) {
   });
 
   targetGrid.replaceChildren(...cards);
-  frameProductImages(targetGrid);
+  if (frameImages) frameProductImages(targetGrid);
   scheduleAdvisorFabObstructionCheck();
 }
 
@@ -728,7 +766,7 @@ function renderSmartSearchEmptyState(query, response = null, { loading = false }
       if (!info || !alternative) return;
       const score = document.createElement("span");
       score.className = "smart-recommendations__score";
-      score.textContent = "Similitud estimada · " + Math.round(Number(alternative.similarity) || 0) + "%";
+      score.textContent = (alternative.matchType === "profile" ? "Afinidad de perfil · " : "Similitud estimada · ") + Math.round(Number(alternative.similarity) || 0) + "%";
       score.setAttribute("aria-label", "Similitud olfativa estimada: " + Math.round(Number(alternative.similarity) || 0) + " por ciento");
       const productBottom = info.querySelector(".product-bottom");
       if (productBottom) info.insertBefore(score, productBottom);
@@ -1170,6 +1208,8 @@ function renderCatalogSkeletons() {
 }
 
 async function loadCatalog({ preserveHistoryScroll = false } = {}) {
+  // Resolve the one-time promotional rail before the catalog establishes its scroll geometry.
+  await loadFeaturedProductsOnce();
   catalogAbortController?.abort();
   const controller = new AbortController();
   catalogAbortController = controller;
@@ -1333,6 +1373,12 @@ const productDetailPage = initializeProductDetailPage({
   onBackToCatalog: () => closeProductDetail(),
 });
 
+function restoreCatalogScrollAfterLayout(fallback = 0) {
+  // Let the catalog become visible and recalculate its document height before
+  // restoring the saved position after a product-history transition.
+  requestAnimationFrame(() => requestAnimationFrame(() => restoreCatalogScrollFromHistory(fallback)));
+}
+
 function hideProductPage({ restoreScroll = true } = {}) {
   detailNavigationSequence += 1;
   detailAbortController?.abort();
@@ -1350,7 +1396,7 @@ function hideProductPage({ restoreScroll = true } = {}) {
   }
   document.body.classList.remove("is-product-page");
   state.productSlug = "";
-  if (restoreScroll) restoreCatalogScrollFromHistory(productPageReturnScrollY);
+  if (restoreScroll) restoreCatalogScrollAfterLayout(productPageReturnScrollY);
 }
 
 function closeProductDetail() {
@@ -1538,21 +1584,28 @@ window.addEventListener("popstate", () => {
     collection: state.collection,
     availability: state.availability,
     department: state.department,
+    productType: state.productType,
+    classification: state.classification,
+    family: state.family,
   };
   const next = routeStateFromLocation();
   const catalogRouteChanged = hasShopifyCatalogRouteChanged(previous, next);
 
   if (!next.productSlug) {
-    hideProductPage({ restoreScroll: !catalogRouteChanged });
+    // The popstate handler owns the restoration below. Do not schedule a
+    // second restore from hideProductPage or it can overwrite the saved Y.
+    hideProductPage({ restoreScroll: false });
   }
   if (!catalogRouteChanged) {
     if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
-    restoreCatalogScrollFromHistory();
+    // Keep the originating catalog position as a fallback when a browser history
+    // entry does not retain its custom scroll field during Back/Forward traversal.
+    restoreCatalogScrollAfterLayout(productPageReturnScrollY);
     return;
   }
 
   void loadCatalog({ preserveHistoryScroll: true }).then(() => {
-    restoreCatalogScrollFromHistory();
+    restoreCatalogScrollAfterLayout();
     if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
   });
 });

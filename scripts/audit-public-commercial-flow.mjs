@@ -342,43 +342,41 @@ try {
     return true;
   }, { timeout: 10000 });
 
+  auditPhase = "search-history-replace";
   const searchInput = page.locator("#search");
+  const initialSearchHistoryLength = await page.evaluate(() => history.length);
   const firstSearchResponse = waitForCatalogRoute({ q: "ambar" });
   await searchInput.fill("ambar");
   await firstSearchResponse;
   verify(new URL(page.url()).searchParams.get("q") === "ambar", "Confirmed search query is written to the shareable URL");
+  verify(
+    await page.evaluate(() => history.length) === initialSearchHistoryLength,
+    "Typing a confirmed search replaces the current history entry instead of adding one",
+    { initialSearchHistoryLength, currentHistoryLength: await page.evaluate(() => history.length) },
+  );
 
   const secondSearchResponse = waitForCatalogRoute({ q: "santal" });
   await searchInput.fill("santal");
   await secondSearchResponse;
-  verify(new URL(page.url()).searchParams.get("q") === "santal", "A new confirmed search creates a separate history entry");
-
-  await page.goBack();
-  await page.waitForFunction(() =>
-    new URL(location.href).searchParams.get("q") === "ambar" &&
-    document.querySelector("#search")?.value === "ambar",
-    null,
-    { timeout: 10000 },
+  verify(new URL(page.url()).searchParams.get("q") === "santal", "A second confirmed search updates the current shareable route");
+  verify(
+    await page.evaluate(() => history.length) === initialSearchHistoryLength,
+    "Successive searches do not create stale browser-history entries",
+    { initialSearchHistoryLength, currentHistoryLength: await page.evaluate(() => history.length) },
   );
-  verify(await searchInput.inputValue() === "ambar", "Browser Back restores the previous search input and result route");
 
-  await page.goBack();
-  await page.waitForFunction(() =>
-    !new URL(location.href).searchParams.has("q") &&
-    document.querySelector("#search")?.value === "",
-    null,
-    { timeout: 10000 },
+  const enterSearchResponse = waitForCatalogRoute({ q: "santal" });
+  await searchInput.press("Enter");
+  await enterSearchResponse;
+  verify(
+    await searchInput.evaluate(input => document.activeElement !== input),
+    "Enter commits the current search and releases focus for the mobile keyboard",
   );
-  verify(await searchInput.inputValue() === "", "Browser Back restores the original unfiltered catalog");
-
-  await page.goForward();
-  await page.waitForFunction(() =>
-    new URL(location.href).searchParams.get("q") === "ambar" &&
-    document.querySelector("#search")?.value === "ambar",
-    null,
-    { timeout: 10000 },
+  verify(
+    new URL(page.url()).searchParams.get("q") === "santal" &&
+      await searchInput.inputValue() === "santal",
+    "Enter keeps the latest search query and input synchronized",
   );
-  verify(await searchInput.inputValue() === "ambar", "Browser Forward restores the confirmed search");
 
   await page.evaluate(() => {
     document.querySelector("#storefront-main").style.minHeight = "2400px";
@@ -646,6 +644,7 @@ try {
   );
   await page.locator("#back-to-catalog").click();
   await page.locator("#product-page").waitFor({ state: "hidden", timeout: 10000 });
+  await page.waitForFunction(() => Math.abs(window.scrollY - 620) < 12, null, { timeout: 5000 });
   verify(
     Math.abs(await page.evaluate(() => window.scrollY) - 620) < 12,
     "Closing product detail returns to the preserved catalog position",

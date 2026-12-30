@@ -781,7 +781,7 @@ try {
   // The storefront enables smooth scrolling globally. Make this fixture scroll
   // deterministic so the captured baseline is the settled catalog position,
   // rather than a transient frame during a CSS smooth-scroll animation.
-  const catalogScrollY = await page.evaluate(() => {
+  let catalogScrollY = await page.evaluate(() => {
     const root = document.documentElement;
     const previousBehavior = root.style.scrollBehavior;
     root.style.scrollBehavior = "auto";
@@ -791,13 +791,37 @@ try {
     return settledTop;
   });
   check(catalogScrollY > 0, "Catalog history stores a non-zero scroll position", { catalogScrollY });
+  report.measurements.catalogScrollY = catalogScrollY;
 
-  await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
+  const soldOutProductCard = page.locator('#product-grid [data-product="sold-out-fragrance"]');
+  // Playwright may scroll a card into view before clicking it. Capture the
+  // actual viewport position inside the click event so the restoration check
+  // compares against the position the storefront really saved.
+  await soldOutProductCard.evaluate(element => {
+    window.__jbQaCatalogClickScrollY = null;
+    element.addEventListener("click", () => {
+      window.__jbQaCatalogClickScrollY = window.scrollY;
+    }, { capture: true, once: true });
+  });
+  await soldOutProductCard.click();
+  const clickScrollY = await page.evaluate(() => Number(window.__jbQaCatalogClickScrollY));
+  check(
+    Number.isFinite(clickScrollY) && clickScrollY > 0,
+    "Product opening captures the actual catalog viewport position at click time",
+    { initialCatalogScrollY: catalogScrollY, clickScrollY },
+  );
+  catalogScrollY = clickScrollY;
   await page.waitForFunction(() =>
     document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada" &&
     document.querySelector("#product-detail .product-detail-availability")?.getAttribute("data-availability") === "out-of-stock",
     null,
     { timeout: 15000 },
+  );
+  const savedCatalogScrollY = await page.evaluate(() => Number(history.state?.jbCatalogScrollY));
+  check(
+    Number.isFinite(savedCatalogScrollY) && Math.abs(savedCatalogScrollY - catalogScrollY) <= 3,
+    "Product history entry stores the catalog position captured at click time",
+    { clickScrollY: catalogScrollY, savedCatalogScrollY },
   );
   const productUrl = new URL(page.url());
   check(
@@ -1119,10 +1143,46 @@ try {
   report.passed = report.failures.length === 0;
   await context.close();
 } catch (error) {
-  if (!report.failures.length) report.failures.push({
-    name: "Unexpected catalog navigation audit runtime failure",
-    message: error instanceof Error ? error.message : String(error),
-  });
+  if (!report.failures.length) {
+    let diagnostics = null;
+    let diagnosticsError = null;
+    try {
+      const activePage = browser?.contexts()?.[0]?.pages()?.[0];
+      if (activePage && !activePage.isClosed()) {
+        diagnostics = await activePage.evaluate(expectedCatalogScrollY => {
+          const catalog = document.querySelector("#storefront-main");
+          const productPage = document.querySelector("#product-page");
+          const root = document.documentElement;
+          return {
+            expectedCatalogScrollY,
+            windowScrollY: window.scrollY,
+            rootScrollTop: root.scrollTop,
+            bodyScrollTop: document.body.scrollTop,
+            documentScrollHeight: root.scrollHeight,
+            bodyScrollHeight: document.body.scrollHeight,
+            documentClientHeight: root.clientHeight,
+            documentScrollWidth: root.scrollWidth,
+            catalogHidden: catalog?.hidden ?? null,
+            catalogDisplay: catalog ? getComputedStyle(catalog).display : null,
+            catalogHeight: catalog?.getBoundingClientRect().height ?? null,
+            productPageHidden: productPage?.hidden ?? null,
+            bodyClass: document.body.className,
+            rootScrollBehavior: getComputedStyle(root).scrollBehavior,
+            historyState: history.state,
+            url: location.href,
+          };
+        }, report.measurements.catalogScrollY ?? null);
+      }
+    } catch (diagnosticFailure) {
+      diagnosticsError = diagnosticFailure instanceof Error ? diagnosticFailure.message : String(diagnosticFailure);
+    }
+    report.failures.push({
+      name: "Unexpected catalog navigation audit runtime failure",
+      message: error instanceof Error ? error.message : String(error),
+      diagnostics,
+      diagnosticsError,
+    });
+  }
 } finally {
   await browser?.close().catch(() => {});
   await mkdir(dirname(outputPath), { recursive: true });

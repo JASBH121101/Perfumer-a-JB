@@ -167,6 +167,7 @@ const SIMILARITY_PROFILE_ALIASES = Object.freeze({
   "acuatico":"aquatic","acuatica":"aquatic","marino":"aquatic","marina":"aquatic",
   "citrico":"citrus","citrica":"citrus","fresco":"fresh","fresca":"fresh",
   "aromatico":"aromatic","aromatica":"aromatic","especiado":"spicy","especiada":"spicy",
+  "jabon":"clean","jabonoso":"clean","jabonosa":"clean","limpio":"clean","limpia":"clean","soapy":"clean","clean":"clean",
   "frutal":"fruity","frutales":"fruity","ambarado":"amber","ambarada":"amber",
   "avainillado":"vanilla","avainillada":"vanilla","atalcado":"powdery","atalcada":"powdery",
   "almizclado":"musky","almizclada":"musky","ahumado":"smoky","ahumada":"smoky",
@@ -241,7 +242,7 @@ export function buildSimilarFragranceAlternatives({
   const referenceNotes = similarityNoteSet(reference);
   const referenceProfiles = similarityProfileSet(reference);
   const referenceFamilies = similarityFamilySet(reference);
-  const referenceDataSufficient = referenceNotes.size >= 3;
+  const referenceDataSufficient = referenceNotes.size >= 3 || referenceProfiles.size > 0;
   if (!referenceDataSufficient) {
     return Object.freeze({
       referenceDataSufficient: false,
@@ -257,29 +258,48 @@ export function buildSimilarFragranceAlternatives({
     if (referenceName && normalizeText(product.name) === normalizeText(referenceName)) continue;
     const attributes = product.attributes ?? {};
     const candidateNotes = similarityNoteSet(attributes);
-    if (candidateNotes.size < 3) continue;
+    const hasStrictNoteProfile = referenceNotes.size >= 3 && candidateNotes.size >= 3;
     const candidateProfiles = similarityProfileSet(attributes);
     const candidateFamilies = similarityFamilySet(attributes);
-    const components = [];
-    const noteScore = diceSimilarity(referenceNotes, candidateNotes);
-    if (noteScore !== null) components.push({ key: "notes", weight: 70, score: noteScore });
-    const profileScore = diceSimilarity(referenceProfiles, candidateProfiles);
-    if (profileScore !== null) components.push({ key: "profiles", weight: 20, score: profileScore });
-    const familyScore = diceSimilarity(referenceFamilies, candidateFamilies);
-    if (familyScore !== null) components.push({ key: "family", weight: 10, score: familyScore });
-    const totalWeight = components.reduce((sum, item) => sum + item.weight, 0);
-    if (!totalWeight) continue;
-    const similarity = Number((components.reduce((sum, item) => sum + item.score * item.weight, 0) / totalWeight).toFixed(1));
-    if (similarity < minimumSimilarity) continue;
     const matchedNotes = [...referenceNotes].filter(note => candidateNotes.has(note));
     const matchedProfiles = [...referenceProfiles].filter(profile => candidateProfiles.has(profile));
+    const noteScore = hasStrictNoteProfile ? diceSimilarity(referenceNotes, candidateNotes) : null;
+    const profileScore = diceSimilarity(referenceProfiles, candidateProfiles);
+    const familyScore = diceSimilarity(referenceFamilies, candidateFamilies);
+    let matchType = "notes";
+    let components = [];
+
+    if (noteScore !== null) {
+      components = [{ key: "notes", weight: 70, score: noteScore }];
+      if (profileScore !== null) components.push({ key: "profiles", weight: 20, score: profileScore });
+      if (familyScore !== null) components.push({ key: "family", weight: 10, score: familyScore });
+    }
+    let totalWeight = components.reduce((sum, item) => sum + item.weight, 0);
+    let similarity = totalWeight
+      ? Number((components.reduce((sum, item) => sum + item.score * item.weight, 0) / totalWeight).toFixed(1))
+      : 0;
+
+    if (similarity < minimumSimilarity) {
+      // Fallback is deliberately profile-led: it catches clean/fresh/aquatic
+      // matches such as a soapy Invictus without pretending to share exact notes.
+      if (!matchedProfiles.length || profileScore === null) continue;
+      matchType = "profile";
+      components = [{ key: "profiles", weight: 80, score: profileScore }];
+      if (familyScore !== null) components.push({ key: "family", weight: 20, score: familyScore });
+      totalWeight = components.reduce((sum, item) => sum + item.weight, 0);
+      similarity = Number((components.reduce((sum, item) => sum + item.score * item.weight, 0) / totalWeight).toFixed(1));
+      if (similarity < 25) continue;
+    }
+
     const reasons = [];
     if (matchedNotes.length) reasons.push("Comparte " + matchedNotes.length + " notas olfativas registradas.");
     if (matchedProfiles.length) reasons.push("Coincide en perfiles como " + matchedProfiles.slice(0, 3).join(", ") + ".");
     if (familyScore !== null && familyScore >= 50) reasons.push("Su familia olfativa presenta similitudes.");
+    if (matchType === "profile") reasons.push("Recomendación complementaria por afinidad de perfil aromático.");
     ranked.push({
       ...product,
       similarity,
+      matchType,
       similarityBreakdown: Object.freeze(components.map(item => Object.freeze({
         criterion: item.key, weight: item.weight, score: Number(item.score.toFixed(1)),
       }))),

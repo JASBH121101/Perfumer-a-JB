@@ -51,15 +51,41 @@ export function webAuthnSettings(request, env) {
   let parsed;
   try { parsed = new URL(origin); }
   catch { throw new AdminPasskeyError(503, "passkeys_not_configured", "La configuración del dominio de autenticación no es válida."); }
-  const localDevelopment = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+  const hostname = parsed.hostname.toLowerCase();
+  const localDevelopment = hostname === "localhost" || hostname === "127.0.0.1";
+  // WebAuthn permits an RP ID to be the origin host or a parent domain suffix.
+  // This lets an isolated Pages preview use its own exact HTTPS origin while
+  // keeping credentials scoped to the MAISON JB Pages RP.
+  const rpIDMatchesHostname = hostname === rpID || hostname.endsWith("." + rpID);
   if (parsed.origin !== origin ||
       (!localDevelopment && parsed.protocol !== "https:") ||
-      parsed.hostname.toLowerCase() !== rpID) {
+      !rpIDMatchesHostname) {
     throw new AdminPasskeyError(503, "passkeys_not_configured", "El dominio y el origen de WebAuthn no coinciden.");
   }
 
   const requestOrigin = request.headers.get("Origin") || "";
   if (requestOrigin === origin) return { rpID, origin };
+
+  // A second exact Preview alias may share the configured Pages RP only when
+  // it is explicitly present in ALLOWED_ORIGINS and remains below that RP ID.
+  const configuredAllowedOrigins = Array.isArray(env?.ALLOWED_ORIGINS)
+    ? env.ALLOWED_ORIGINS
+    : typeof env?.ALLOWED_ORIGINS === "string"
+      ? env.ALLOWED_ORIGINS.split(",")
+      : [];
+  if (configuredAllowedOrigins.some(value => String(value).trim() === requestOrigin)) {
+    try {
+      const allowedPreview = new URL(requestOrigin);
+      const allowedPreviewHost = allowedPreview.hostname.toLowerCase();
+      if (allowedPreview.origin === requestOrigin &&
+          allowedPreview.protocol === "https:" &&
+          (allowedPreviewHost === rpID || allowedPreviewHost.endsWith("." + rpID))) {
+        return { rpID, origin: requestOrigin };
+      }
+    } catch {
+      // Continue to the exact GitHub Pages exception or reject below.
+    }
+  }
 
   // GitHub Pages is an explicit, separate RP. Never accept arbitrary *.github.io
   // hosts or share credentials between the Pages and pages.dev RP identifiers.

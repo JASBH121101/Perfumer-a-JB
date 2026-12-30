@@ -1,0 +1,50 @@
+name = "perfumeria-jb-staging"
+main = "src/worker/index.mjs"
+compatibility_date = "2026-11-14"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+# Staging is intentionally isolated from production data and background dispatch.
+[triggers]
+crons = []
+
+[vars]
+ALLOWED_ORIGINS = "https://feature-maison-jb-featured-p.perfumeria-jb.pages.dev,https://feature-purchase-intake-unli.perfumeria-jb.pages.dev,https://jasbh121101.github.io,http://localhost:8788,http://127.0.0.1:8788"
+WEBAUTHN_RP_ID = "perfumeria-jb.pages.dev"
+WEBAUTHN_ORIGIN = "https://feature-maison-jb-featured-p.perfumeria-jb.pages.dev"
+JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED = "true"
+JB_SECURITY_GUARD_PUBLIC_RATE_LIMIT_REQUIRED = "true"
+
+# This bucket is staging-only; never point it at perfumeria-jb-assets.
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "perfumeria-jb-stage-assets"
+
+# JB Security Guard: owner setup/login, per Cloudflare client IP, 10 requests per minute.
+[[ratelimits]]
+name = "AUTH_RATE_LIMIT"
+namespace_id = "2026123001"
+simple = { limit = 10, period = 60 }
+
+# Public catalog and product-detail reads share one per-IP budget.
+[[ratelimits]]
+name = "CATALOG_RATE_LIMIT"
+namespace_id = "2026123002"
+simple = { limit = 40, period = 60 }
+
+# The fragrance advisor is intentionally unavailable in staging until a staging-only JBAE exists.
+[[ratelimits]]
+name = "ADVISOR_RATE_LIMIT"
+namespace_id = "2026123003"
+simple = { limit = 20, period = 60 }
+
+# Product images use a higher threshold for ordinary product galleries.
+[[ratelimits]]
+name = "MEDIA_RATE_LIMIT"
+namespace_id = "2026123004"
+simple = { limit = 120, period = 60 }
+
+# Set DATABASE_URL manually as a Worker secret using the independent Neon staging project.
+# Do not copy the production DATABASE_URL.
+# Push delivery secrets are intentionally not configured in staging.

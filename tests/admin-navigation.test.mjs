@@ -232,7 +232,8 @@ test("Storefront search debounces typing and aborts requests made obsolete by ne
   assert.match(historyScript, /debounceMs = 280/u);
   assert.match(historyScript, /function bindSearchInput\(/u);
   assert.match(historyScript, /input\?\.addEventListener\("input"/u);
-  assert.match(historyScript, /setTimeout\(\(\) => \{[\s\S]*?loadCatalog\(\);[\s\S]*?\}, debounceMs\)/u);
+  assert.match(historyScript, /timer = setTimeout\(\(\) => commitSearch\(\), debounceMs\)/u);
+  assert.match(historyScript, /function commitSearch\(\{ closeKeyboard = false \} = \{\}\)[\s\S]*?void loadCatalog\(\)/u);
   assert.match(historyScript, /clearTimeout\(timer\)/u);
   assert.match(historyScript, /abortCurrentRequest\?\.\(\)/u);
   assert.match(storeScript, /productHistoryNavigation\.bindSearchInput\(/u);

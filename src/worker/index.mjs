@@ -2436,8 +2436,11 @@ export async function handleRequest(request, env, { clock } = {}) {
       const name = String(nested.name ?? match.name ?? value.name ?? value.identity ?? "").trim();
       const brand = String(nested.brand ?? nested.house ?? match.brand ?? match.house ?? value.brand ?? value.house ?? "").trim();
       if (!name || !brand) return null;
+      const nameKey = normalizeIdentity(name);
       const aliases = [name, brand + " " + name, name + " " + brand].map(normalizeIdentity);
-      if (!aliases.includes(queryKey)) return null;
+      // Accept a distinctive product-name query without requiring the customer
+      // to type its brand (for example, "Sauvage" -> "Dior Sauvage").
+      if (!aliases.includes(queryKey) && !nameKey.endsWith(" " + queryKey)) return null;
       const noteList = input => Array.isArray(input) ? input.filter(item => typeof item === "string" && item.trim()).slice(0, 24)
         : typeof input === "string" ? input.split(/[,;|\n/]+/u).map(item => item.trim()).filter(Boolean).slice(0, 24) : [];
       const source = match.evidence?.source ?? match.source ?? value.source ?? {};

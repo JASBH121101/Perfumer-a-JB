@@ -45,8 +45,10 @@ test("Commercial browser audit isolates catalog reads, persists public order req
   assert.match(script, /Adding an on-order product keeps the same product detail mounted behind the cart/u);
   assert.match(script, /#product-page"\)\.waitFor\(\{ state: "hidden" \}\)/u);
   assert.doesNotMatch(script, /backToAmbarResponse|backToInitialResponse|forwardToAmbarResponse/u);
-  assert.match(script, /Browser Back restores the previous search input and result route/u);
-  assert.match(script, /Browser Forward restores the confirmed search/u);
+  assert.match(script, /Successive searches do not create stale browser-history entries/u);
+  assert.match(script, /Enter commits the current search and releases focus for the mobile keyboard/u);
+  assert.doesNotMatch(script, /Browser Back restores the previous search input and result route/u);
+  assert.doesNotMatch(script, /Browser Forward restores the confirmed search/u);
 });
 
 
@@ -86,4 +88,13 @@ test("Public advisor opening, obstruction and focus restoration are certified by
   assert.match(advisorAudit, /Closing the advisor returns focus to its unobstructed floating action/u);
   assert.match(advisorAudit, /Closing the advisor while its floating action is obstructed returns focus to the accessible catalogue heading/u);
   assert.match(advisorAudit, /restoredScrollPositions: \[420, 620\]/u);
+});
+
+
+test("Product-detail Back waits for catalog scroll restoration before checking the preserved position", () => {
+  const phase = script.indexOf('auditPhase = "product-detail-history-restoration"');
+  const close = script.indexOf('await page.locator("#back-to-catalog").click();', phase);
+  assert.ok(phase >= 0 && close > phase);
+  const closingFlow = script.slice(close, close + 700);
+  assert.match(closingFlow, /await page\.locator\("#product-page"\)\.waitFor\(\{ state: "hidden", timeout: 10000 \}\);\s*await page\.waitForFunction\(\(\) => Math\.abs\(window\.scrollY - 620\) < 12/u);
 });

@@ -88,14 +88,14 @@ test("inspiration filtering and product sharing are connected to the storefront"
   assert.match(store, /jbProductPage: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /hasShopifyCatalogRouteChanged\(previous, next\)/u);
-  assert.match(historyNavigation, /syncCatalogUrl\(\{ push: hasShopifyCatalogRouteChanged\(previousRoute, state\) \}\)/u);
+  assert.match(historyNavigation, /syncCatalogUrl\(\{ push: false \}\)/u);
   assert.doesNotMatch(productDetail, /id="copy-product-link"/u);
   assert.match(productDetail, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
 });
 
 
-test("search debounce preserves confirmed browser history through the shared navigation module", async () => {
+test("search typing replaces its URL state and Enter closes the mobile keyboard without adding history entries", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
   const navigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
@@ -104,13 +104,12 @@ test("search debounce preserves confirmed browser history through the shared nav
   const handler = navigation.slice(start, end);
   assert.ok(store.includes("productHistoryNavigation.bindSearchInput("));
   assert.ok(store.includes("searchNavigation.cancel();"));
-  assert.ok(handler.includes('input?.addEventListener("input", event => {'));
-  assert.ok(handler.includes("previousConfirmedRoute = readShopifyCatalogRoute(location.search)"));
-  assert.ok(handler.includes("const previousRoute = previousConfirmedRoute || readShopifyCatalogRoute(location.search)"));
-  assert.ok(handler.includes("syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) })"));
-  assert.ok(handler.includes("previousConfirmedRoute = null"));
-  assert.doesNotMatch(handler, /syncCatalogUrl\(\);/u,
-    "Typing must not replace the confirmed history entry before the debounced search is committed");
+  assert.ok(handler.includes('input?.addEventListener("input", () => {'));
+  assert.ok(handler.includes("syncCatalogUrl({ push: false })"));
+  assert.ok(handler.includes('event.key === "Enter"'));
+  assert.ok(handler.includes('event.key === "Escape"'));
+  assert.ok(handler.includes("input.blur()"));
+  assert.doesNotMatch(handler, /syncCatalogUrl\(\{\s*push:\s*hasShopifyCatalogRouteChanged/u);
 });
 
 
@@ -123,6 +122,14 @@ test("Shopify mobile product cards keep inspiration, availability and action lab
   assert.ok(sharing.includes(".product-availability{font-size:12px}"));
 });
 
+
+test("catalog navigation restores the maximum of history scroll and the opening-page fallback", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const historyNavigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+  assert.match(historyNavigation, /export function resolveCatalogScrollPosition\(savedValue, fallback = 0\)/u);
+  assert.match(historyNavigation, /return Math\.max\(savedTop, fallbackY\)/u);
+  assert.match(historyNavigation, /resolveCatalogScrollPosition\(history\.state\?\.jbCatalogScrollY, fallback\)/u);
+});
 
 test("product detail has isolated scroll and catalog history restores route and scroll state", async () => {
   const { readFile } = await import("node:fs/promises");
@@ -237,4 +244,35 @@ test("commercial classification and family filters round-trip through shareable 
   const restored = readShopifyCatalogRoute(url.search);
   assert.equal(restored.classification, route.classification);
   assert.equal(restored.family, route.family);
+});
+
+
+test("popstate compares every storefront facet and restores catalog scroll only once", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const start = store.indexOf('window.addEventListener("popstate", () => {');
+  const end = store.indexOf("\n});", start);
+  const handler = store.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /productType: state\.productType/u);
+  assert.match(handler, /classification: state\.classification/u);
+  assert.match(handler, /family: state\.family/u);
+  assert.match(handler, /hideProductPage\(\{ restoreScroll: false \}\)/u);
+  assert.doesNotMatch(handler, /hideProductPage\(\{ restoreScroll: !catalogRouteChanged \}\)/u);
+  assert.match(handler, /restoreCatalogScrollAfterLayout\(productPageReturnScrollY\)/u);
+});
+
+test("commercial browser audit validates replace-only search history and Enter blur", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const audit = await readFile(new URL("../scripts/audit-public-commercial-flow.mjs", import.meta.url), "utf8");
+  const start = audit.indexOf('auditPhase = "search-history-replace"');
+  const end = audit.indexOf("const preservedCatalogScrollY", start);
+  const searchAudit = audit.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(searchAudit, /initialSearchHistoryLength/u);
+  assert.match(searchAudit, /history\.length/u);
+  assert.match(searchAudit, /await searchInput\.press\("Enter"\)/u);
+  assert.match(searchAudit, /document\.activeElement !== input/u);
+  assert.doesNotMatch(searchAudit, /page\.goBack\(\)/u);
+  assert.doesNotMatch(searchAudit, /page\.goForward\(\)/u);
 });

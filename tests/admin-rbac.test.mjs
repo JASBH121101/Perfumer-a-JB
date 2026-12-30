@@ -97,6 +97,24 @@ test("route permissions distinguish read and write operations", () => {
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["sales.read"] } }, "/api/admin/public-orders/123/payments", "GET"), true);
 });
 
+test("finance readers may read the cash-register liquidity snapshot without sales write access", () => {
+  const financeReader = {
+    user: { isOwner: false, permissions: ["finance.read"] },
+  };
+  const salesReader = {
+    user: { isOwner: false, permissions: ["sales.read"] },
+  };
+  const warehouse = {
+    user: { isOwner: false, permissions: ["inventory.read"] },
+  };
+
+  assert.equal(canAccessAdminRoute(financeReader, "/api/admin/cash-register/session", "GET"), true);
+  assert.equal(canAccessAdminRoute(salesReader, "/api/admin/cash-register/session", "GET"), true);
+  assert.equal(canAccessAdminRoute(warehouse, "/api/admin/cash-register/session", "GET"), false);
+  assert.equal(canAccessAdminRoute(financeReader, "/api/admin/cash-register/open", "POST"), false);
+  assert.equal(canAccessAdminRoute(financeReader, "/api/admin/cash-register/movements", "POST"), false);
+});
+
 test("staff input normalizes usernames and validates credentials and role", () => {
   const input = normalizeAdminStaffInput({
     username: "  Steven.WH ",

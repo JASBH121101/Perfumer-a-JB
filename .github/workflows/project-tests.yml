@@ -5,6 +5,7 @@ on:
     branches:
       - "consolidated/maison-jb-visual-qa-20261225"
       - "feature/maison-jb-admin-push-notifications-phase1"
+      - "feature/maison-jb-featured-products-preview-20261228"
     paths:
       - "tests/**"
       - "src/**"
@@ -14,7 +15,10 @@ on:
       - "package.json"
       - "package-lock.json"
       - "wrangler.api.toml"
+      - "wrangler.staging.toml"
       - "jb-expert-qa.config.json"
+      - "public/assets/runtime-config.js"
+      - "scripts/audit-api-readonly-smoke.mjs"
       - ".github/workflows/project-tests.yml"
   pull_request:
     branches:
@@ -31,8 +35,19 @@ on:
       - "package.json"
       - "package-lock.json"
       - "wrangler.api.toml"
+      - "wrangler.staging.toml"
       - "jb-expert-qa.config.json"
+      - "public/assets/runtime-config.js"
+      - "scripts/audit-api-readonly-smoke.mjs"
       - ".github/workflows/project-tests.yml"
+
+  workflow_dispatch:
+    inputs:
+      run_live_api_smoke:
+        description: "Ejecutar el smoke real de staging después de configurar DATABASE_URL y el catálogo sintético"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -64,5 +79,29 @@ jobs:
       - name: Run complete project test suite
         run: npm test
 
-      - name: Validate Worker bundle without deployment
-        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/perfumeria-jb-worker" --config wrangler.api.toml
+      - name: Validate Production Worker bundle without deployment
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/perfumeria-jb-worker-production" --config wrangler.api.toml
+
+      - name: Validate isolated Staging Worker bundle without deployment
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/perfumeria-jb-worker-staging" --config wrangler.staging.toml
+
+
+  readonly-live-api-smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_api_smoke == true
+    name: Live API read-only smoke (GET + OPTIONS)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout exact PR HEAD
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Configure Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Verify live API, CORS, catalog and finance authorization without writes
+        run: node scripts/audit-api-readonly-smoke.mjs
