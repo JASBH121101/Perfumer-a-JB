@@ -143,14 +143,27 @@ export function createCatalogProcurementOperations({
         return converted;
       };
 
+      const status = String(input.status ?? "received").trim().toLowerCase();
+      if (!["reserved", "received"].includes(status)) {
+        throw new TypeError("El estado de la compra no es válido. Seleccioná si queda apartada o ya fue recibida.");
+      }
       const products = await repository.listProducts();
       const seen = new Set();
       const items = input.items.map(raw => {
         const productId = String(raw?.productId ?? "").trim();
-        if (!productId || seen.has(productId)) throw new TypeError("Cada producto debe aparecer una sola vez en la compra");
-        seen.add(productId);
-        const product = products.find(item => String(item.id) === productId);
-        if (!product) throw new TypeError("Uno de los productos de la compra ya no existe");
+        if (productId && seen.has(productId)) throw new TypeError("Cada producto del catálogo debe aparecer una sola vez en la compra");
+        if (productId) seen.add(productId);
+        const product = productId ? products.find(item => String(item.id) === productId) : null;
+        if (productId && !product) throw new TypeError("Uno de los productos de la compra ya no existe");
+        const productName = product
+          ? String(product.name)
+          : String(raw?.productName ?? raw?.name ?? "").trim().replace(/\s+/gu, " ");
+        if (!productId && (productName.length < 2 || productName.length > 140)) {
+          throw new TypeError("Escribí un nombre provisional de entre 2 y 140 caracteres para el producto nuevo");
+        }
+        if (!productId && status !== "reserved") {
+          throw new TypeError("Los productos nuevos deben quedar pendientes de recepción hasta vincularlos al catálogo");
+        }
         const quantity = Number(raw.quantity);
         if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) {
           throw new TypeError("La cantidad de cada producto debe ser un entero entre 1 y 100000");
@@ -165,7 +178,7 @@ export function createCatalogProcurementOperations({
         return {
           id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
           movementId: "stock-purchase-" + String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-          productId, productName: product.name, quantity, unitCostMinor, lineTotalMinor,
+          productId: productId || null, productName, quantity, unitCostMinor, lineTotalMinor,
           unitCostBaseMinor, lineTotalBaseMinor,
         };
       });
@@ -182,10 +195,6 @@ export function createCatalogProcurementOperations({
       const baseTotalMinor = baseSubtotalMinor - baseDiscountMinor;
       const paidMinor = amount(input.initialPayment ?? 0, "Abono inicial");
       if (paidMinor > totalMinor) throw new TypeError("El abono inicial no puede superar el total de la compra");
-      const status = String(input.status ?? "received").trim().toLowerCase();
-      if (!["reserved", "received"].includes(status)) {
-        throw new TypeError("El estado de la compra no es válido. Seleccioná si queda apartada o ya fue recibida.");
-      }
       const initialPaymentKind = String(input.initialPaymentKind ?? (status === "reserved" ? "reservation" : "installment")).trim().toLowerCase();
       if (!["reservation", "pickup", "installment"].includes(initialPaymentKind)) {
         throw new TypeError("El concepto del pago inicial no es válido");
@@ -250,14 +259,39 @@ export function createCatalogProcurementOperations({
         throw new TypeError("La fecha de recepción no puede ser anterior a la fecha de compra");
       }
       if (!Array.isArray(order.items) || order.items.length === 0 ||
-          order.items.some(item => !item.id || !item.productId || !Number.isSafeInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
+          order.items.some(item => !item.id || !Number.isSafeInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
         throw new TypeError("La compra no tiene un detalle de productos válido para recibir");
+      }
+      const unlinkedItems = order.items.filter(item => !String(item.productId ?? "").trim());
+      const productLinks = Array.isArray(input.productLinks) ? input.productLinks : [];
+      const linkedProducts = new Map();
+      if (productLinks.length && !unlinkedItems.length) {
+        throw new TypeError("Esta compra no tiene productos pendientes de vincular");
+      }
+      if (unlinkedItems.length) {
+        const unlinkedIds = new Set(unlinkedItems.map(item => String(item.id)));
+        const products = await repository.listProducts();
+        for (const rawLink of productLinks) {
+          const purchaseItemId = String(rawLink?.purchaseItemId ?? "").trim();
+          const productId = String(rawLink?.productId ?? "").trim();
+          if (!purchaseItemId || !unlinkedIds.has(purchaseItemId) || linkedProducts.has(purchaseItemId)) {
+            throw new TypeError("Revisá las asociaciones de productos de la recepción");
+          }
+          if (!productId || !products.some(product => String(product.id) === productId)) {
+            throw new TypeError("Seleccioná un producto válido del catálogo para cada línea nueva");
+          }
+          linkedProducts.set(purchaseItemId, productId);
+        }
+        if (linkedProducts.size !== unlinkedItems.length) {
+          throw new TypeError("Antes de recibir, vinculá cada producto nuevo con su ficha del catálogo. Si todavía no existe, registralo primero en Catálogo.");
+        }
       }
       if (typeof repository.receivePurchaseOrder !== "function") {
         throw new Error("Purchase receiving is not available in this repository");
       }
       const movements = order.items.map(item => ({
         purchaseItemId: String(item.id),
+        productId: String(item.productId || linkedProducts.get(String(item.id)) || ""),
         movementId: "stock-purchase-receipt-" + String(
           typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID(),
         ),
