@@ -518,6 +518,32 @@
 .product-row-details__values{display:grid;gap:4px;margin-top:6px;color:var(--muted,#b8b0a3)}
 .product-list-copy .product-list-type{color:#d7c49b}
 @media(max-width:700px){
+  /* Override the desktop 590px table floor before rendering mobile product cards. */
+  #admin-panel-catalog .products-compact-table{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  #admin-panel-catalog .products-table-wrap{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  #admin-panel-catalog .products-table-wrap tbody,
+  #admin-panel-catalog .products-table-wrap tbody tr,
+  #admin-panel-catalog .products-table-wrap tbody td,
+  #admin-panel-catalog .product-list-identity,
+  #admin-panel-catalog .product-list-copy{
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  #admin-panel-catalog .product-list-copy strong,
+  #admin-panel-catalog .product-list-copy small{
+    overflow-wrap:anywhere;
+  }
   #admin-panel-catalog .products-table-wrap tbody tr{
     display:grid!important;
     grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
