@@ -174,7 +174,11 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   assert.match(await page.locator("#purchase-fx-summary").innerText(), /1 \$ = C\$36\.50/u);
   assert.match(await page.locator("#purchase-base-total").innerText(), /730/u);
   await page.locator("#purchase-form").locator("#purchase-submit").click();
-  await page.getByText("Compra registrada. Se sumó el stock y se actualizó el costo de compra.").waitFor({ timeout: 10000 });
+  const purchaseConfirmation = "Compra registrada. Se sumó el stock y se actualizó el costo de compra.";
+  const purchaseMessage = page.locator("#purchase-message");
+  await purchaseMessage.waitFor({ state: "visible", timeout: 10000 });
+  assert.ok((await purchaseMessage.innerText()).includes(purchaseConfirmation),
+    "The purchase form must report its own successful save without matching the separate global toast.");
   const procurementResult = await page.evaluate(async () => {
     const headers = { Authorization: "Bearer synthetic-qa-session" };
     const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();
