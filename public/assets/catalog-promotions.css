@@ -1,0 +1,6 @@
+.product-promotion-badge{display:inline-flex;width:max-content;padding:4px 7px;border-radius:5px;background:#6e1e32;color:#fff;font-size:.66rem;font-weight:800;letter-spacing:.08em}
+.product-promotion-price{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-inline-end:8px}
+.product-promotion-price del{color:rgba(255,255,255,.55);font-size:.78em;font-weight:400}
+.product-promotion-price strong{color:#f3d7b4;font-weight:800}
+.product-promotion-price small{color:#cfb77f;font-size:.72em}
+.product-detail-price .product-promotion-price{display:flex;margin-top:5px}

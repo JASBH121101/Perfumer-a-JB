@@ -185,9 +185,19 @@ async function postRequest(route, body) {
   return data;
 }
 function priceText(product) {
+  const promotional = Array.isArray(product.promotion?.prices) ? product.promotion.prices : [];
+  if (promotional.length) return promotional.map(item => money(item.amount, item.currency)).join(" · ");
   const prices = Array.isArray(product.prices) ? product.prices : [];
   if (prices.length) return prices.map(item => money(item.amount, item.currency)).join(" · ");
   return product.price ? money(product.price.amount, product.price.currency) : "Consultar precio";
+}
+function priceMarkup(product) {
+  const promotional = Array.isArray(product.promotion?.prices) ? product.promotion.prices : [];
+  if (!promotional.length) return escapeHtml(priceText(product));
+  return '<span class="product-promotion-badge">OFERTA ESPECIAL</span>' +
+    promotional.map(item => '<span class="product-promotion-price"><del>' + escapeHtml(money(item.regularAmount,item.currency)) +
+      '</del><strong>' + escapeHtml(money(item.amount,item.currency)) + '</strong><small>Ahorrás ' +
+      escapeHtml(money(item.savings,item.currency)) + ' (' + escapeHtml(item.percentage) + '%)</small></span>').join("");
 }
 function publicImageUrl(image, variant = "") {
   const path = typeof image === "string" ? image : (image?.transparentPath || image?.path);
@@ -715,7 +725,7 @@ function renderProducts(products, targetGrid = $("#product-grid"), { frameImages
     bottom.className = "product-bottom";
     const price = document.createElement("span");
     price.className = "product-price";
-    price.textContent = priceText(product);
+    price.innerHTML = priceMarkup(product);
     const details = document.createElement("span");
     details.className = "text-link";
     details.textContent = "Ver detalles ↗";
@@ -1381,6 +1391,7 @@ const productDetailPage = initializeProductDetailPage({
   request,
   escapeHtml,
   priceText,
+  priceMarkup,
   publicImageUrl,
   getInspirationLabel,
   getCatalogCategoryLabel,

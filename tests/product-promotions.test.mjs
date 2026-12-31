@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeProductPromotion, normalizeProductPromotions, getProductPromotionStatus, applyProductPromotions } from "../src/domain/product-promotions.mjs";
+const now=new Date("2026-12-30T12:00:00.000Z");
+const base={id:"promo-12345678",name:"Oferta MAISON JB",targetType:"product",targetId:"p-1",discountType:"percentage",discountValue:20,startsAt:"2026-12-30T00:00:00.000Z",endsAt:"2027-01-10T00:00:00.000Z"};
+test("promotion states include active, scheduled, paused and expired",()=>{
+ assert.equal(getProductPromotionStatus(normalizeProductPromotion(base),now),"active");
+ assert.equal(getProductPromotionStatus(normalizeProductPromotion({...base,startsAt:"2027-01-01T00:00:00Z"}),now),"scheduled");
+ assert.equal(getProductPromotionStatus(normalizeProductPromotion({...base,paused:true}),now),"paused");
+ assert.equal(getProductPromotionStatus(normalizeProductPromotion({...base,endsAt:"2026-12-01T00:00:00Z"}),now),"expired");
+});
+test("product-level promotion takes precedence over parent category promotion",()=>{
+ const category=normalizeProductPromotion({...base,id:"promo-category-01",targetType:"category",targetId:"cat-root",discountValue:10});
+ const individual=normalizeProductPromotion({...base,id:"promo-product-01",discountValue:25});
+ const product={id:"p-1",catalogCategoryId:"cat-child",prices:[{currency:"NIO",amount:800}]};
+ const categories=[{id:"cat-root",parentCategoryId:null},{id:"cat-child",parentCategoryId:"cat-root"}];
+ assert.equal(applyProductPromotions([product],[category],{categories,now})[0].promotion.prices[0].amount,720);
+ const preferred=applyProductPromotions([product],[category,individual],{categories,now})[0];
+ assert.equal(preferred.promotion.id,individual.id);assert.equal(preferred.promotion.prices[0].amount,600);
+});
+test("fixed price discounts only the configured currency and requires a lower price",()=>{
+ const promo=normalizeProductPromotion({...base,discountType:"fixed_price",discountValue:650,currencyCode:"NIO"});
+ const product={id:"p-1",prices:[{currency:"NIO",amount:800},{currency:"USD",amount:20}]};
+ const result=applyProductPromotions([product],[promo],{now})[0];
+ assert.deepEqual(result.promotion.prices,[{currency:"NIO",regularAmount:800,amount:650,savings:150,percentage:18.8}]);
+ assert.equal(applyProductPromotions([{...product,prices:[{currency:"NIO",amount:600}]}],[promo],{now})[0].promotion,undefined);
+});
+test("promotion validation rejects category fixed prices, excessive discounts and duplicate IDs",()=>{
+ assert.throws(()=>normalizeProductPromotion({...base,targetType:"category",discountType:"fixed_price",currencyCode:"NIO"}),/producto individual/u);
+ assert.throws(()=>normalizeProductPromotion({...base,discountValue:95}),/90%/u);
+ assert.throws(()=>normalizeProductPromotions([base,base]),/duplicados/u);
+});
