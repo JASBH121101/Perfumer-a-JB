@@ -1676,11 +1676,13 @@ test("Admin Push panel receives synthetic mobile button coverage without enablin
 
 });
 
-test("final QA consolidation uses the final mobile audit conclusion", () => {
-  // continue-on-error preserves a failing step outcome even when the final
-  // conclusion is successful. The consolidated gate must use conclusion.
-  assert.ok(qaWorkflow.includes("steps.audit_admin_mobile_functional.conclusion"));
-  assert.equal(qaWorkflow.includes("steps.audit_admin_mobile_functional.outcome || 'skipped'"), false);
+test("final QA consolidation uses raw outcomes and mobile functional audit blocks certification", () => {
+  assert.ok(qaWorkflow.includes("steps.audit_admin_mobile_functional.outcome || 'skipped'"));
+  assert.equal(qaWorkflow.includes("steps.audit_admin_mobile_functional.conclusion"), false);
+  const start = qaWorkflow.indexOf("- name: Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)");
+  const next = qaWorkflow.indexOf("\\n       - name:", start + 10);
+  const block = qaWorkflow.slice(start, next < 0 ? qaWorkflow.length : next);
+  assert.doesNotMatch(block, /continue-on-error:\\s*true/u);
 });
 
 test("Delivery toggle checks wait for the dedicated status indicator, not the action label", () => {
