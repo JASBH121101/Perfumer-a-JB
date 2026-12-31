@@ -72,8 +72,9 @@ test("Transient feedback cannot intercept taps outside its close control", () =>
   assert.match(dismissRule, /pointer-events:\s*auto/u);
 });
 
-test("Catalog settings audit targets the form message instead of duplicate toast text", () => {
-  assert.match(catalogSettingsAudit, /page\.locator\("#catalog-settings-message"\)\.getByText\("Configuración del catálogo guardada\."/u);
+test("Catalog settings audit waits for the form's own successful confirmation", () => {
+  assert.match(catalogSettingsAudit, /page\.waitForFunction\(\(\) => document\.querySelector\("#catalog-settings-message"\)\?\.textContent\?\.trim\(\) === "Configuración del catálogo guardada\."/u);
+  assert.match(catalogSettingsAudit, /page\.locator\("#catalog-settings-message"\)\.waitFor\(\{ state: "visible"/u);
 });
 
 test("Mobile product filters expose and wire a close action inside the fixed filter panel", () => {
