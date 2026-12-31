@@ -207,7 +207,7 @@ function initializeAdminFeedback() {
     if (!node || typeof value !== "string") return;
     const text = value.trim();
     if (!text) return;
-    lastSeenMessage.set(node, text);
+    lastSeenMessage.set(node, { text, at: Date.now() });
     const type = classifyAdminFeedback(text, errorFlag);
     if (!type) return;
     const operation = operationForNode(node, text);
@@ -275,7 +275,9 @@ function initializeAdminFeedback() {
     if (!(node instanceof HTMLElement)) return;
     if (!node.matches(".form-message, #admin-message")) return;
     const text = (node.textContent || "").trim();
-    if (!text || lastSeenMessage.get(node) === text) return;
+    if (!text) return;
+    const previous = lastSeenMessage.get(node);
+    if (previous?.text === text && Date.now() - previous.at < 1000) return;
     report(node, text, node.dataset.state === "error" || node.getAttribute("aria-invalid") === "true");
   };
 
