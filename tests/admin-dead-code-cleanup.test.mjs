@@ -21,34 +21,36 @@ const files = Object.fromEntries(await Promise.all([
   ["adminHtml", "../public/admin/index.html"],
 ].map(async ([key, path]) => [key, await readFile(new URL(path, import.meta.url), "utf8")])));
 
+const functionPattern = name => new RegExp("function\\s+" + name + "\\s*\\(", "u");
+
 test("legacy storefront facet renderers are removed while active select-based facets remain", () => {
   for (const name of ["buildDiscoveryGroups", "renderCatalogFacetButtons", "renderSegments", "renderProductTypes", "renderProductTypeNavigation", "renderClassificationNavigation"]) {
-    assert.doesNotMatch(files.store, new RegExp("function " + name + "\\("), name + " is no longer active");
+    assert.doesNotMatch(files.store, functionPattern(name), name + " is no longer active");
   }
   for (const name of ["renderCategories", "renderInspirations", "renderFamilyNavigation", "renderAudienceNavigation"]) {
-    assert.match(files.store, new RegExp("function " + name + "\\("), name + " remains active");
+    assert.match(files.store, functionPattern(name), name + " remains active");
   }
-  assert.doesNotMatch(files.store, /parseOlfactoryNotes/);
+  assert.doesNotMatch(files.store, /parseOlfactoryNotes/u);
 });
 
 test("Admin modules no longer retain unused imports and state-only bindings", () => {
   for (const name of ["rankJbaeEvidenceSources", "getInspirationLabel", "activeCustomerProfileId", "cashRegisterState"]) {
-    assert.doesNotMatch(files.admin, new RegExp(name), name + " is not retained as an unused binding");
+    assert.doesNotMatch(files.admin, new RegExp(name, "u"), name + " is not retained as an unused binding");
   }
-  assert.doesNotMatch(files.assistant, /OCCASION_OPTIONS|hasEvidenceValue/);
-  assert.doesNotMatch(files.brand, /const setText =/);
-  assert.doesNotMatch(files.canvas, /function box\(/);
-  assert.doesNotMatch(files.staff.split("\\n")[0], /permissionsForRole/);
+  assert.doesNotMatch(files.assistant, /OCCASION_OPTIONS|hasEvidenceValue/u);
+  assert.doesNotMatch(files.brand, /const setText =/u);
+  assert.doesNotMatch(files.canvas, functionPattern("box"));
+  assert.doesNotMatch(files.staff.split(/\r?\n/u)[0], /permissionsForRole/u);
 });
 
 test("PDF, fragrance matcher and image studio no longer contain confirmed orphaned private helpers", () => {
-  assert.doesNotMatch(files.campaigns, /WATERMARK_MODES|const watermarkMode/);
-  assert.match(files.campaigns, /const watermarkEnabled = false/);
-  assert.doesNotMatch(files.pdf, /TYPE_LABELS|function productClassification\(/);
+  assert.doesNotMatch(files.campaigns, /WATERMARK_MODES|const watermarkMode/u);
+  assert.match(files.campaigns, /const watermarkEnabled = false/u);
+  assert.doesNotMatch(files.pdf, /TYPE_LABELS|function productClassification\(/u);
   for (const name of ["noteFields", "completeNoteCoverage", "applyCeiling", "explain"]) {
-    assert.doesNotMatch(files.matching, new RegExp("function " + name + "\\("));
+    assert.doesNotMatch(files.matching, functionPattern(name));
   }
-  assert.doesNotMatch(files.studio, /drawStudioPedestal|drawPedestalGroundShadow|drawPlatformTopTexture|tracePolygon/);
+  assert.doesNotMatch(files.studio, /drawStudioPedestal|drawPedestalGroundShadow|drawPlatformTopTexture|tracePolygon/u);
 });
 
 test("Worker repositories and site engine no longer contain private unused helpers", () => {
@@ -57,12 +59,12 @@ test("Worker repositories and site engine no longer contain private unused helpe
     [files.backup, "identifierColumns"],
     [files.security, "changes"],
     [files.bank, "amountMinor"],
-  ]) assert.doesNotMatch(source, new RegExp("function " + name + "\\("));
+  ]) assert.doesNotMatch(source, functionPattern(name));
 });
 
 test("Changed browser modules use fresh entry URLs after dead-code cleanup", () => {
-  assert.match(files.storeHtml, /store\\.js\\?[^"]*deadcode-cleanup=20261231-v1/u);
-  assert.match(files.adminHtml, /admin-v2\\.js\\?[^"]*deadcode-cleanup=20261231-v1/u);
-  assert.match(files.adminHtml, /admin-commerce-operations\\.js\\?[^"]*deadcode-cleanup=20261231-v1/u);
-  assert.match(files.adminHtml, /admin-creative-studio\\.js\\?[^"]*deadcode-cleanup=20261231-v1/u);
+  assert.match(files.storeHtml, /store\.js\?[^"]*deadcode-cleanup=20261231-v1/u);
+  assert.match(files.adminHtml, /admin-v2\.js\?[^"]*deadcode-cleanup=20261231-v1/u);
+  assert.match(files.adminHtml, /admin-commerce-operations\.js\?[^"]*deadcode-cleanup=20261231-v1/u);
+  assert.match(files.adminHtml, /admin-creative-studio\.js\?[^"]*deadcode-cleanup=20261231-v1/u);
 });
