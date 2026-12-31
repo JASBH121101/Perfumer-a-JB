@@ -1230,6 +1230,9 @@ await context.addInitScript(()=>{
   assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u);
   await page.locator("#product-sort").selectOption("default");
   check("Product catalogue search, stock filters, publication filters and sorting work locally");
+  const advancedFilters=page.locator("details.product-advanced-filters");
+  if(await advancedFilters.evaluate(node=>node.open))await advancedFilters.locator(":scope > summary").click();
+  await page.waitForFunction(()=>document.querySelector("details.product-advanced-filters")?.open===false);
   const unauthorizedCrud=await page.evaluate(async()=>{
     const headers={"Content-Type":"application/json"};
     const update=await fetch("/api/admin/products/qa-product-1",{
