@@ -139,3 +139,19 @@ export function applyProductPromotions(products, promotions, { categories = [], 
     };
   });
 }
+
+export function getProductPromotionCurrencyOptions(products) {
+  const candidates = [];
+  for (const product of Array.isArray(products) ? products : []) {
+    const prices = product?.prices;
+    if (Array.isArray(prices)) {
+      for (const item of prices) candidates.push(item?.currency ?? item?.currencyCode);
+    } else if (prices && typeof prices === "object") {
+      candidates.push(...Object.keys(prices));
+    }
+    candidates.push(product?.price?.currency);
+  }
+  return [...new Set(candidates
+    .map(value => String(value ?? "").trim().toUpperCase())
+    .filter(value => PROMOTION_CURRENCIES.test(value)))].sort();
+}
