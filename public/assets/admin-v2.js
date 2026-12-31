@@ -2478,9 +2478,6 @@ function renderProducts() {
       : "Todavía no hay productos registrados.";
   }
   $("#products-table").innerHTML=visibleProducts.map(product=>{
-    const economics=getProductUnitEconomics(product);
-    const {currency,unitProfit}=economics;
-    const unitMargin=economics.grossMargin===null?"—":new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}).format(economics.grossMargin);
     const stock=Math.max(0,Number(product.stockQuantity)||0);
     const threshold=Math.max(1,Number(data.settings?.stockLowThreshold)||3);
     const stockClass=stock===0?"is-out":stock<=threshold?"is-low":"is-ok";
@@ -2497,21 +2494,20 @@ function renderProducts() {
     const heroActionLabel=inHero?"Quitar del hero":"Añadir al hero";
     const heroAction='<button type="button" data-hero-carousel="'+(inHero?"remove":"add")+'" data-product-id="'+escapeHtml(product.id)+'" '+(heroActionDisabled?"disabled":"")+'>'+heroActionLabel+'</button>';
     const secondaryActions='<details class="product-row-actions"><summary>Más</summary><div class="product-row-actions__menu">'+heroAction+'<button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></details>';
+    const familyValue=product.attributes?.commercialFamily||product.attributes?.olfactoryFamily||"";
+    const meta=[product.sku||product.slug||"Sin SKU",getProductTypeLabel(product.productType),familyValue].filter(Boolean).join(" · ");
     return '<tr>'+
       '<td data-label="Producto"><div class="product-list-identity">'+imageMarkup+'<span class="product-list-copy"><strong>'+escapeHtml(product.name)+'</strong>'+
         (product.isFeatured?'<span class="pill-status featured">Destacado</span>':"")+
-        '<small>'+escapeHtml(product.sku||product.slug||"Sin SKU")+'</small></span></div></td>'+
-      '<td data-label="Tipo">'+escapeHtml(getProductTypeLabel(product.productType))+'</td>'+
+        '<small>'+escapeHtml(meta)+'</small></span></div></td>'+
       '<td data-label="Precio">'+escapeHtml(formatPrices(product))+'</td>'+
       '<td data-label="Stock"><span class="product-stock-value">'+stock.toLocaleString("es-NI")+'</span><span class="product-stock-state '+stockClass+'">'+stockLabel+'</span></td>'+
-      '<td data-label="Ganancia / unidad">'+formatMoney(unitProfit,currency)+'</td>'+
-      '<td data-label="Margen bruto">'+unitMargin+'</td>'+
       '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":product.status==="inactive"?"No publicado":"Borrador")+'</span></td>'+
       '<td data-label="Acciones"><div class="table-actions"><button class="product-row-edit" type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button>'+secondaryActions+'</div></td>'+
     '</tr>';
   }).join("") || (data.products.length
-    ? '<tr><td colspan="8" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
-    : '<tr><td colspan="8" class="muted">Todavía no hay productos registrados. Usá «Nuevo producto» para comenzar.</td></tr>');
+    ? '<tr><td colspan="5" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
+    : '<tr><td colspan="5" class="muted">Todavía no hay productos registrados. Usá «Nuevo producto» para comenzar.</td></tr>');
   $("#products-table").querySelectorAll("[data-product-image]").forEach(image=>{
     image.addEventListener("error",()=>{
       const placeholder=document.createElement("span");

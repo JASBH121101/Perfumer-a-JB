@@ -1965,6 +1965,26 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({ success: true, deleted: true });
   }
 
+  if (pathname === "/api/admin/promotions" && request.method === "GET") {
+    const [promotions, products, categories] = await Promise.all([
+      application.listProductPromotions(), application.listAdminProducts(), application.listCategories(),
+    ]);
+    return json({
+      success: true, promotions,
+      products: products.map(product => ({ id: String(product.id), name: String(product.name ?? ""), productType: String(product.productType ?? ""), status: String(product.status ?? "") })),
+      categories: categories.map(category => ({ id: String(category.id), name: String(category.name ?? ""), isActive: category.isActive !== false })),
+    });
+  }
+  if (pathname === "/api/admin/promotions" && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    try { return json({ success: true, promotions: await application.saveProductPromotions(body.promotions) }); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_product_promotions", error.message);
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
     const bootstrap = await application.getAdminBootstrapData();
     return json({ success: true, canReadFinancialData: canReadAdminFinancialData(session), ...filterAdminBootstrapDataForSession(bootstrap, session) });

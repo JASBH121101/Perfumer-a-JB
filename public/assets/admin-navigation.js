@@ -1,6 +1,8 @@
 const ADMIN_ROUTES = Object.freeze({
   home: { panel: "home", owner: "home", operationView: "menu" },
   catalog: { panel: "catalog", owner: "catalog" },
+  organization: { panel: "organization", owner: "organization" },
+  promotions: { panel: "promotions", owner: "promotions" },
   purchases: { panel: "catalog", owner: "catalog", catalogView: "suppliers" },
   inventory: { panel: "home", owner: "home", operationView: "inventory" },
   sales: { panel: "sales", owner: "sales", operationView: "menu" },
