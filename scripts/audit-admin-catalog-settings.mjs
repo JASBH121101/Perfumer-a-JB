@@ -176,7 +176,13 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#purchase-form").locator("#purchase-submit").click();
   const purchaseConfirmation = "Compra registrada. Se sumó el stock y se actualizó el costo de compra.";
   const purchaseMessage = page.locator("#purchase-message");
-  await purchaseMessage.waitFor({ state: "visible", timeout: 10000 });
+  // The message element is visible before the asynchronous POST and inventory
+  // refresh complete. Wait for the form's own confirmation text, not visibility.
+  await page.waitForFunction(expected => {
+    const message = document.querySelector("#purchase-message");
+    return Boolean(message && message.textContent.includes(expected));
+  }, purchaseConfirmation, { timeout: 10000 });
+  await purchaseMessage.waitFor({ state: "visible", timeout: 5000 });
   assert.ok((await purchaseMessage.innerText()).includes(purchaseConfirmation),
     "The purchase form must report its own successful save without matching the separate global toast.");
   const procurementResult = await page.evaluate(async () => {

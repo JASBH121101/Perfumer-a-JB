@@ -2405,18 +2405,30 @@ await context.addInitScript(()=>{
         };
       }, true);
     });
+    const statusRequests = [];
+    const trackStatusRequest = request => {
+      const responsePath = new URL(request.url()).pathname;
+      if (request.method() === "PATCH" &&
+          responsePath.startsWith("/api/admin/public-orders/") && responsePath.endsWith("/status")) {
+        statusRequests.push({ method: request.method(), url: request.url() });
+      }
+    };
+    page.on("request", trackStatusRequest);
     const statusResponsePromise = page.waitForResponse(response => {
       const request = response.request();
       const responsePath = new URL(response.url()).pathname;
       return request.method() === "PATCH" &&
         responsePath.startsWith("/api/admin/public-orders/") && responsePath.endsWith("/status");
-    }, { timeout: 10000 });
-    await page.locator(formSelector+' button[type="submit"]').click();
+    }, { timeout: 15000 });
+    const submitClickPromise = page.locator(formSelector+' button[type="submit"]').click({ timeout: 10000 });
     let statusResponse;
     try {
-      statusResponse = await statusResponsePromise;
+      // Attach rejection handlers to both operations immediately. Previously the
+      // response timeout could become unhandled while Playwright was still waiting
+      // for the button click, hiding the actual submit/actionability failure.
+      [statusResponse] = await Promise.all([statusResponsePromise, submitClickPromise]);
     } catch (error) {
-      const submitDiagnosticsAfter = await page.evaluate(() => window.__qaOrderStatusSubmit);
+      const submitDiagnosticsAfter = await page.evaluate(() => window.__qaOrderStatusSubmit).catch(() => null);
       const formDiagnosticsAfter = await page.locator(formSelector).evaluate(form => ({
         connected: form.isConnected,
         valid: form.checkValidity(),
@@ -2424,12 +2436,23 @@ await context.addInitScript(()=>{
           name: element.name, value: element.value, message: element.validationMessage
         })),
         buttonDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
-        selectedStatus: form.querySelector('[name="toStatus"]')?.value
+        selectedStatus: form.querySelector('[name="toStatus"]')?.value,
+        buttonText: form.querySelector('button[type="submit"]')?.textContent?.trim()
       })).catch(() => null);
-      throw new Error("No PATCH response for public-order status transition. Before: " +
+      const pageDiagnostics = await page.evaluate(() => ({
+        url: location.href,
+        activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
+        visibleDialogs: [...document.querySelectorAll('[role="dialog"],dialog')].filter(node =>
+          node.open || node.getAttribute("aria-hidden") !== "true").map(node => node.outerHTML.slice(0, 500))
+      })).catch(() => null);
+      page.off("request", trackStatusRequest);
+      throw new Error("No completed PATCH submit for public-order status transition. Before: " +
         JSON.stringify(submitDiagnosticsBefore) + "; submit event: " +
         JSON.stringify(submitDiagnosticsAfter) + "; after: " + JSON.stringify(formDiagnosticsAfter) +
-        "; original: " + error.message);
+        "; requests: " + JSON.stringify(statusRequests) +
+        "; page: " + JSON.stringify(pageDiagnostics) + "; original: " + error.message);
+    } finally {
+      page.off("request", trackStatusRequest);
     }
     const statusPayload = await statusResponse.json().catch(() => ({}));
     assert.equal(
