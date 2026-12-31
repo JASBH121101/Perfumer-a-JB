@@ -110,14 +110,19 @@ function initializeAdminNavigation() {
 
     body.classList.toggle("admin-nav-open", open);
     if (menuToggle) {
-      menuToggle.hidden = !mobile;
-      menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      menuToggle.setAttribute("aria-label", open ? "Cerrar menú de administración" : "Abrir menú de administración");
-      menuToggle.setAttribute("title", open ? "Cerrar menú" : "Abrir menú");
+      menuToggle.hidden = false;
+      const collapsed = !mobile && body.classList.contains("admin-nav-collapsed");
+      menuToggle.setAttribute("aria-expanded", mobile ? (open ? "true" : "false") : (collapsed ? "false" : "true"));
+      menuToggle.setAttribute("aria-label", mobile
+        ? (open ? "Cerrar menú de administración" : "Abrir menú de administración")
+        : (collapsed ? "Expandir menú de administración" : "Contraer menú de administración"));
+      menuToggle.setAttribute("title", mobile
+        ? (open ? "Cerrar menú" : "Abrir menú")
+        : (collapsed ? "Expandir menú" : "Contraer menú"));
       const icon = menuToggle.querySelector("[data-admin-menu-icon]");
       const label = menuToggle.querySelector("[data-admin-menu-label]");
-      if (icon) icon.textContent = open ? "×" : "☰";
-      if (label) label.textContent = open ? "Cerrar" : "Menú";
+      if (icon) icon.textContent = mobile ? (open ? "×" : "☰") : (collapsed ? "☰" : "×");
+      if (label) label.textContent = mobile ? (open ? "Cerrar" : "Menú") : (collapsed ? "Menú" : "Contraer");
     }
     navigation.setAttribute("aria-hidden", mobile && !open ? "true" : "false");
     navigation.inert = mobile && !open;
