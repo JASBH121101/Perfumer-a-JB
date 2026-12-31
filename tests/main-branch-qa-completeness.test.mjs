@@ -89,3 +89,23 @@ test("QA concurrency isolates event and source commit so stale runs cannot cance
   assert.ok(block.includes("github.event.pull_request.head.sha || github.sha"));
   assert.match(block, /cancel-in-progress: true/u);
 });
+
+
+test("Integral QA consolidation reads raw step outcomes and blocks critical Admin functional failures", () => {
+  const start = workflow.indexOf("AUDIT_OUTCOMES: |");
+  const end = workflow.indexOf("\n        run: |", start);
+  assert.ok(start >= 0 && end > start, "Consolidated QA outcomes must be present");
+  const outcomes = workflow.slice(start, end);
+  assert.match(outcomes, /steps\.audit_admin_storefront_settings\.outcome \|\| 'skipped'/u);
+  assert.match(outcomes, /steps\.audit_admin_mobile_functional\.outcome \|\| 'skipped'/u);
+  assert.match(outcomes, /steps\.audit_admin_catalog_settings\.outcome \|\| 'skipped'/u);
+  assert.doesNotMatch(outcomes, /\.conclusion \|\| 'skipped'/u);
+
+  for (const name of [
+    "Prueba funcional Admin — configuración de tienda sintética (PR)",
+    "Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)",
+    "Auditoría funcional del catálogo, configuraciones y contactos (PR)",
+  ]) {
+    assert.doesNotMatch(stepBlock(name), /continue-on-error:\s*true/u, name + " must block certification when it fails");
+  }
+});
