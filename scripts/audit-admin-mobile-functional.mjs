@@ -1424,6 +1424,10 @@ await context.addInitScript(()=>{
   await page.locator('#sale-form [name="notes"]').fill("Venta de contado sintética para QA");
   await page.locator("#add-sale-item").click();
   assert.match(await page.locator("#sale-cart-total").innerText(),/1,200|1200/u,"Duo discount must reduce the two-unit order by C$100");
+  const firstCashPayment=page.locator("#sale-initial-payment-rows [data-sale-payment-line]").first();
+  await firstCashPayment.locator("[data-sale-payment-amount]").fill("1200");
+  await firstCashPayment.locator("[data-sale-payment-currency]").selectOption("NIO");
+  await page.waitForFunction(()=>document.querySelector("#sale-form button[type=submit]")?.disabled===false,null,{timeout:5000});
   await page.locator("#sale-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Perfume CRUD Edited");
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"));
