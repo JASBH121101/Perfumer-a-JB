@@ -106,7 +106,7 @@ test("staff permission controller and PWA cache use the same pure route access m
   assert.match(staff, /getAdminRouteAccess\(user\)/u);
   assert.match(staff, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
   assert.doesNotMatch(staff, /canInventory/u);
-  assert.match(html, /admin-staff-management\.js\?v=20261221-split-security-routes-rbac-v7/u);
+  assert.match(html, /admin-staff-management\.js\?v=20261231-promotions-rbac-cache-v1/u);
   assert.match(serviceWorker, /"\/assets\/admin-route-access\.mjs"/u);
   for (const route of EXPECTED_ROUTES) {
     assert.match(navigation, new RegExp("\\b" + route + "\\s*:", "u"), "navigation defines route " + route);
