@@ -1023,6 +1023,15 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         throw new Error("Product promotion persistence is not available in this repository");
       }
       const normalized = normalizeProductPromotions(input);
+      const [products, categories] = await Promise.all([repository.listProducts(), repository.listCategories()]);
+      for (const promotion of normalized) {
+        if (promotion.targetType === "product" && !products.some(item => String(item.id) === promotion.targetId)) {
+          throw new TypeError("La promoción apunta a un producto que ya no existe.");
+        }
+        if (promotion.targetType === "category" && !categories.some(item => String(item.id) === promotion.targetId && item.isActive !== false)) {
+          throw new TypeError("La promoción debe apuntar a una categoría activa.");
+        }
+      }
       return repository.saveProductPromotions(normalized);
     },
 
