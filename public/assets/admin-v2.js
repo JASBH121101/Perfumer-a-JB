@@ -5289,7 +5289,7 @@ function updateSaleInitialPaymentSummary({ refreshAutoAmount = false } = {}) {
 function resetSaleInitialPaymentRows() {
   const container = $("#sale-initial-payment-rows");
   if (!container) return;
-  container.innerHTML = salePaymentLineMarkup(1, { autoAmount: true });
+  container.innerHTML = salePaymentLineMarkup(1, { autoAmount: false });
   updateSaleInitialPaymentSummary({ refreshAutoAmount: true });
 }
 function initializeSaleInitialPaymentRows() {
