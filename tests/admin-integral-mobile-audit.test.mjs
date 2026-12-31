@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [adminCss, feedback, security, promotions, html, serviceWorker] = await Promise.all([
+  readFile(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/admin-feedback.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/admin-security-management.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/admin-promotions.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
+  readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
+]);
+
+test("Mobile product catalogue overrides the later 590px desktop minimum width", () => {
+  const desktopWidth = adminCss.lastIndexOf("#admin-panel-catalog .products-compact-table{min-width:590px}");
+  const mobileGuard = adminCss.lastIndexOf("#admin-panel-catalog .products-table-wrap .products-compact-table {");
+  assert.ok(desktopWidth >= 0, "desktop table width remains explicit");
+  assert.ok(mobileGuard > desktopWidth, "mobile override must follow the desktop width declaration");
+  const mobileBlock = adminCss.slice(mobileGuard, adminCss.indexOf("\n  }", mobileGuard) + 4);
+  assert.match(mobileBlock, /min-width:\s*0\s*!important/u);
+  assert.match(adminCss.slice(mobileGuard), /grid-template-areas:\s*"product product"\s*"price status"\s*"stock stock"\s*"actions actions"/u);
+});
+
+test("Admin success and error toasts both fade after 4.5 seconds", () => {
+  assert.equal((feedback.match(/setTimeout\(\(\) => removeToast\(record\), 4500\)/gu) || []).length, 2);
+  assert.doesNotMatch(feedback, /type === "error" \? 9000 : 5600/u);
+});
+
+test("Security audit and backups load only when the security section is opened", () => {
+  assert.doesNotMatch(security, /if \(allowed\) void loadSecurityData\(\)/u);
+  assert.match(security, /event\.detail\?\.module === "security"[\s\S]*?loadSecurityData\(\)/u);
+  assert.match(security, /Promise\.allSettled\(/u);
+  assert.match(security, /No se pudo cargar la bitácora:/u);
+  assert.match(security, /No se pudieron cargar los respaldos:/u);
+});
+
+test("Promotion target selector explains when there are no active categories or products", () => {
+  assert.match(promotions, /No hay categorías activas/u);
+  assert.match(promotions, /No hay productos disponibles/u);
+  assert.match(promotions, /select\.disabled = entries\.length === 0/u);
+});
+
+test("Admin asset URLs and PWA cache namespace refresh the audited modules", () => {
+  assert.match(html, /maison-jb-admin-compact\.css\?v=20261231-integral-mobile-layout-v1/u);
+  assert.match(html, /admin-feedback\.js\?v=20261231-feedback-45s-v1/u);
+  assert.match(html, /admin-security-management\.js\?v=20261231-security-lazy-independent-v1/u);
+  assert.match(html, /admin-promotions\.js\?v=20261231-promotion-empty-state-v1/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v126/u);
+  for (const file of ["admin-security-management.js", "admin-feedback.js", "admin-promotions.js"]) {
+    assert.ok(serviceWorker.includes('cache.delete("/assets/' + file + '")'), "stale PWA module is removed: " + file);
+  }
+});
