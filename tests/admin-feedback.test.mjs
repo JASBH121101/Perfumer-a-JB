@@ -79,3 +79,10 @@ test("a local image preview change is not announced as a saved operation", () =>
     "info",
   );
 });
+
+test("the sidebar adopts the MAISON JB identity while remaining compact when collapsed", () => {
+  assert.match(adminHtml, /class="admin-nav-brand" aria-label="MAISON JB, centro de control"/u);
+  assert.match(adminHtml, /admin-nav-brand-copy[^>]*><strong>MAISON JB<\/strong>/u);
+  assert.match(feedbackCss, /\.admin-nav-brand\s*\{/u);
+  assert.match(feedbackCss, /admin-nav-collapsed \.admin-nav-brand-copy\{display:none!important\}/u);
+});
