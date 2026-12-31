@@ -22,7 +22,10 @@ test("fixed price discounts only the configured currency and requires a lower pr
  const promo=normalizeProductPromotion({...base,discountType:"fixed_price",discountValue:650,currencyCode:"NIO"});
  const product={id:"p-1",prices:[{currency:"NIO",amount:800},{currency:"USD",amount:20}]};
  const result=applyProductPromotions([product],[promo],{now})[0];
- assert.deepEqual(result.promotion.prices,[{currency:"NIO",regularAmount:800,amount:650,savings:150,percentage:18.8}]);
+ assert.deepEqual(result.promotion.prices,[
+  {currency:"NIO",regularAmount:800,amount:650,savings:150,percentage:18.8,discounted:true},
+  {currency:"USD",regularAmount:20,amount:20,savings:0,percentage:0,discounted:false},
+ ]);
  assert.equal(applyProductPromotions([{...product,prices:[{currency:"NIO",amount:600}]}],[promo],{now})[0].promotion,undefined);
 });
 test("promotion validation rejects category fixed prices, excessive discounts and duplicate IDs",()=>{
