@@ -461,7 +461,10 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#catalog-primary-currency").selectOption("USD");
   await page.locator("#catalog-photos-enabled").uncheck();
   await page.locator("#save-catalog-settings").click();
-  await page.getByText("Configuración del catálogo guardada.").waitFor({ timeout: 10000 });
+  const catalogSettingsMessage = page.locator("#catalog-settings-message");
+  await catalogSettingsMessage.waitFor({ state: "visible", timeout: 10000 });
+  await page.waitForFunction(expected => document.querySelector("#catalog-settings-message")?.textContent.includes(expected),
+    "Configuración del catálogo guardada.", { timeout: 5000 });
   const hiddenPhotoCatalog = await page.evaluate(async () => {
     const response = await fetch("/api/catalog");
     return response.json();
@@ -475,7 +478,10 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
 
   await page.locator("#catalog-photos-enabled").check();
   await page.locator("#save-catalog-settings").click();
-  await page.getByText("Configuración del catálogo guardada.").waitFor({ timeout: 10000 });
+  const catalogSettingsMessage = page.locator("#catalog-settings-message");
+  await catalogSettingsMessage.waitFor({ state: "visible", timeout: 10000 });
+  await page.waitForFunction(expected => document.querySelector("#catalog-settings-message")?.textContent.includes(expected),
+    "Configuración del catálogo guardada.", { timeout: 5000 });
   const visiblePhotoCatalog = await page.evaluate(async () => {
     const response = await fetch("/api/catalog");
     return response.json();
