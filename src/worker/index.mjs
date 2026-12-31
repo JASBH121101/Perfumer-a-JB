@@ -17,6 +17,7 @@ import { PostgresCommerceOperationsRepository } from "../platform/postgres-comme
 import { PostgresInventoryLocationsRepository, InventoryLocationConflictError, InventoryLocationStockError } from "../platform/postgres-inventory-locations-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress, normalizeCustomerUsername } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
+import { getProductPromotionCurrencyOptions } from "../domain/product-promotions.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit, checkPublicCustomerAuthRateLimit } from "./security-guard.mjs";
 import { getOriginalPublicMediaUrl, resolvePublicMediaImageTransform } from "./public-media-image-variants.mjs";
@@ -1972,10 +1973,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({
       success: true, promotions,
       products: products.map(product => ({ id: String(product.id), name: String(product.name ?? ""), productType: String(product.productType ?? ""), status: String(product.status ?? "") })),
-      currencies: [...new Set(products.flatMap(product => [
-        ...(Array.isArray(product.prices) ? product.prices.map(price => price.currency) : []),
-        ...(product.price?.currency ? [product.price.currency] : []),
-      ]).map(code => String(code ?? "").trim().toUpperCase()).filter(code => /^[A-Z]{3}$/u.test(code)))].sort(),
+      currencies: getProductPromotionCurrencyOptions(products),
       categories: categories.map(category => ({ id: String(category.id), name: String(category.name ?? ""), isActive: category.isActive !== false })),
     });
   }
