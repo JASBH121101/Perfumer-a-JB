@@ -974,7 +974,7 @@ test("Admin retires product-in-Hero selection while storefront occasion discover
   assert.match(adminHtml, /hero-carousel-settings" hidden/u);
   assert.match(adminMobileUxCss, /hero-carousel-settings\[hidden\]/u);
   assert.match(adminMobileUxCss, /\[data-hero-carousel\]\[data-product-id\]/u);
-  assert.match(adminJs, /data-hero-carousel=/u);
+  assert.match(adminJs, /setAttribute\("data-hero-carousel"/u);
   assert.match(store, /function renderOccasionDiscoverySections\(products\)/u);
   assert.doesNotMatch(store, /renderAromaticDiscoverySections|renderCommercialLineSections/u);
 });
