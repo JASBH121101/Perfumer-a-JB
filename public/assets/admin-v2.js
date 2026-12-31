@@ -4650,22 +4650,44 @@ function renderCreditPaymentHistory(payments,adjustments=[],adjustmentWarning=""
     ...(Array.isArray(payments)?payments:[]).map(payment=>({kind:"payment",date:String(payment.paidAt||""),createdAt:String(payment.createdAt||""),value:payment})),
     ...(Array.isArray(adjustments)?adjustments:[]).map(adjustment=>({kind:"adjustment",date:String(adjustment.adjustedAt||""),createdAt:String(adjustment.createdAt||""),value:adjustment}))
   ].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+  const makeTextNode=(tag,className,value)=>{
+    const node=document.createElement(tag);
+    if(className)node.className=className;
+    node.textContent=String(value??"");
+    return node;
+  };
   const rows=entries.map(entry=>{
+    const item=document.createElement("li");
     if(entry.kind==="adjustment"){
       const adjustment=entry.value;
-      return '<li class="credit-history-adjustment"><span><strong>Condonación de saldo</strong><small>'+escapeHtml(adjustment.adjustedAt||"")+' · '+escapeHtml(adjustment.reason||"Sin motivo")+'</small></span><strong>−'+formatMoney(adjustment.amount,adjustment.currency)+'</strong></li>';
+      item.className="credit-history-adjustment";
+      const details=document.createElement("span");
+      details.append(
+        makeTextNode("strong","", "Condonación de saldo"),
+        makeTextNode("small","",String(adjustment.adjustedAt||"")+" · "+String(adjustment.reason||"Sin motivo"))
+      );
+      item.append(details,makeTextNode("strong","","−"+formatMoney(adjustment.amount,adjustment.currency)));
+      return item;
     }
     const payment=entry.value;
-    const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
-      ?'<small>Aplicado a la factura: '+formatMoney(payment.appliedAmount,payment.appliedCurrency)+' · Tasa '+Number(payment.exchangeRateToOrder||0).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
-      :"";
-    const base=payment.baseCurrency&&payment.baseAmount!=null
-      ?'<small>Valor contable: '+formatMoney(payment.baseAmount,payment.baseCurrency)+'</small>'
-      :"";
-    return '<li><span><strong>'+escapeHtml(kindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(methodLabels[payment.paymentMethod]||"Otro")+'</small>'+applied+base+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
+    const details=document.createElement("span");
+    details.append(
+      makeTextNode("strong","",kindLabels[payment.paymentKind]||"Pago"),
+      makeTextNode("small","",String(payment.paidAt||"")+" · "+(methodLabels[payment.paymentMethod]||"Otro"))
+    );
+    if(payment.appliedCurrency&&payment.appliedCurrency!==payment.currency){
+      const rate=Number(payment.exchangeRateToOrder||0).toLocaleString("es-NI",{maximumFractionDigits:10});
+      details.append(makeTextNode("small","","Aplicado a la factura: "+formatMoney(payment.appliedAmount,payment.appliedCurrency)+" · Tasa "+rate));
+    }
+    if(payment.baseCurrency&&payment.baseAmount!=null){
+      details.append(makeTextNode("small","","Valor contable: "+formatMoney(payment.baseAmount,payment.baseCurrency)));
+    }
+    item.append(details,makeTextNode("strong","",formatMoney(payment.amount,payment.currency)));
+    return item;
   });
-  if(adjustmentWarning)rows.push('<li class="muted">'+escapeHtml(adjustmentWarning)+'</li>');
-  list.innerHTML=rows.join("")||'<li class="muted">Esta venta todavía no tiene pagos ni ajustes registrados.</li>';
+  if(adjustmentWarning)rows.push(makeTextNode("li","muted",adjustmentWarning));
+  if(!rows.length)rows.push(makeTextNode("li","muted","Esta venta todavía no tiene pagos ni ajustes registrados."));
+  list.replaceChildren(...rows);
 }
 async function loadCreditPaymentHistory(orderId) {
   const list=$("#credit-payment-history");
@@ -5617,9 +5639,11 @@ function initializeSalesForm() {
   const form=$("#sale-form");if(!form)return;
   const date=$("#sale-date");if(!date.value)setDayFirstDateInputValue(date,currentLocalDate());
   renderAvailableSaleProducts();
-  const saleCurrencyOptions='<option value="">Elegir opción</option>'+data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(getCurrencySymbol(c.code))+'</option>').join("");
-  $("#sale-currency").innerHTML=saleCurrencyOptions;
-  $("#sale-historical-currency").innerHTML=saleCurrencyOptions;
+  const saleCurrencyOptions=[new Option("Elegir opción",""),...data.currencies.map(currency=>new Option(getCurrencySymbol(currency.code),String(currency.code)))];
+  for(const selector of ["#sale-currency","#sale-historical-currency"]){
+    const target=$(selector);
+    if(target)target.replaceChildren(...saleCurrencyOptions.map(option=>option.cloneNode(true)));
+  }
   $("#sale-historical-currency").value="";
   populateSaleCustomers();
   initializeSaleInitialPaymentRows();
