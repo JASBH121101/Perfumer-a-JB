@@ -475,7 +475,11 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
 
   await page.locator("#catalog-photos-enabled").check();
   await page.locator("#save-catalog-settings").click();
-  await page.locator("#catalog-settings-message").getByText("Configuración del catálogo guardada.").waitFor({ timeout: 10000 });
+  await page.locator("#catalog-settings-message").waitFor({ state: "visible", timeout: 5000 });
+  await page.waitForFunction(() =>
+    document.querySelector("#catalog-settings-message")?.textContent?.trim() ===
+      "Configuración del catálogo guardada.",
+  null, { timeout: 10000 });
   const visiblePhotoCatalog = await page.evaluate(async () => {
     const response = await fetch("/api/catalog");
     return response.json();
@@ -568,8 +572,19 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
     await page.locator("#contact-phone").fill(phone);
     await page.locator("#contact-primary").setChecked(isPrimary);
     await page.locator("#contact-public").setChecked(showPublic);
+    const responsePromise = page.waitForResponse(response =>
+      new URL(response.url()).pathname === "/api/admin/contacts" &&
+      response.request().method() === "POST",
+    { timeout: 10000 });
     await page.locator("#save-contact").click();
-    await page.getByRole("region", { name: "Estado de operaciones" }).getByText("Contacto guardado. La tienda mostrará los contactos habilitados.", { exact: true }).last().waitFor({ state: "visible", timeout: 10000 });
+    const response = await responsePromise;
+    assert.equal(response.status(), 201, "A new synthetic WhatsApp contact must be created");
+    await page.waitForFunction(() => {
+      const form = document.querySelector("#contact-form");
+      return document.querySelector("#contact-message")?.textContent?.trim() ===
+        "Contacto guardado. La tienda mostrará los contactos habilitados." &&
+        form?.dataset.adminFeedbackPending !== "true";
+    }, null, { timeout: 10000 });
   };
 
   await saveContact({ label: "Ventas QA", phone: "+505 88881111", isPrimary: true, showPublic: true });
@@ -590,8 +605,19 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#contact-label").fill("Atención QA visible");
   await page.locator("#contact-public").check();
   await page.locator("#contact-primary").check();
+  const editResponsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/admin/contacts/" + privateId &&
+    response.request().method() === "PUT",
+  { timeout: 10000 });
   await page.locator("#save-contact").click();
-  await page.getByRole("region", { name: "Estado de operaciones" }).getByText("Contacto guardado. La tienda mostrará los contactos habilitados.", { exact: true }).last().waitFor({ state: "visible", timeout: 10000 });
+  const editResponse = await editResponsePromise;
+  assert.equal(editResponse.status(), 200, "Editing a WhatsApp contact must succeed");
+  await page.waitForFunction(() => {
+    const form = document.querySelector("#contact-form");
+    return document.querySelector("#contact-message")?.textContent?.trim() ===
+      "Contacto guardado. La tienda mostrará los contactos habilitados." &&
+      form?.dataset.adminFeedbackPending !== "true";
+  }, null, { timeout: 10000 });
   contactCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
   assert.equal(contactCatalog.contacts.length, 2);
   assert.equal(contactCatalog.contacts.find(item => item.label === "Atención QA visible")?.isPrimary, true);
@@ -605,15 +631,42 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#contact-phone").fill("+505 77776666");
   await page.locator("#contact-primary").uncheck();
   await page.locator("#contact-public").check();
+  const rejectedContactPromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/admin/contacts" &&
+    response.request().method() === "POST",
+  { timeout: 10000 });
   await page.locator("#save-contact").click();
-  await page.locator("#contact-message").filter({ hasText: /maximum of 5 WhatsApp contacts is allowed/i }).waitFor({ state: "visible", timeout: 5000 });
+  const rejectedContactResponse = await rejectedContactPromise;
+  assert.equal(rejectedContactResponse.status(), 400, "The sixth WhatsApp contact must be rejected by the API");
+  const rejectedContactBody = await rejectedContactResponse.json();
+  const contactLimitMessage = "A maximum of 5 WhatsApp contacts is allowed";
+  assert.equal(rejectedContactBody.message, contactLimitMessage);
+  await page.waitForFunction(expected => {
+    const form = document.querySelector("#contact-form");
+    const inlineMessage = document.querySelector("#contact-message");
+    const errorToast = [...document.querySelectorAll("#admin-feedback-root .admin-feedback-toast[data-state='error']")]
+      .some(toast => toast.textContent.includes(expected));
+    return inlineMessage?.textContent?.trim() === expected &&
+      errorToast && form?.dataset.adminFeedbackPending !== "true";
+  }, contactLimitMessage, { timeout: 10000 });
   assert.equal(await page.locator("#contact-list li").count(), 5, "The rejected sixth contact must not be added");
   check("WhatsApp management enforces the five-contact limit");
 
   const deleteRow = page.locator("#contact-list li").filter({ hasText: "Contacto QA 5" });
   page.once("dialog", dialog => dialog.accept());
+  const deleteResponsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/admin/contacts/qa-contact-5" &&
+    response.request().method() === "DELETE",
+  { timeout: 10000 });
   await deleteRow.locator("[data-delete-contact]").click();
-  await page.getByRole("region", { name: "Estado de operaciones" }).getByText("Contacto eliminado.", { exact: true }).last().waitFor({ state: "visible", timeout: 10000 });
+  const deleteResponse = await deleteResponsePromise;
+  assert.equal(deleteResponse.status(), 200, "Deleting the fifth synthetic contact must succeed");
+  await page.waitForFunction(() => {
+    const inlineMessage = document.querySelector("#contact-message");
+    const successToast = [...document.querySelectorAll("#admin-feedback-root .admin-feedback-toast[data-state='success']")]
+      .some(toast => toast.textContent.includes("Contacto eliminado."));
+    return inlineMessage?.textContent?.trim() === "Contacto eliminado." && successToast;
+  }, null, { timeout: 10000 });
   const contactsAfterDelete = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()).contacts);
   assert.ok(!contactsAfterDelete.some(contact => contact.label === "Contacto QA 5"));
   check("Deleting a contact removes it from the public catalog");
