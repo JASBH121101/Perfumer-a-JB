@@ -76,6 +76,9 @@ self.addEventListener("install",event=>{
     const cache=await caches.open(CACHE_NAME);
     // Force-refresh the lazy Creative Studio loader and its dependencies.
     await cache.delete("/assets/admin-navigation.js");
+    // Refresh route-level permissions so new Admin modules are available after the PWA updates.
+    await cache.delete("/assets/admin-route-access.mjs");
+    await cache.delete("/assets/admin-staff-management.js");
     await cache.delete("/assets/admin-creative-studio.js");
     await cache.delete("/assets/admin-creative-studio-canvas.js");
     await cache.delete("/assets/admin-creative-studio-view.js");

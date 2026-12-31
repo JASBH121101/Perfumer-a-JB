@@ -1,6 +1,8 @@
 export const ADMIN_ROUTE_PANEL_MAP = Object.freeze({
   home: Object.freeze(["home"]),
   catalog: Object.freeze(["catalog", "pdf"]),
+  organization: Object.freeze(["organization"]),
+  promotions: Object.freeze(["promotions"]),
   purchases: Object.freeze(["catalog"]),
   inventory: Object.freeze(["home"]),
   sales: Object.freeze(["sales"]),
@@ -25,6 +27,8 @@ export function getAdminRouteAccess(user) {
   return Object.freeze({
     home: has("analytics.read") || has("inventory.read"),
     catalog: has("catalog.read"),
+    organization: has("catalog.write"),
+    promotions: has("catalog.write"),
     purchases: has("procurement.read") || has("inventory.read"),
     inventory: has("inventory.read"),
     sales: has("sales.read"),

@@ -10,7 +10,7 @@ import {
 } from "../public/assets/admin-route-access.mjs";
 
 const EXPECTED_ROUTES = [
-  "home", "catalog", "purchases", "inventory", "sales", "orders", "logistics",
+  "home", "catalog", "organization", "promotions", "purchases", "inventory", "sales", "orders", "logistics",
   "customers", "credits", "finance", "reports", "settings", "security", "creative",
 ];
 
@@ -26,7 +26,7 @@ test("route visibility preserves the existing least-privilege role matrix", () =
     warehouse: ["home", "catalog", "purchases", "inventory"],
     sales: ["home", "catalog", "sales", "orders", "logistics", "customers", "credits", "finance", "reports"],
     support: ["home", "catalog", "orders", "logistics", "customers", "reports"],
-    catalog: ["home", "catalog", "reports", "creative"],
+    catalog: ["home", "catalog", "organization", "promotions", "reports", "creative"],
   };
 
   for (const role of ADMIN_ROLE_DEFINITIONS) {
@@ -63,6 +63,14 @@ test("shared physical panels are visible only through an allowed logical route",
   assert.equal(canAccessAdminPanel(inventoryOnly, "catalog"), true, "purchases still uses the shared Catalog panel");
   assert.equal(canAccessAdminPanel(inventoryOnly, "pdf"), false, "inventory access must not reveal PDF");
   assert.equal(canAccessAdminPanel(catalogRole, "catalog"), true);
+  assert.equal(catalogRole.organization, true, "catalog writers can manage commercial organization");
+  assert.equal(catalogRole.promotions, true, "catalog writers can manage promotions");
+  assert.equal(canAccessAdminPanel(catalogRole, "organization"), true);
+  assert.equal(canAccessAdminPanel(catalogRole, "promotions"), true);
+  assert.equal(inventoryOnly.organization, false, "inventory access must not grant commercial organization management");
+  assert.equal(inventoryOnly.promotions, false, "inventory access must not grant promotion management");
+  assert.equal(canAccessAdminPanel(inventoryOnly, "organization"), false);
+  assert.equal(canAccessAdminPanel(inventoryOnly, "promotions"), false);
   assert.equal(canAccessAdminPanel(catalogRole, "pdf"), true);
   assert.equal(catalogRole.creative, true, "catalog writers can create marketing assets");
   assert.equal(canAccessAdminPanel(catalogRole, "creative"), true);
