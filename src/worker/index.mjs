@@ -1972,6 +1972,10 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({
       success: true, promotions,
       products: products.map(product => ({ id: String(product.id), name: String(product.name ?? ""), productType: String(product.productType ?? ""), status: String(product.status ?? "") })),
+      currencies: [...new Set(products.flatMap(product => [
+        ...(Array.isArray(product.prices) ? product.prices.map(price => price.currency) : []),
+        ...(product.price?.currency ? [product.price.currency] : []),
+      ]).map(code => String(code ?? "").trim().toUpperCase()).filter(code => /^[A-Z]{3}$/u.test(code)))].sort(),
       categories: categories.map(category => ({ id: String(category.id), name: String(category.name ?? ""), isActive: category.isActive !== false })),
     });
   }
