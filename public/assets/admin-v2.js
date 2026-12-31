@@ -4650,9 +4650,9 @@ function renderCreditPaymentHistory(payments,adjustments=[],adjustmentWarning=""
     ...(Array.isArray(payments)?payments:[]).map(payment=>({kind:"payment",date:String(payment.paidAt||""),createdAt:String(payment.createdAt||""),value:payment})),
     ...(Array.isArray(adjustments)?adjustments:[]).map(adjustment=>({kind:"adjustment",date:String(adjustment.adjustedAt||""),createdAt:String(adjustment.createdAt||""),value:adjustment}))
   ].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
-  const makeTextNode=(tag,className,value)=>{
+  const makeTextNode=(tag,value,muted=false)=>{
     const node=document.createElement(tag);
-    if(className)node.className=className;
+    if(muted)node.classList.add("muted");
     node.textContent=String(value??"");
     return node;
   };
@@ -4663,30 +4663,30 @@ function renderCreditPaymentHistory(payments,adjustments=[],adjustmentWarning=""
       item.className="credit-history-adjustment";
       const details=document.createElement("span");
       details.append(
-        makeTextNode("strong","", "Condonación de saldo"),
-        makeTextNode("small","",String(adjustment.adjustedAt||"")+" · "+String(adjustment.reason||"Sin motivo"))
+        makeTextNode("strong","Condonación de saldo"),
+        makeTextNode("small",String(adjustment.adjustedAt||"")+" · "+String(adjustment.reason||"Sin motivo"))
       );
-      item.append(details,makeTextNode("strong","","−"+formatMoney(adjustment.amount,adjustment.currency)));
+      item.append(details,makeTextNode("strong","−"+formatMoney(adjustment.amount,adjustment.currency)));
       return item;
     }
     const payment=entry.value;
     const details=document.createElement("span");
     details.append(
-      makeTextNode("strong","",kindLabels[payment.paymentKind]||"Pago"),
-      makeTextNode("small","",String(payment.paidAt||"")+" · "+(methodLabels[payment.paymentMethod]||"Otro"))
+      makeTextNode("strong",kindLabels[payment.paymentKind]||"Pago"),
+      makeTextNode("small",String(payment.paidAt||"")+" · "+(methodLabels[payment.paymentMethod]||"Otro"))
     );
     if(payment.appliedCurrency&&payment.appliedCurrency!==payment.currency){
       const rate=Number(payment.exchangeRateToOrder||0).toLocaleString("es-NI",{maximumFractionDigits:10});
-      details.append(makeTextNode("small","","Aplicado a la factura: "+formatMoney(payment.appliedAmount,payment.appliedCurrency)+" · Tasa "+rate));
+      details.append(makeTextNode("small","Aplicado a la factura: "+formatMoney(payment.appliedAmount,payment.appliedCurrency)+" · Tasa "+rate));
     }
     if(payment.baseCurrency&&payment.baseAmount!=null){
-      details.append(makeTextNode("small","","Valor contable: "+formatMoney(payment.baseAmount,payment.baseCurrency)));
+      details.append(makeTextNode("small","Valor contable: "+formatMoney(payment.baseAmount,payment.baseCurrency)));
     }
-    item.append(details,makeTextNode("strong","",formatMoney(payment.amount,payment.currency)));
+    item.append(details,makeTextNode("strong",formatMoney(payment.amount,payment.currency)));
     return item;
   });
-  if(adjustmentWarning)rows.push(makeTextNode("li","muted",adjustmentWarning));
-  if(!rows.length)rows.push(makeTextNode("li","muted","Esta venta todavía no tiene pagos ni ajustes registrados."));
+  if(adjustmentWarning)rows.push(makeTextNode("li",adjustmentWarning,true));
+  if(!rows.length)rows.push(makeTextNode("li","Esta venta todavía no tiene pagos ni ajustes registrados.",true));
   list.replaceChildren(...rows);
 }
 async function loadCreditPaymentHistory(orderId) {
