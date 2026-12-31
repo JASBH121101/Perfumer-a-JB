@@ -98,8 +98,8 @@ test("catalogue exposes data-driven product-template, classification and commerc
   assert.ok(html.includes('id="family-navigation"'));
   assert.ok(html.includes('id="category-filter-wrap"'));
   assert.ok(html.includes('id="availability-filter-wrap"'));
-  assert.match(store, /function renderProductTypeNavigation\(types\)/u);
-  assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  assert.match(store, /function renderCategories\(categories\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
   assert.ok(store.includes('item.id === "classification:inspiracion" ? "Inspiración"'));
   assert.ok(store.includes('item.id === "classification:original" ? "Original"'));
@@ -306,18 +306,21 @@ test("catalogue skeletons are constructed through DOM APIs without HTML sinks", 
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
-test("segment options are built with DOM APIs rather than a dynamic HTML sink", () => {
-  const start = store.indexOf("function renderCatalogFacetButtons(");
-  const end = store.indexOf("\nfunction renderCatalogSkeletons()", start);
-  assert.ok(start >= 0 && end > start);
-  const renderer = store.slice(start, end);
-  assert.ok(renderer.includes("document.createDocumentFragment()"));
-  assert.ok(renderer.includes('document.createElement("button")'));
-  assert.ok(renderer.includes("button.dataset[dataAttribute] = value"));
-  assert.ok(renderer.includes("button.textContent = label"));
-  assert.ok(renderer.includes("container.replaceChildren(fragment)"));
-  assert.ok(renderer.includes('button.setAttribute("aria-pressed"'));
-  assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
+test("active category and inspiration filters are rendered with DOM APIs without HTML sinks", () => {
+  const categoryStart = store.indexOf("function renderCategories(");
+  const categoryEnd = store.indexOf("\nfunction renderInspirations(", categoryStart);
+  const inspirationStart = categoryEnd + 1;
+  const inspirationEnd = store.indexOf("\nfunction renderFamilyNavigation(", inspirationStart);
+  assert.ok(categoryStart >= 0 && categoryEnd > categoryStart);
+  assert.ok(inspirationStart > categoryEnd && inspirationEnd > inspirationStart);
+  const categories = store.slice(categoryStart, categoryEnd);
+  const inspirations = store.slice(inspirationStart, inspirationEnd);
+  for (const renderer of [categories, inspirations]) {
+    assert.ok(renderer.includes("document.createDocumentFragment()"));
+    assert.ok(renderer.includes("select.replaceChildren(fragment)"));
+    assert.ok(renderer.includes("createCategoryOption("));
+    assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
+  }
 });
 
 test("active seasonal campaigns use the PDF campaign copy and a full storefront art direction", () => {
@@ -635,8 +638,8 @@ test("catalogue renders independent commercial facets with accessible selection 
   assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
   assert.match(html, /placeholder="Buscar fragancia, nota o inspiración\.\.\."/u);
   assert.match(html, /catalog-editorial-controls\.css\?v=20261214-editorial-filters-v1/u);
-  assert.match(store, /function renderProductTypeNavigation\(types\)/u);
-  assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  assert.match(store, /function renderCategories\(categories\)/u);
+  assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);
   assert.ok(store.includes('item.id === "classification:inspiracion" ? "Inspiración"'));
   assert.ok(store.includes('item.id === "classification:original" ? "Original"'));

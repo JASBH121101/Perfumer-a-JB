@@ -342,10 +342,6 @@ function insertionOrder(schema) {
   return { ordered, deferConstraints: selfReferences.some(fk => fk.deferrable) };
 }
 
-function identifierColumns(table) {
-  return table.columns.map(column => quoteIdentifier(column.name)).join(",");
-}
-
 async function restoreRows(client, snapshot, schema) {
   const snapshotTables = new Map(snapshot.data.map(table => [table.table, table]));
   if (snapshotTables.size !== schema.tables.length || schema.tables.some(table => !snapshotTables.has(table.name))) {

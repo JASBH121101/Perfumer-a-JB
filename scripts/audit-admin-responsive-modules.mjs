@@ -434,7 +434,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             const heading=panel?.querySelector(".credits-order-history .card-heading");
             const count=panel?.querySelector("#credit-orders-count");
             const bounds=node=>node?node.getBoundingClientRect():null;
-            const tableRect=bounds(table),wrapRect=bounds(wrap),headingRect=bounds(heading);
+            const tableRect=bounds(table),headingRect=bounds(heading);
             return {
               viewportWidth:document.documentElement.clientWidth,
               wrapperWidth:wrap?.clientWidth??0,

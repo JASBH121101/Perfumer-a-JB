@@ -1,16 +1,6 @@
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 
 const OLFACTORY_NOTE_FIELDS = Object.freeze(["topNotes", "heartNotes", "baseNotes"]);
-const OCCASION_OPTIONS = Object.freeze([
-  "Diario",
-  "Oficina / Trabajo",
-  "Salida nocturna",
-  "Fiesta / Eventos",
-  "Cita romántica",
-  "Formal / Ocasión especial",
-  "Casual / Fin de semana",
-  "Gimnasio / Actividad deportiva",
-]);
 function cleanText(value, maxLength = 240) {
   if (typeof value !== "string") return "";
   return value.trim().slice(0, maxLength);
@@ -314,14 +304,6 @@ const FIELD_EVIDENCE_STATUSES = new Set([
 const BLOCKED_FIELD_EVIDENCE_STATUSES = new Set([
   "not_found", "unavailable", "conflict", "invalid_response", "unrecognized_status",
 ]);
-
-function hasEvidenceValue(value) {
-  if (typeof value === "string") return Boolean(value.trim());
-  if (typeof value === "number") return Number.isFinite(value);
-  if (typeof value === "boolean") return true;
-  if (Array.isArray(value)) return value.some(hasEvidenceValue);
-  return Boolean(value && typeof value === "object" && Object.keys(value).length);
-}
 
 function normalizeEvidenceValue(value) {
   if (typeof value === "string") return cleanText(value, 320);

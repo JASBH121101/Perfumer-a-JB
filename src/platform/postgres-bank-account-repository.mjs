@@ -15,11 +15,6 @@ function actorFields(actor = {}) {
     label: String(actor?.displayName ?? "").trim().slice(0, 120),
   };
 }
-function amountMinor(value) {
-  const amount = Number(value);
-  if (!Number.isSafeInteger(amount) || amount <= 0) throw new TypeError("El importe debe ser mayor que cero");
-  return amount;
-}
 function mapTransaction(row) {
   const minorUnit = Number(row.minor_unit ?? 2);
   const scale = 10 ** minorUnit;

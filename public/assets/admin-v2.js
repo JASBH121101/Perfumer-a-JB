@@ -1,6 +1,6 @@
 import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 import { AROMATIC_PROFILE_OPTIONS, normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
-import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, rankJbaeEvidenceSources, RESEARCH_ENGINE_VERSION } from "./admin-fragrance-assistant.mjs?v=20261222-audience-terminology-v1";
+import { normalizeJbaeFragranceMatch, buildJbaeFragranceFieldPatch, RESEARCH_ENGINE_VERSION } from "./admin-fragrance-assistant.mjs?v=20261231-unused-code-cleanup-v1";
 import { createJbaeResearchCache, isJbaeResearchCacheReusable } from "./jbae-research-cache.mjs?v=20261217-indexeddb-b2-v2";
 import { initializeAdminProductDuplicateAdvisor } from "./admin-product-duplicate-advisor.mjs?v=20261221-jb-collection-adapt-v1";
 import { filterCreditAccounts, groupCreditOrdersByCustomer } from "./credit-portfolio.mjs?v=20261223-credit-accounts-v1";
@@ -223,7 +223,6 @@ import {
   formatCatalogPrice,
   getCurrencySymbol,
   getConcentrationLabel,
-  getInspirationLabel,
   isInspirationClassification,
   getProductTypeLabel,
   getTemplateCategories,
@@ -315,7 +314,6 @@ let activeSupplierId = null;
 let activePurchaseId = null;
 let procurementInitialized = false;
 let activeCreditOrderId = null;
-let activeCustomerProfileId = null;
 let editingId = null;
 let editingCuratedCollectionId = "";
 let editorReturnFocus = null;
@@ -4120,7 +4118,6 @@ async function refreshFinanceReconciliation(period = null) {
 }
 $("#finance-reconciliation-period")?.addEventListener("change",()=>void refreshFinanceReconciliation().catch(()=>renderFinanceReconciliationUnavailable()));
 
-let cashRegisterState=null;
 function renderCashRegisterAmountFields(hostId,currencies,{attribute,valueKey,blank=false}={}) {
   const host=$(hostId);
   if(!host)return;
@@ -4138,7 +4135,6 @@ function cashRegisterSourceLabel(source) {
   return ({sale:"Cobros de ventas",purchase:"Pagos a proveedores",operating_expense:"Gastos operativos",manual:"Ajustes manuales"})[source]||source;
 }
 function renderCashRegister(data) {
-  cashRegisterState=data;
   const session=data?.session||null;
   const status=$("#cash-register-status");
   const openingPanel=$("#cash-register-opening-panel");
@@ -4949,7 +4945,6 @@ async function openCustomerProfile(customerId) {
   const returnFocus=document.activeElement;
   const customer=customers.find(item=>String(item.id)===String(customerId));
   if(!customer)return;
-  activeCustomerProfileId=String(customer.id);
   $("#customer-profile-title").textContent=customer.fullName;
   $("#customer-profile-contact").textContent=[customer.phone,customer.email].filter(Boolean).join(" · ")||"Sin teléfono ni correo registrado";
   $("#customer-profile-summary").innerHTML='<p class="muted">Cargando resumen del cliente…</p>';
@@ -6146,12 +6141,10 @@ $("#storefront-form").addEventListener("submit", async event => {
     message("#storefront-settings-message", "La finalización debe ser posterior al inicio de la campaña.", true);
     return;
   }
-  let startsAt = null;
-  let endsAt = null;
   try {
     if (campaignId !== "none") {
-      startsAt = fromDateTimeLocal(startsInput);
-      endsAt = fromDateTimeLocal(endsInput);
+      fromDateTimeLocal(startsInput);
+      fromDateTimeLocal(endsInput);
     }
   } catch (error) {
     message("#storefront-settings-message", error.message, true);

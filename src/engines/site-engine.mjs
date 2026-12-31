@@ -28,21 +28,6 @@ function slugify(value) {
   return normalizeText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
 }
 
-function publicProductType(product) {
-  const type = String(product?.productType ?? "").trim();
-  if (!type) return null;
-  const normalized = normalizeText(type).replace(/[\s-]+/gu, "_");
-  const perfumeTypes = new Set([
-    "perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil",
-    "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample",
-  ]);
-  if (perfumeTypes.has(normalized)) return { id: "perfumes", label: "Perfumes / Fragancias" };
-  if (["body_mist", "body_spray"].includes(normalized)) return { id: "body-mist", label: "Body mist" };
-  if (["perfume_set", "set"].includes(normalized)) return { id: "sets", label: "Sets" };
-  if (normalized === "decant") return { id: "decants", label: "Decants" };
-  return null;
-}
-
 function publicCommercialClassification(product) {
   const classification = normalizeText(product?.attributes?.classification ?? "");
   if (classification === "inspiracion") return { id: "classification:inspiracion", label: "Inspiraciones" };

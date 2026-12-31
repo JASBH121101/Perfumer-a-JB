@@ -1,4 +1,4 @@
-import { permissionsForRole, normalizeAdminRoleKey } from "../domain/admin-rbac.mjs";
+import { normalizeAdminRoleKey } from "../domain/admin-rbac.mjs";
 
 function statement(database, sql, values = []) {
   const query = database.prepare(sql);
