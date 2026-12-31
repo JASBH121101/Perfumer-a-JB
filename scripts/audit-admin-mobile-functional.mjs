@@ -1232,8 +1232,20 @@ await context.addInitScript(()=>{
   check("Product catalogue search, stock filters, publication filters and sorting work locally");
   const advancedFilters=page.locator("details.product-advanced-filters");
   if(await advancedFilters.evaluate(node=>node.open)){
-    await page.locator("#admin-feedback-root .admin-feedback-toast-dismiss").evaluateAll(buttons=>buttons.forEach(button=>button.click()));
+    const dismissButtons=page.locator("#admin-feedback-root .admin-feedback-toast-dismiss");
+    let dismissedToastCount=0;
+    while(await dismissButtons.count()>0){
+      assert.ok(dismissedToastCount<20,"Admin feedback must not create an unbounded notification-dismiss loop");
+      const countBefore=await dismissButtons.count();
+      await verifyButton(dismissButtons.first(),async()=>{
+        await page.waitForFunction(previousCount=>
+          document.querySelectorAll("#admin-feedback-root .admin-feedback-toast-dismiss").length<previousCount,
+        countBefore,{timeout:5000});
+      },"Admin feedback close button removes its notification");
+      dismissedToastCount+=1;
+    }
     await page.waitForFunction(()=>!document.querySelector("#admin-feedback-root .admin-feedback-toast"),null,{timeout:10000});
+    check("Admin feedback notifications can each be dismissed with a verified result",{dismissedToastCount});
     const closeFilters=page.locator("[data-close-product-filters]");
     assert.equal(await closeFilters.isVisible(),true,"Mobile filter panel must expose a visible close action");
     await closeFilters.click();
