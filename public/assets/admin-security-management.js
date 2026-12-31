@@ -159,15 +159,20 @@ async function loadSecurityData() {
   if (auditHost) auditHost.replaceChildren(node("p", "muted", "Cargando eventos…"));
   if (backupHost) backupHost.replaceChildren(node("p", "muted", "Cargando respaldos…"));
   try {
-    const [auditResult, backupResult] = await Promise.all([
+    const [auditResult, backupResult] = await Promise.allSettled([
       adminApi("/api/admin/security/audit?limit=50"),
       adminApi("/api/admin/security/backups?limit=50"),
     ]);
-    renderAudit(Array.isArray(auditResult.events) ? auditResult.events : []);
-    renderBackups(Array.isArray(backupResult.backups) ? backupResult.backups : []);
-  } catch (error) {
-    if (auditHost) auditHost.replaceChildren(node("p", "form-message", error.message));
-    if (backupHost) backupHost.replaceChildren(node("p", "form-message", "No se pudo cargar la bitácora."));
+    if (auditResult.status === "fulfilled") {
+      renderAudit(Array.isArray(auditResult.value.events) ? auditResult.value.events : []);
+    } else if (auditHost) {
+      auditHost.replaceChildren(node("p", "form-message", "No se pudo cargar la bitácora: " + auditResult.reason.message));
+    }
+    if (backupResult.status === "fulfilled") {
+      renderBackups(Array.isArray(backupResult.value.backups) ? backupResult.value.backups : []);
+    } else if (backupHost) {
+      backupHost.replaceChildren(node("p", "form-message", "No se pudieron cargar los respaldos: " + backupResult.reason.message));
+    }
   } finally {
     loading = false;
   }
@@ -183,7 +188,6 @@ async function loadSession() {
   currentUser = result.user || null;
   const allowed = currentUser?.isOwner === true;
   if (panel) panel.hidden = !allowed;
-  if (allowed) void loadSecurityData();
   return currentUser;
 }
 
@@ -292,6 +296,8 @@ backupHost?.addEventListener("click", async event => {
 document.querySelector("#admin-security-refresh")?.addEventListener("click", () => void loadSecurityData());
 dashboard?.addEventListener("jb:admin-session-ready", () => { void loadSession().catch(() => {}); });
 dashboard?.addEventListener("jb:admin-module-change", event => {
-  if (event.detail?.module === "security") void loadSession().catch(() => {});
+  if (event.detail?.module === "security") {
+    void loadSession().then(user => { if (user?.isOwner) return loadSecurityData(); }).catch(() => {});
+  }
 });
 void loadSession().catch(() => {});
