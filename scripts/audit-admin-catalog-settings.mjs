@@ -132,7 +132,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#accounting-base-currency").selectOption("USD");
   await page.locator("#usd-to-nio-rate").fill("36.5");
   await page.locator("#save-currency-settings").click();
-  await page.getByText("Configuración de monedas guardada.").waitFor({ timeout: 10000 });
+  await page.locator("#currency-settings-message").getByText("Configuración de monedas guardada.").waitFor({ timeout: 10000 });
   assert.equal(result.apiWrites.at(-1)?.method, "PUT");
   assert.equal(result.apiWrites.at(-1)?.path, "/api/admin/currency-settings");
   const currencyBootstrap = await page.evaluate(async () => {
