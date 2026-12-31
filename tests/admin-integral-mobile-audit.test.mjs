@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [adminCss, feedback, security, promotions, html, serviceWorker] = await Promise.all([
+const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorker] = await Promise.all([
   readFile(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-feedback.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/admin-feedback.css", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-security-management.js", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-promotions.js", import.meta.url), "utf8"),
   readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
@@ -49,4 +50,22 @@ test("Admin asset URLs and PWA cache namespace refresh the audited modules", () 
   for (const file of ["admin-security-management.js", "admin-feedback.js", "admin-promotions.js"]) {
     assert.ok(serviceWorker.includes('cache.delete("/assets/' + file + '")'), "stale PWA module is removed: " + file);
   }
+});
+
+test("Mobile catalog filters no longer stick over the product actions", () => {
+  const stickyRule = adminCss.lastIndexOf("#admin-panel-catalog .product-list-toolbar--compact{position:sticky");
+  const mobileFix = adminCss.lastIndexOf("#admin-panel-catalog .product-list-toolbar--compact {");
+  assert.ok(stickyRule >= 0, "desktop sticky toolbar styling remains available");
+  assert.ok(mobileFix > stickyRule, "phone override comes after desktop styling");
+  assert.match(adminCss.slice(mobileFix), /position:\s*static\s*!important/u);
+});
+
+test("Transient feedback cannot intercept taps outside its close control", () => {
+  assert.match(feedbackCss, /\.admin-feedback-toast\s*\{[^}]*pointer-events:\s*none/su);
+  assert.match(feedbackCss, /\.admin-feedback-toast-dismiss\s*\{[^}]*pointer-events:\s*auto/su);
+});
+
+test("Catalog settings audit targets the form message instead of duplicate toast text", () => {
+  const audit = await readFile(new URL("../scripts/audit-admin-catalog-settings.mjs", import.meta.url), "utf8");
+  assert.match(audit, /page\.locator\("#catalog-settings-message"\)\.getByText\("Configuración del catálogo guardada\."/u);
 });
