@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v123";
+const CACHE_NAME="perfumeria-jb-admin-shell-v124";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -14,6 +14,7 @@ const STATIC_ASSETS=[
   "/assets/admin-navigation.js",
   "/assets/admin-catalog-navigation.js",
   "/assets/admin-v2.js",
+  "/assets/admin-promotions.js",
   "/assets/admin-credit-status.css",
   "/assets/customer-loyalty.css",
   "/assets/customer-loyalty.mjs",
@@ -75,6 +76,9 @@ self.addEventListener("install",event=>{
     const cache=await caches.open(CACHE_NAME);
     // Force-refresh the lazy Creative Studio loader and its dependencies.
     await cache.delete("/assets/admin-navigation.js");
+    // Refresh route-level permissions so new Admin modules are available after the PWA updates.
+    await cache.delete("/assets/admin-route-access.mjs");
+    await cache.delete("/assets/admin-staff-management.js");
     await cache.delete("/assets/admin-creative-studio.js");
     await cache.delete("/assets/admin-creative-studio-canvas.js");
     await cache.delete("/assets/admin-creative-studio-view.js");
@@ -85,6 +89,7 @@ self.addEventListener("install",event=>{
     // Refresh compact form density, customer codes and loyalty reminder helpers.
     await cache.delete("/assets/admin-mobile-ux.css");
     await cache.delete("/assets/admin-mobile-ux-category-hierarchy.css");
+    await cache.delete("/assets/maison-jb-admin-compact.css");
     await cache.delete("/assets/admin-fragrance-assistant.mjs");
     await cache.delete("/assets/jbae-research-cache.mjs");
     await cache.delete("/assets/admin-push-notifications.js");
@@ -92,6 +97,7 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/admin-product-wizard.js");
     await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");
+    await cache.delete("/assets/admin-promotions.js");
     await cache.delete("/assets/customer-loyalty.css");
     await cache.delete("/assets/customer-loyalty.mjs");
     await cache.delete("/assets/admin-auth-ui.js");

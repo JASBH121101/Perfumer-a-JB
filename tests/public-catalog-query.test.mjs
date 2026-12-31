@@ -49,6 +49,11 @@ class QueryDatabase {
         if (sql.includes("AS commercial_family")) {
           return { success: true, results: [] };
         }
+        if (sql.includes("AS audience")) {
+          return { success: true, results: [
+            { audience: "hombre", count: 3 }, { audience: "mujer", count: 1 }, { audience: "unisex", count: 2 },
+          ] };
+        }
         if (sql.includes("AS product_type")) {
           return { success: true, results: [
             { product_type: "perfumes", count: 4 },
@@ -372,4 +377,22 @@ test("Postgres public catalog combines product type and commercial classificatio
   assert.match(countCall.sql, /PUBLIC_SEGMENT_SQL|classification/u);
   assert.match(countCall.sql, /p\.template_category_id = \?/u);
   assert.ok(countCall.values.includes("perfumes"));
+});
+
+test("Public audience facets are scoped to selected product type and filter normalized gender", async () => {
+  const database = new QueryDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const result = await repository.getPublicCatalogPage({ filters: { productType: "body-mist", audience: "hombre" }, pageSize: 12 });
+  assert.deepEqual(result.audiences, [
+    { id: "hombre", label: "Hombre", count: 3 },
+    { id: "mujer", label: "Mujer", count: 1 },
+    { id: "unisex", label: "Unisex", count: 2 },
+  ]);
+  assert.equal(result.selectedAudience, "hombre");
+  const facetCall = database.calls.find(call => call.kind === "all" && call.sql.includes("AS audience"));
+  assert.ok(facetCall.sql.includes("p.template_category_id = ?"));
+  assert.ok(facetCall.values.includes("body-mist"));
+  const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
+  assert.ok(countCall.sql.includes("THEN 'hombre'"));
+  assert.ok(countCall.values.includes("hombre"));
 });

@@ -283,13 +283,13 @@ test("Security panel keeps staff, audit, encrypted backups and passkeys behind t
   assert.match(script, /data-staff-role/u);
   assert.match(script, /getAdminRouteAccess\(user\)/u);
   assert.match(script, /canAccessAdminPanel\(routeAccess, panelKey\)/u);
-  assert.match(script, /admin-route-access\.mjs\?v=20261221-route-access-matrix-v2-security-panel/u);
+  assert.match(script, /admin-route-access\.mjs\?v=20261231-maison-jb-route-access-organization-promotions-v3/u);
   assert.match(script, /const securityPanel = document\.querySelector\("#admin-panel-security"\)/u);
   assert.match(script, /dashboard\.dataset\.activeModule === "security"/u);
   assert.doesNotMatch(script, /canInventory/u);
   assert.match(securityManager, /currentUser\?\.isOwner/u);
   assert.match(securityManager, /event\.detail\?\.module === "security"/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v123/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v124/u);
   assert.match(serviceWorker, /admin-staff-management\.js/u);
   assert.match(serviceWorker, /admin-security-management\.js/u);
   assert.match(serviceWorker, /admin-public-orders\.js/u);

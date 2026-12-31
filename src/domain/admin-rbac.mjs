@@ -86,7 +86,7 @@ const ROUTE_AREAS = Object.freeze([
   [/^\/api\/admin\/bank-accounts(?:\/|$)/u, "finance"],
   [/^\/api\/admin\/finance\/reconciliation(?:\/|$)/u, "finance"],
   [/^\/api\/admin\/payments\/reconciliation(?:\/|$)/u, "sales"],
-  [/^\/api\/admin\/(?:products|categories|catalog|catalog-settings|photos|product-templates)(?:\/|$)/u, "catalog"],
+  [/^\/api\/admin\/(?:products|categories|catalog|catalog-settings|photos|product-templates|promotions)(?:\/|$)/u, "catalog"],
   [/^\/api\/admin\/(?:stock|stock-movements|inventory|inventory-reservations)(?:\/|$)/u, "inventory"],
   [/^\/api\/admin\/locations\/(?:branches|warehouses|stock|transfers)(?:\/|$)/u, "inventory"],
   [/^\/api\/admin\/commerce\/(?:products|bundles)(?:\/|$)/u, "catalog"],

@@ -36,7 +36,7 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v123/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v124/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
@@ -167,6 +167,6 @@ test("Admin Push stylesheet and controller use the same release cache key", () =
   const jsVersion = adminHtml.match(/admin-push-notifications\.js\?v=([^"]+)/u)?.[1];
   assert.equal(cssVersion, "20261227-admin-push-v2");
   assert.equal(jsVersion, cssVersion, "Push stylesheet and controller must ship as one release");
-  assert.match(worker, /const CACHE_NAME="perfumeria-jb-admin-shell-v123"/u);
+  assert.match(worker, /const CACHE_NAME="perfumeria-jb-admin-shell-v124"/u);
   assert.doesNotMatch(worker, /const CACHE_NAME="perfumeria-jb-admin-shell-v121"/u);
 });

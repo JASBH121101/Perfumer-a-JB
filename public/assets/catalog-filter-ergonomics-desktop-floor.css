@@ -346,3 +346,5 @@ body .catalog-section .product-card :is(.text-link,.button){
     height: 46px;
   }
 }
+
+body[data-storefront-template][data-storefront-campaign] #catalogo.catalog-section .catalog-tools select#audience-filter{font-size:15px!important}

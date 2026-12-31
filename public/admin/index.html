@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — MAISON JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3&passkeys=20261212-passkeys-ui-v1&inventory-profit=20261212-v1&family-pricing=20261214-v1">
-  <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261216-multi-occasion-picker-v1&row-refine=20261215-v3&inline-operations=20261215-v2&mobile-controls=20261223-v1&jbae-evidence=20261217-v1&forms=20261218-unified-v1&credit-customer-groups=20261223-v1">
+
   <link rel="stylesheet" href="../assets/admin-product-duplicate-advisor.css?v=20261221-jb-collection-adapt-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261214-product-photo-roles-v1&navigation-13=20261221-v2&forms=20261218-aroma-selected-v6&cutout-fidelity=20261213-v2&fixed-save-viewport=20261214-v2&aromatic-picker=20261218-expanded-taxonomy-v1&studio-template-picker=20261215-v1&bottle-framing=20261215-v1&credit-review-cancel=20261215-v1&inventory-filter-grid=20261223-v1&desktop-sidebar-viewport=20261224-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa-navigation.css?v=20261224-desktop-sidebar-viewport-v2">
@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="../assets/admin-provisional-purchases.css?v=20261229-provisional-purchase-v1">
   <link rel="stylesheet" href="../assets/admin-finance-liquidity.css?v=20261229-liquidity-chart-v1">
   <link rel="stylesheet" href="../assets/admin-feedback.css?v=20261231-global-operation-feedback-v1">
+  <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261231-admin-compact-promotions-v2-category-toggle-44&row-refine=20261215-v3&inline-operations=20261215-v2&mobile-controls=20261223-v1&jbae-evidence=20261217-v1&forms=20261218-unified-v1&credit-customer-groups=20261223-v1">
   <script src="../assets/runtime-config.js"></script>
   <script defer src="../assets/admin-auth-watchdog.js?v=20261217-bootstrap-watchdog-v1"></script>
   <script defer src="../assets/admin-auth-ui.js?v=20261218-access-network-diagnostics-v3"></script>
@@ -67,6 +68,8 @@
           <span class="admin-nav-group-title">OPERACIÓN</span>
           <button id="admin-nav-home" type="button" data-admin-nav="home" aria-controls="admin-panel-home" aria-current="page"><span aria-hidden="true">⌂</span><strong>Inicio</strong></button>
           <button id="admin-nav-catalog" type="button" data-admin-nav="catalog" aria-controls="admin-panel-catalog"><span aria-hidden="true">▤</span><strong>Catálogo</strong></button>
+          <button id="admin-nav-organization" type="button" data-admin-nav="organization" aria-controls="admin-panel-organization"><span aria-hidden="true">▧</span><strong>Organización</strong></button>
+          <button id="admin-nav-promotions" type="button" data-admin-nav="promotions" aria-controls="admin-panel-promotions"><span aria-hidden="true">％</span><strong>Promociones</strong></button>
           <button id="admin-nav-purchases" type="button" data-admin-nav="purchases" aria-controls="admin-panel-catalog"><span aria-hidden="true">⇧</span><strong>Compras</strong></button>
           <button id="admin-nav-inventory" type="button" data-admin-nav="inventory" aria-controls="admin-panel-home"><span aria-hidden="true">▦</span><strong>Inventario</strong></button>
           <button id="admin-nav-sales" type="button" data-admin-nav="sales" aria-controls="admin-panel-sales"><span aria-hidden="true">＄</span><strong>Ventas</strong></button>
@@ -989,44 +992,19 @@
               </div>
             </div>
             <div id="admin-message" class="form-message" role="status"></div>
-            <div class="product-list-toolbar" role="search" aria-label="Buscar y filtrar productos">
-              <label class="product-search-field"><span>Buscar</span><input id="product-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar por nombre, marca, SKU o tipo" /></label>
-              <label><span>Existencias</span><select id="product-stock-filter" aria-label="Filtrar por existencias"><option value="all">Todas</option><option value="available">Con stock</option><option value="low">Stock bajo</option><option value="out">Agotados</option></select></label>
-              <label><span>Publicación</span><select id="product-status-filter" aria-label="Filtrar por publicación"><option value="all">Todos</option><option value="published">Publicados</option><option value="inactive">No publicados</option><option value="draft">Borradores</option></select></label>
-              <label><span>Familia olfativa</span><select id="product-olfactory-family-filter" aria-label="Filtrar por familia olfativa"><option value="all">Todas</option></select></label>
-              <label><span>Ordenar</span><select id="product-sort" aria-label="Ordenar productos"><option value="default">Orden original</option><option value="name-asc" selected>Nombre A–Z</option><option value="name-desc">Nombre Z–A</option><option value="stock-desc">Más existencias</option><option value="stock-asc">Menos existencias</option></select></label>
+            <div class="product-list-toolbar product-list-toolbar--compact" role="search" aria-label="Buscar y filtrar productos">
+              <label class="product-search-field"><span>Buscar producto</span><input id="product-search" type="search" autocomplete="off" spellcheck="false"  aria-label="Buscar por nombre, marca, SKU o tipo" /></label>
+              <details class="product-advanced-filters"><summary>Filtros y orden</summary><div class="product-advanced-filters__grid">
+                <label><span>Existencias</span><select id="product-stock-filter" aria-label="Filtrar por existencias"><option value="all">Todas</option><option value="available">Con stock</option><option value="low">Stock bajo</option><option value="out">Agotados</option></select></label>
+                <label><span>Publicación</span><select id="product-status-filter" aria-label="Filtrar por publicación"><option value="all">Todos</option><option value="published">Publicados</option><option value="inactive">No publicados</option><option value="draft">Borradores</option></select></label>
+                <label><span>Familia olfativa</span><select id="product-olfactory-family-filter" aria-label="Filtrar por familia olfativa"><option value="all">Todas</option></select></label>
+                <label><span>Ordenar</span><select id="product-sort" aria-label="Ordenar productos"><option value="default">Orden original</option><option value="name-asc" selected>Nombre A–Z</option><option value="name-desc">Nombre Z–A</option><option value="stock-desc">Más existencias</option><option value="stock-asc">Menos existencias</option></select></label>
+              </div></details>
             </div>
             <p id="product-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando productos…</p>
             <div class="table-wrap admin-table-wrap products-table-wrap">
-              <table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th><th>Ganancia / unidad</th><th>Margen bruto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table" class="products-compact-table"></tbody></table>
+              <table><thead><tr><th>Producto</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table" class="products-compact-table"></tbody></table>
             </div>
-          </section>
-          <section class="admin-card">
-            <div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div>
-            <form id="category-form" class="inline-form">
-              <label class="sr-only" for="category-name">Nombre de categoría</label>
-              <input id="category-name" name="name" maxlength="80" required>
-              <label class="sr-only" for="category-template">Plantilla técnica de producto</label>
-              <select id="category-template" name="templateId" aria-label="Plantilla técnica de producto"></select>
-              <label class="sr-only" for="category-department">Departamento comercial</label>
-              <select id="category-department" name="departmentId" aria-label="Departamento comercial">
-                <option value="">Sin departamento</option>
-                <option value="beauty">BEAUTY</option>
-                <option value="fashion">FASHION</option>
-                <option value="lifestyle">LIFESTYLE</option>
-              </select>
-              <label class="sr-only" for="category-parent">Categoría principal (opcional)</label>
-              <select id="category-parent" name="parentCategoryId" aria-label="Categoría principal (opcional)">
-                <option value="">Categoría principal (sin padre)</option>
-              </select>
-              <button class="button button-outline" type="submit">Agregar</button>
-            </form>
-            <div class="admin-list-toolbar admin-list-toolbar--compact" role="search" aria-label="Buscar y filtrar categorías">
-              <label class="admin-list-search">Buscar categoría<input id="category-search" type="search" autocomplete="off" spellcheck="false"></label>
-              <label>Estado<select id="category-status-filter" aria-label="Filtrar categorías por estado"><option value="all">Todas</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></label>
-              <label>Ordenar<select id="category-sort" aria-label="Ordenar categorías"><option value="name-asc">Nombre A–Z</option><option value="name-desc">Nombre Z–A</option></select></label>
-            </div>
-            <ul id="category-list" class="category-list"></ul>
           </section>
         </div>
         </section>
@@ -1208,6 +1186,68 @@
         </section>
       </section>
       <section id="admin-panel-creative" class="admin-module creative-studio-module" data-admin-panel="creative" role="region" aria-labelledby="creative-studio-title" hidden></section>
+      <section id="admin-panel-organization" class="admin-module" data-admin-panel="organization" role="region" aria-labelledby="admin-nav-organization" hidden>
+        <header class="admin-subview-heading"><div><p class="eyebrow">MAISON JB · CATÁLOGO</p><h2>Organización</h2><p class="muted">Administrá líneas comerciales, categorías y jerarquías sin mezclar esta tarea con los productos.</p></div></header>
+                  <section class="admin-card">
+            <div class="card-heading"><div><p class="eyebrow">ESTRUCTURA COMERCIAL</p><h2>Categorías y líneas</h2></div></div>
+            <form id="category-form" class="inline-form">
+              <label class="sr-only" for="category-name">Nombre de categoría</label>
+              <input id="category-name" name="name" maxlength="80" required>
+              <label class="sr-only" for="category-template">Plantilla técnica de producto</label>
+              <select id="category-template" name="templateId" aria-label="Plantilla técnica de producto"></select>
+              <label class="sr-only" for="category-department">Departamento comercial</label>
+              <select id="category-department" name="departmentId" aria-label="Departamento comercial">
+                <option value="">Sin departamento</option>
+                <option value="beauty">BEAUTY</option>
+                <option value="fashion">FASHION</option>
+                <option value="lifestyle">LIFESTYLE</option>
+              </select>
+              <label class="sr-only" for="category-parent">Categoría principal (opcional)</label>
+              <select id="category-parent" name="parentCategoryId" aria-label="Categoría principal (opcional)">
+                <option value="">Categoría principal (sin padre)</option>
+              </select>
+              <button class="button button-outline" type="submit">Agregar</button>
+            </form>
+            <div class="admin-list-toolbar admin-list-toolbar--compact" role="search" aria-label="Buscar y filtrar categorías">
+              <label class="admin-list-search">Buscar categoría<input id="category-search" type="search" autocomplete="off" spellcheck="false"></label>
+              <label>Estado<select id="category-status-filter" aria-label="Filtrar categorías por estado"><option value="all">Todas</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></label>
+              <label>Ordenar<select id="category-sort" aria-label="Ordenar categorías"><option value="name-asc">Nombre A–Z</option><option value="name-desc">Nombre Z–A</option></select></label>
+            </div>
+            <ul id="category-list" class="category-list"></ul>
+          </section>
+      </section>
+      <section id="admin-panel-promotions" class="admin-module" data-admin-panel="promotions" role="region" aria-labelledby="admin-nav-promotions" hidden>
+        <header class="admin-subview-heading"><div><p class="eyebrow">MAISON JB · COMERCIAL</p><h2>Promociones</h2><p class="muted">Programá descuentos por producto o categoría. Una oferta individual siempre prevalece sobre la oferta general.</p></div></header>
+        <section class="admin-card maison-promotions-card">
+          <div class="promotion-summary" id="promotion-summary" aria-live="polite">
+            <span><strong data-promotion-count="active">0</strong><small>Activas</small></span><span><strong data-promotion-count="scheduled">0</strong><small>Programadas</small></span>
+            <span><strong data-promotion-count="paused">0</strong><small>Pausadas</small></span><span><strong data-promotion-count="expired">0</strong><small>Finalizadas</small></span>
+          </div>
+          <details class="promotion-editor" id="promotion-editor" open><summary><span id="promotion-editor-title">Crear promoción</span></summary>
+            <form id="promotion-form" class="promotion-form">
+              <input id="promotion-id" type="hidden" value="">
+              <label>Nombre de la promoción<input id="promotion-name" name="name" maxlength="80" required ></label>
+              <div class="promotion-form-grid">
+                <label>Aplicar a<select id="promotion-target-type" name="targetType"><option value="product">Producto individual</option><option value="category">Categoría</option></select></label>
+                <label>Producto o categoría<select id="promotion-target-id" name="targetId" required><option value="">Cargando…</option></select></label>
+                <label>Tipo de descuento<select id="promotion-discount-type" name="discountType"><option value="percentage">Porcentaje (%)</option><option value="fixed_price">Precio promocional fijo</option></select></label>
+                <label><span id="promotion-value-label">Descuento (%)</span><input id="promotion-discount-value" name="discountValue" type="number" min="0.01" max="90" step="0.01" required></label>
+                <label id="promotion-currency-field" hidden>Moneda<select id="promotion-currency" name="currencyCode"></select></label>
+                <label>Inicio<input id="promotion-starts-at" name="startsAt" type="datetime-local" required></label>
+                <label>Finalización<input id="promotion-ends-at" name="endsAt" type="datetime-local" required></label>
+              </div>
+              <label class="checkbox-row promotion-paused-row"><input id="promotion-paused" name="paused" type="checkbox"> Guardar pausada</label>
+              <p class="muted promotion-form-hint">Las promociones programadas comienzan automáticamente. El precio fijo se reserva para productos individuales.</p>
+              <div class="form-actions"><button class="button button-dark" type="submit" id="promotion-save">Guardar promoción</button><button class="button button-outline" type="button" id="promotion-cancel" hidden>Cancelar edición</button></div>
+              <p id="promotion-message" class="form-message" role="status" aria-live="polite"></p>
+            </form>
+          </details>
+          <section class="promotion-list-section" aria-labelledby="promotion-list-title">
+            <div class="card-heading"><div><p class="eyebrow">PROGRAMACIÓN</p><h3 id="promotion-list-title">Promociones registradas</h3></div><button class="button button-outline" id="promotion-refresh" type="button">Actualizar</button></div>
+            <div id="promotion-list" class="promotion-list" aria-live="polite"><p class="muted">Cargando promociones…</p></div>
+          </section>
+        </section>
+      </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
 <details id="admin-locations-panel" class="admin-card admin-locations-module">
         <summary class="admin-locations-summary"><strong>Administrar sucursales, bodegas y transferencias</strong><span class="muted">Abrir gestión de inventario multiubicación</span></summary>
@@ -1722,6 +1762,7 @@
 <script type="module" src="../assets/admin-staff-management.js?v=20261221-split-security-routes-rbac-v7"></script>
 <script type="module" src="../assets/admin-security-management.js?v=20261221-security-panel-v2"></script>
 <script type="module" src="../assets/admin-creative-studio.js?v=20261224-runtime-init-v3"></script>
+  <script type="module" src="../assets/admin-promotions.js?v=20261231-promotion-scheduling-v1"></script>
   <script type="module" src="../assets/admin-feedback.js?v=20261231-global-operation-feedback-v1"></script>
 </body>
 </html>

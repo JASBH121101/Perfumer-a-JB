@@ -19,7 +19,7 @@ test("Admin main navigation follows the operational priority order", () => {
   const navEnd = html.indexOf("</nav>", navStart);
   const nav = html.slice(navStart, navEnd);
   const keys = [...nav.matchAll(/data-admin-nav="([^"]+)"/gu)].map(match => match[1]);
-  assert.deepEqual(keys, ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"]);
+  assert.deepEqual(keys, ["home", "catalog", "organization", "promotions", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"]);
 });
 
 test("Admin operation cards keep their main labels without redundant subtitles", () => {
@@ -52,7 +52,7 @@ test("category administration exposes an optional parent selector and a persiste
 });
 
 test("Category hierarchy row controls become a three-column compact grid on mobile", () => {
-  assert.match(adminMobileStyles, /category-list-row__controls\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) 38px/u);
+  assert.match(adminMobileStyles, /category-list-row__controls\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) 48px/u);
   assert.match(adminMobileStyles, /category-list-row__controls select\{[\s\S]*?max-width:none/u);
   assert.match(html, /category-hierarchy=20261221-v1/u);
 });
@@ -66,7 +66,7 @@ test("Directory filter controls remain compact and responsive on mobile", () => 
 test("Admin assets and PWA shell invalidate the previous cached interface", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?v=20261228-customer-codes-reminders-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v123/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v124/u);
 });
 
 
@@ -77,4 +77,15 @@ test("mobile category creation keeps Add on one line and refreshes the Admin she
   assert.ok(adminMobileStyles.includes("overflow-wrap: normal !important;"));
   assert.ok(html.includes("button-wrap=20261223-v1"));
   assert.ok(worker.includes('await cache.delete("/assets/admin-mobile-ux-category-hierarchy.css")'));
+});
+
+test("Organization and promotions are independent Admin modules, not sections buried in the product list", () => {
+  const productsView=html.slice(html.indexOf('id="catalog-products-view"'),html.indexOf('id="catalog-bundles-view"'));
+  assert.doesNotMatch(productsView,/id="category-form"/u);
+  assert.match(html,/id="admin-panel-organization"[^>]*data-admin-panel="organization"/u);
+  assert.match(html,/id="admin-panel-promotions"[^>]*data-admin-panel="promotions"/u);
+  assert.match(html,/id="promotion-starts-at"[^>]*type="datetime-local"/u);
+  assert.match(html,/id="promotion-ends-at"[^>]*type="datetime-local"/u);
+  assert.match(html,/data-promotion-count="scheduled"/u);
+  assert.match(html,/admin-promotions\.js/u);
 });

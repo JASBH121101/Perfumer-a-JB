@@ -37,7 +37,7 @@ test("Block 3 keeps the financial inventory value visible at zero and hides it w
 });
 
 test("Block 4 exposes local product search, stock/publication filters and practical sorting", () => {
-  const start=html.indexOf('<div class="product-list-toolbar"');
+  const start=html.indexOf('<div class="product-list-toolbar');
   const end=html.indexOf('id="product-list-summary"',start);
   const toolbar=html.slice(start,end);
   for (const id of ["product-search","product-stock-filter","product-status-filter","product-sort"]) {
@@ -63,8 +63,8 @@ test("Block 4 uses the configured low-stock threshold and keeps currency-aware e
   assert.match(js, /formatPrices\(product\)/u);
   assert.match(js, /getVisibleProducts\(\)/u);
   assert.match(js, /No hay productos que coincidan con esos filtros/u);
-  assert.match(js, /data-edit=/u);
-  assert.match(js, /data-delete=/u);
+  assert.match(js, /setAttribute\("data-edit"/u);
+  assert.match(js, /setAttribute\("data-delete"/u);
 });
 
 test("Blocks 3 and 4 compact details, search controls and product identity on mobile", () => {
@@ -81,7 +81,7 @@ test("Blocks 3 and 4 compact details, search controls and product identity on mo
 test("Admin asset URLs and PWA shell cache point to the new dashboard/inventory block", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?[^"]*forms=20261218-unified-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v123/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v124/u);
 });
 
 test("Block 4 keeps all product search and filter controls at touch-friendly height", () => {

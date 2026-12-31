@@ -35,6 +35,7 @@ export function initializeProductDetailPage(dependencies) {
     request,
     escapeHtml,
     priceText,
+    priceMarkup,
     publicImageUrl,
     getInspirationLabel,
     getCatalogCategoryLabel,
@@ -242,7 +243,7 @@ export function initializeProductDetailPage(dependencies) {
               : availability.key === "on-order"
                 ? '<p class="product-stock-quantity product-stock-note">Bajo pedido: las existencias inmediatas no aplican. Confirmaremos disponibilidad al gestionar tu solicitud.</p>'
                 : "") +
-            '<p class="product-detail-price">' + escapeHtml(priceText(product)) + '</p>' +
+            '<p class="product-detail-price">' + (typeof priceMarkup === "function" ? priceMarkup(product) : escapeHtml(priceText(product))) + '</p>' +
             (product.description ? '<p class="product-detail-description">' + escapeHtml(product.description) + '</p>' : "") +
             tagMarkup + notesMarkup +
             (attributes.length

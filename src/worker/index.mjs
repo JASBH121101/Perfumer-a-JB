@@ -17,6 +17,7 @@ import { PostgresCommerceOperationsRepository } from "../platform/postgres-comme
 import { PostgresInventoryLocationsRepository, InventoryLocationConflictError, InventoryLocationStockError } from "../platform/postgres-inventory-locations-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress, normalizeCustomerUsername } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
+import { getProductPromotionCurrencyOptions } from "../domain/product-promotions.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit, checkPublicCustomerAuthRateLimit } from "./security-guard.mjs";
 import { getOriginalPublicMediaUrl, resolvePublicMediaImageTransform } from "./public-media-image-variants.mjs";
@@ -445,6 +446,7 @@ async function handlePublicCatalog(url, application) {
       productType: url.searchParams.get("productType") || url.searchParams.get("tipo") || "",
       classification: url.searchParams.get("classification") || url.searchParams.get("clasificacion") || "",
       family: url.searchParams.get("family") || url.searchParams.get("familia") || "",
+      audience: url.searchParams.get("audience") || url.searchParams.get("genero") || "",
       department: url.searchParams.get("department") || "",
       collection: url.searchParams.get("collection") || "",
       availability: url.searchParams.get("availability") || "",
@@ -1962,6 +1964,27 @@ async function handleAdmin(request, url, application, database, now, env) {
     const deleted = await application.deleteSale(decodeURIComponent(saleMatch[1]));
     if (!deleted) throw new HttpError(404, "sale_not_found", "La venta no existe");
     return json({ success: true, deleted: true });
+  }
+
+  if (pathname === "/api/admin/promotions" && request.method === "GET") {
+    const [promotions, products, categories] = await Promise.all([
+      application.listProductPromotions(), application.listAdminProducts(), application.listCategories(),
+    ]);
+    return json({
+      success: true, promotions,
+      products: products.map(product => ({ id: String(product.id), name: String(product.name ?? ""), productType: String(product.productType ?? ""), status: String(product.status ?? "") })),
+      currencies: getProductPromotionCurrencyOptions(products),
+      categories: categories.map(category => ({ id: String(category.id), name: String(category.name ?? ""), isActive: category.isActive !== false })),
+    });
+  }
+  if (pathname === "/api/admin/promotions" && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    try { return json({ success: true, promotions: await application.saveProductPromotions(body.promotions) }); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_product_promotions", error.message);
+      throw error;
+    }
   }
 
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {

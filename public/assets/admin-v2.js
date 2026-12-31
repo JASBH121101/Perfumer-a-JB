@@ -377,6 +377,7 @@ async function api(path, options = {}) {
   }
   return result;
 }
+globalThis.MAISON_JB_ADMIN_API = api;
 function message(selector, text, error = false) { const node=$(selector); if(!node)return; node.textContent=text; node.style.color=error?"#a34436":""; globalThis.MaisonJBAdminFeedback?.report?.(node,String(text||""),error); }
 function openAdminInlineOperation(section,{module=null,view=null,opener=document.activeElement}={}) {
   const dashboard=$("#dashboard");
@@ -2477,41 +2478,152 @@ function renderProducts() {
       ? "Mostrando "+visibleProducts.length.toLocaleString("es-NI")+" de "+data.products.length.toLocaleString("es-NI")+" productos"
       : "Todavía no hay productos registrados.";
   }
-  $("#products-table").innerHTML=visibleProducts.map(product=>{
-    const economics=getProductUnitEconomics(product);
-    const {currency,unitProfit}=economics;
-    const unitMargin=economics.grossMargin===null?"—":new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}).format(economics.grossMargin);
+  const tableBody=$("#products-table");
+  const rows=visibleProducts.map(product=>{
+    const row=document.createElement("tr");
     const stock=Math.max(0,Number(product.stockQuantity)||0);
     const threshold=Math.max(1,Number(data.settings?.stockLowThreshold)||3);
     const stockClass=stock===0?"is-out":stock<=threshold?"is-low":"is-ok";
     const stockLabel=stock===0?"Agotado":stock<=threshold?"Stock bajo":"En stock";
+    const productCell=document.createElement("td");
+    productCell.setAttribute("data-label","Producto");
+    const identity=document.createElement("div");
+    identity.className="product-list-identity";
     const firstImage=Array.isArray(product.images)?product.images[0]:"";
     const photoUrl=firstImage?imageItemSource(firstImage):"";
-    const imageMarkup=photoUrl
-      ? '<img class="product-list-thumbnail" data-product-image src="'+escapeHtml(photoUrl)+'" alt="" loading="lazy">'
-      : '<span class="product-list-thumbnail is-placeholder" aria-hidden="true">JB</span>';
+    let image;
+    if(photoUrl){
+      image=document.createElement("img");
+      image.className="product-list-thumbnail";
+      image.dataset.productImage="";
+      image.alt="";
+      image.loading="lazy";
+      image.src=photoUrl;
+      image.addEventListener("error",()=>{
+        const placeholder=document.createElement("span");
+        placeholder.className="product-list-thumbnail is-placeholder";
+        placeholder.setAttribute("aria-hidden","true");
+        placeholder.textContent="JB";
+        image.replaceWith(placeholder);
+      },{once:true});
+    }else{
+      image=document.createElement("span");
+      image.className="product-list-thumbnail is-placeholder";
+      image.setAttribute("aria-hidden","true");
+      image.textContent="JB";
+    }
+    identity.append(image);
+    const copy=document.createElement("span");
+    copy.className="product-list-copy";
+    const title=document.createElement("strong");
+    title.textContent=String(product.name||"Producto sin nombre");
+    copy.append(title);
+    if(product.isFeatured){
+      const featured=document.createElement("span");
+      featured.className="pill-status featured";
+      featured.textContent="Destacado";
+      copy.append(featured);
+    }
+    const sku=document.createElement("small");
+    sku.textContent=String(product.sku||product.slug||"Sin SKU");
+    copy.append(sku);
+    const type=document.createElement("small");
+    type.setAttribute("data-label","Tipo");
+    type.className="product-list-type";
+    type.textContent=getProductTypeLabel(product.productType);
+    copy.append(type);
+    const familyValue=product.attributes?.commercialFamily||product.attributes?.olfactoryFamily||"";
+    if(familyValue){
+      const family=document.createElement("small");
+      family.textContent=String(familyValue);
+      copy.append(family);
+    }
+    const economics=getProductUnitEconomics(product);
+    const economicsDetails=document.createElement("details");
+    economicsDetails.className="product-row-details";
+    const economicsSummary=document.createElement("summary");
+    economicsSummary.textContent="Más datos";
+    economicsDetails.append(economicsSummary);
+    const economicsValues=document.createElement("div");
+    economicsValues.className="product-row-details__values";
+    const profit=document.createElement("span");
+    profit.setAttribute("data-label","Ganancia / unidad");
+    profit.textContent="Ganancia / unidad: "+formatMoney(economics.unitProfit,economics.currency);
+    const margin=document.createElement("span");
+    margin.setAttribute("data-label","Margen bruto");
+    margin.textContent="Margen bruto: "+(economics.grossMargin===null?"—":new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}).format(economics.grossMargin));
+    economicsValues.append(profit,margin);
+    economicsDetails.append(economicsValues);
+    copy.append(economicsDetails);
+    identity.append(copy);
+    productCell.append(identity);
+    const priceCell=document.createElement("td");
+    priceCell.setAttribute("data-label","Precio");
+    priceCell.textContent=formatPrices(product);
+    const stockCell=document.createElement("td");
+    stockCell.setAttribute("data-label","Stock");
+    const stockValue=document.createElement("span");
+    stockValue.className="product-stock-value";
+    stockValue.textContent=stock.toLocaleString("es-NI");
+    const stockState=document.createElement("span");
+    stockState.className="product-stock-state "+stockClass;
+    stockState.textContent=stockLabel;
+    stockCell.append(stockValue,stockState);
+    const statusCell=document.createElement("td");
+    statusCell.setAttribute("data-label","Estado");
+    const published=String(product.status||"").toLowerCase()==="published";
+    const status=document.createElement("span");
+    status.className="pill-status "+(published?"published":"");
+    status.textContent=published?"Publicado":product.status==="inactive"?"No publicado":"Borrador";
+    statusCell.append(status);
+    const actionsCell=document.createElement("td");
+    actionsCell.setAttribute("data-label","Acciones");
+    const actions=document.createElement("div");
+    actions.className="table-actions";
+    const edit=document.createElement("button");
+    edit.className="product-row-edit";
+    edit.type="button";
+    edit.setAttribute("data-edit",String(product.id));
+    edit.textContent="Editar";
+    actions.append(edit);
+    const secondary=document.createElement("details");
+    secondary.className="product-row-actions";
+    const secondarySummary=document.createElement("summary");
+    secondarySummary.textContent="Más";
+    const secondaryMenu=document.createElement("div");
+    secondaryMenu.className="product-row-actions__menu";
     const inHero=heroProductIds.includes(String(product.id));
     const productPublished=["active","published"].includes(String(product.status||"").toLowerCase());
-    const hasPhoto=Array.isArray(product.images)&&product.images.some(image=>typeof image==="string"?Boolean(image.trim()):Boolean(image?.path||image?.transparentPath));
-    const heroActionDisabled=!inHero&&(!productPublished||!hasPhoto||heroProductIds.length>=8);
-    const heroActionLabel=inHero?"Quitar del hero":"Añadir al hero";
-    const heroAction='<button type="button" data-hero-carousel="'+(inHero?"remove":"add")+'" data-product-id="'+escapeHtml(product.id)+'" '+(heroActionDisabled?"disabled":"")+'>'+heroActionLabel+'</button>';
-    const secondaryActions='<details class="product-row-actions"><summary>Más</summary><div class="product-row-actions__menu">'+heroAction+'<button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></details>';
-    return '<tr>'+
-      '<td data-label="Producto"><div class="product-list-identity">'+imageMarkup+'<span class="product-list-copy"><strong>'+escapeHtml(product.name)+'</strong>'+
-        (product.isFeatured?'<span class="pill-status featured">Destacado</span>':"")+
-        '<small>'+escapeHtml(product.sku||product.slug||"Sin SKU")+'</small></span></div></td>'+
-      '<td data-label="Tipo">'+escapeHtml(getProductTypeLabel(product.productType))+'</td>'+
-      '<td data-label="Precio">'+escapeHtml(formatPrices(product))+'</td>'+
-      '<td data-label="Stock"><span class="product-stock-value">'+stock.toLocaleString("es-NI")+'</span><span class="product-stock-state '+stockClass+'">'+stockLabel+'</span></td>'+
-      '<td data-label="Ganancia / unidad">'+formatMoney(unitProfit,currency)+'</td>'+
-      '<td data-label="Margen bruto">'+unitMargin+'</td>'+
-      '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":product.status==="inactive"?"No publicado":"Borrador")+'</span></td>'+
-      '<td data-label="Acciones"><div class="table-actions"><button class="product-row-edit" type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button>'+secondaryActions+'</div></td>'+
-    '</tr>';
-  }).join("") || (data.products.length
-    ? '<tr><td colspan="8" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
-    : '<tr><td colspan="8" class="muted">Todavía no hay productos registrados. Usá «Nuevo producto» para comenzar.</td></tr>');
+    const hasPhoto=Array.isArray(product.images)&&product.images.some(item=>typeof item==="string"?Boolean(item.trim()):Boolean(item?.path||item?.transparentPath));
+    const heroAction=document.createElement("button");
+    heroAction.type="button";
+    heroAction.setAttribute("data-hero-carousel",inHero?"remove":"add");
+    heroAction.setAttribute("data-product-id",String(product.id));
+    heroAction.disabled=!inHero&&(!productPublished||!hasPhoto||heroProductIds.length>=8);
+    heroAction.textContent=inHero?"Quitar del hero":"Añadir al hero";
+    const remove=document.createElement("button");
+    remove.type="button";
+    remove.setAttribute("data-delete",String(product.id));
+    remove.textContent="Eliminar";
+    secondaryMenu.append(heroAction,remove);
+    secondary.append(secondarySummary,secondaryMenu);
+    actions.append(secondary);
+    actionsCell.append(actions);
+    row.append(productCell,priceCell,stockCell,statusCell,actionsCell);
+    return row;
+  });
+  if(!rows.length){
+    const empty=document.createElement("tr");
+    const cell=document.createElement("td");
+    cell.colSpan=5;
+    cell.className="muted";
+    cell.textContent=data.products.length
+      ?"No hay productos que coincidan con esos filtros."
+      :"Todavía no hay productos registrados. Usá «Nuevo producto» para comenzar.";
+    empty.append(cell);
+    rows.push(empty);
+  }
+  tableBody.replaceChildren(...rows);
   $("#products-table").querySelectorAll("[data-product-image]").forEach(image=>{
     image.addEventListener("error",()=>{
       const placeholder=document.createElement("span");
