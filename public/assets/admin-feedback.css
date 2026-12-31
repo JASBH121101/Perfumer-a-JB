@@ -34,6 +34,7 @@
   pointer-events:none;
 }
 .admin-feedback-toast{
+  pointer-events:none;
   display:grid;
   grid-template-columns:34px minmax(0,1fr) 26px;
   align-items:center;
@@ -69,6 +70,7 @@
 .admin-feedback-toast-title{font-size:13px;line-height:1.35;font-weight:800;overflow-wrap:anywhere}
 .admin-feedback-toast-description{color:#d2cbc7;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 .admin-feedback-toast-dismiss{
+  pointer-events:auto;
   display:grid;
   place-items:center;
   width:26px;
