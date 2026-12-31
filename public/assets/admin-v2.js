@@ -5217,7 +5217,8 @@ function currentSaleTotalAndCurrency() {
   }
   const currency = saleCart[0]?.currency || $("#sale-currency")?.value || "";
   const subtotal = saleCart.reduce((sum, item) => sum + item.unitSalePrice * item.quantity, 0);
-  return { total: subtotal - comboDiscountForCart(saleCart, currency), currency };
+  const discount = currency ? comboDiscountForCart(saleCart, currency) : 0;
+  return { total: subtotal - discount, currency };
 }
 function collectSaleInitialPayments() {
   return Array.from($("#sale-initial-payment-rows")?.querySelectorAll("[data-sale-payment-line]") || [])
