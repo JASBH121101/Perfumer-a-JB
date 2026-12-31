@@ -30,6 +30,7 @@ test("fixed price discounts only the configured currency and requires a lower pr
 });
 test("promotion validation rejects category fixed prices, excessive discounts and duplicate IDs",()=>{
  assert.throws(()=>normalizeProductPromotion({...base,targetType:"category",discountType:"fixed_price",currencyCode:"NIO"}),/producto individual/u);
- assert.throws(()=>normalizeProductPromotion({...base,discountValue:95}),/90%/u);
+ assert.equal(normalizeProductPromotion({...base,discountValue:90}).discountValue,90);
+ assert.throws(()=>normalizeProductPromotion({...base,discountValue:90.01}),/90%/u);
  assert.throws(()=>normalizeProductPromotions([base,base]),/duplicados/u);
 });
