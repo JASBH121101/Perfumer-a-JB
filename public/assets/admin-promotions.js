@@ -51,8 +51,14 @@ function discountLabel(item) {
 function syncTargetOptions(selected = "") {
   const type = $("#promotion-target-type").value, select = $("#promotion-target-id");
   const entries = type === "category" ? state.categories.filter(item => item.isActive !== false) : state.products;
-  select.replaceChildren(new Option("Seleccionar…",""));
+  const emptyLabel = type === "category"
+    ? "No hay categorías activas disponibles"
+    : "No hay productos disponibles";
+  select.replaceChildren(new Option(entries.length ? "Seleccionar…" : emptyLabel, ""));
   entries.forEach(item => select.add(new Option(item.name,String(item.id))));
+  select.disabled = entries.length === 0;
+  const saveButton = $("#promotion-save");
+  if (saveButton) saveButton.disabled = entries.length === 0;
   if (entries.some(item => String(item.id) === String(selected))) select.value = String(selected);
 }
 function syncDiscountControls() {
@@ -151,6 +157,10 @@ async function refresh() {
     state.currencies=Array.isArray(result.currencies)?result.currencies:[];
     syncTargetOptions();syncCurrencies();render();
   } catch(error) {
+    const target = $("#promotion-target-id");
+    target.replaceChildren(new Option("No se pudieron cargar las opciones",""));
+    target.disabled = true;
+    $("#promotion-save").disabled = true;
     host.innerHTML='<p class="form-message" role="alert">'+escapeHtml(error.message)+'</p>';
   }
 }
