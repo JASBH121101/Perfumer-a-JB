@@ -227,7 +227,7 @@ try {
 
   await page.locator("#storefront-campaign-enabled").uncheck();
   await page.locator("#save-storefront-settings").click();
-  await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
+  await page.locator("#storefront-settings-message").getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
   const disabledSettingsResponse = await page.evaluate(async () => {
     const response = await fetch("/api/admin/bootstrap-data", {
       headers: { Authorization: "Bearer synthetic-qa-session" }
@@ -258,7 +258,7 @@ try {
 
   await page.locator("#storefront-custom-campaign-name").fill("Aniversario JB QA");
   await page.locator("#save-storefront-settings").click();
-  await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
+  await page.locator("#storefront-settings-message").getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
   await navigateCatalogAndWait(storefrontPage, () =>
     storefrontPage.reload({ waitUntil: "domcontentloaded" })
   );
@@ -291,7 +291,7 @@ try {
   await page.locator("#storefront-campaign").selectOption("none");
   await page.locator("#storefront-template").selectOption("classic");
   await page.locator("#save-storefront-settings").click();
-  await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
+  await page.locator("#storefront-settings-message").getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
   check("QA preview fixture reset to classic/no campaign");
 
   assert.equal(result.runtimeErrors.length, 0, "Browser runtime errors: " + result.runtimeErrors.join(" | "));
