@@ -47,7 +47,6 @@
   background:rgba(30,27,28,.97);
   box-shadow:0 14px 38px rgba(12,7,9,.25);
   backdrop-filter:blur(14px);
-  pointer-events:auto;
   animation:admin-feedback-enter .18s ease-out both;
 }
 .admin-feedback-toast[data-state="success"]{border-color:rgba(86,166,125,.62)}
