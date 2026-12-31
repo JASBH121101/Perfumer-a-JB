@@ -198,7 +198,7 @@ try {
   await page.locator("#storefront-campaign-start").fill(toLocalInput(startDate));
   await page.locator("#storefront-campaign-end").fill(toLocalInput(endDate));
   await page.locator("#save-storefront-settings").click();
-  await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
+  await page.locator("#storefront-settings-message").getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
   assert.equal(result.apiWrites.at(-1)?.method, "PUT");
   check("Saving an active seasonal campaign sends exactly the expected settings PUT");
   await page.screenshot({ path: resolve(screenshotRoot, "admin-mothers-day-saved-mobile.png"), fullPage: true });
