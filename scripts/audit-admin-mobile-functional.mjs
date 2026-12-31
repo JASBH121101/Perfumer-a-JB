@@ -1232,6 +1232,8 @@ await context.addInitScript(()=>{
   check("Product catalogue search, stock filters, publication filters and sorting work locally");
   const advancedFilters=page.locator("details.product-advanced-filters");
   if(await advancedFilters.evaluate(node=>node.open)){
+    await page.locator("#admin-feedback-root .admin-feedback-toast-dismiss").evaluateAll(buttons=>buttons.forEach(button=>button.click()));
+    await page.waitForFunction(()=>!document.querySelector("#admin-feedback-root .admin-feedback-toast"),null,{timeout:10000});
     const closeFilters=page.locator("[data-close-product-filters]");
     assert.equal(await closeFilters.isVisible(),true,"Mobile filter panel must expose a visible close action");
     await closeFilters.click();
