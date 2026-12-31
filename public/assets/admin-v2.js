@@ -377,7 +377,7 @@ async function api(path, options = {}) {
   }
   return result;
 }
-function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
+function message(selector, text, error = false) { const node=$(selector); if(!node)return; node.textContent=text; node.style.color=error?"#a34436":""; globalThis.MaisonJBAdminFeedback?.report?.(node,String(text||""),error); }
 function openAdminInlineOperation(section,{module=null,view=null,opener=document.activeElement}={}) {
   const dashboard=$("#dashboard");
   if(!dashboard||!section)return false;

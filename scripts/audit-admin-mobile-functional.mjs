@@ -704,6 +704,24 @@ await context.addInitScript(()=>{
   const nav=page.locator(".admin-nav");
   const openMobileNavigation=async()=>{
     const toggle=page.locator("#admin-menu-toggle");
+    const isMobileViewport=await page.evaluate(()=>window.matchMedia("(max-width: 900px)").matches);
+    // The audit also switches to a desktop viewport for destructive-control checks.
+    // At desktop widths the sidebar is already present; its toggle collapses the rail
+    // rather than opening a mobile drawer, so verify the desktop navigation surface
+    // and leave the mobile-only drawer assertions to mobile viewports.
+    if(!isMobileViewport){
+      await page.waitForFunction(()=>{
+        const navigation=document.querySelector(".admin-nav");
+        const firstLink=navigation?.querySelector("[data-admin-nav]");
+        if(!navigation||navigation.dataset.initialized!=="true"||!firstLink||firstLink.hidden)return false;
+        const navStyle=getComputedStyle(navigation),navRect=navigation.getBoundingClientRect();
+        const linkStyle=getComputedStyle(firstLink),linkRect=firstLink.getBoundingClientRect();
+        return navigation.getAttribute("aria-hidden")!=="true"&&navStyle.display!=="none"&&
+          navStyle.visibility==="visible"&&navRect.width>0&&navRect.height>0&&
+          linkStyle.display!=="none"&&linkStyle.visibility==="visible"&&linkRect.width>0&&linkRect.height>0;
+      },null,{timeout:10000});
+      return;
+    }
     await page.waitForFunction(()=>{
       const navigation=document.querySelector(".admin-nav");
       const menuToggle=document.querySelector("#admin-menu-toggle");
@@ -717,7 +735,7 @@ await context.addInitScript(()=>{
       return navigation?.dataset.initialized==="true"&&(isVisible(menuToggle)||desktopNavigationVisible);
     },null,{timeout:10000});
     if(!(await toggle.isVisible()))return;
-    if(await toggle.getAttribute("aria-expanded")!=="true"){
+    if(!await page.locator("body").evaluate(node=>node.classList.contains("admin-nav-open"))){
       await verifyButton(toggle,async()=>await page.waitForFunction(()=>{
         const navigation=document.querySelector(".admin-nav");
         return document.body.classList.contains("admin-nav-open")&&
@@ -2387,18 +2405,30 @@ await context.addInitScript(()=>{
         };
       }, true);
     });
+    const statusRequests = [];
+    const trackStatusRequest = request => {
+      const responsePath = new URL(request.url()).pathname;
+      if (request.method() === "PATCH" &&
+          responsePath.startsWith("/api/admin/public-orders/") && responsePath.endsWith("/status")) {
+        statusRequests.push({ method: request.method(), url: request.url() });
+      }
+    };
+    page.on("request", trackStatusRequest);
     const statusResponsePromise = page.waitForResponse(response => {
       const request = response.request();
       const responsePath = new URL(response.url()).pathname;
       return request.method() === "PATCH" &&
         responsePath.startsWith("/api/admin/public-orders/") && responsePath.endsWith("/status");
-    }, { timeout: 10000 });
-    await page.locator(formSelector+' button[type="submit"]').click();
+    }, { timeout: 15000 });
+    const submitClickPromise = page.locator(formSelector+' button[type="submit"]').click({ timeout: 10000 });
     let statusResponse;
     try {
-      statusResponse = await statusResponsePromise;
+      // Attach rejection handlers to both operations immediately. Previously the
+      // response timeout could become unhandled while Playwright was still waiting
+      // for the button click, hiding the actual submit/actionability failure.
+      [statusResponse] = await Promise.all([statusResponsePromise, submitClickPromise]);
     } catch (error) {
-      const submitDiagnosticsAfter = await page.evaluate(() => window.__qaOrderStatusSubmit);
+      const submitDiagnosticsAfter = await page.evaluate(() => window.__qaOrderStatusSubmit).catch(() => null);
       const formDiagnosticsAfter = await page.locator(formSelector).evaluate(form => ({
         connected: form.isConnected,
         valid: form.checkValidity(),
@@ -2406,12 +2436,23 @@ await context.addInitScript(()=>{
           name: element.name, value: element.value, message: element.validationMessage
         })),
         buttonDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
-        selectedStatus: form.querySelector('[name="toStatus"]')?.value
+        selectedStatus: form.querySelector('[name="toStatus"]')?.value,
+        buttonText: form.querySelector('button[type="submit"]')?.textContent?.trim()
       })).catch(() => null);
-      throw new Error("No PATCH response for public-order status transition. Before: " +
+      const pageDiagnostics = await page.evaluate(() => ({
+        url: location.href,
+        activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null,
+        visibleDialogs: [...document.querySelectorAll('[role="dialog"],dialog')].filter(node =>
+          node.open || node.getAttribute("aria-hidden") !== "true").map(node => node.outerHTML.slice(0, 500))
+      })).catch(() => null);
+      page.off("request", trackStatusRequest);
+      throw new Error("No completed PATCH submit for public-order status transition. Before: " +
         JSON.stringify(submitDiagnosticsBefore) + "; submit event: " +
         JSON.stringify(submitDiagnosticsAfter) + "; after: " + JSON.stringify(formDiagnosticsAfter) +
-        "; original: " + error.message);
+        "; requests: " + JSON.stringify(statusRequests) +
+        "; page: " + JSON.stringify(pageDiagnostics) + "; original: " + error.message);
+    } finally {
+      page.off("request", trackStatusRequest);
     }
     const statusPayload = await statusResponse.json().catch(() => ({}));
     assert.equal(

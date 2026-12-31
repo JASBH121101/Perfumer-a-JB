@@ -132,7 +132,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#accounting-base-currency").selectOption("USD");
   await page.locator("#usd-to-nio-rate").fill("36.5");
   await page.locator("#save-currency-settings").click();
-  await page.getByText("Configuración de monedas guardada.").waitFor({ timeout: 10000 });
+  await page.locator("#currency-settings-message").getByText("Configuración de monedas guardada.").waitFor({ timeout: 10000 });
   assert.equal(result.apiWrites.at(-1)?.method, "PUT");
   assert.equal(result.apiWrites.at(-1)?.path, "/api/admin/currency-settings");
   const currencyBootstrap = await page.evaluate(async () => {
@@ -174,7 +174,17 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   assert.match(await page.locator("#purchase-fx-summary").innerText(), /1 \$ = C\$36\.50/u);
   assert.match(await page.locator("#purchase-base-total").innerText(), /730/u);
   await page.locator("#purchase-form").locator("#purchase-submit").click();
-  await page.getByText("Compra registrada. Se sumó el stock y se actualizó el costo de compra.").waitFor({ timeout: 10000 });
+  const purchaseConfirmation = "Compra registrada. Se sumó el stock y se actualizó el costo de compra.";
+  const purchaseMessage = page.locator("#purchase-message");
+  // The message element is visible before the asynchronous POST and inventory
+  // refresh complete. Wait for the form's own confirmation text, not visibility.
+  await page.waitForFunction(expected => {
+    const message = document.querySelector("#purchase-message");
+    return Boolean(message && message.textContent.includes(expected));
+  }, purchaseConfirmation, { timeout: 10000 });
+  await purchaseMessage.waitFor({ state: "visible", timeout: 5000 });
+  assert.ok((await purchaseMessage.innerText()).includes(purchaseConfirmation),
+    "The purchase form must report its own successful save without matching the separate global toast.");
   const procurementResult = await page.evaluate(async () => {
     const headers = { Authorization: "Bearer synthetic-qa-session" };
     const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();
