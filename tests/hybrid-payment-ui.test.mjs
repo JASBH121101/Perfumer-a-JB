@@ -69,7 +69,10 @@ test("Currency selectors for received sale and credit payments start with an exp
 
 
 test("All new transaction, product, supplier and promotion currency selectors start at Elegir opción", () => {
-  assert.ok(admin.includes('const saleCurrencyOptions=\'<option value="">Elegir opción</option>\''));
+  assert.ok(admin.includes('const saleCurrencyOptions=[new Option("Elegir opción",""),...data.currencies.map(currency=>new Option(getCurrencySymbol(currency.code),String(currency.code)))]'));
+  assert.ok(admin.includes('target.replaceChildren(...saleCurrencyOptions.map(option=>option.cloneNode(true)))'));
+  assert.ok(!admin.includes('$("#sale-currency").innerHTML=saleCurrencyOptions'));
+  assert.ok(!admin.includes('$("#sale-historical-currency").innerHTML=saleCurrencyOptions'));
   assert.ok(admin.includes('select.innerHTML=\'<option value="">Elegir opción</option>\'+supplierOptions'));
   assert.ok(admin.includes('purchaseCurrency.innerHTML=\'<option value="">Elegir opción</option>\'+purchaseOptions'));
   assert.ok(admin.includes(': savedPrice?.[0] || "";'));
