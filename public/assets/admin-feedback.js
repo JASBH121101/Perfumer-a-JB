@@ -137,7 +137,7 @@ function initializeAdminFeedback() {
       removeToast(oldest);
     }
     if (!persistent && type !== "loading") {
-      record.timer = setTimeout(() => removeToast(record), type === "error" ? 9000 : 5600);
+      record.timer = setTimeout(() => removeToast(record), 4500);
     }
     return record;
   };
@@ -169,7 +169,7 @@ function initializeAdminFeedback() {
     }
     if (!persistent && type !== "loading") {
       if (record.timer) clearTimeout(record.timer);
-      record.timer = setTimeout(() => removeToast(record), type === "error" ? 9000 : 5600);
+      record.timer = setTimeout(() => removeToast(record), 4500);
     }
     return record;
   };
