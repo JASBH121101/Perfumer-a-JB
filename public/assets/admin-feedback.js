@@ -164,14 +164,22 @@ function initializeAdminFeedback() {
     return record;
   };
 
-  const operationForNode = node => {
+  const operationForNode = (node, value = "") => {
     if (node?.closest) {
       const form = node.closest("form");
       if (form && activeOperations.has(form)) return activeOperations.get(form);
     }
-    if (node?.id === "admin-message" && activeOperations.size === 1) {
-      return activeOperations.values().next().value;
-    }
+    const messageId = String(node?.id || "");
+    const text = String(value || "").toLocaleLowerCase("es");
+    const candidates = [...activeOperations.values()].filter(operation => {
+      const formId = operation.form.id;
+      if (messageId === "admin-message") return formId === "product-form" && /producto|perfume/u.test(text);
+      if (messageId === "purchase-message") return formId === "purchase-form" || formId === "purchase-payment-form";
+      if (messageId === "operating-expense-message") return formId === "operating-expense-form" || formId === "operating-expense-payment-form";
+      return false;
+    });
+    if (candidates.length === 1) return candidates[0];
+    if (candidates.length === 0 && activeOperations.size === 1) return activeOperations.values().next().value;
     return null;
   };
 
@@ -192,7 +200,7 @@ function initializeAdminFeedback() {
     lastSeenMessage.set(node, text);
     const type = classifyAdminFeedback(text, errorFlag);
     if (!type) return;
-    const operation = operationForNode(node);
+    const operation = operationForNode(node, text);
     const isHoldMessage = /esper[aá] a que termine el guardado/u.test(text.toLocaleLowerCase("es"));
 
     if (operation) {
