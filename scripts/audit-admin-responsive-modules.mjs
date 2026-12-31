@@ -262,6 +262,11 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           }
           assert.ok(geometry.scrollWidth<=geometry.width+1,
             "Product filter toolbar must not overflow horizontally: "+JSON.stringify({viewport:viewport.name,theme,geometry,controls}));
+          // Close the fixed mobile filter sheet before testing the underlying back action.
+          const closeFilters=page.locator("#catalog-products-view [data-close-product-filters]");
+          assert.equal(await closeFilters.isVisible(),true,"Advanced filter sheet must expose a visible close action");
+          await closeFilters.click();
+          await page.waitForFunction(()=>document.querySelector("#catalog-products-view .product-advanced-filters")?.open===false,null,{timeout:5000});
           const catalogBackButton=page.locator("#catalog-products-view [data-catalog-back]");
           // Keep a real pointer click clear of the sticky header and mobile navigation.
           await catalogBackButton.evaluate(node=>node.scrollIntoView({
