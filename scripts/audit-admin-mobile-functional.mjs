@@ -1200,6 +1200,12 @@ await context.addInitScript(()=>{
   assert.equal(await editor.isHidden(),true,"Successful create closes the editor");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
   check("Web Admin successfully creates a synthetic perfume through the real form, API and refresh path");
+  const revealProductAdvancedFilters = async () => {
+    const disclosure=page.locator("details.product-advanced-filters");
+    await disclosure.waitFor({state:"visible",timeout:5000});
+    if(!(await disclosure.evaluate(node=>node.open))) await disclosure.locator(":scope > summary").click();
+    await page.waitForFunction(()=>document.querySelector("details.product-advanced-filters")?.open===true);
+  };
   const productSearch=page.locator("#product-search");
   await productSearch.fill("jb qa");
   assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u,"Search must match the saved product brand");
@@ -1207,6 +1213,7 @@ await context.addInitScript(()=>{
   assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Unmatched search must show a clean empty state");
   assert.match(await page.locator("#product-list-summary").innerText(),/0 de 1 productos/u);
   await productSearch.fill("");
+  await revealProductAdvancedFilters();
   await page.locator("#product-status-filter").selectOption("published");
   assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Publication filter must hide drafts");
   await page.locator("#product-status-filter").selectOption("draft");
@@ -2332,6 +2339,7 @@ await context.addInitScript(()=>{
   await page.locator("#product-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Admin Inbox Product");
   await page.locator("#product-form").waitFor({state:"hidden"});
+  await revealProductAdvancedFilters();
   await page.locator("#product-status-filter").selectOption("published");
   await page.locator('#products-table [data-edit="'+orderProductId+'"]').waitFor({state:"visible"});
   const publicOrderSeed=await page.evaluate(async(productId)=>{

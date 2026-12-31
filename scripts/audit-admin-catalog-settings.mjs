@@ -262,7 +262,15 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   const receiptDateInput = receiptDateParts[2] + "/" + receiptDateParts[1] + "/" + receiptDateParts[0];
   await fillDateSegments(page, "#purchase-receive-date", receiptDateInput);
   await page.locator("#purchase-receive-submit").click();
-  await page.getByText("Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.").waitFor({ timeout: 10000 });
+  const receiptConfirmation = "Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.";
+  const receiptMessage = page.locator("#purchase-history-message");
+  await page.waitForFunction(expected => {
+    const message = document.querySelector("#purchase-history-message");
+    return Boolean(message && message.textContent.includes(expected));
+  }, receiptConfirmation, { timeout: 10000 });
+  await receiptMessage.waitFor({ state: "visible", timeout: 5000 });
+  assert.ok((await receiptMessage.innerText()).includes(receiptConfirmation),
+    "The purchase-history view must confirm receipt without matching the duplicate global toast.");
   const receivedState = await page.evaluate(async () => {
     const headers = { Authorization: "Bearer synthetic-qa-session" };
     const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();
