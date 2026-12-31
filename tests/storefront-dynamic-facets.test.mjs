@@ -23,7 +23,7 @@ test("Catalog type and commercial classification facets disappear when only one 
   assert.match(store, /const categorySelectionCleared = renderCategories/u);
   assert.match(store, /const inspirationSelectionCleared = renderInspirations/u);
   assert.match(store, /const familySelectionCleared = renderFamilyNavigation/u);
-  assert.match(store, /if \(categorySelectionCleared \|\| inspirationSelectionCleared \|\| familySelectionCleared\)/u);
+  assert.match(store, /if \(categorySelectionCleared \|\| inspirationSelectionCleared \|\| familySelectionCleared \|\| audienceSelectionCleared\)/u);
   assert.match(store, /void loadCatalog\(\{ preserveHistoryScroll \}\)/u);
 });
 
