@@ -144,11 +144,25 @@ test("The monolithic dashboard does not register a second password-login submit 
 
 test("The PWA shell rotates, precaches the watchdog and leaves the login controller network-only", async () => {
   const worker = await read("../public/admin/sw.js");
-  assert.ok(worker.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v125"'));
+  assert.ok(worker.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v126"'));
   const staticAssets = worker.match(/const STATIC_ASSETS=\[([\s\S]*?)\];/)?.[1] ?? "";
   assert.ok(!staticAssets.includes('"/assets/admin-auth-ui.js"'));
   assert.ok(worker.includes('"/assets/admin-auth-watchdog.js"'));
   assert.ok(worker.includes('if(url.pathname==="/assets/admin-auth-ui.js")return;'));
   assert.ok(worker.includes('"/assets/admin-passkeys.js"'));
   assert.ok(worker.includes('await cache.delete("/assets/runtime-config.js")'));
+});
+
+
+test("Manual passkey refresh is queued after a quiet startup request", async () => {
+  const [passkeys, audit] = await Promise.all([
+    read("../public/assets/admin-passkeys.js"),
+    read("../scripts/audit-admin-mobile-functional.mjs"),
+  ]);
+  assert.match(passkeys, /let loadingListPromise = null;/u);
+  assert.match(passkeys, /if \(!quiet\) message\(managementMessage, "Actualizando llaves de acceso…"/u);
+  assert.match(passkeys, /while \(loadingListPromise\) \{[\s\S]*?await pendingRequest;[\s\S]*?if \(quiet\) return;/u);
+  assert.match(passkeys, /if \(loadingListPromise === requestPromise\) loadingListPromise = null;/u);
+  assert.match(audit, /await page\.locator\("#admin-passkey-refresh"\)\.click\(\);[\s\S]*?Llaves de acceso actualizadas/u);
+  assert.doesNotMatch(audit, /response\.request\(\)===passkeyRefreshRequest/u);
 });

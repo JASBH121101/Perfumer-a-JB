@@ -51,7 +51,9 @@ function discountLabel(item) {
 function syncTargetOptions(selected = "") {
   const type = $("#promotion-target-type").value, select = $("#promotion-target-id");
   const entries = type === "category" ? state.categories.filter(item => item.isActive !== false) : state.products;
-  select.replaceChildren(new Option("Seleccionar…",""));
+  const emptyLabel = type === "category" ? "No hay categorías activas" : "No hay productos disponibles";
+  select.replaceChildren(new Option(entries.length ? "Seleccionar…" : emptyLabel, ""));
+  select.disabled = entries.length === 0;
   entries.forEach(item => select.add(new Option(item.name,String(item.id))));
   if (entries.some(item => String(item.id) === String(selected))) select.value = String(selected);
 }
@@ -62,6 +64,8 @@ function syncDiscountControls() {
   if (type !== "product" && select.value === "fixed_price") select.value = "percentage";
   const fixed = select.value === "fixed_price";
   $("#promotion-currency-field").hidden = !fixed;
+  $("#promotion-currency").required = fixed;
+  $("#promotion-currency").disabled = !fixed;
   $("#promotion-value-label").textContent = fixed ? "Precio promocional" : "Descuento (%)";
   $("#promotion-discount-value").max = fixed ? "999999999" : "90";
 }
@@ -69,8 +73,8 @@ function syncCurrencies(selected = "") {
   const select = $("#promotion-currency");
   const codes = [...new Set(state.currencies.length ? state.currencies : ["NIO"])]
     .map(code => String(code).trim().toUpperCase()).filter(code => /^[A-Z]{3}$/u.test(code)).sort();
-  select.replaceChildren(...(codes.length ? codes : ["NIO"]).map(code => new Option(code,code)));
-  select.value = codes.includes(selected) ? selected : (codes[0] || "NIO");
+  select.replaceChildren(new Option("Elegir opción",""), ...(codes.length ? codes : ["NIO"]).map(code => new Option(code,code)));
+  select.value = codes.includes(selected) ? selected : "";
 }
 function resetForm() {
   state.editingId = "";

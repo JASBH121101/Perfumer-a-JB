@@ -1,5 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
-import { createCreativeCanvasRenderer } from "./admin-creative-studio-canvas.js";
+import { createCreativeCanvasRenderer } from "./admin-creative-studio-canvas.js?v=20261231-unused-canvas-code-v1";
 import { mountCreativeStudioView } from "./admin-creative-studio-view.js";
 
 (() => {

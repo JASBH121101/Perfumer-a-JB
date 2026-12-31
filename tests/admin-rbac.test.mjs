@@ -289,7 +289,7 @@ test("Security panel keeps staff, audit, encrypted backups and passkeys behind t
   assert.doesNotMatch(script, /canInventory/u);
   assert.match(securityManager, /currentUser\?\.isOwner/u);
   assert.match(securityManager, /event\.detail\?\.module === "security"/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v125/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v126/u);
   assert.match(serviceWorker, /admin-staff-management\.js/u);
   assert.match(serviceWorker, /admin-security-management\.js/u);
   assert.match(serviceWorker, /admin-public-orders\.js/u);

@@ -25,10 +25,6 @@ function timestamp(clock) {
   if (!Number.isFinite(normalized.getTime())) throw new TypeError("Fecha de auditoría no válida");
   return normalized.toISOString();
 }
-function changes(result) {
-  return Number(result?.meta?.changes ?? rows(result).length);
-}
-
 export class AdminSecurityConflictError extends Error {
   constructor(message = "El estado de seguridad cambió. Actualizá e intentá nuevamente.") {
     super(message);

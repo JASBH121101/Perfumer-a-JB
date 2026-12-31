@@ -34,6 +34,7 @@
   pointer-events:none;
 }
 .admin-feedback-toast{
+  pointer-events:none;
   display:grid;
   grid-template-columns:34px minmax(0,1fr) 26px;
   align-items:center;
@@ -46,7 +47,6 @@
   background:rgba(30,27,28,.97);
   box-shadow:0 14px 38px rgba(12,7,9,.25);
   backdrop-filter:blur(14px);
-  pointer-events:auto;
   animation:admin-feedback-enter .18s ease-out both;
 }
 .admin-feedback-toast[data-state="success"]{border-color:rgba(86,166,125,.62)}
@@ -69,6 +69,7 @@
 .admin-feedback-toast-title{font-size:13px;line-height:1.35;font-weight:800;overflow-wrap:anywhere}
 .admin-feedback-toast-description{color:#d2cbc7;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 .admin-feedback-toast-dismiss{
+  pointer-events:auto;
   display:grid;
   place-items:center;
   width:26px;

@@ -532,3 +532,83 @@
   #admin-panel-catalog .products-table-wrap tbody td::before{content:none!important}
   #admin-panel-catalog .product-row-details__values{font-size:.76rem}
 }
+
+
+/* Mobile regression guard: the compact desktop table width must never leak into phone layouts. */
+@media (max-width: 767px) {
+  #admin-panel-catalog .products-table-wrap {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: visible;
+  }
+  #admin-panel-catalog .products-table-wrap .products-compact-table {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    table-layout: fixed;
+  }
+  #admin-panel-catalog .products-table-wrap .products-compact-table tbody {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+  }
+  #admin-panel-catalog .products-table-wrap .products-compact-table tbody tr {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-areas: "product product" "price status" "stock stock" "actions actions" !important;
+  }
+  #admin-panel-catalog .products-table-wrap .products-compact-table tbody td {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #admin-panel-catalog .products-table-wrap .products-compact-table tbody td[data-label="Producto"] {
+    grid-area: product;
+  }
+  #admin-panel-catalog .products-table-wrap .products-compact-table tbody td[data-label="Precio"] {
+    grid-area: price;
+    justify-content: flex-start;
+  }
+  #admin-panel-catalog .products-table-wrap .products-compact-table tbody td[data-label="Estado"] {
+    grid-area: status;
+    justify-content: flex-end;
+  }
+  #admin-panel-catalog .products-table-wrap .products-compact-table tbody td[data-label="Stock"] {
+    grid-area: stock;
+  }
+  #admin-panel-catalog .products-table-wrap .products-compact-table tbody td[data-label="Acciones"] {
+    grid-area: actions;
+  }
+}
+
+
+/* Keep catalog filters in normal flow on phones: sticky controls must not cover actions. */
+@media (max-width: 767px) {
+  #admin-panel-catalog .product-list-toolbar--compact {
+    position: static !important;
+    top: auto;
+    z-index: auto;
+    backdrop-filter: none;
+  }
+}
+
+
+/* Mobile filter overlay includes an explicit close action, reachable without scrolling to its summary. */
+.product-advanced-filters__close{display:none}
+@media(max-width:700px){
+ .product-advanced-filters__close{
+   display:flex;align-items:center;justify-content:center;
+   grid-column:1/-1;width:100%;min-width:0;min-height:44px;
+   padding:9px 12px;border:1px solid rgba(190,157,91,.32);
+   border-radius:8px;background:#30242A;color:#E6C96F;
+   font-size:12px;font-weight:750;cursor:pointer;
+ }
+}

@@ -4198,3 +4198,9 @@
 .admin-body .admin-shell #dashboard>.admin-title.admin-notifications-open{
   z-index:105;
 }
+
+
+/* Keep routed Admin modules clear of the sticky header when subviews scroll into view. */
+@media(max-width:900px){
+  .admin-body .admin-module{scroll-margin-top:calc(66px + 16px);}
+}

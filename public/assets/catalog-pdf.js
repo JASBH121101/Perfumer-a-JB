@@ -1,4 +1,4 @@
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261216-maison-jb-flat-gold-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261216-maison-jb-flat-gold-v1&deadcode-cleanup=20261231-v1";
 import { formatCatalogPrice } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { isCatalogProductPublic, resolveCatalogAvailability } from "./catalog-publication.js?v=20261205-availability-normalization-v1";
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
@@ -13,19 +13,6 @@ const TYPE_GROUPS = Object.freeze({
   "body-mist": new Set(["body_mist", "body_spray"]),
   sets: new Set(["perfume_set"]),
   decants: new Set(["decant"]),
-});
-const TYPE_LABELS = Object.freeze({
-  perfume: "Perfume",
-  traditional_attar: "Attar tradicional",
-  concentrated_perfume_oil: "Aceite de perfume",
-  attar_labelled_perfume_oil: "Aceite perfumado",
-  attar_oil: "Aceite attar",
-  travel_spray: "Atomizador de viaje",
-  manufacturer_sample: "Muestra del fabricante",
-  body_mist: "Body mist",
-  body_spray: "Aerosol corporal",
-  perfume_set: "Set",
-  decant: "Decant",
 });
 const CONCENTRATION_LABELS = Object.freeze({
   Parfum: "Parfum",
@@ -212,15 +199,6 @@ function resolveDecantSource(product, allProducts) {
   // Never expose a UUID or an opaque database identifier in a customer-facing PDF.
   if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/iu.test(raw) || /^\d{6,}$/u.test(raw)) return "Consultar en tienda";
   return raw;
-}
-
-function productClassification(attributes) {
-  const classification = normalizeClassification(attributes?.classification);
-  if (!classification) return "";
-  if (classification === "Original" && clean(attributes?.commercialFamily)) {
-    return "Original · " + clean(attributes.commercialFamily);
-  }
-  return classification;
 }
 
 

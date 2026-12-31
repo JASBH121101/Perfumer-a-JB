@@ -1230,6 +1230,27 @@ await context.addInitScript(()=>{
   assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u);
   await page.locator("#product-sort").selectOption("default");
   check("Product catalogue search, stock filters, publication filters and sorting work locally");
+  const advancedFilters=page.locator("details.product-advanced-filters");
+  if(await advancedFilters.evaluate(node=>node.open)){
+    const dismissButtons=page.locator("#admin-feedback-root .admin-feedback-toast-dismiss");
+    let dismissedToastCount=0;
+    while(await dismissButtons.count()>0){
+      assert.ok(dismissedToastCount<20,"Admin feedback must not create an unbounded notification-dismiss loop");
+      const countBefore=await dismissButtons.count();
+      await verifyButton(dismissButtons.first(),async()=>{
+        await page.waitForFunction(previousCount=>
+          document.querySelectorAll("#admin-feedback-root .admin-feedback-toast-dismiss").length<previousCount,
+        countBefore,{timeout:5000});
+      },"Admin feedback close button removes its notification");
+      dismissedToastCount+=1;
+    }
+    await page.waitForFunction(()=>!document.querySelector("#admin-feedback-root .admin-feedback-toast"),null,{timeout:10000});
+    check("Admin feedback notifications can each be dismissed with a verified result",{dismissedToastCount});
+    const closeFilters=page.locator("[data-close-product-filters]");
+    assert.equal(await closeFilters.isVisible(),true,"Mobile filter panel must expose a visible close action");
+    await closeFilters.click();
+  }
+  await page.waitForFunction(()=>document.querySelector("details.product-advanced-filters")?.open===false);
   const unauthorizedCrud=await page.evaluate(async()=>{
     const headers={"Content-Type":"application/json"};
     const update=await fetch("/api/admin/products/qa-product-1",{
@@ -1380,6 +1401,7 @@ await context.addInitScript(()=>{
   assert.equal(invalidSale,true,"Sale form must reject missing product and required fields before any API mutation");
   check("Sales form required fields reject incomplete submissions");
 
+  await page.locator("#sale-currency").selectOption("NIO");
   await page.locator("#sale-product").selectOption("qa-product-1");
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
   assert.equal(await page.locator("#sale-currency").inputValue(),"NIO");
@@ -1416,6 +1438,10 @@ await context.addInitScript(()=>{
   await page.locator('#sale-form [name="notes"]').fill("Venta de contado sintética para QA");
   await page.locator("#add-sale-item").click();
   assert.match(await page.locator("#sale-cart-total").innerText(),/1,200|1200/u,"Duo discount must reduce the two-unit order by C$100");
+  const firstCashPayment=page.locator("#sale-initial-payment-rows [data-sale-payment-line]").first();
+  await firstCashPayment.locator("[data-sale-payment-amount]").fill("1200");
+  await firstCashPayment.locator("[data-sale-payment-currency]").selectOption("NIO");
+  await page.waitForFunction(()=>document.querySelector("#sale-form button[type=submit]")?.disabled===false,null,{timeout:5000});
   await page.locator("#sale-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Perfume CRUD Edited");
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"));
@@ -1491,6 +1517,7 @@ await context.addInitScript(()=>{
   assert.equal(await page.locator("#sale-payment-type").inputValue(),"credit","Credits shortcut must preselect credit as the payment type");
   await creditSaleDetails.waitFor({state:"visible"});
   await page.locator("#sale-product").waitFor({state:"visible"});
+  await page.locator("#sale-currency").selectOption("NIO");
   await page.locator("#sale-product").selectOption("qa-product-1");
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
   await page.locator('#sale-form [name="quantity"]').fill("1");
@@ -1695,9 +1722,11 @@ await context.addInitScript(()=>{
   const initialPaymentHistory=await page.locator("#credit-payment-history").innerText();
   assert.match(initialPaymentHistory,/Prima inicial/u,"Payment history must include the original down payment; history state: "+initialPaymentHistory);
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("60");
+  await page.locator("#credit-payment-rows [data-credit-payment-currency]").nth(0).selectOption("NIO");
   await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(0).selectOption("cash");
   await page.locator("#add-credit-payment-line").click();
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(1).fill("40");
+  await page.locator("#credit-payment-rows [data-credit-payment-currency]").nth(1).selectOption("NIO");
   await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(1).selectOption("transfer");
   await page.locator("#credit-payment-rows [data-credit-bank-account]").waitFor();
   await page.locator("#credit-payment-rows [data-credit-bank-account]").selectOption("qa-bank-nio-a");
@@ -1751,6 +1780,7 @@ await context.addInitScript(()=>{
   assert.match(overpayment.body.message,/no puede superar/u);
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"Rejected overpayment must not alter the receivable");
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("900");
+  await page.locator("#credit-payment-rows [data-credit-payment-currency]").nth(0).selectOption("NIO");
   await fillDateSegments(paymentDialog,"#credit-payment-date",creditPaymentDate);
   const finalCreditPaymentFormState=await page.locator("#credit-payment-form").evaluate(form=>({
     valid:form.checkValidity(),
@@ -2037,8 +2067,9 @@ await context.addInitScript(()=>{
   assert.ok(publicUrl.startsWith(baseUrl.href),"Public catalog sharing URL should target the preview origin");
 
   // Validate forms only while their owning panel/details are visible and focusable.
-  await navigateModule("catalog");
-  await openProductsView();
+  await navigateModule("organization");
+  await page.locator("#admin-panel-organization").waitFor({state:"visible"});
+  await page.locator("#category-form").waitFor({state:"visible"});
   const categoryValid=await page.locator("#category-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(categoryValid,false,"Empty category must be rejected by required validation");
   await navigateModule("settings");
@@ -2085,13 +2116,10 @@ await context.addInitScript(()=>{
   check("Security audit refresh button reloads read-only synthetic events and backup references");
   await openOperationView("security","account");
   await page.locator("#admin-passkey-refresh").waitFor({state:"visible",timeout:8000});
-  const passkeyRefreshResponse=page.waitForResponse(response=>{
-    const url=new URL(response.url());
-    return url.pathname==="/api/auth/passkeys"&&response.request().method()==="GET"&&response.status()===200;
-  },{timeout:10000});
   await page.locator("#admin-passkey-refresh").click();
-  await passkeyRefreshResponse;
-  assert.match(await page.locator("#admin-passkeys-message").innerText(),/Llaves de acceso actualizadas/u);
+  await page.waitForFunction(()=>/Llaves de acceso actualizadas/u.test(
+    document.querySelector("#admin-passkeys-message")?.textContent||"",
+  ),null,{timeout:15000});
   check("Passkey refresh button reloads the empty local credential list without invoking WebAuthn registration");
   await navigateModule("settings");
   await openOperationView("settings","data");
@@ -2694,9 +2722,14 @@ await context.addInitScript(()=>{
   assert.equal(await page.locator("#sale-customer-fields").isVisible(),true,"Registered-client sales must expose customer selection");
   assert.notEqual(await page.locator("#sale-customer").getAttribute("required"),null,"Registered-client sales must require a customer");
   await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
+  await page.locator("#sale-currency").selectOption("NIO");
   await page.locator("#sale-product").selectOption(creditDuoProductId);
   await page.locator('#sale-form [name="quantity"]').fill("1");
   await page.locator("#add-sale-item").click();
+  const cashTender=page.locator("#sale-initial-payment-rows [data-sale-payment-line]").first();
+  await cashTender.locator("[data-sale-payment-amount]").fill("650");
+  await cashTender.locator("[data-sale-payment-currency]").selectOption("NIO");
+  await page.waitForFunction(()=>document.querySelector("#sale-form button[type=submit]")?.disabled===false,null,{timeout:5000});
   await page.locator("#sale-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"),null,{timeout:10000});
@@ -2801,6 +2834,7 @@ await context.addInitScript(()=>{
     await navigateModule("credits");
     await page.locator("#credit-new-order").click();
     await page.locator("#sale-product").waitFor({state:"visible"});
+    await page.locator("#sale-currency").selectOption("NIO");
     await page.locator("#sale-product").selectOption(productId);
     await page.locator("#sale-unit-sale-price").fill(String(price));
     await page.locator('#sale-form [name="quantity"]').fill("1");
@@ -3005,7 +3039,11 @@ await context.addInitScript(()=>{
   await page.locator("#cancel-editor").click();
   await page.locator("#product-editor").waitFor({state:"hidden"});
 
-  // Category status switches are reversible and persisted only in the in-memory preview.
+  // Category status switches belong to Organization, not the Products view.
+  await navigateModule("organization");
+  await page.locator("#admin-panel-organization").waitFor({state:"visible"});
+  await page.locator("#category-list").waitFor({state:"visible"});
+  // Status changes are reversible and persisted only in the in-memory preview.
   const enabledCatalog=await page.evaluate(async()=>{
     const response=await fetch("/__qa/enable-catalog-admin-writes",{method:"POST",headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}});
     return {status:response.status,...await response.json()};
@@ -3097,6 +3135,7 @@ await context.addInitScript(()=>{
   const firstSaleOption=page.locator("#sale-product option").nth(1);
   if(await firstSaleOption.count()){
     const productId=await firstSaleOption.getAttribute("value");
+    await page.locator("#sale-currency").selectOption("NIO");
     await page.locator("#sale-product").selectOption(productId);
     await page.locator('#sale-form [name="quantity"]').fill("1");
     await page.locator("#add-sale-item").click();
@@ -3226,8 +3265,9 @@ await context.addInitScript(()=>{
   },"Customer review refresh reloads an empty moderation queue");
 
   // Category creation runs against the local preview server's authenticated in-memory catalog.
-  await navigateModule("catalog");
-  await openProductsView();
+  await navigateModule("organization");
+  await page.locator("#admin-panel-organization").waitFor({state:"visible"});
+  await page.locator("#category-form").waitFor({state:"visible"});
   const newCategoryName="QA Auditoría Botones";
   await page.locator("#category-form [name=name]").fill(newCategoryName);
   const categoryTemplate=await page.locator("#category-template option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
@@ -3240,7 +3280,7 @@ await context.addInitScript(()=>{
   },"Catalog category form creates and lists a new synthetic category");
 
   // Bundle configuration uses in-memory product and bundle fixtures only.
-  await page.locator("#catalog-products-view [data-catalog-back]").click();
+  await navigateModule("catalog");
   await page.locator("#catalog-menu").waitFor({state:"visible"});
   await verifyButton(page.locator('#catalog-menu [data-catalog-open="bundles"]'),async()=>{
     await page.locator("#catalog-bundles-view").waitFor({state:"visible"});

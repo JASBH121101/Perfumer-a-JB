@@ -112,6 +112,10 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
              }
              button.click();
            });
+           if(viewport.width<=900){
+             await page.waitForFunction(()=>!document.body.classList.contains("admin-nav-open") &&
+               document.querySelector(".admin-nav")?.getAttribute("aria-hidden")==="true",null,{timeout:5000});
+           }
          }
          try {
            await page.waitForFunction(({key,panel,owner})=>{
@@ -258,7 +262,21 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           }
           assert.ok(geometry.scrollWidth<=geometry.width+1,
             "Product filter toolbar must not overflow horizontally: "+JSON.stringify({viewport:viewport.name,theme,geometry,controls}));
-          await page.locator("#catalog-products-view [data-catalog-back]").click();
+          // Mobile uses the fixed filter sheet and its explicit close control; wider layouts use the disclosure summary.
+          if(viewport.width<=700){
+            const closeFilters=page.locator("#catalog-products-view [data-close-product-filters]");
+            assert.equal(await closeFilters.isVisible(),true,"Mobile filter sheet must expose a visible close action");
+            await closeFilters.click();
+          }else{
+            await filterSummary.click();
+          }
+          await page.waitForFunction(()=>document.querySelector("#catalog-products-view .product-advanced-filters")?.open===false,null,{timeout:5000});
+          const catalogBackButton=page.locator("#catalog-products-view [data-catalog-back]");
+          // Keep a real pointer click clear of the sticky header and mobile navigation.
+          await catalogBackButton.evaluate(node=>node.scrollIntoView({
+            block:"center",inline:"nearest",behavior:"instant"
+          }));
+          await catalogBackButton.click();
           await page.locator("#catalog-menu").waitFor({state:"visible"});
           assert.equal(await productsMenuCard.evaluate(node=>document.activeElement===node),true,"Returning from Products restores focus to its menu card");
           await page.locator('[data-catalog-open="new-product"]').click();
@@ -434,7 +452,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
             const heading=panel?.querySelector(".credits-order-history .card-heading");
             const count=panel?.querySelector("#credit-orders-count");
             const bounds=node=>node?node.getBoundingClientRect():null;
-            const tableRect=bounds(table),wrapRect=bounds(wrap),headingRect=bounds(heading);
+            const tableRect=bounds(table),headingRect=bounds(heading);
             return {
               viewportWidth:document.documentElement.clientWidth,
               wrapperWidth:wrap?.clientWidth??0,

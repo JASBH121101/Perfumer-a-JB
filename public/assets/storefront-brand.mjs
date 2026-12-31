@@ -46,10 +46,6 @@ export function normalizeStorefrontBrand(input = {}) {
 export function applyStorefrontBrand(input = {}, root = globalThis.document) {
   const brand = normalizeStorefrontBrand(input);
   if (!root) return brand;
-  const setText = (selector, value) => {
-    const node = root.querySelector(selector);
-    if (node) node.textContent = value;
-  };
   const setMeta = (selector, value) => {
     const node = root.querySelector(selector);
     if (node) node.setAttribute("content", value);

@@ -95,16 +95,6 @@ function validateProduct(product) {
     throw new TypeError("Each candidate must be a fragrance product with id, name, productType and attributes");
   }
 }
-function noteFields(attributes) {
-  if (asList(attributes.allNotes, "allNotes", value => alias(value, NOTE_ALIASES)).length) return ["allNotes"];
-  return ["topNotes", "middleNotes", "baseNotes"].filter(field =>
-    asList(attributes[field], field, value => alias(value, NOTE_ALIASES)).length > 0);
-}
-function completeNoteCoverage(attributes) {
-  return asList(attributes.allNotes, "allNotes", value => alias(value, NOTE_ALIASES)).length > 0 ||
-    ["topNotes", "middleNotes", "baseNotes"].every(field =>
-      asList(attributes[field], field, value => alias(value, NOTE_ALIASES)).length > 0);
-}
 function canonicalValue(value) {
   if (Array.isArray(value)) return "[" + value.map(canonicalValue).join(",") + "]";
   if (value && typeof value === "object") return "{" + Object.keys(value).sort()
@@ -153,55 +143,6 @@ function scoreCriterion({ key, weight, score, product, fields, evidenceStore, al
     key, weight, score: Number(score.toFixed(1)), status: "scored",
     evidenceStatus: evidence.status, evidenceIds: evidence.ids, matched: [...matched],
   };
-}
-function applyCeiling({ product, key, field, target, levels, weight, evidenceStore, allowReported, exclusions, constraints, values }) {
-  const raw = product.attributes[field];
-  if (raw === undefined || raw === null) {
-    exclusions.push(key + "_not_verifiable");
-    constraints.push({ key, status: "not_verifiable", value: null, maximum: target });
-    values.push({ key, weight, score: null, status: "not_verifiable", matched: [] });
-    return;
-  }
-  const actual = levels[normalizeText(raw)];
-  const maximum = levels[normalizeText(target)];
-  if (!actual || !maximum) throw new TypeError(key + " must use a supported ordinal level");
-  const evidence = resolveEvidence(product, [field], evidenceStore, allowReported);
-  if (!evidence.eligible) {
-    exclusions.push(key + "_evidence_not_eligible");
-    constraints.push({ key, status: evidence.status, value: raw, maximum: target });
-    values.push({ key, weight, score: null, status: evidence.status, matched: [] });
-    return;
-  }
-  const satisfied = actual <= maximum;
-  constraints.push({ key, status: satisfied ? "satisfied" : "exceeded", value: raw, maximum: target });
-  if (!satisfied) exclusions.push(key + "_above_limit");
-  values.push({ key, weight, score: satisfied ? 100 : 0, status: satisfied ? "scored" : "constraint_failed",
-    evidenceStatus: evidence.status, evidenceIds: evidence.ids, matched: satisfied ? ["within_limit"] : [] });
-}
-function explain(values) {
-  const reasons = [];
-  for (const item of values) {
-    if (item.score === null || item.score < 60) continue;
-    const descriptions = {
-      scentFamilies: "Coincide con las familias olfativas que buscas.",
-      notes: "Incluye notas que mencionaste.",
-      characterTraits: "Su carácter coincide con tus preferencias.",
-      occasion: "Su ficha lo relaciona con la ocasión indicada.",
-      climate: "Su perfil tiene etiquetas compatibles con el clima indicado.",
-      intensity: "La intensidad registrada se aproxima a la que prefieres.",
-      projection: "La proyección registrada se aproxima a la que buscas.",
-      maxIntensity: "La intensidad registrada está dentro del límite solicitado.",
-      maxProjection: "La proyección registrada está dentro del límite solicitado.",
-      maxSillage: "La estela registrada está dentro del límite solicitado.",
-    };
-    if (descriptions[item.key]) reasons.push(descriptions[item.key]);
-  }
-  return Object.freeze({
-    headline: reasons.length ? "Esta opción coincide con varias preferencias expresadas." : "No hay suficientes coincidencias positivas para justificar esta opción.",
-    reasons: Object.freeze(reasons),
-    tradeoffs: Object.freeze(values.filter(item => item.score !== null && item.score < 40)
-      .map(item => Object.freeze({ criterion: item.key, note: "Este criterio no coincide bien con la preferencia indicada.", score: item.score }))),
-  });
 }
 
 export function matchFragrances({

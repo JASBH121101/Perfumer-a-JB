@@ -2,7 +2,6 @@ import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me
 
 const $ = selector => document.querySelector(selector);
 const dashboard = $("#dashboard");
-const panel = $("#admin-panel-orders");
 const API_BASE_URL = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = API_BASE_URL
   ? new URL(API_BASE_URL.endsWith("/") ? API_BASE_URL : API_BASE_URL + "/")

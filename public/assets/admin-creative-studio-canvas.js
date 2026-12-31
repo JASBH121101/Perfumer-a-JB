@@ -52,9 +52,6 @@ export function createCreativeCanvasRenderer({
   function layer(id) {
     return state.layers[id] || (state.layers[id] = { ...BASE_LAYERS[id] });
   }
-  function box(id, x, y, width, height) {
-    state.hitboxes.push({ id, x: x - width / 2, y: y - height / 2, width, height });
-  }
   function transformLayer(id) {
     const item = layer(id);
     const x = item.x * canvas.width, y = item.y * canvas.height;

@@ -38,6 +38,7 @@ function makeElement(tag, className, value = "") {
       case "maison-hero-slide__copy": element.className = "maison-hero-slide__copy"; break;
       case "maison-hero-slide__cta": element.className = "maison-hero-slide__cta"; break;
       case "maison-hero-slide__eyebrow": element.className = "maison-hero-slide__eyebrow"; break;
+      case "maison-hero-slide__backdrop": element.className = "maison-hero-slide__backdrop"; break;
       case "maison-hero-slide__glow": element.className = "maison-hero-slide__glow"; break;
       case "maison-hero-slide__image": element.className = "maison-hero-slide__image"; break;
       case "maison-hero-slide__image-trigger": element.className = "maison-hero-slide__image-trigger"; break;
@@ -208,6 +209,14 @@ export function renderMaisonImmersiveHero(products, {
     copy.append(cta);
 
     const media = makeElement("div", "maison-hero-slide__media");
+    // Reuse the product's own photo as a soft full-bleed backdrop; the portrait stays crisp.
+    const backdrop = makeElement("img", "maison-hero-slide__backdrop");
+    backdrop.src = imageUrl;
+    backdrop.alt = "";
+    backdrop.setAttribute("aria-hidden", "true");
+    backdrop.loading = index === 0 ? "eager" : "lazy";
+    backdrop.decoding = "async";
+    backdrop.draggable = false;
     const glow = makeElement("span", "maison-hero-slide__glow");
     glow.setAttribute("aria-hidden", "true");
     const imageTrigger = makeButton("", "maison-hero-slide__image-trigger");
@@ -222,7 +231,7 @@ export function renderMaisonImmersiveHero(products, {
     image.draggable = false;
     imageTrigger.append(image);
     const signature = makeElement("span", "maison-hero-slide__signature", "MAISON JB");
-    media.append(glow, imageTrigger, signature);
+    media.append(backdrop, glow, imageTrigger, signature);
     slide.append(copy, media);
     slidesHost.append(slide);
     slides.push(slide);

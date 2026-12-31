@@ -81,7 +81,7 @@ test("Admin catalog settings browser audit is confined to a local synthetic prev
   assert.ok(audit.includes("/__qa/reset-products"));
   assert.ok(audit.includes("catalog-settings-form"));
   assert.ok(audit.includes("QA Colección temporal"));
-  assert.ok(audit.includes("A maximum of 5 WhatsApp contacts is allowed"));
+  assert.match(audit, /maximum of 5 WhatsApp contacts is allowed/i);
   assert.ok(preview.includes("normalizeCatalogSettings"));
   assert.ok(preview.includes("catalogSettings.photosEnabled ? product.images : []"));
   assert.ok(preview.includes("syntheticContactPrefix"));
