@@ -3253,7 +3253,7 @@ await context.addInitScript(()=>{
   },"Catalog category form creates and lists a new synthetic category");
 
   // Bundle configuration uses in-memory product and bundle fixtures only.
-  await page.locator("#catalog-products-view [data-catalog-back]").click();
+  await navigateModule("catalog");
   await page.locator("#catalog-menu").waitFor({state:"visible"});
   await verifyButton(page.locator('#catalog-menu [data-catalog-open="bundles"]'),async()=>{
     await page.locator("#catalog-bundles-view").waitFor({state:"visible"});
