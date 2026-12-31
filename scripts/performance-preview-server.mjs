@@ -380,7 +380,8 @@ function isSyntheticAdminRequest(request) {
 // protected by the synthetic owner session; production routes are unchanged.
 function isSyntheticReadOnlyAdminRequest(request, pathname) {
   if (request.method !== "GET") return false;
-  return pathname === "/api/admin/analytics/dashboard" ||
+  return pathname === "/api/admin/promotions" ||
+    pathname === "/api/admin/analytics/dashboard" ||
     pathname === "/api/admin/staff" ||
     pathname === "/api/admin/audit" ||
     pathname === "/api/admin/security/audit" ||
@@ -448,6 +449,20 @@ function apiResponse(pathname, url) {
   }
   if (pathname === "/api/admin/notifications") {
     return { success: true, notifications: [], unreadCount: 0 };
+  }
+  if (pathname === "/api/admin/promotions") {
+    return {
+      success: true,
+      promotions: [],
+      products: syntheticProducts.map(product => ({
+        id: String(product.id), name: String(product.name ?? ""),
+        productType: String(product.productType ?? ""), status: String(product.status ?? ""),
+      })),
+      categories: adminBootstrap.categories.map(category => ({
+        id: String(category.id), name: String(category.name ?? ""), isActive: category.isActive !== false,
+      })),
+      currencies: adminBootstrap.currencies.filter(currency => currency.enabled !== false).map(currency => String(currency.code ?? "")),
+    };
   }
   if (pathname === "/api/admin/after-sales-policy") {
     return { success: true, policy: structuredClone(syntheticAfterSalesPolicy) };

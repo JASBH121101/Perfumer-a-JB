@@ -25,6 +25,8 @@ const themes=["light","dark"];
 const routes=[
   {key:"home",panel:"home",owner:"home"},
   {key:"catalog",panel:"catalog",owner:"catalog"},
+  {key:"organization",panel:"organization",owner:"organization"},
+  {key:"promotions",panel:"promotions",owner:"promotions"},
   {key:"purchases",panel:"catalog",owner:"catalog"},
   {key:"inventory",panel:"home",owner:"home"},
   {key:"sales",panel:"sales",owner:"sales"},
@@ -222,6 +224,14 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
           await page.locator("#catalog-products-view").waitFor({state:"visible"});
           assert.equal(await page.locator("#catalog-products-view [data-catalog-back]").evaluate(node=>document.activeElement===node),true,"Opening Products moves keyboard focus to its back control");
           const toolbar=page.locator(".product-list-toolbar");
+          const advancedFilters=toolbar.locator("details.product-advanced-filters");
+          assert.equal(await advancedFilters.count(),1,"Compact catalog exposes one advanced filter disclosure");
+          const filterSummary=advancedFilters.locator(":scope > summary");
+          assert.ok(await filterSummary.isVisible(),"Advanced filter disclosure summary remains visible");
+          const summaryHeight=await filterSummary.evaluate(node=>node.getBoundingClientRect().height);
+          assert.ok(summaryHeight>=44,"Advanced filter disclosure meets the 44px touch target");
+          if(!(await advancedFilters.evaluate(node=>node.open))) await filterSummary.click();
+          await page.waitForFunction(()=>document.querySelector(".product-advanced-filters")?.open===true);
           const controls=await toolbar.locator("input,select").evaluateAll(nodes=>nodes.map(node=>{
             const rect=node.getBoundingClientRect();
             return {visible:rect.width>0&&rect.height>0,height:rect.height,left:rect.left,right:rect.right};

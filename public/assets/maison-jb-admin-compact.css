@@ -463,13 +463,13 @@
 /* MAISON JB — compact catalogue tools and promotion administration */
 #admin-panel-catalog .product-list-toolbar--compact{position:sticky;top:10px;z-index:4;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px;padding:10px;border:1px solid rgba(190,157,91,.18);border-radius:12px;background:rgba(18,18,18,.96);backdrop-filter:blur(12px)}
 #admin-panel-catalog .product-search-field{min-width:0}
-#admin-panel-catalog .product-search-field input{width:100%;min-height:42px}
+#admin-panel-catalog .product-search-field input{width:100%;min-height:44px}
 .product-advanced-filters{position:relative;min-width:132px}
-.product-advanced-filters>summary{list-style:none;cursor:pointer;min-height:42px;padding:11px 13px;border:1px solid rgba(190,157,91,.28);border-radius:9px;color:var(--text,#f4eee2);font-weight:600}
+.product-advanced-filters>summary{list-style:none;cursor:pointer;min-height:44px;padding:11px 13px;border:1px solid rgba(190,157,91,.28);border-radius:9px;color:var(--text,#f4eee2);font-weight:600}
 .product-advanced-filters>summary::-webkit-details-marker{display:none}
 .product-advanced-filters__grid{position:absolute;right:0;top:calc(100% + 7px);z-index:7;display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:9px;width:min(520px,calc(100vw - 44px));padding:13px;border:1px solid rgba(190,157,91,.28);border-radius:12px;background:#171515;box-shadow:0 16px 42px rgba(0,0,0,.42)}
 .product-advanced-filters__grid label{display:grid;gap:5px;min-width:0}
-.product-advanced-filters__grid select{width:100%;min-width:0}
+.product-advanced-filters__grid select{width:100%;min-width:0;min-height:44px}
 #admin-panel-catalog .products-compact-table{min-width:590px}
 #admin-panel-catalog .products-compact-table th,#admin-panel-catalog .products-compact-table td{padding:9px 10px}
 #admin-panel-catalog .product-list-copy small{white-space:normal;max-width:260px}

@@ -219,7 +219,15 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#purchase-status").selectOption("reserved");
   await page.locator("#purchase-initial-payment").fill("5");
   await page.locator("#purchase-form").locator("#purchase-submit").click();
-  await page.getByText("Apartado registrado. El abono quedó guardado y el inventario no se modificó.").waitFor({ timeout: 10000 });
+  const reservationConfirmation = "Apartado registrado. El abono quedó guardado y el inventario no se modificó.";
+  const reservationMessage = page.locator("#purchase-message");
+  await page.waitForFunction(expected => {
+    const message = document.querySelector("#purchase-message");
+    return Boolean(message && message.textContent.includes(expected));
+  }, reservationConfirmation, { timeout: 10000 });
+  await reservationMessage.waitFor({ state: "visible", timeout: 5000 });
+  assert.ok((await reservationMessage.innerText()).includes(reservationConfirmation),
+    "The reservation form must report its own successful save, not match the duplicate global toast.");
   const reservationState = await page.evaluate(async () => {
     const headers = { Authorization: "Bearer synthetic-qa-session" };
     const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();

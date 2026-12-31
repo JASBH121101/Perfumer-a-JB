@@ -772,16 +772,16 @@ await context.addInitScript(()=>{
   check("Tapping the mobile navigation backdrop closes the drawer and restores ARIA state");
   await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,14,"All fourteen logical Admin routes must be present");
+  assert.equal(touchTargets.length,16,"All sixteen logical Admin routes must be present, including Organization and Promotions");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Mobile drawer position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
   const routePanels={
-    home:"home",catalog:"catalog",purchases:"catalog",inventory:"home",sales:"sales",
+    home:"home",catalog:"catalog",organization:"organization",promotions:"promotions",purchases:"catalog",inventory:"home",sales:"sales",
     orders:"orders",logistics:"orders",customers:"credits",credits:"credits",
     finance:"expenses",reports:"home",settings:"settings",security:"security",creative:"creative",
   };
-  const routeKeys=["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"];
+  const routeKeys=["home","catalog","organization","promotions","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"];
   for(const section of routeKeys){
     await navigateModule(section);
     const panel=page.locator(`[data-admin-panel="${routePanels[section]}"]`);
@@ -790,7 +790,7 @@ await context.addInitScript(()=>{
     assert.equal(await page.evaluate(()=>document.querySelector("#dashboard")?.dataset.activeRoute),section);
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one physical panel should be active");
   }
-  check("All fourteen logical routes navigate and expose the active ARIA state");
+  check("All sixteen logical routes navigate and expose the active ARIA state");
   await navigateModule("home");
   const homeSecondaryDetails=page.locator(".admin-home-secondary");
   if(!(await homeSecondaryDetails.evaluate(node=>node.open)))await homeSecondaryDetails.locator(":scope > summary").click();
