@@ -569,7 +569,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
     await page.locator("#contact-primary").setChecked(isPrimary);
     await page.locator("#contact-public").setChecked(showPublic);
     await page.locator("#save-contact").click();
-    await page.getByRole("region", { name: "Estado de operaciones" }).getByText("Contacto guardado. La tienda mostrará los contactos habilitados.", { exact: true }).waitFor({ state: "visible", timeout: 10000 });
+    await page.getByRole("region", { name: "Estado de operaciones" }).getByText("Contacto guardado. La tienda mostrará los contactos habilitados.", { exact: true }).last().waitFor({ state: "visible", timeout: 10000 });
   };
 
   await saveContact({ label: "Ventas QA", phone: "+505 88881111", isPrimary: true, showPublic: true });
@@ -591,7 +591,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#contact-public").check();
   await page.locator("#contact-primary").check();
   await page.locator("#save-contact").click();
-  await page.getByRole("region", { name: "Estado de operaciones" }).getByText("Contacto guardado. La tienda mostrará los contactos habilitados.", { exact: true }).waitFor({ state: "visible", timeout: 10000 });
+  await page.getByRole("region", { name: "Estado de operaciones" }).getByText("Contacto guardado. La tienda mostrará los contactos habilitados.", { exact: true }).last().waitFor({ state: "visible", timeout: 10000 });
   contactCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
   assert.equal(contactCatalog.contacts.length, 2);
   assert.equal(contactCatalog.contacts.find(item => item.label === "Atención QA visible")?.isPrimary, true);
@@ -606,14 +606,14 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#contact-primary").uncheck();
   await page.locator("#contact-public").check();
   await page.locator("#save-contact").click();
-  await page.getByRole("region", { name: "Estado de operaciones" }).getByText("A maximum of 5 WhatsApp contacts is allowed", { exact: true }).waitFor({ state: "visible", timeout: 5000 });
+  await page.getByRole("region", { name: "Estado de operaciones" }).getByText("A maximum of 5 WhatsApp contacts is allowed", { exact: true }).last().waitFor({ state: "visible", timeout: 5000 });
   assert.equal(await page.locator("#contact-list li").count(), 5);
   check("WhatsApp management enforces the five-contact limit");
 
   const deleteRow = page.locator("#contact-list li").filter({ hasText: "Contacto QA 5" });
   page.once("dialog", dialog => dialog.accept());
   await deleteRow.locator("[data-delete-contact]").click();
-  await page.getByRole("region", { name: "Estado de operaciones" }).getByText("Contacto eliminado.", { exact: true }).waitFor({ state: "visible", timeout: 10000 });
+  await page.getByRole("region", { name: "Estado de operaciones" }).getByText("Contacto eliminado.", { exact: true }).last().waitFor({ state: "visible", timeout: 10000 });
   const contactsAfterDelete = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()).contacts);
   assert.ok(!contactsAfterDelete.some(contact => contact.label === "Contacto QA 5"));
   check("Deleting a contact removes it from the public catalog");
