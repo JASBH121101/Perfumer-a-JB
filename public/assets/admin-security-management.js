@@ -159,15 +159,22 @@ async function loadSecurityData() {
   if (auditHost) auditHost.replaceChildren(node("p", "muted", "Cargando eventos…"));
   if (backupHost) backupHost.replaceChildren(node("p", "muted", "Cargando respaldos…"));
   try {
-    const [auditResult, backupResult] = await Promise.all([
+    const [auditResult, backupResult] = await Promise.allSettled([
       adminApi("/api/admin/security/audit?limit=50"),
       adminApi("/api/admin/security/backups?limit=50"),
     ]);
-    renderAudit(Array.isArray(auditResult.events) ? auditResult.events : []);
-    renderBackups(Array.isArray(backupResult.backups) ? backupResult.backups : []);
-  } catch (error) {
-    if (auditHost) auditHost.replaceChildren(node("p", "form-message", error.message));
-    if (backupHost) backupHost.replaceChildren(node("p", "form-message", "No se pudo cargar la bitácora."));
+    if (auditResult.status === "fulfilled") {
+      renderAudit(Array.isArray(auditResult.value.events) ? auditResult.value.events : []);
+    } else if (auditHost) {
+      auditHost.replaceChildren(node("p", "form-message",
+        "No se pudo cargar la bitácora: " + (auditResult.reason?.message || "Error no identificado.")));
+    }
+    if (backupResult.status === "fulfilled") {
+      renderBackups(Array.isArray(backupResult.value.backups) ? backupResult.value.backups : []);
+    } else if (backupHost) {
+      backupHost.replaceChildren(node("p", "form-message",
+        "No se pudieron cargar los respaldos: " + (backupResult.reason?.message || "Error no identificado.")));
+    }
   } finally {
     loading = false;
   }
@@ -290,8 +297,18 @@ backupHost?.addEventListener("click", async event => {
 });
 
 document.querySelector("#admin-security-refresh")?.addEventListener("click", () => void loadSecurityData());
-dashboard?.addEventListener("jb:admin-session-ready", () => { void loadSession().catch(() => {}); });
+
+const loadSecurityModuleIfActive = () => {
+  if (dashboard?.dataset.activeModule !== "security") return;
+  void loadSession().catch(error => {
+    if (panel?.hidden || !auditHost) return;
+    auditHost.replaceChildren(node("p", "form-message",
+      "No se pudo verificar la sesión de seguridad: " + (error.message || "Error no identificado.")));
+  });
+};
+
+dashboard?.addEventListener("jb:admin-session-ready", loadSecurityModuleIfActive);
 dashboard?.addEventListener("jb:admin-module-change", event => {
-  if (event.detail?.module === "security") void loadSession().catch(() => {});
+  if (event.detail?.module === "security") loadSecurityModuleIfActive();
 });
-void loadSession().catch(() => {});
+if (dashboard?.dataset.activeModule === "security") loadSecurityModuleIfActive();
