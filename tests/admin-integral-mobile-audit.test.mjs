@@ -62,8 +62,11 @@ test("Mobile catalog filters no longer stick over the product actions", () => {
 });
 
 test("Transient feedback cannot intercept taps outside its close control", () => {
-  assert.match(feedbackCss, /\.admin-feedback-toast\s*\{[^}]*pointer-events:\s*none/su);
-  assert.match(feedbackCss, /\.admin-feedback-toast-dismiss\s*\{[^}]*pointer-events:\s*auto/su);
+  const toastRule = feedbackCss.match(/\.admin-feedback-toast\s*\{([^}]*)\}/su)?.[1] || "";
+  const dismissRule = feedbackCss.match(/\.admin-feedback-toast-dismiss\s*\{([^}]*)\}/su)?.[1] || "";
+  assert.match(toastRule, /pointer-events:\s*none/u);
+  assert.doesNotMatch(toastRule, /pointer-events:\s*auto/u);
+  assert.match(dismissRule, /pointer-events:\s*auto/u);
 });
 
 test("Catalog settings audit targets the form message instead of duplicate toast text", () => {
