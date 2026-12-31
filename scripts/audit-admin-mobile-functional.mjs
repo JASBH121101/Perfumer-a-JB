@@ -1768,6 +1768,7 @@ await context.addInitScript(()=>{
   assert.match(overpayment.body.message,/no puede superar/u);
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"Rejected overpayment must not alter the receivable");
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("900");
+  await page.locator("#credit-payment-rows [data-credit-payment-currency]").nth(0).selectOption("NIO");
   await fillDateSegments(paymentDialog,"#credit-payment-date",creditPaymentDate);
   const finalCreditPaymentFormState=await page.locator("#credit-payment-form").evaluate(form=>({
     valid:form.checkValidity(),
