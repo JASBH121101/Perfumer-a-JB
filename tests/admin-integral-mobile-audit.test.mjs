@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorker] = await Promise.all([
+const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorker, catalogSettingsAudit] = await Promise.all([
   readFile(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-feedback.js", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-feedback.css", import.meta.url), "utf8"),
@@ -10,6 +10,7 @@ const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorke
   readFile(new URL("../public/assets/admin-promotions.js", import.meta.url), "utf8"),
   readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
   readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/audit-admin-catalog-settings.mjs", import.meta.url), "utf8"),
 ]);
 
 test("Mobile product catalogue overrides the later 590px desktop minimum width", () => {
@@ -66,6 +67,5 @@ test("Transient feedback cannot intercept taps outside its close control", () =>
 });
 
 test("Catalog settings audit targets the form message instead of duplicate toast text", () => {
-  const audit = await readFile(new URL("../scripts/audit-admin-catalog-settings.mjs", import.meta.url), "utf8");
-  assert.match(audit, /page\.locator\("#catalog-settings-message"\)\.getByText\("Configuración del catálogo guardada\."/u);
+  assert.match(catalogSettingsAudit, /page\.locator\("#catalog-settings-message"\)\.getByText\("Configuración del catálogo guardada\."/u);
 });
