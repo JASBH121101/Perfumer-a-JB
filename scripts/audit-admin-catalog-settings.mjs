@@ -493,10 +493,15 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   check("Enabling photos restores public image URLs and the reference currency persists");
   await page.screenshot({ path: resolve(screenshotRoot, "catalog-settings-photos-visible.png"), fullPage: true });
 
-  await clickAdminNavigation("catalog", page);
-  await page.locator('[data-catalog-open="products"]').click();
-  await page.locator("#catalog-products-view").waitFor({ state: "visible" });
+  // Category management lives in Organization, separate from the product catalogue.
+  await clickAdminNavigation("organization", page);
+  await page.locator('[data-admin-panel="organization"]').waitFor({ state: "visible" });
   await page.locator("#category-form").waitFor({ state: "visible" });
+  assert.equal(
+    await page.locator("#category-form").evaluate(form => form.closest("[data-admin-panel]")?.dataset.adminPanel),
+    "organization",
+    "Category management must remain in the Organization module.",
+  );
   await page.locator("#category-name").fill("QA Colección temporal");
   await page.locator("#category-department").selectOption("fashion");
   await page.locator('#category-form button[type="submit"]').click();
@@ -519,12 +524,18 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
     const toggle = document.querySelector(`[data-toggle-category="${CSS.escape(id)}"]`);
     return toggle?.getAttribute("aria-checked") === "false";
   }, categoryId, { timeout: 10000 });
+  // Verify the inactive category is absent from the product editor in its own module.
+  await clickAdminNavigation("catalog", page);
+  await page.locator('[data-catalog-open="products"]').click();
+  await page.locator("#catalog-products-view").waitFor({ state: "visible" });
   await page.locator("#new-product").click();
   const productCategoryOptions = await page.locator("#template-category option").allTextContents();
   assert.ok(!productCategoryOptions.some(option => option.includes("QA Colección temporal")));
   await page.locator("#cancel-editor").click();
   check("Inactive categories disappear from the new-product category selector");
 
+  await clickAdminNavigation("organization", page);
+  await page.locator('[data-admin-panel="organization"]').waitFor({ state: "visible" });
   const bodyMistRow = page.locator("#category-list li").filter({ has: page.locator('strong:text-is("Body mist")') });
   const bodyMistToggle = bodyMistRow.locator("[data-toggle-category]");
   const bodyMistCategoryId = await bodyMistToggle.getAttribute("data-toggle-category");
