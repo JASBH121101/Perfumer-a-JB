@@ -1387,6 +1387,7 @@ await context.addInitScript(()=>{
   assert.equal(invalidSale,true,"Sale form must reject missing product and required fields before any API mutation");
   check("Sales form required fields reject incomplete submissions");
 
+  await page.locator("#sale-currency").selectOption("NIO");
   await page.locator("#sale-product").selectOption("qa-product-1");
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
   assert.equal(await page.locator("#sale-currency").inputValue(),"NIO");
@@ -1498,6 +1499,7 @@ await context.addInitScript(()=>{
   assert.equal(await page.locator("#sale-payment-type").inputValue(),"credit","Credits shortcut must preselect credit as the payment type");
   await creditSaleDetails.waitFor({state:"visible"});
   await page.locator("#sale-product").waitFor({state:"visible"});
+  await page.locator("#sale-currency").selectOption("NIO");
   await page.locator("#sale-product").selectOption("qa-product-1");
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
   await page.locator('#sale-form [name="quantity"]').fill("1");
@@ -2702,6 +2704,7 @@ await context.addInitScript(()=>{
   assert.equal(await page.locator("#sale-customer-fields").isVisible(),true,"Registered-client sales must expose customer selection");
   assert.notEqual(await page.locator("#sale-customer").getAttribute("required"),null,"Registered-client sales must require a customer");
   await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
+  await page.locator("#sale-currency").selectOption("NIO");
   await page.locator("#sale-product").selectOption(creditDuoProductId);
   await page.locator('#sale-form [name="quantity"]').fill("1");
   await page.locator("#add-sale-item").click();
@@ -2809,6 +2812,7 @@ await context.addInitScript(()=>{
     await navigateModule("credits");
     await page.locator("#credit-new-order").click();
     await page.locator("#sale-product").waitFor({state:"visible"});
+    await page.locator("#sale-currency").selectOption("NIO");
     await page.locator("#sale-product").selectOption(productId);
     await page.locator("#sale-unit-sale-price").fill(String(price));
     await page.locator('#sale-form [name="quantity"]').fill("1");
@@ -3109,6 +3113,7 @@ await context.addInitScript(()=>{
   const firstSaleOption=page.locator("#sale-product option").nth(1);
   if(await firstSaleOption.count()){
     const productId=await firstSaleOption.getAttribute("value");
+    await page.locator("#sale-currency").selectOption("NIO");
     await page.locator("#sale-product").selectOption(productId);
     await page.locator('#sale-form [name="quantity"]').fill("1");
     await page.locator("#add-sale-item").click();
