@@ -2583,7 +2583,7 @@ function renderProducts() {
     const edit=document.createElement("button");
     edit.className="product-row-edit";
     edit.type="button";
-    edit.dataset.edit=String(product.id);
+    edit.setAttribute("data-edit",String(product.id));
     edit.textContent="Editar";
     actions.append(edit);
     const secondary=document.createElement("details");
@@ -2603,7 +2603,7 @@ function renderProducts() {
     heroAction.textContent=inHero?"Quitar del hero":"Añadir al hero";
     const remove=document.createElement("button");
     remove.type="button";
-    remove.dataset.delete=String(product.id);
+    remove.setAttribute("data-delete",String(product.id));
     remove.textContent="Eliminar";
     secondaryMenu.append(heroAction,remove);
     secondary.append(secondarySummary,secondaryMenu);

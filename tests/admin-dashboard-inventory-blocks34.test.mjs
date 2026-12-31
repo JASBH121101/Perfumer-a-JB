@@ -63,8 +63,8 @@ test("Block 4 uses the configured low-stock threshold and keeps currency-aware e
   assert.match(js, /formatPrices\(product\)/u);
   assert.match(js, /getVisibleProducts\(\)/u);
   assert.match(js, /No hay productos que coincidan con esos filtros/u);
-  assert.match(js, /data-edit=/u);
-  assert.match(js, /data-delete=/u);
+  assert.match(js, /setAttribute\("data-edit"/u);
+  assert.match(js, /setAttribute\("data-delete"/u);
 });
 
 test("Blocks 3 and 4 compact details, search controls and product identity on mobile", () => {

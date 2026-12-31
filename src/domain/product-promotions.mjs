@@ -24,7 +24,7 @@ export function normalizeProductPromotion(input = {}) {
   if (!targetId || targetId.length > 160) throw new TypeError("Seleccioná el destino de la promoción.");
   if (!PROMOTION_DISCOUNT_TYPES.has(discountType)) throw new TypeError("El tipo de descuento no es válido.");
   if (!Number.isFinite(discountValue) || discountValue <= 0) throw new TypeError("El valor del descuento debe ser mayor que cero.");
-  if (discountType === "percentage" && discountValue > 90) throw new TypeError("El descuento porcentual no puede superar el 90%.");
+  if (discountType === "percentage" && discountValue >= 100) throw new TypeError("El descuento porcentual debe ser inferior al 100%.");
   if (discountType === "fixed_price" && targetType !== "product") {
     throw new TypeError("El precio promocional fijo solo se permite para un producto individual.");
   }

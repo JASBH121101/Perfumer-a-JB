@@ -201,6 +201,36 @@ function priceMarkup(product) {
         '</del><strong>' + escapeHtml(money(item.amount,item.currency)) + '</strong><small>Ahorrás ' +
         escapeHtml(money(item.savings,item.currency)) + ' (' + escapeHtml(item.percentage) + '%)</small></span>').join("");
 }
+function renderPrice(priceElement, product) {
+  const promotional = Array.isArray(product.promotion?.prices) ? product.promotion.prices : [];
+  if (!promotional.length) {
+    priceElement.textContent = priceText(product);
+    return;
+  }
+  priceElement.replaceChildren();
+  const badge = document.createElement("span");
+  badge.className = "product-promotion-badge";
+  badge.textContent = "OFERTA ESPECIAL";
+  priceElement.append(badge);
+  for (const item of promotional) {
+    const line = document.createElement("span");
+    line.className = "product-promotion-price";
+    if (item.discounted !== false) {
+      const regular = document.createElement("del");
+      regular.textContent = money(item.regularAmount, item.currency);
+      line.append(regular);
+    }
+    const amount = document.createElement("strong");
+    amount.textContent = money(item.amount, item.currency);
+    line.append(amount);
+    if (item.discounted !== false) {
+      const savings = document.createElement("small");
+      savings.textContent = "Ahorrás " + money(item.savings, item.currency) + " (" + item.percentage + "%)";
+      line.append(savings);
+    }
+    priceElement.append(line);
+  }
+}
 function publicImageUrl(image, variant = "") {
   const path = typeof image === "string" ? image : (image?.transparentPath || image?.path);
   if (typeof path !== "string" || !path.trim()) return null;
@@ -727,7 +757,7 @@ function renderProducts(products, targetGrid = $("#product-grid"), { frameImages
     bottom.className = "product-bottom";
     const price = document.createElement("span");
     price.className = "product-price";
-    price.innerHTML = priceMarkup(product);
+    renderPrice(price, product);
     const details = document.createElement("span");
     details.className = "text-link";
     details.textContent = "Ver detalles ↗";
