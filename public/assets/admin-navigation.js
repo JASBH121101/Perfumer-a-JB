@@ -40,15 +40,80 @@ function initializeAdminNavigation() {
   const menuToggle = dashboard.querySelector("#admin-menu-toggle");
   const menuBackdrop = dashboard.querySelector("#admin-nav-backdrop");
   const mobileDrawer = window.matchMedia("(max-width: 900px)");
+  const desktopSidebarStorageKey = "maison-jb-admin-nav-collapsed";
+  let lockedScrollY = 0;
+  let previousBodyStyles = null;
+
+  const setDesktopCollapsed = collapsed => {
+    const shouldCollapse = Boolean(collapsed) && !mobileDrawer.matches;
+    document.body.classList.toggle("admin-nav-collapsed", shouldCollapse);
+    if (menuToggle) {
+      menuToggle.hidden = false;
+      menuToggle.setAttribute("aria-expanded", shouldCollapse ? "false" : "true");
+      menuToggle.setAttribute("aria-label", shouldCollapse
+        ? "Expandir menú de administración"
+        : "Contraer menú de administración");
+      menuToggle.setAttribute("title", shouldCollapse ? "Expandir menú" : "Contraer menú");
+      const icon = menuToggle.querySelector("[data-admin-menu-icon]");
+      const label = menuToggle.querySelector("[data-admin-menu-label]");
+      if (icon) icon.textContent = shouldCollapse ? "☰" : "×";
+      if (label) label.textContent = shouldCollapse ? "Menú" : "Contraer";
+    }
+    try { window.localStorage.setItem(desktopSidebarStorageKey, shouldCollapse ? "1" : "0"); } catch {}
+  };
+
+  const restoreDocumentScroll = () => {
+    const scrollY = lockedScrollY;
+    const body = document.body;
+    document.documentElement.classList.remove("admin-nav-scroll-locked");
+    body.classList.remove("admin-nav-scroll-locked");
+    if (previousBodyStyles) {
+      body.style.position = previousBodyStyles.position;
+      body.style.top = previousBodyStyles.top;
+      body.style.left = previousBodyStyles.left;
+      body.style.right = previousBodyStyles.right;
+      body.style.width = previousBodyStyles.width;
+      body.style.overflow = previousBodyStyles.overflow;
+    }
+    previousBodyStyles = null;
+    delete body.dataset.adminNavScrollY;
+    window.requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: "auto" }));
+  };
 
   const setDrawerState = (requestedOpen, { returnFocus = false, focusFirst = false } = {}) => {
     const mobile = mobileDrawer.matches;
     const open = mobile && Boolean(requestedOpen);
-    document.body.classList.toggle("admin-nav-open", open);
+    const wasOpen = document.body.classList.contains("admin-nav-open");
+    const body = document.body;
+
+    if (open && !wasOpen) {
+      lockedScrollY = Math.max(0,
+        Number(window.scrollY) || Number(document.documentElement.scrollTop) || Number(body.scrollTop) || 0);
+      previousBodyStyles = {
+        position: body.style.position,
+        top: body.style.top,
+        left: body.style.left,
+        right: body.style.right,
+        width: body.style.width,
+        overflow: body.style.overflow,
+      };
+      body.dataset.adminNavScrollY = String(lockedScrollY);
+      document.documentElement.classList.add("admin-nav-scroll-locked");
+      body.classList.add("admin-nav-scroll-locked");
+      body.style.position = "fixed";
+      body.style.top = "-" + lockedScrollY + "px";
+      body.style.left = "0";
+      body.style.right = "0";
+      body.style.width = "100%";
+      body.style.overflow = "hidden";
+    }
+
+    body.classList.toggle("admin-nav-open", open);
     if (menuToggle) {
       menuToggle.hidden = !mobile;
       menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
       menuToggle.setAttribute("aria-label", open ? "Cerrar menú de administración" : "Abrir menú de administración");
+      menuToggle.setAttribute("title", open ? "Cerrar menú" : "Abrir menú");
       const icon = menuToggle.querySelector("[data-admin-menu-icon]");
       const label = menuToggle.querySelector("[data-admin-menu-label]");
       if (icon) icon.textContent = open ? "×" : "☰";
@@ -57,18 +122,31 @@ function initializeAdminNavigation() {
     navigation.setAttribute("aria-hidden", mobile && !open ? "true" : "false");
     navigation.inert = mobile && !open;
     if (menuBackdrop) menuBackdrop.hidden = !open;
+
+    if (!open && wasOpen) restoreDocumentScroll();
     if (open && focusFirst) navigationControls.find(button => !button.hidden)?.focus();
     else if (returnFocus && mobile) menuToggle?.focus();
   };
 
   const closeDrawer = ({ returnFocus = false } = {}) => setDrawerState(false, { returnFocus });
+  try {
+    setDesktopCollapsed(window.localStorage.getItem(desktopSidebarStorageKey) === "1");
+  } catch {
+    setDesktopCollapsed(false);
+  }
+  setDrawerState(false);
+
   menuToggle?.addEventListener("click", () => {
+    if (!mobileDrawer.matches) {
+      setDesktopCollapsed(!document.body.classList.contains("admin-nav-collapsed"));
+      return;
+    }
     const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
     setDrawerState(!isOpen, { focusFirst: !isOpen, returnFocus: isOpen });
   });
   menuBackdrop?.addEventListener("click", () => closeDrawer({ returnFocus: true }));
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && menuToggle?.getAttribute("aria-expanded") === "true") {
+    if (event.key === "Escape" && document.body.classList.contains("admin-nav-open")) {
       closeDrawer({ returnFocus: true });
     }
   });
@@ -76,10 +154,48 @@ function initializeAdminNavigation() {
     // A selected destination may set its own focus; do not move it back to the toggle.
     if (event.target.closest("[data-admin-nav]") && mobileDrawer.matches) closeDrawer();
   });
-  const syncDrawerViewport = () => closeDrawer();
+
+  // Edge swipes keep the same drawer interaction on touch devices without
+  // stealing vertical scrolling from the menu or the page.
+  let swipeStart = null;
+  document.addEventListener("pointerdown", event => {
+    if (!mobileDrawer.matches || event.pointerType !== "touch" || event.isPrimary === false) return;
+    const open = document.body.classList.contains("admin-nav-open");
+    const navigationRect = navigation.getBoundingClientRect();
+    const startsAtOpenEdge = open && event.target instanceof Node && navigation.contains(event.target) &&
+      event.clientX >= navigationRect.right - 28;
+    const startsAtScreenEdge = !open && event.clientX <= 24;
+    if (!startsAtOpenEdge && !startsAtScreenEdge) return;
+    swipeStart = { x: event.clientX, y: event.clientY, open };
+  }, { passive: true });
+  document.addEventListener("pointerup", event => {
+    if (!swipeStart) return;
+    const deltaX = event.clientX - swipeStart.x;
+    const deltaY = event.clientY - swipeStart.y;
+    const startedOpen = swipeStart.open;
+    swipeStart = null;
+    if (Math.abs(deltaX) < 58 || Math.abs(deltaX) < Math.abs(deltaY) * 1.35) return;
+    if (!startedOpen && deltaX > 0) setDrawerState(true, { focusFirst: false });
+    else if (startedOpen && deltaX < 0) closeDrawer();
+  }, { passive: true });
+  document.addEventListener("pointercancel", () => { swipeStart = null; }, { passive: true });
+
+  const syncDrawerViewport = () => {
+    if (mobileDrawer.matches) {
+      if (document.body.classList.contains("admin-nav-open")) closeDrawer();
+      setDesktopCollapsed(false);
+      if (menuToggle) menuToggle.hidden = false;
+    } else {
+      if (document.body.classList.contains("admin-nav-open")) closeDrawer();
+      navigation.inert = false;
+      navigation.setAttribute("aria-hidden", "false");
+      if (menuBackdrop) menuBackdrop.hidden = true;
+      try { setDesktopCollapsed(window.localStorage.getItem(desktopSidebarStorageKey) === "1"); }
+      catch { setDesktopCollapsed(false); }
+    }
+  };
   if (typeof mobileDrawer.addEventListener === "function") mobileDrawer.addEventListener("change", syncDrawerViewport);
   else mobileDrawer.addListener?.(syncDrawerViewport);
-  setDrawerState(false);
 
   let lastSyncedRoute = window.location.hash.slice(1).trim().toLowerCase();
 
