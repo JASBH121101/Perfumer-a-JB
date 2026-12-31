@@ -3359,7 +3359,7 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
     ? preferred
     : savedPrice?.[0] || data.settings?.primaryCurrency || data.currencies[0]?.code || "";
   const amount=prices[selectedCurrency]??(savedPrice?.[0]===selectedCurrency?savedPrice[1]:"");
-  const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(getCurrencySymbol(currency.code))} · ${escapeHtml(currency.name)}</option>`).join("");
+  const options='<option value="">Elegir opción</option>'+data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(getCurrencySymbol(currency.code))} · ${escapeHtml(currency.name)}</option>`).join("");
   const requiredMark=' <span class="required-mark" aria-hidden="true">*</span>';
   $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIOS E INVENTARIO</p>'+
     `<label>Moneda${requiredMark}<select name="priceCurrency" required>${options}</select></label>`+
@@ -4167,8 +4167,8 @@ function renderCashRegister(data) {
   const adjustmentCurrency=$("#cash-register-adjustment-currency");
   if(adjustmentCurrency){
     const previous=adjustmentCurrency.value;
-    adjustmentCurrency.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.currency)+'">'+escapeHtml(getCurrencySymbol(item.currency))+'</option>').join("");
-    adjustmentCurrency.value=currencies.some(item=>item.currency===previous)?previous:(currencies[0]?.currency||"");
+    adjustmentCurrency.innerHTML='<option value="">Elegir opción</option>'+currencies.map(item=>'<option value="'+escapeHtml(item.currency)+'">'+escapeHtml(getCurrencySymbol(item.currency))+'</option>').join("");
+    adjustmentCurrency.value=currencies.some(item=>item.currency===previous)?previous:"";
   }
   const movementHost=$("#cash-register-movements");
   if(movementHost)movementHost.innerHTML=(data.cashMovements||[]).map(row=>'<section class="dashboard-finance-currency"><h3>'+escapeHtml(cashRegisterSourceLabel(row.source))+' · '+escapeHtml(getCurrencySymbol(row.currency))+'</h3><div class="dashboard-finance-metrics"><article><span>'+escapeHtml(row.direction==="inflow"?"Entrada":"Salida")+'</span><strong>'+formatMoney(row.amount,row.currency)+'</strong></article><article><span>Movimientos</span><strong>'+Number(row.eventCount||0).toLocaleString("es-NI")+'</strong></article></div></section>').join("")||'<p class="muted">Todavía no hay movimientos de efectivo en esta sesión.</p>';
@@ -4452,14 +4452,13 @@ function initializeOperatingExpenses() {
   if(!dateInput.value)setDayFirstDateInputValue(dateInput,currentLocalDate());
   const currencies=(data.currencies||[]).filter(item=>item?.enabled!==false);
   const previous=currencySelect.value;
-  currencySelect.replaceChildren(...currencies.map(item=>{
+  currencySelect.replaceChildren(new Option("Elegir opción",""),...currencies.map(item=>{
     const option=document.createElement("option");
     option.value=String(item.code??"");
     option.textContent=getCurrencySymbol(item.code)+" · "+String(item.name??"");
     return option;
   }));
-  currencySelect.value=previous&&[...currencySelect.options].some(option=>option.value===previous)
-    ?previous:(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
+  currencySelect.value=previous&&[...currencySelect.options].some(option=>option.value===previous)?previous:"";
   if(form.dataset.initialized==="true")return;
   form.dataset.initialized="true";
   setDayFirstDateInputValue($("#operating-expense-initial-payment-date"),currentLocalDate());
@@ -5163,9 +5162,9 @@ function salePaymentMethodOptions(selected = "cash", prefix = "sale") {
 function enabledTenderCurrencies() {
   return (data.currencies || []).filter(item => item?.enabled !== false && ["NIO", "USD"].includes(String(item.code || "").toUpperCase()));
 }
-function paymentCurrencyOptions(selected = "NIO") {
-  const code = String(selected || "NIO").toUpperCase();
-  return enabledTenderCurrencies().map(item => {
+function paymentCurrencyOptions(selected = "") {
+  const code = String(selected || "").toUpperCase();
+  return '<option value="">Elegir opción</option>' + enabledTenderCurrencies().map(item => {
     const value = String(item.code).toUpperCase();
     const label = value === "NIO" ? "C$ · Córdobas" : value === "USD" ? "$ · Dólares" : value;
     return '<option value="' + escapeHtml(value) + '"' + (value === code ? " selected" : "") + '>' + escapeHtml(label) + '</option>';
@@ -5192,7 +5191,7 @@ function convertPaymentAmount(amount, fromCurrency, toCurrency) {
   return Number.isSafeInteger(convertedMinor) ? convertedMinor / paymentCurrencyScale(toCurrency) : null;
 }
 function salePaymentLineMarkup(index, { amount = "", method = "cash", currency = "", autoAmount = false } = {}) {
-  const defaultCurrency = currency || currentSaleTotalAndCurrency().currency || data.currencySettings?.baseCurrency || data.settings?.primaryCurrency || "NIO";
+  const defaultCurrency = currency || "";
   return '<fieldset class="sale-payment-row" data-sale-payment-line data-auto-amount="' + (autoAmount ? "true" : "false") + '">' +
     '<legend>Pago ' + index + '</legend><div class="sale-payment-row-fields">' +
     '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="' + escapeHtml(amount) + '" data-sale-payment-amount></label>' +
@@ -5334,7 +5333,7 @@ function initializeSaleInitialPaymentRows() {
   });
 }
 function creditPaymentLineMarkup(index, method = "cash", currency = "") {
-  const defaultCurrency = currency || data.settings?.primaryCurrency || data.currencySettings?.baseCurrency || "NIO";
+  const defaultCurrency = currency || "";
   return '<fieldset class="sale-payment-row" data-credit-payment-line>' +
     '<legend>Pago ' + index + '</legend><div class="sale-payment-row-fields">' +
     '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="" data-credit-payment-amount></label>' +
