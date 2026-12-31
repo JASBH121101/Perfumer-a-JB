@@ -11,8 +11,8 @@ test("Block 4 responsive overrides load after the base Admin stylesheet", () => 
   assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261214-product-photo-roles-v1"));
 });
 
-test("Block 4 preserves fourteen Admin routes and the established physical panels and drawer cache contract", () => {
-  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) {
+test("Block 4 preserves sixteen Admin routes and the established physical panels and drawer cache contract", () => {
+  for (const route of ["home","catalog","organization","promotions","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) {
     assert.match(html, new RegExp('data-admin-nav="' + route + '"'));
   }
   for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings","creative"]) {
