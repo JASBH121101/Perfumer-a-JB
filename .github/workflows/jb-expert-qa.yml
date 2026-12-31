@@ -549,7 +549,6 @@ jobs:
 
       - name: Prueba funcional Admin — configuración de tienda sintética (PR)
         id: audit_admin_storefront_settings
-        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_storefront_settings == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -563,7 +562,6 @@ jobs:
 
       - name: Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)
         id: audit_admin_mobile_functional
-        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_mobile_functional == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -591,7 +589,6 @@ jobs:
 
       - name: Auditoría funcional del catálogo, configuraciones y contactos (PR)
         id: audit_admin_catalog_settings
-        continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_catalog_settings == 'true'
         env:
           TARGET_URL: http://127.0.0.1:8787/
@@ -855,37 +852,37 @@ jobs:
         if: always() && steps.source.outputs.found == 'true'
         env:
           AUDIT_OUTCOMES: |
-            contract_tests=${{ steps.contract_tests.conclusion || 'skipped' }}
-            worker_dry_run=${{ steps.worker_dry_run.conclusion || 'skipped' }}
-            project_audit=${{ steps.project_audit.conclusion || 'skipped' }}
-            prepare_performance_baseline=${{ steps.prepare_performance_baseline.conclusion || 'skipped' }}
-            install_audit_chromium=${{ steps.install_audit_chromium.conclusion || 'skipped' }}
-            start_performance_previews=${{ steps.start_performance_previews.conclusion || 'skipped' }}
-            performance_comparison=${{ steps.performance_comparison.conclusion || 'skipped' }}
-            stop_performance_previews=${{ steps.stop_performance_previews.conclusion || 'skipped' }}
-            start_pr_preview=${{ steps.start_pr_preview.conclusion || 'skipped' }}
-            audit_hero_centering=${{ steps.audit_hero_centering.conclusion || 'skipped' }}
-            audit_studio_compositions=${{ steps.audit_studio_compositions.conclusion || 'skipped' }}
-            audit_storefront_browser=${{ steps.audit_storefront_browser.conclusion || 'skipped' }}
-            audit_storefront_hero=${{ steps.audit_storefront_hero.conclusion || 'skipped' }}
-            audit_admin_browser=${{ steps.audit_admin_browser.conclusion || 'skipped' }}
-            audit_admin_responsive=${{ steps.audit_admin_responsive.conclusion || 'skipped' }}
-            audit_admin_navigation=${{ steps.audit_admin_navigation.conclusion || 'skipped' }}
-            audit_admin_pwa=${{ steps.audit_admin_pwa.conclusion || 'skipped' }}
-            audit_admin_storefront_settings=${{ steps.audit_admin_storefront_settings.conclusion || 'skipped' }}
-            audit_admin_mobile_functional=${{ steps.audit_admin_mobile_functional.conclusion || 'skipped' }}
-            audit_storefront_variants=${{ steps.audit_storefront_variants.conclusion || 'skipped' }}
-            audit_admin_catalog_settings=${{ steps.audit_admin_catalog_settings.conclusion || 'skipped' }}
-            audit_catalog_navigation=${{ steps.audit_catalog_navigation.conclusion || 'skipped' }}
-            audit_product_image_viewer=${{ steps.audit_product_image_viewer.conclusion || 'skipped' }}
-            audit_public_advisor_focus=${{ steps.audit_public_advisor_focus.conclusion || 'skipped' }}
-            audit_public_commercial_flow=${{ steps.audit_public_commercial_flow.conclusion || 'skipped' }}
-            audit_full_browser=${{ steps.audit_full_browser.conclusion || 'skipped' }}
-            stop_pr_preview=${{ steps.stop_pr_preview.conclusion || 'skipped' }}
-            audit_remote_browser=${{ steps.audit_remote_browser.conclusion || 'skipped' }}
-            prepare_pc_desktop_engine=${{ steps.prepare_pc_desktop_engine.conclusion || 'skipped' }}
-            audit_pc_desktop_visual=${{ steps.audit_pc_desktop_visual.conclusion || 'skipped' }}
-            project_audit_gate=${{ steps.project_audit_gate.conclusion || 'skipped' }}
+            contract_tests=${{ steps.contract_tests.outcome || 'skipped' }}
+            worker_dry_run=${{ steps.worker_dry_run.outcome || 'skipped' }}
+            project_audit=${{ steps.project_audit.outcome || 'skipped' }}
+            prepare_performance_baseline=${{ steps.prepare_performance_baseline.outcome || 'skipped' }}
+            install_audit_chromium=${{ steps.install_audit_chromium.outcome || 'skipped' }}
+            start_performance_previews=${{ steps.start_performance_previews.outcome || 'skipped' }}
+            performance_comparison=${{ steps.performance_comparison.outcome || 'skipped' }}
+            stop_performance_previews=${{ steps.stop_performance_previews.outcome || 'skipped' }}
+            start_pr_preview=${{ steps.start_pr_preview.outcome || 'skipped' }}
+            audit_hero_centering=${{ steps.audit_hero_centering.outcome || 'skipped' }}
+            audit_studio_compositions=${{ steps.audit_studio_compositions.outcome || 'skipped' }}
+            audit_storefront_browser=${{ steps.audit_storefront_browser.outcome || 'skipped' }}
+            audit_storefront_hero=${{ steps.audit_storefront_hero.outcome || 'skipped' }}
+            audit_admin_browser=${{ steps.audit_admin_browser.outcome || 'skipped' }}
+            audit_admin_responsive=${{ steps.audit_admin_responsive.outcome || 'skipped' }}
+            audit_admin_navigation=${{ steps.audit_admin_navigation.outcome || 'skipped' }}
+            audit_admin_pwa=${{ steps.audit_admin_pwa.outcome || 'skipped' }}
+            audit_admin_storefront_settings=${{ steps.audit_admin_storefront_settings.outcome || 'skipped' }}
+            audit_admin_mobile_functional=${{ steps.audit_admin_mobile_functional.outcome || 'skipped' }}
+            audit_storefront_variants=${{ steps.audit_storefront_variants.outcome || 'skipped' }}
+            audit_admin_catalog_settings=${{ steps.audit_admin_catalog_settings.outcome || 'skipped' }}
+            audit_catalog_navigation=${{ steps.audit_catalog_navigation.outcome || 'skipped' }}
+            audit_product_image_viewer=${{ steps.audit_product_image_viewer.outcome || 'skipped' }}
+            audit_public_advisor_focus=${{ steps.audit_public_advisor_focus.outcome || 'skipped' }}
+            audit_public_commercial_flow=${{ steps.audit_public_commercial_flow.outcome || 'skipped' }}
+            audit_full_browser=${{ steps.audit_full_browser.outcome || 'skipped' }}
+            stop_pr_preview=${{ steps.stop_pr_preview.outcome || 'skipped' }}
+            audit_remote_browser=${{ steps.audit_remote_browser.outcome || 'skipped' }}
+            prepare_pc_desktop_engine=${{ steps.prepare_pc_desktop_engine.outcome || 'skipped' }}
+            audit_pc_desktop_visual=${{ steps.audit_pc_desktop_visual.outcome || 'skipped' }}
+            project_audit_gate=${{ steps.project_audit_gate.outcome || 'skipped' }}
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
