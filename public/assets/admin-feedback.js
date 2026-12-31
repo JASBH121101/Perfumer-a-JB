@@ -17,7 +17,7 @@ const ADMIN_FEEDBACK_OPERATION_LABELS = Object.freeze({
 export function classifyAdminFeedback(value, errorFlag = false) {
   const text = String(value || "").trim().toLocaleLowerCase("es");
   if (!text) return null;
-  if (errorFlag || /\b(error|fall[oó]|no se pudo|no pudo|no se confirm[oó]|no confirm[oó]|no encontramos|inv[aá]lid|no disponible|no autorizado|expir[oó]|rechazad[oa])\b/u.test(text)) {
+  if (errorFlag || /(?:^|[^a-z0-9_])(?:error|fall(?:o|ó)|no se pudo|no pudo|no se confirm(?:o|ó)|no confirm(?:o|ó)|no encontramos|inv[aá]lid\\w*|no disponible|no autorizado|expir(?:o|ó)|rechazad[oa])(?=$|[^a-z0-9_])/iu.test(text)) {
     return "error";
   }
   if (/\b(cancelad[oa]|cancelaci[oó]n|no se modific[oó]|no se registr[oó]|sin cambios)\b/u.test(text)) return "info";
@@ -46,7 +46,7 @@ export function getAdminOperationLabel(formId, submitterText = "") {
 }
 
 function isCancellationMessage(text) {
-  return /\b(cancelad[oa]|cancelaci[oó]n|no se modific[oó]|no se registr[oó])\b/iu.test(String(text || ""));
+  return /(?:^|[^a-z0-9_])(?:cancelad[oa]|cancelaci[oó]n|no se modific(?:o|ó)|no se registr(?:o|ó))(?=$|[^a-z0-9_])/iu.test(String(text || ""));
 }
 
 function initializeAdminFeedback() {
