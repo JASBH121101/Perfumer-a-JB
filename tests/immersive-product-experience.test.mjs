@@ -8,6 +8,7 @@ const scenes = await readFile(new URL("../public/assets/aromatic-visual-scenes.c
 const detailPage = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 const carousel = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.mjs", import.meta.url), "utf8");
 const carouselCss = await readFile(new URL("../public/assets/storefront-immersive-fragrance-explorer.css", import.meta.url), "utf8");
+const carouselBackdropCss = await readFile(new URL("../public/assets/storefront-carousel-photo-backdrop.css", import.meta.url), "utf8");
 
 test("immersive product-detail stylesheet loads after the global storefront theme", () => {
   const globalTheme = html.indexOf("catalog-global-theme.css");
@@ -73,4 +74,16 @@ test("bottle images in the carousel are keyboard-accessible full-screen viewer t
   assert.match(carousel, /suppressImageClickUntil/u);
   assert.match(carousel, /closest\("\.maison-hero-slide__image-trigger"\)/u);
   assert.match(carouselCss, /cursor:\s*zoom-in/u);
+});
+
+test("the fragrance carousel fills the photo stage with a soft copy of the bottle image without obscuring the portrait", () => {
+  assert.ok(html.indexOf("storefront-carousel-photo-backdrop.css") > html.indexOf("storefront-immersive-fragrance-explorer.css"));
+  assert.match(carousel, /case "maison-hero-slide__backdrop"/u);
+  assert.match(carousel, /backdrop\.src = imageUrl/u);
+  assert.match(carousel, /backdrop\.alt = ""/u);
+  assert.match(carousel, /media\.append\(backdrop, glow, imageTrigger, signature\)/u);
+  assert.match(carouselBackdropCss, /object-fit:\s*cover/u);
+  assert.match(carouselBackdropCss, /filter:\s*blur\(34px\) brightness\(\.42\) saturate\(\.86\)/u);
+  assert.match(carouselBackdropCss, /pointer-events:\s*none/u);
+  assert.match(carouselBackdropCss, /\.maison-hero-slide__image-trigger\s*\{[^}]*z-index:\s*2/u);
 });
