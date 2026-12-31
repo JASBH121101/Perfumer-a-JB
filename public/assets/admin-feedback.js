@@ -94,6 +94,16 @@ function initializeAdminFeedback() {
     toastRecords.delete(record);
   };
 
+  const scheduleToastExpiry = record => {
+    if (record.timer) clearTimeout(record.timer);
+    record.element.classList.remove("admin-feedback-toast--leaving");
+    record.timer = setTimeout(() => {
+      if (record.removed) return;
+      record.element.classList.add("admin-feedback-toast--leaving");
+      record.timer = setTimeout(() => removeToast(record), 240);
+    }, 4500);
+  };
+
   const makeToast = (type, title, detail = "", persistent = false) => {
     const element = document.createElement("article");
     element.className = "admin-feedback-toast";
@@ -136,9 +146,7 @@ function initializeAdminFeedback() {
       if (!oldest) break;
       removeToast(oldest);
     }
-    if (!persistent && type !== "loading") {
-      record.timer = setTimeout(() => removeToast(record), type === "error" ? 9000 : 5600);
-    }
+    if (!persistent && type !== "loading") scheduleToastExpiry(record);
     return record;
   };
 
@@ -154,6 +162,7 @@ function initializeAdminFeedback() {
     record.description.textContent = String(detail || "");
     record.description.hidden = !record.description.textContent;
     const dismiss = record.element.querySelector(".admin-feedback-toast-dismiss");
+    record.element.classList.remove("admin-feedback-toast--leaving");
     if (type === "loading") {
       dismiss?.remove();
       if (record.timer) clearTimeout(record.timer);
@@ -167,10 +176,7 @@ function initializeAdminFeedback() {
       button.addEventListener("click", () => removeToast(record));
       record.element.append(button);
     }
-    if (!persistent && type !== "loading") {
-      if (record.timer) clearTimeout(record.timer);
-      record.timer = setTimeout(() => removeToast(record), type === "error" ? 9000 : 5600);
-    }
+    if (!persistent && type !== "loading") scheduleToastExpiry(record);
     return record;
   };
 
@@ -273,6 +279,8 @@ function initializeAdminFeedback() {
 
   const inspectMessageNode = node => {
     if (!(node instanceof HTMLElement)) return;
+    // Messages inside collapsed/hidden panels remain local; they must not interrupt the active screen.
+    if (node.closest("[hidden]")) return;
     if (!node.matches(".form-message, #admin-message")) return;
     const text = (node.textContent || "").trim();
     if (!text) return;
