@@ -59,6 +59,20 @@ function initializeAdminNavigation() {
       if (icon) icon.textContent = shouldCollapse ? "☰" : "×";
       if (label) label.textContent = shouldCollapse ? "Menú" : "Contraer";
     }
+    navigationControls.forEach(button => {
+      const navLabel = button.querySelector("strong")?.textContent?.trim() || button.textContent.trim();
+      if (shouldCollapse) {
+        if (button.dataset.adminExpandedTitle === undefined) {
+          button.dataset.adminExpandedTitle = button.getAttribute("title") || "";
+        }
+        button.title = navLabel;
+      } else if (button.dataset.adminExpandedTitle !== undefined) {
+        const originalTitle = button.dataset.adminExpandedTitle;
+        if (originalTitle) button.title = originalTitle;
+        else button.removeAttribute("title");
+        delete button.dataset.adminExpandedTitle;
+      }
+    });
     if (!mobileDrawer.matches) {
       try { window.localStorage.setItem(desktopSidebarStorageKey, shouldCollapse ? "1" : "0"); } catch {}
     }
