@@ -57,3 +57,11 @@ test("Sale registration rejects overpayment and incomplete cash collection befor
   assert.match(admin, /!overpaid/u);
   assert.match(admin, /Math\.abs\(balance\) < 0\.005/u);
 });
+
+
+test("Currency selectors for received sale and credit payments start with an explicit choice", () => {
+  assert.match(admin, /function paymentCurrencyOptions\(selected = ""\)/u);
+  assert.match(admin, /return '<option value="">Elegir opción<\\/option>' \+ enabledTenderCurrencies\(\)/u);
+  assert.match(admin, /const defaultCurrency = currency \|\| ""/u);
+  assert.match(html, /id="bank-account-currency" required><option value="">Elegir opción<\\/option>/u);
+});
