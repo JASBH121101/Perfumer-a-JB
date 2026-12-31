@@ -152,3 +152,17 @@ test("The PWA shell rotates, precaches the watchdog and leaves the login control
   assert.ok(worker.includes('"/assets/admin-passkeys.js"'));
   assert.ok(worker.includes('await cache.delete("/assets/runtime-config.js")'));
 });
+
+
+test("Manual passkey refresh is queued after a quiet startup request", async () => {
+  const [passkeys, audit] = await Promise.all([
+    read("../public/assets/admin-passkeys.js"),
+    read("../scripts/audit-admin-mobile-functional.mjs"),
+  ]);
+  assert.match(passkeys, /let loadingListPromise = null;/u);
+  assert.match(passkeys, /while \(loadingListPromise\) \{[\s\S]*?await pendingRequest;[\s\S]*?if \(quiet\) return;/u);
+  assert.match(passkeys, /if \(loadingListPromise === requestPromise\) loadingListPromise = null;/u);
+  assert.match(audit, /page\.waitForRequest\(request=>\{/u);
+  assert.match(audit, /response\.request\(\)===passkeyRefreshRequest/u);
+  assert.match(audit, /Llaves de acceso actualizadas/u);
+});
