@@ -18,7 +18,7 @@ export function classifyAdminFeedback(value, errorFlag = false) {
   const text = String(value || "").trim().toLocaleLowerCase("es");
   if (!text) return null;
   const errorTerms = [
-    "error", "falló", "fallo", "no se pudo", "no pudo",
+    "error", "falló", "fallo", "no se pudo", "no pudo", "no se completó", "no se completo",
     "no se confirmó", "no confirmó", "no se confirmo", "no confirmo",
     "no encontramos", "inválid", "invalido", "invalida",
     "no disponible", "no autorizado", "expiró", "expiró", "rechazado", "rechazada",
@@ -31,7 +31,7 @@ export function classifyAdminFeedback(value, errorFlag = false) {
   ];
   if (cancellationTerms.some(term => text.includes(term))) return "info";
 
-  if (/\b(guardad[oa]|registrad[oa]|actualizad[oa]|eliminad[oa]|cread[oa]|publicad[oa]|aplicad[oa]|recibid[oa]|confirmad[oa]|liquidada|completad[oa]|restaurad[oa]|activad[oa]|desactivad[oa]|vinculad[oa])\b/u.test(text)) {
+  if (/\b(guardad[oa]|registrad[oa]|actualizad[oa]|eliminad[oa]|cread[oa]|publicad[oa]|recibid[oa]|confirmad[oa]|liquidada|completad[oa]|restaurad[oa]|activad[oa]|desactivad[oa]|vinculad[oa])\b/u.test(text)) {
     return "success";
   }
   if (/\b(guardando|registrando|actualizando|eliminando|creando|publicando|aplicando|subiendo|preparando|confirmando|procesando|revisando|enviando|sincronizando)\b/u.test(text)) {
