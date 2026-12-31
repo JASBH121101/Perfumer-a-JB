@@ -189,6 +189,7 @@ function initializeAdminNavigation() {
     if (mobileDrawer.matches) {
       if (document.body.classList.contains("admin-nav-open")) closeDrawer();
       setDesktopCollapsed(false);
+      setDrawerState(false);
       if (menuToggle) menuToggle.hidden = false;
     } else {
       if (document.body.classList.contains("admin-nav-open")) closeDrawer();
