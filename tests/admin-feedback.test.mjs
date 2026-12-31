@@ -72,3 +72,10 @@ test("feedback is fixed to the viewport and does not depend on page scroll", () 
   assert.match(feedbackCss, /admin-feedback-pending::after/u);
   assert.match(feedbackCss, /prefers-reduced-motion:reduce/u);
 });
+
+test("a local image preview change is not announced as a saved operation", () => {
+  assert.equal(
+    classifyAdminFeedback("Fondo aplicado a la vista previa. Se subirá como una fotografía nueva al guardar; la original quedará conservada en R2."),
+    "info",
+  );
+});
