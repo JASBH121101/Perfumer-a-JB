@@ -22,6 +22,8 @@ const themes=["light","dark"];
 const routes=[
   {key:"home",panel:"home",owner:"home"},
   {key:"catalog",panel:"catalog",owner:"catalog"},
+  {key:"organization",panel:"organization",owner:"organization"},
+  {key:"promotions",panel:"promotions",owner:"promotions"},
   {key:"purchases",panel:"catalog",owner:"catalog"},
   {key:"inventory",panel:"home",owner:"home"},
   {key:"sales",panel:"sales",owner:"sales"},

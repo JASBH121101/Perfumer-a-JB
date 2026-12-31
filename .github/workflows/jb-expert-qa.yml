@@ -507,7 +507,7 @@ jobs:
             --output=.jb-expert-qa/reports/admin-browser-audit.json
           test -s .jb-expert-qa/reports/admin-browser-audit.json
 
-      - name: Matriz responsive de las catorce rutas Admin (PR)
+      - name: Matriz responsive de las dieciséis rutas Admin (PR)
         id: audit_admin_responsive
         continue-on-error: true
         if: steps.qa_scope.outputs.run_admin_responsive == 'true'

@@ -8,9 +8,9 @@ const styles = [
   await readFile(new URL("../public/assets/admin-mobile-pwa-navigation.css", import.meta.url), "utf8"),
 ].join("\n");
 const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
-const routes = ["home", "catalog", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"];
+const routes = ["home", "catalog", "organization", "promotions", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"];
 
-test("Fixed Admin navigation exposes fourteen logical routes grouped in two compact sections", () => {
+test("Fixed Admin navigation exposes sixteen logical routes grouped in compact sections", () => {
   const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const navEnd = html.indexOf("</nav>", navStart);
   assert.ok(navStart >= 0 && navEnd > navStart);
@@ -19,7 +19,7 @@ test("Fixed Admin navigation exposes fourteen logical routes grouped in two comp
     assert.match(navMarkup, new RegExp(`data-admin-nav="${route}"`), "route " + route);
     assert.match(navMarkup, new RegExp(`id="admin-nav-${route === "finance" ? "expenses" : route}"`), "control id for " + route);
   }
-  for (const panel of ["home","sales","orders","catalog","credits","expenses","pdf","settings","creative"]) {
+  for (const panel of ["home","sales","orders","catalog","organization","promotions","credits","expenses","pdf","settings","creative"]) {
     assert.match(html, new RegExp(`data-admin-panel="${panel}"`), "physical panel " + panel);
   }
   assert.match(navMarkup, /aria-label="Secciones de administración"/);
