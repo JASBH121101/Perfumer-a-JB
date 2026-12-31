@@ -51,7 +51,9 @@ function discountLabel(item) {
 function syncTargetOptions(selected = "") {
   const type = $("#promotion-target-type").value, select = $("#promotion-target-id");
   const entries = type === "category" ? state.categories.filter(item => item.isActive !== false) : state.products;
-  select.replaceChildren(new Option("Seleccionar…",""));
+  const emptyLabel = type === "category" ? "No hay categorías activas" : "No hay productos disponibles";
+  select.replaceChildren(new Option(entries.length ? "Seleccionar…" : emptyLabel, ""));
+  select.disabled = entries.length === 0;
   entries.forEach(item => select.add(new Option(item.name,String(item.id))));
   if (entries.some(item => String(item.id) === String(selected))) select.value = String(selected);
 }
