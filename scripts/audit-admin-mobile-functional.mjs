@@ -2116,13 +2116,18 @@ await context.addInitScript(()=>{
   check("Security audit refresh button reloads read-only synthetic events and backup references");
   await openOperationView("security","account");
   await page.locator("#admin-passkey-refresh").waitFor({state:"visible",timeout:8000});
-  const passkeyRefreshResponse=page.waitForResponse(response=>{
-    const url=new URL(response.url());
-    return url.pathname==="/api/auth/passkeys"&&response.request().method()==="GET"&&response.status()===200;
+  const passkeyRefreshRequestPromise=page.waitForRequest(request=>{
+    const url=new URL(request.url());
+    return url.pathname==="/api/auth/passkeys"&&request.method()==="GET";
   },{timeout:10000});
   await page.locator("#admin-passkey-refresh").click();
-  await passkeyRefreshResponse;
-  assert.match(await page.locator("#admin-passkeys-message").innerText(),/Llaves de acceso actualizadas/u);
+  const passkeyRefreshRequest=await passkeyRefreshRequestPromise;
+  await page.waitForResponse(response=>
+    response.request()===passkeyRefreshRequest&&response.status()===200,
+  {timeout:10000});
+  await page.waitForFunction(()=>/Llaves de acceso actualizadas/u.test(
+    document.querySelector("#admin-passkeys-message")?.textContent||"",
+  ),null,{timeout:5000});
   check("Passkey refresh button reloads the empty local credential list without invoking WebAuthn registration");
   await navigateModule("settings");
   await openOperationView("settings","data");
