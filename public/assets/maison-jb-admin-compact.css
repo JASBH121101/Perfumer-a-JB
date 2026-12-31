@@ -588,3 +588,14 @@
     grid-area: actions;
   }
 }
+
+
+/* Keep catalog filters in normal flow on phones: sticky controls must not cover actions. */
+@media (max-width: 767px) {
+  #admin-panel-catalog .product-list-toolbar--compact {
+    position: static !important;
+    top: auto;
+    z-index: auto;
+    backdrop-filter: none;
+  }
+}
