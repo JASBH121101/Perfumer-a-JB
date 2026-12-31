@@ -112,15 +112,17 @@ export function applyProductPromotions(products, promotions, { categories = [], 
       const currency = String(item.currency ?? item.currencyCode ?? "").trim().toUpperCase();
       const regularAmount = Number(item.amount);
       if (!currency || !Number.isFinite(regularAmount) || regularAmount <= 0) return [];
-      let amount = selected.discountType === "percentage"
+      const matchesCurrency = selected.discountType !== "fixed_price" || selected.currencyCode === currency;
+      const amount = selected.discountType === "percentage"
         ? Math.round(regularAmount * (1 - selected.discountValue / 100) * 100) / 100
-        : selected.currencyCode === currency ? selected.discountValue : regularAmount;
-      if (!Number.isFinite(amount) || amount <= 0 || amount >= regularAmount) return [];
+        : matchesCurrency ? selected.discountValue : regularAmount;
+      if (!Number.isFinite(amount) || amount <= 0) return [];
+      if (matchesCurrency && amount >= regularAmount) return [];
       const savings = Math.round((regularAmount - amount) * 100) / 100;
-      const percentage = Math.round(savings / regularAmount * 1000) / 10;
-      return [{ currency, regularAmount, amount, savings, percentage }];
+      const percentage = savings > 0 ? Math.round(savings / regularAmount * 1000) / 10 : 0;
+      return [{ currency, regularAmount, amount, savings, percentage, discounted: savings > 0 }];
     });
-    if (!prices.length) return product;
+    if (!prices.some(item => item.discounted)) return product;
     return {
       ...product,
       promotion: {
