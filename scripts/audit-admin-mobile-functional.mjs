@@ -1710,9 +1710,11 @@ await context.addInitScript(()=>{
   const initialPaymentHistory=await page.locator("#credit-payment-history").innerText();
   assert.match(initialPaymentHistory,/Prima inicial/u,"Payment history must include the original down payment; history state: "+initialPaymentHistory);
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("60");
+  await page.locator("#credit-payment-rows [data-credit-payment-currency]").nth(0).selectOption("NIO");
   await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(0).selectOption("cash");
   await page.locator("#add-credit-payment-line").click();
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(1).fill("40");
+  await page.locator("#credit-payment-rows [data-credit-payment-currency]").nth(1).selectOption("NIO");
   await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(1).selectOption("transfer");
   await page.locator("#credit-payment-rows [data-credit-bank-account]").waitFor();
   await page.locator("#credit-payment-rows [data-credit-bank-account]").selectOption("qa-bank-nio-a");
