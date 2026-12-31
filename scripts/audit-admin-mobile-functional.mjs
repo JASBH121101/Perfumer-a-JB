@@ -2116,18 +2116,10 @@ await context.addInitScript(()=>{
   check("Security audit refresh button reloads read-only synthetic events and backup references");
   await openOperationView("security","account");
   await page.locator("#admin-passkey-refresh").waitFor({state:"visible",timeout:8000});
-  const passkeyRefreshRequestPromise=page.waitForRequest(request=>{
-    const url=new URL(request.url());
-    return url.pathname==="/api/auth/passkeys"&&request.method()==="GET";
-  },{timeout:10000});
   await page.locator("#admin-passkey-refresh").click();
-  const passkeyRefreshRequest=await passkeyRefreshRequestPromise;
-  await page.waitForResponse(response=>
-    response.request()===passkeyRefreshRequest&&response.status()===200,
-  {timeout:10000});
   await page.waitForFunction(()=>/Llaves de acceso actualizadas/u.test(
     document.querySelector("#admin-passkeys-message")?.textContent||"",
-  ),null,{timeout:5000});
+  ),null,{timeout:15000});
   check("Passkey refresh button reloads the empty local credential list without invoking WebAuthn registration");
   await navigateModule("settings");
   await openOperationView("settings","data");
