@@ -511,3 +511,23 @@
 #catalog-products-view .admin-layout{grid-template-columns:minmax(0,1fr)}
 #catalog-products-view .product-catalog-admin-card{min-width:0}
 #admin-panel-organization>.admin-card,#admin-panel-promotions>.admin-card{width:100%}
+
+.product-row-details{margin-top:4px;font-size:.78rem}
+.product-row-details>summary{width:max-content;cursor:pointer;color:var(--muted,#aaa);text-decoration:underline;text-underline-offset:2px}
+.product-row-details__values{display:grid;gap:4px;margin-top:6px;color:var(--muted,#b8b0a3)}
+.product-list-copy .product-list-type{color:#d7c49b}
+@media(max-width:700px){
+  #admin-panel-catalog .products-table-wrap tbody tr{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    grid-template-areas:"product price" "stock status" "actions actions"!important;
+    gap:8px!important;align-items:start!important;
+  }
+  #admin-panel-catalog .products-table-wrap tbody td:first-child{grid-area:product;min-width:0}
+  #admin-panel-catalog .products-table-wrap tbody td:nth-child(2){grid-area:price}
+  #admin-panel-catalog .products-table-wrap tbody td:nth-child(3){grid-area:stock}
+  #admin-panel-catalog .products-table-wrap tbody td:nth-child(4){grid-area:status}
+  #admin-panel-catalog .products-table-wrap tbody td:last-child{grid-area:actions}
+  #admin-panel-catalog .products-table-wrap tbody td::before{content:none!important}
+  #admin-panel-catalog .product-row-details__values{font-size:.76rem}
+}
