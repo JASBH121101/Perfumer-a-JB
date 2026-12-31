@@ -717,7 +717,7 @@ await context.addInitScript(()=>{
       return navigation?.dataset.initialized==="true"&&(isVisible(menuToggle)||desktopNavigationVisible);
     },null,{timeout:10000});
     if(!(await toggle.isVisible()))return;
-    if(await toggle.getAttribute("aria-expanded")!=="true"){
+    if(!await page.locator("body").evaluate(node=>node.classList.contains("admin-nav-open"))){
       await verifyButton(toggle,async()=>await page.waitForFunction(()=>{
         const navigation=document.querySelector(".admin-nav");
         return document.body.classList.contains("admin-nav-open")&&
