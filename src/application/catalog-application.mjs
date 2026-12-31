@@ -3,6 +3,7 @@ import { normalizeProductTemplateDefinition } from "../domain/product-template-r
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 import { CATALOG_DEPARTMENTS } from "../domain/catalog-departments.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
+import { applyProductPromotions, normalizeProductPromotions } from "../domain/product-promotions.mjs";
 import { buildFragranceAdvice, buildSimilarFragranceAlternatives } from "../advisor/fragrance/advisor.mjs";
 import { buildCatalogCollectionIndex, resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
 import {
@@ -1012,6 +1013,19 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.listCategories();
     },
 
+    async listProductPromotions() {
+      const settings = await repository.getCatalogSettings();
+      return settings.productPromotions ?? [];
+    },
+
+    async saveProductPromotions(input) {
+      if (typeof repository.saveProductPromotions !== "function") {
+        throw new Error("Product promotion persistence is not available in this repository");
+      }
+      const normalized = normalizeProductPromotions(input);
+      return repository.saveProductPromotions(normalized);
+    },
+
     async createCategory(input) {
       return createAdminCategory({ repository, input, idFactory });
     },
@@ -1132,6 +1146,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           locale,
           productTemplates,
         })).filter(Boolean).map(({ contacts: _contacts, ...product }) => product);
+        const promotedProducts = applyProductPromotions(projectedProducts, settings.productPromotions, { categories, now: currentTime });
         const storefront = resolvePublicStorefrontSettings(settings.storefront, currentTime);
         let heroProducts = [];
         if (storefront.heroCarousel.enabled && typeof repository.getPublicProductsByIds === "function") {
@@ -1152,7 +1167,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           productTemplates,
         });
         return {
-          products: projectedProducts,
+          products: promotedProducts,
           total: page.total,
           page: page.page,
           pageSize: page.pageSize,
@@ -1227,6 +1242,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       });
       return {
         ...catalog,
+        products: applyProductPromotions(catalog.products, settings.productPromotions, { categories, now: currentTime }),
         departments: catalog.departments ?? [],
         selectedDepartment: selectedDepartment?.id ?? "",
         collections: [
@@ -1249,7 +1265,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           repository.getCatalogSettings(),
           typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
         ]);
-        return getPublicProductDetail({
+        const detail = getPublicProductDetail({
           products: product ? [product] : [],
           categories,
           contacts,
@@ -1259,6 +1275,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           locale,
           productTemplates,
         });
+        if (!detail?.product) return detail;
+        return { ...detail, product: applyProductPromotions([detail.product], settings.productPromotions, { categories, now: typeof clock === "function" ? clock() : new Date() })[0] };
       }
       const [products, categories, contacts, fieldDefinitions, settings, productTemplates] = await Promise.all([
         repository.listProducts(),
@@ -1268,7 +1286,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         repository.getCatalogSettings(),
         typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
       ]);
-      return getPublicProductDetail({
+      const detail = getPublicProductDetail({
         products,
         categories,
         contacts,
@@ -1278,6 +1296,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         locale,
         productTemplates,
       });
+      if (!detail?.product) return detail;
+      return { ...detail, product: applyProductPromotions([detail.product], settings.productPromotions, { categories, now: typeof clock === "function" ? clock() : new Date() })[0] };
     },
 
 

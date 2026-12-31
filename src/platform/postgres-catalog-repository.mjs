@@ -4,6 +4,7 @@ import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/
 import { normalizeProductTemplateDefinition } from "../domain/product-template-registry.mjs";
 import { normalizeCatalogDepartmentId } from "../domain/catalog-departments.mjs";
 import { generateCustomerCode } from "../domain/customer-codes.mjs";
+import { normalizeProductPromotions } from "../domain/product-promotions.mjs";
 import { parseJson, asBoolean } from "./postgres-catalog-mappers.mjs";
 import * as catalogOperations from "./postgres-catalog-operations.mjs";
 import * as salesOperations from "./postgres-sales-operations.mjs";
@@ -65,6 +66,12 @@ export class PostgresCatalogRepository {
     } catch {
       // Invalid optional price guidance must not make the public catalogue unavailable.
     }
+    let productPromotions = [];
+    try {
+      productPromotions = normalizeProductPromotions(values.productPromotions ? JSON.parse(values.productPromotions) : []);
+    } catch {
+      // Invalid optional promotions must not make the public catalogue unavailable.
+    }
     let stockLowThreshold = DEFAULT_CATALOG_SETTINGS.stockLowThreshold;
     try {
       stockLowThreshold = normalizeStockLowThreshold(values.stockLowThreshold ?? stockLowThreshold);
@@ -75,6 +82,7 @@ export class PostgresCatalogRepository {
       primaryCurrency: values.primaryCurrency || "USD",
       photosEnabled: values.photosEnabled !== "false",
       stockLowThreshold,
+      productPromotions,
       catalogFacetVisibility: ["auto", "show", "hide"].includes(values.catalogFacetVisibility)
         ? values.catalogFacetVisibility : DEFAULT_CATALOG_SETTINGS.catalogFacetVisibility,
       fragrancePriceRanges,
@@ -82,6 +90,15 @@ export class PostgresCatalogRepository {
       locale: values.locale || "es",
       storefront,
     };
+  }
+
+  async saveProductPromotions(promotions) {
+    const normalized = normalizeProductPromotions(promotions);
+    await this.queryRun(
+      "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
+      ["productPromotions", JSON.stringify(normalized)],
+    );
+    return normalized;
   }
 
   async getCurrencySettings() {
