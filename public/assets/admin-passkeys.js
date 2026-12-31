@@ -16,7 +16,7 @@ const listHost = document.querySelector("#admin-passkeys-list");
 const dashboard = document.querySelector("#dashboard");
 const loginMessage = document.querySelector("#login-message");
 const managementMessage = document.querySelector("#admin-passkeys-message");
-let loadingList = false;
+let loadingListPromise = null;
 let knownPasskeys = [];
 
 function message(node, text, error = false) {
@@ -187,20 +187,39 @@ function renderPasskeys(items) {
 }
 
 async function loadPasskeys({ quiet = false } = {}) {
-  if (!listHost || loadingList) return;
-  loadingList = true;
+  if (!listHost) return;
+
+  // A quiet dashboard bootstrap must never swallow a deliberate refresh tap.
+  // Wait for the active request, then run a fresh request for the explicit action.
+  while (loadingListPromise) {
+    const pendingRequest = loadingListPromise;
+    await pendingRequest;
+    if (quiet) return;
+  }
+
+  const requestPromise = (async () => {
+    try {
+      const result = await api("/api/auth/passkeys");
+      renderPasskeys(result.passkeys);
+      return { ok: true };
+    } catch (error) {
+      if (error.message.includes("No se encontró") || error.message.includes("autenticación")) {
+        renderPasskeys([]);
+        return { ok: false, ignored: true };
+      }
+      return { ok: false, error };
+    }
+  })();
+
+  loadingListPromise = requestPromise;
   try {
-    const result = await api("/api/auth/passkeys");
-    renderPasskeys(result.passkeys);
-    if (!quiet) message(managementMessage, "Llaves de acceso actualizadas.");
-  } catch (error) {
-    if (error.message.includes("No se encontró") || error.message.includes("autenticación")) {
-      renderPasskeys([]);
-    } else if (!quiet) {
-      message(managementMessage, error.message, true);
+    const outcome = await requestPromise;
+    if (!quiet) {
+      if (outcome.ok) message(managementMessage, "Llaves de acceso actualizadas.");
+      else if (outcome.error) message(managementMessage, outcome.error.message, true);
     }
   } finally {
-    loadingList = false;
+    if (loadingListPromise === requestPromise) loadingListPromise = null;
   }
 }
 
