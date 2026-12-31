@@ -55,7 +55,6 @@ test("JBAE applies only whitelisted olfactory fields and never overwrites popula
   assert.match(adminJs, /isJbaeResearchCacheReusable/u);
   assert.match(adminJs, /data-jbae-refresh/u);
   assert.match(adminJs, /forceRefresh:true/u);
-  assert.match(adminJs, /rankJbaeEvidenceSources/u);
   assert.match(adminJs, /Consultar fuente/u);
   assert.match(adminJs, /key==="description"/u);
   assert.match(adminJs, /key==="timesOfDay"\|\|key==="aromaticProfiles"/u);

@@ -4,14 +4,14 @@ import { buildOccasionCarouselSequence } from "./hero-carousel-intelligence.mjs?
 import { normalizeAromaticProfiles } from "./aromatic-profiles.mjs?v=20261217-spanish-taxonomy-v1";
 import { getPrimaryAromaticScene } from "./aromatic-visual-themes.mjs?v=20261214-aromatic-scenes-v1";
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261222-audience-terminology-v1";
-import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261231-unused-code-cleanup-v1";
+import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2&deadcode-cleanup=20261231-v1";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261228-fullscreen-zoom-controls-v2";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261214-card-frame-container-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261215-product-detail-order-layer-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261227-related-photo-framing-v1&portrait-frame=20261222-v1&no-blur=20261222-v1&responsive-images=20261224-v1&multi-whatsapp=20261225-v1&compact-attributes=20261225-v1";
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261231-unused-code-cleanup-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1&deadcode-cleanup=20261231-v1";
 import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-customer-username-auth-v1";
 import {
   buildShopifyCatalogUrl,

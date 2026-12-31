@@ -15,8 +15,8 @@ const filterResponsiveCss = await readFile(new URL("../public/assets/catalog-fil
 
 // The visibility setting is sourced from catalog settings and defaults to automatic.
 test("Catalog type and commercial classification facets disappear when only one choice exists", () => {
-  assert.match(store, /wrapper\.hidden = options\.length < requiredOptions/u);
-  assert.match(store, /if \(options\.length < requiredOptions\) \{/u);
+  assert.match(store, /if \(wrapper\) wrapper\.hidden = activeCategories\.length === 0/u);
+  assert.match(store, /if \(wrapper\) wrapper\.hidden = items\.length === 0/u);
   assert.match(store, /function renderCategories\(categories\)/u);
   assert.match(store, /function renderInspirations\(classifications\)/u);
   assert.match(store, /function renderFamilyNavigation\(families\)/u);

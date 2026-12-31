@@ -33,14 +33,12 @@ test("immersive discovery carousel uses its own responsive stylesheet and contai
   assert.doesNotMatch(immersiveCss, /#inicio\[data-hero-mode="carousel"\]/u);
 });
 
-test("Quick catalogue filters expose only all, Arabic, designer and tag-backed limited-edition choices", async () => {
-  const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.match(store, /allowedSegmentIds = new Set\(\["family:arabe", "family:disenador", "tag:edicion-limitada"\]\)/u);
-  assert.match(store, /const minimumOptions = visibility === "show" \? 1 : visibility === "hide" \? Number\.MAX_SAFE_INTEGER : 1/u);
-  assert.match(store, /id === "family:arabe"/u);
-  assert.match(store, /id === "family:disenador"/u);
-  assert.match(store, /Edición Limitada/u);
-  assert.match(adminHtml, /Usá «Edición Limitada» para incluir el producto en ese filtro público/u);
+test("Current catalogue exposes Arabic, designer and niche values through the active family selector", () => {
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /item\.id === "family:arabe"/u);
+  assert.match(store, /item\.id === "family:disenador"/u);
+  assert.match(store, /item\.id === "family:nicho"/u);
+  assert.doesNotMatch(store, /function renderSegments\(|allowedSegmentIds/u);
 });
 
 test("Occasion discovery uses the existing recommendation sequence in the immersive carousel slot", async () => {

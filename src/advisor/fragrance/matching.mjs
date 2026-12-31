@@ -144,30 +144,7 @@ function scoreCriterion({ key, weight, score, product, fields, evidenceStore, al
     evidenceStatus: evidence.status, evidenceIds: evidence.ids, matched: [...matched],
   };
 }
-) {
-  const raw = product.attributes[field];
-  if (raw === undefined || raw === null) {
-    exclusions.push(key + "_not_verifiable");
-    constraints.push({ key, status: "not_verifiable", value: null, maximum: target });
-    values.push({ key, weight, score: null, status: "not_verifiable", matched: [] });
-    return;
-  }
-  const actual = levels[normalizeText(raw)];
-  const maximum = levels[normalizeText(target)];
-  if (!actual || !maximum) throw new TypeError(key + " must use a supported ordinal level");
-  const evidence = resolveEvidence(product, [field], evidenceStore, allowReported);
-  if (!evidence.eligible) {
-    exclusions.push(key + "_evidence_not_eligible");
-    constraints.push({ key, status: evidence.status, value: raw, maximum: target });
-    values.push({ key, weight, score: null, status: evidence.status, matched: [] });
-    return;
-  }
-  const satisfied = actual <= maximum;
-  constraints.push({ key, status: satisfied ? "satisfied" : "exceeded", value: raw, maximum: target });
-  if (!satisfied) exclusions.push(key + "_above_limit");
-  values.push({ key, weight, score: satisfied ? 100 : 0, status: satisfied ? "scored" : "constraint_failed",
-    evidenceStatus: evidence.status, evidenceIds: evidence.ids, matched: satisfied ? ["within_limit"] : [] });
-}
+
 export function matchFragrances({
   products, preferences = {}, minimumMatchCoverage = 60, evidenceStore = null, evidencePolicy = {},
 } = {}) {
