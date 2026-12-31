@@ -508,3 +508,6 @@
  .promotion-row{align-items:flex-start;flex-direction:column}
  .promotion-row__actions{justify-content:flex-start}
 }
+#catalog-products-view .admin-layout{grid-template-columns:minmax(0,1fr)}
+#catalog-products-view .product-catalog-admin-card{min-width:0}
+#admin-panel-organization>.admin-card,#admin-panel-promotions>.admin-card{width:100%}
