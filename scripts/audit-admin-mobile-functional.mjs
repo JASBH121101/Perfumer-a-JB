@@ -772,7 +772,7 @@ await context.addInitScript(()=>{
   check("Tapping the mobile navigation backdrop closes the drawer and restores ARIA state");
   await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,16,"All sixteen logical Admin routes must be present, including Organization and Promotions");
+  assert.equal(touchTargets.length,16,"All sixteen logical Admin routes must be present");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Mobile drawer position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
