@@ -162,7 +162,7 @@ function initializeAdminNavigation() {
       setDesktopCollapsed(!document.body.classList.contains("admin-nav-collapsed"));
       return;
     }
-    const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+    const isOpen = document.body.classList.contains("admin-nav-open");
     setDrawerState(!isOpen, { focusFirst: !isOpen, returnFocus: isOpen });
   });
   menuBackdrop?.addEventListener("click", () => closeDrawer({ returnFocus: true }));
