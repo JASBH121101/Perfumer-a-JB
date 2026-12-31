@@ -19,7 +19,7 @@ test("Promotions navigation and permission modules invalidate their previous bro
 });
 
 test("Admin PWA shell advances its cache namespace and refreshes all promotion navigation modules", () => {
-  assert.ok(serviceWorker.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v125"'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v126"'));
   for (const asset of [
     "admin-navigation.js",
     "admin-staff-management.js",
