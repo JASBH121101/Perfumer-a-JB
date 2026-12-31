@@ -2646,6 +2646,12 @@ $("#products-table")?.addEventListener("click",event=>{
   if(!control)return;
   control.addEventListener(selector==="#product-search"?"input":"change",renderProducts);
 });
+$("#admin-panel-catalog")?.addEventListener("click",event=>{
+  const closeButton=event.target.closest("[data-close-product-filters]");
+  if(!closeButton)return;
+  const disclosure=closeButton.closest("details.product-advanced-filters");
+  if(disclosure)disclosure.open=false;
+});
 
 function renderCategories() {
   const templateSelect=$("#category-template");

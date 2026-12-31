@@ -599,3 +599,16 @@
     backdrop-filter: none;
   }
 }
+
+
+/* Mobile filter overlay includes an explicit close action, reachable without scrolling to its summary. */
+.product-advanced-filters__close{display:none}
+@media(max-width:700px){
+ .product-advanced-filters__close{
+   display:flex;align-items:center;justify-content:center;
+   grid-column:1/-1;width:100%;min-width:0;min-height:44px;
+   padding:9px 12px;border:1px solid rgba(190,157,91,.32);
+   border-radius:8px;background:#30242A;color:#E6C96F;
+   font-size:12px;font-weight:750;cursor:pointer;
+ }
+}

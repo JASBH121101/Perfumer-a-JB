@@ -1231,7 +1231,11 @@ await context.addInitScript(()=>{
   await page.locator("#product-sort").selectOption("default");
   check("Product catalogue search, stock filters, publication filters and sorting work locally");
   const advancedFilters=page.locator("details.product-advanced-filters");
-  if(await advancedFilters.evaluate(node=>node.open))await advancedFilters.locator(":scope > summary").click();
+  if(await advancedFilters.evaluate(node=>node.open)){
+    const closeFilters=page.locator("[data-close-product-filters]");
+    assert.equal(await closeFilters.isVisible(),true,"Mobile filter panel must expose a visible close action");
+    await closeFilters.click();
+  }
   await page.waitForFunction(()=>document.querySelector("details.product-advanced-filters")?.open===false);
   const unauthorizedCrud=await page.evaluate(async()=>{
     const headers={"Content-Type":"application/json"};

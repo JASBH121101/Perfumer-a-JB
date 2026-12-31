@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorker, catalogSettingsAudit] = await Promise.all([
+const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorker, catalogSettingsAudit, adminJs] = await Promise.all([
   readFile(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-feedback.js", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-feedback.css", import.meta.url), "utf8"),
@@ -11,6 +11,7 @@ const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorke
   readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
   readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
   readFile(new URL("../scripts/audit-admin-catalog-settings.mjs", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8"),
 ]);
 
 test("Mobile product catalogue overrides the later 590px desktop minimum width", () => {
@@ -71,4 +72,11 @@ test("Transient feedback cannot intercept taps outside its close control", () =>
 
 test("Catalog settings audit targets the form message instead of duplicate toast text", () => {
   assert.match(catalogSettingsAudit, /page\.locator\("#catalog-settings-message"\)\.getByText\("Configuración del catálogo guardada\."/u);
+});
+
+test("Mobile product filters expose and wire a close action inside the fixed filter panel", () => {
+  assert.match(html, /data-close-product-filters/u);
+  assert.match(adminCss, /\.product-advanced-filters__close\s*\{/u);
+  assert.match(adminJs, /\$\("#admin-panel-catalog"\)\?\.addEventListener\("click"/u);
+  assert.match(adminJs, /closeButton\.closest\("details\.product-advanced-filters"\)/u);
 });
