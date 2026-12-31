@@ -2717,6 +2717,10 @@ await context.addInitScript(()=>{
   await page.locator("#sale-product").selectOption(creditDuoProductId);
   await page.locator('#sale-form [name="quantity"]').fill("1");
   await page.locator("#add-sale-item").click();
+  const cashTender=page.locator("#sale-initial-payment-rows [data-sale-payment-line]").first();
+  await cashTender.locator("[data-sale-payment-amount]").fill("650");
+  await cashTender.locator("[data-sale-payment-currency]").selectOption("NIO");
+  await page.waitForFunction(()=>document.querySelector("#sale-form button[type=submit]")?.disabled===false,null,{timeout:5000});
   await page.locator("#sale-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"),null,{timeout:10000});
