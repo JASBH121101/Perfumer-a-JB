@@ -704,6 +704,24 @@ await context.addInitScript(()=>{
   const nav=page.locator(".admin-nav");
   const openMobileNavigation=async()=>{
     const toggle=page.locator("#admin-menu-toggle");
+    const isMobileViewport=await page.evaluate(()=>window.matchMedia("(max-width: 900px)").matches);
+    // The audit also switches to a desktop viewport for destructive-control checks.
+    // At desktop widths the sidebar is already present; its toggle collapses the rail
+    // rather than opening a mobile drawer, so verify the desktop navigation surface
+    // and leave the mobile-only drawer assertions to mobile viewports.
+    if(!isMobileViewport){
+      await page.waitForFunction(()=>{
+        const navigation=document.querySelector(".admin-nav");
+        const firstLink=navigation?.querySelector("[data-admin-nav]");
+        if(!navigation||navigation.dataset.initialized!=="true"||!firstLink||firstLink.hidden)return false;
+        const navStyle=getComputedStyle(navigation),navRect=navigation.getBoundingClientRect();
+        const linkStyle=getComputedStyle(firstLink),linkRect=firstLink.getBoundingClientRect();
+        return navigation.getAttribute("aria-hidden")!=="true"&&navStyle.display!=="none"&&
+          navStyle.visibility==="visible"&&navRect.width>0&&navRect.height>0&&
+          linkStyle.display!=="none"&&linkStyle.visibility==="visible"&&linkRect.width>0&&linkRect.height>0;
+      },null,{timeout:10000});
+      return;
+    }
     await page.waitForFunction(()=>{
       const navigation=document.querySelector(".admin-nav");
       const menuToggle=document.querySelector("#admin-menu-toggle");
