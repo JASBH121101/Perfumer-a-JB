@@ -168,8 +168,8 @@ test("Home quick-create and Admin auxiliary refresh controls have real browser a
   assert.match(audit,/Public catalog QR generates an SVG locally/u);
 });
 
-test("Functional audit covers fourteen logical routes, full-page views, forms, PDF and exports", () => {
-  for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
+test("Functional audit covers sixteen logical routes, full-page views, forms, PDF and exports", () => {
+  for (const name of ["home","catalog","organization","promotions","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
@@ -369,12 +369,12 @@ test("Browser audit exercises the dashboard disclosure and local product invento
 });
 
 
-test("Mobile functional navigation explicitly covers fourteen logical Admin routes", () => {
-  assert.ok(audit.includes('assert.equal(touchTargets.length,14,"All fourteen logical Admin routes must be present")'));
-  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
+test("Mobile functional navigation explicitly covers sixteen logical Admin routes", () => {
+  assert.ok(audit.includes('assert.equal(touchTargets.length,16,"All sixteen logical Admin routes must be present")'));
+  for (const route of ["home","catalog","organization","promotions","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) {
     assert.ok(audit.includes(route), "Mobile functional audit covers " + route);
   }
-  assert.ok(audit.includes("All fourteen logical routes navigate and expose the active ARIA state"));
+  assert.ok(audit.includes("All sixteen logical routes navigate and expose the active ARIA state"));
 });
 
 
@@ -653,8 +653,8 @@ test("Home quick-create and Admin auxiliary refresh controls have real browser a
   assert.match(audit,/Public catalog QR generates an SVG locally/u);
 });
 
-test("Functional audit covers fourteen logical routes, full-page product editor, forms, PDF and exports", () => {
-  for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
+test("Functional audit covers sixteen logical routes, full-page product editor, forms, PDF and exports", () => {
+  for (const name of ["home","catalog","organization","promotions","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
@@ -850,12 +850,12 @@ test("Browser audit exercises the dashboard disclosure and local product invento
 });
 
 
-test("Mobile functional navigation explicitly covers fourteen logical Admin routes", () => {
-  assert.ok(audit.includes('assert.equal(touchTargets.length,14,"All fourteen logical Admin routes must be present")'));
-  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
+test("Mobile functional navigation explicitly covers sixteen logical Admin routes", () => {
+  assert.ok(audit.includes('assert.equal(touchTargets.length,16,"All sixteen logical Admin routes must be present")'));
+  for (const route of ["home","catalog","organization","promotions","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) {
     assert.ok(audit.includes(route), "Mobile functional audit covers " + route);
   }
-  assert.ok(audit.includes("All fourteen logical routes navigate and expose the active ARIA state"));
+  assert.ok(audit.includes("All sixteen logical routes navigate and expose the active ARIA state"));
 });
 
 
@@ -1127,8 +1127,8 @@ test("Home quick-create and Admin auxiliary refresh controls have real browser a
   assert.match(audit,/Public catalog QR generates an SVG locally/u);
 });
 
-test("Functional audit covers fourteen logical routes, full-page product editor, forms, PDF and exports", () => {
-  for (const name of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
+test("Functional audit covers sixteen logical routes, full-page product editor, forms, PDF and exports", () => {
+  for (const name of ["home","catalog","organization","promotions","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
@@ -1324,12 +1324,12 @@ test("Browser audit exercises the dashboard disclosure and local product invento
 });
 
 
-test("Mobile functional navigation explicitly covers fourteen logical Admin routes", () => {
-  assert.ok(audit.includes('assert.equal(touchTargets.length,14,"All fourteen logical Admin routes must be present")'));
-  for (const route of ["home","catalog","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security"]) {
+test("Mobile functional navigation explicitly covers sixteen logical Admin routes", () => {
+  assert.ok(audit.includes('assert.equal(touchTargets.length,16,"All sixteen logical Admin routes must be present")'));
+  for (const route of ["home","catalog","organization","promotions","purchases","inventory","sales","orders","logistics","customers","credits","finance","reports","settings","security","creative"]) {
     assert.ok(audit.includes(route), "Mobile functional audit covers " + route);
   }
-  assert.ok(audit.includes("All fourteen logical routes navigate and expose the active ARIA state"));
+  assert.ok(audit.includes("All sixteen logical routes navigate and expose the active ARIA state"));
 });
 
 
