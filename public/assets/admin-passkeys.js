@@ -188,6 +188,7 @@ function renderPasskeys(items) {
 
 async function loadPasskeys({ quiet = false } = {}) {
   if (!listHost) return;
+  if (!quiet) message(managementMessage, "Actualizando llaves de acceso…");
 
   // A quiet dashboard bootstrap must never swallow a deliberate refresh tap.
   // Wait for the active request, then run a fresh request for the explicit action.
