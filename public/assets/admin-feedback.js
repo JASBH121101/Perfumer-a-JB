@@ -17,10 +17,20 @@ const ADMIN_FEEDBACK_OPERATION_LABELS = Object.freeze({
 export function classifyAdminFeedback(value, errorFlag = false) {
   const text = String(value || "").trim().toLocaleLowerCase("es");
   if (!text) return null;
-  if (errorFlag || /(?:^|[^a-z0-9_])(?:error|fall(?:o|ó)|no se pudo|no pudo|no se confirm(?:o|ó)|no confirm(?:o|ó)|no encontramos|inv[aá]lid\\w*|no disponible|no autorizado|expir(?:o|ó)|rechazad[oa])(?=$|[^a-z0-9_])/iu.test(text)) {
-    return "error";
-  }
-  if (/\b(cancelad[oa]|cancelaci[oó]n|no se modific[oó]|no se registr[oó]|sin cambios)\b/u.test(text)) return "info";
+  const errorTerms = [
+    "error", "falló", "fallo", "no se pudo", "no pudo",
+    "no se confirmó", "no confirmó", "no se confirmo", "no confirmo",
+    "no encontramos", "inválid", "invalido", "invalida",
+    "no disponible", "no autorizado", "expiró", "expiró", "rechazado", "rechazada",
+  ];
+  if (errorFlag || errorTerms.some(term => text.includes(term))) return "error";
+
+  const cancellationTerms = [
+    "cancelado", "cancelada", "cancelación", "no se modificó",
+    "no se modifico", "no se registró", "no se registro", "sin cambios",
+  ];
+  if (cancellationTerms.some(term => text.includes(term))) return "info";
+
   if (/\b(guardad[oa]|registrad[oa]|actualizad[oa]|eliminad[oa]|cread[oa]|publicad[oa]|aplicad[oa]|recibid[oa]|confirmad[oa]|liquidada|completad[oa]|restaurad[oa]|activad[oa]|desactivad[oa]|vinculad[oa])\b/u.test(text)) {
     return "success";
   }
@@ -29,7 +39,6 @@ export function classifyAdminFeedback(value, errorFlag = false) {
   }
   return "info";
 }
-
 export function getAdminOperationLabel(formId, submitterText = "") {
   const id = String(formId || "").trim();
   if (ADMIN_FEEDBACK_OPERATION_LABELS[id]) return ADMIN_FEEDBACK_OPERATION_LABELS[id];
@@ -46,9 +55,10 @@ export function getAdminOperationLabel(formId, submitterText = "") {
 }
 
 function isCancellationMessage(text) {
-  return /(?:^|[^a-z0-9_])(?:cancelad[oa]|cancelaci[oó]n|no se modific(?:o|ó)|no se registr(?:o|ó))(?=$|[^a-z0-9_])/iu.test(String(text || ""));
+  const value = String(text || "").toLocaleLowerCase("es");
+  return ["cancelado", "cancelada", "cancelación", "no se modificó", "no se modifico", "no se registró", "no se registro"]
+    .some(term => value.includes(term));
 }
-
 function initializeAdminFeedback() {
   if (globalThis.__MAISON_JB_ADMIN_FEEDBACK_READY__) return globalThis.MaisonJBAdminFeedback || null;
   const dashboard = document.querySelector("#dashboard");
