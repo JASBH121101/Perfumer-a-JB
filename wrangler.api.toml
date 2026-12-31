@@ -48,3 +48,7 @@ simple = { limit = 120, period = 60 }
 [[services]]
 binding = "JBAE_FRAGRANCE"
 service = "jbae-fragrance"
+
+# Prevent production deploys if the Neon binding is missing.
+[secrets]
+required = ["DATABASE_URL"]
