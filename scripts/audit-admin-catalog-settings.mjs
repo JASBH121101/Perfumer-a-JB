@@ -653,9 +653,11 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   check("WhatsApp management enforces the five-contact limit");
 
   const deleteRow = page.locator("#contact-list li").filter({ hasText: "Contacto QA 5" });
+  const deleteContactId = await deleteRow.locator("[data-delete-contact]").getAttribute("data-delete-contact");
+  assert.ok(deleteContactId, "The fifth synthetic contact must expose its delete action");
   page.once("dialog", dialog => dialog.accept());
   const deleteResponsePromise = page.waitForResponse(response =>
-    new URL(response.url()).pathname === "/api/admin/contacts/qa-contact-5" &&
+    new URL(response.url()).pathname === "/api/admin/contacts/" + deleteContactId &&
     response.request().method() === "DELETE",
   { timeout: 10000 });
   await deleteRow.locator("[data-delete-contact]").click();
