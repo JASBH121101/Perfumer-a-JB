@@ -45,6 +45,13 @@ test("Split payment controls adapt to mobile without horizontal layout requireme
 });
 
 
+test("Adding products never invents an initial payment; received amounts stay blank until entered", () => {
+  assert.match(admin, /container\.innerHTML = salePaymentLineMarkup\(1, \{ autoAmount: false \}\)/u);
+  assert.match(admin, /if \(refreshAutoAmount && autoRow\)/u);
+  assert.match(admin, /const isCredit = \$\("#sale-payment-type"\)\?\.value === "credit"/u);
+  assert.match(admin, /initialPayments:collectSaleInitialPayments\(\)/u);
+});
+
 test("Sale registration rejects overpayment and incomplete cash collection before submit", () => {
   assert.match(admin, /const overpaid = received > total \+ 0\.005/u);
   assert.match(admin, /!overpaid/u);
