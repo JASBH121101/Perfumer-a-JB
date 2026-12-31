@@ -195,9 +195,11 @@ function priceMarkup(product) {
   const promotional = Array.isArray(product.promotion?.prices) ? product.promotion.prices : [];
   if (!promotional.length) return escapeHtml(priceText(product));
   return '<span class="product-promotion-badge">OFERTA ESPECIAL</span>' +
-    promotional.map(item => '<span class="product-promotion-price"><del>' + escapeHtml(money(item.regularAmount,item.currency)) +
-      '</del><strong>' + escapeHtml(money(item.amount,item.currency)) + '</strong><small>Ahorrás ' +
-      escapeHtml(money(item.savings,item.currency)) + ' (' + escapeHtml(item.percentage) + '%)</small></span>').join("");
+    promotional.map(item => item.discounted === false
+      ? '<span class="product-promotion-price"><strong>' + escapeHtml(money(item.amount,item.currency)) + '</strong></span>'
+      : '<span class="product-promotion-price"><del>' + escapeHtml(money(item.regularAmount,item.currency)) +
+        '</del><strong>' + escapeHtml(money(item.amount,item.currency)) + '</strong><small>Ahorrás ' +
+        escapeHtml(money(item.savings,item.currency)) + ' (' + escapeHtml(item.percentage) + '%)</small></span>').join("");
 }
 function publicImageUrl(image, variant = "") {
   const path = typeof image === "string" ? image : (image?.transparentPath || image?.path);
