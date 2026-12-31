@@ -461,7 +461,7 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#catalog-primary-currency").selectOption("USD");
   await page.locator("#catalog-photos-enabled").uncheck();
   await page.locator("#save-catalog-settings").click();
-  await page.locator("#catalog-settings-message").getByText("Configuración del catálogo guardada.").waitFor({ timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector("#catalog-settings-message")?.textContent?.trim() === "Configuración del catálogo guardada.", null, { timeout: 10000 });
   const hiddenPhotoCatalog = await page.evaluate(async () => {
     const response = await fetch("/api/catalog");
     return response.json();
