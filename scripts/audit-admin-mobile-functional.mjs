@@ -2044,8 +2044,9 @@ await context.addInitScript(()=>{
   assert.ok(publicUrl.startsWith(baseUrl.href),"Public catalog sharing URL should target the preview origin");
 
   // Validate forms only while their owning panel/details are visible and focusable.
-  await navigateModule("catalog");
-  await openProductsView();
+  await navigateModule("organization");
+  await page.locator("#admin-panel-organization").waitFor({state:"visible"});
+  await page.locator("#category-form").waitFor({state:"visible"});
   const categoryValid=await page.locator("#category-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(categoryValid,false,"Empty category must be rejected by required validation");
   await navigateModule("settings");
@@ -3012,7 +3013,11 @@ await context.addInitScript(()=>{
   await page.locator("#cancel-editor").click();
   await page.locator("#product-editor").waitFor({state:"hidden"});
 
-  // Category status switches are reversible and persisted only in the in-memory preview.
+  // Category status switches belong to Organization, not the Products view.
+  await navigateModule("organization");
+  await page.locator("#admin-panel-organization").waitFor({state:"visible"});
+  await page.locator("#category-list").waitFor({state:"visible"});
+  // Status changes are reversible and persisted only in the in-memory preview.
   const enabledCatalog=await page.evaluate(async()=>{
     const response=await fetch("/__qa/enable-catalog-admin-writes",{method:"POST",headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}});
     return {status:response.status,...await response.json()};
@@ -3233,8 +3238,9 @@ await context.addInitScript(()=>{
   },"Customer review refresh reloads an empty moderation queue");
 
   // Category creation runs against the local preview server's authenticated in-memory catalog.
-  await navigateModule("catalog");
-  await openProductsView();
+  await navigateModule("organization");
+  await page.locator("#admin-panel-organization").waitFor({state:"visible"});
+  await page.locator("#category-form").waitFor({state:"visible"});
   const newCategoryName="QA Auditoría Botones";
   await page.locator("#category-form [name=name]").fill(newCategoryName);
   const categoryTemplate=await page.locator("#category-template option").evaluateAll(options=>options.find(option=>option.value)?.value||"");
