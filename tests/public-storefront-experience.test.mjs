@@ -1159,7 +1159,7 @@ test("MAISON JB mobile catalogue uses independent inspiration, category, classif
 
 
 test("MAISON JB mobile Admin product rows keep product identity, price, status and actions in separate responsive areas", () => {
-  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261216-multi-occasion-picker-v1/u);
+  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261231-admin-compact-promotions-v1/u);
   assert.match(adminCompactCss, /grid-template-areas:[\s\S]*?"product price"[\s\S]*?"product status"[\s\S]*?"stock stock"[\s\S]*?"actions actions"/u);
   assert.match(adminCompactCss, /\.product-list-copy strong,[\s\S]*?\.product-list-copy small\s*\{[\s\S]*?position: static !important;[\s\S]*?transform: none !important;/u);
   assert.match(adminCompactCss, /td\[data-label="Producto"\]::before,[\s\S]*?td\[data-label="Precio"\]::before\s*\{[\s\S]*?content: none !important;/u);
