@@ -1,4 +1,24 @@
 /* MAISON JB — global operation feedback and JB Collections-inspired navigation. */
+.admin-nav-brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:58px;
+  padding:7px 8px 13px;
+  margin:0 2px 8px;
+  border-bottom:1px solid rgba(168,137,58,.28);
+}
+.admin-nav-brand>img{
+  display:block;
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  object-fit:contain;
+}
+.admin-nav-brand-copy{display:grid;min-width:0;gap:2px}
+.admin-nav-brand-copy strong{color:#f3eee9;font-size:12px;line-height:1.25;letter-spacing:.14em}
+.admin-nav-brand-copy small{color:#bdb2b7;font-size:10px;line-height:1.3}
+
 #admin-feedback-root{
   position:fixed;
   z-index:10000;
@@ -96,6 +116,14 @@
     gap:0 12px!important;
   }
   .admin-body.admin-nav-collapsed .admin-nav{padding-inline:5px!important}
+  .admin-body.admin-nav-collapsed .admin-nav-brand{
+    justify-content:center!important;
+    width:100%!important;
+    padding:0 0 10px!important;
+    margin-inline:0!important;
+  }
+  .admin-body.admin-nav-collapsed .admin-nav-brand-copy{display:none!important}
+
   .admin-body.admin-nav-collapsed .admin-nav-group-title{
     height:2px!important;
     min-height:2px!important;
