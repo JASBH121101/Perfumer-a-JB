@@ -28,7 +28,10 @@ test("Admin layout has tablet and compact-phone breakpoints", () => {
 test("Product and sales tables switch to labelled mobile cards", () => {
   assert.match(html, /admin-table-wrap products-table-wrap/);
   assert.match(html, /admin-table-wrap sales-table-wrap/);
-  for (const label of ["Producto", "Tipo", "Precio", "Stock", "Ganancia \/ unidad", "Margen bruto", "Estado", "Acciones", "Fecha", "Cantidad", "Venta", "Costo", "Ganancia neta", "Acción"]) {
+  for (const label of ["Producto", "Tipo", "Precio", "Stock", "Ganancia / unidad", "Margen bruto", "Estado", "Acciones"]) {
+    assert.ok(adminScript.includes(`setAttribute("data-label","${label}")`), `mobile product detail label exists: ${label}`);
+  }
+  for (const label of ["Fecha", "Cantidad", "Venta", "Costo", "Ganancia neta", "Acción"]) {
     assert.ok(adminScript.includes(`data-label="${label}"`), `mobile data label exists: ${label}`);
   }
   assert.match(styles, /\.admin-table-wrap tbody td::before\s*\{\s*content:\s*attr\(data-label\)/);

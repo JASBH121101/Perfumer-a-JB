@@ -161,7 +161,9 @@ test("changing perfume classification keeps the selected template ID when rerend
 
 
 test("inventory shows gross profit and per-unit gross margin in the Admin UI", () => {
-  assert.match(adminMarkup, /<th>Margen bruto<\/th>/u);
+  assert.match(source, /product-row-details/u);
+  assert.match(source, /setAttribute\("data-label","Margen bruto"\)/u);
+  assert.doesNotMatch(adminMarkup, /<th>Margen bruto<\/th>/u, "Gross margin stays in secondary product details instead of another permanent table column");
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(source, /from "\.\/inventory-metrics\.js\?v=\d{8}-[a-z0-9-]+"/u);
   assert.match(source, /buildInventoryKpiGroups\(data\.products\)/u);

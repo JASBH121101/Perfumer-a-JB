@@ -7,7 +7,7 @@ test("promotion states include active, scheduled, paused and expired",()=>{
  assert.equal(getProductPromotionStatus(normalizeProductPromotion(base),now),"active");
  assert.equal(getProductPromotionStatus(normalizeProductPromotion({...base,startsAt:"2027-01-01T00:00:00Z"}),now),"scheduled");
  assert.equal(getProductPromotionStatus(normalizeProductPromotion({...base,paused:true}),now),"paused");
- assert.equal(getProductPromotionStatus(normalizeProductPromotion({...base,endsAt:"2026-12-01T00:00:00Z"}),now),"expired");
+ assert.equal(getProductPromotionStatus(normalizeProductPromotion({...base,startsAt:"2026-10-01T00:00:00Z",endsAt:"2026-12-01T00:00:00Z"}),now),"expired");
 });
 test("product-level promotion takes precedence over parent category promotion",()=>{
  const category=normalizeProductPromotion({...base,id:"promo-category-01",targetType:"category",targetId:"cat-root",discountValue:10});
