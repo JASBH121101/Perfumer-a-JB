@@ -1090,7 +1090,7 @@ test("Admin product list uses compact secondary actions and category rows expose
   assert.match(adminJs, /productCount=data\.products\.filter/u);
   assert.match(adminJs, /role="switch"/u);
   assert.match(adminJs, /aria-checked=/u);
-  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261216-multi-occasion-picker-v1/u);
+  assert.match(adminHtml, /maison-jb-admin-compact\.css\?v=20261231-admin-compact-promotions-v1/u);
   assert.match(adminCompactCss, /\.products-compact-table/u);
   assert.match(adminCompactCss, /\.category-status-switch/u);
 });
