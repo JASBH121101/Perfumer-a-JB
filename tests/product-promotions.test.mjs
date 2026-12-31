@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeProductPromotion, normalizeProductPromotions, getProductPromotionStatus, applyProductPromotions } from "../src/domain/product-promotions.mjs";
+import { normalizeProductPromotion, normalizeProductPromotions, getProductPromotionStatus, applyProductPromotions, getProductPromotionCurrencyOptions } from "../src/domain/product-promotions.mjs";
 const now=new Date("2026-12-30T12:00:00.000Z");
 const base={id:"promo-12345678",name:"Oferta MAISON JB",targetType:"product",targetId:"p-1",discountType:"percentage",discountValue:20,startsAt:"2026-12-30T00:00:00.000Z",endsAt:"2027-01-10T00:00:00.000Z"};
 test("promotion states include active, scheduled, paused and expired",()=>{
@@ -33,4 +33,13 @@ test("promotion validation rejects category fixed prices, excessive discounts an
  assert.equal(normalizeProductPromotion({...base,discountValue:90}).discountValue,90);
  assert.throws(()=>normalizeProductPromotion({...base,discountValue:90.01}),/90%/u);
  assert.throws(()=>normalizeProductPromotions([base,base]),/duplicados/u);
+});
+
+test("promotion currency options include keyed maps and array prices",()=>{
+ assert.deepEqual(getProductPromotionCurrencyOptions([
+  {prices:{NIO:800,USD:20}},
+  {prices:[{currency:"EUR",amount:10},{currency:"USD",amount:3}]},
+  {price:{currency:"CAD",amount:5}},
+  {prices:{invalid:1,"NO!":2}},
+ ]),["CAD","EUR","NIO","USD"]);
 });
