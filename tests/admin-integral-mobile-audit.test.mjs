@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorker, catalogSettingsAudit, adminJs] = await Promise.all([
+const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorker, catalogSettingsAudit, adminJs, mobilePwaCss, responsiveAudit] = await Promise.all([
   readFile(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-feedback.js", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-feedback.css", import.meta.url), "utf8"),
@@ -12,6 +12,8 @@ const [adminCss, feedback, feedbackCss, security, promotions, html, serviceWorke
   readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
   readFile(new URL("../scripts/audit-admin-catalog-settings.mjs", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8"),
 ]);
 
 test("Mobile product catalogue overrides the later 590px desktop minimum width", () => {
@@ -79,4 +81,21 @@ test("Mobile product filters expose and wire a close action inside the fixed fil
   assert.match(adminCss, /\.product-advanced-filters__close\s*\{/u);
   assert.match(adminJs, /\$\("#admin-panel-catalog"\)\?\.addEventListener\("click"/u);
   assert.match(adminJs, /closeButton\.closest\("details\.product-advanced-filters"\)/u);
+});
+
+test("Admin modules scroll below the sticky mobile header", () => {
+  assert.match(mobilePwaCss, /\.admin-body \.admin-module\s*\{scroll-margin-top:\s*calc\(66px \+ 16px\);\}/u);
+  assert.match(html, /admin-mobile-pwa\.css\?[^"]*module-scroll-offset=20261231-v1/u);
+});
+
+test("Catalog category audit uses Organization and then returns to Catalog for product checks", () => {
+  assert.match(catalogSettingsAudit, /clickAdminNavigation\("organization", page\)[\s\S]*?#category-form/u);
+  assert.match(catalogSettingsAudit, /clickAdminNavigation\("catalog", page\)[\s\S]*?#new-product/u);
+  assert.match(catalogSettingsAudit, /closest\("\[data-admin-panel\]"\)\?\.dataset\.adminPanel/u);
+});
+
+test("Responsive audit closes the mobile navigation drawer and taps the catalog back control in a safe viewport", () => {
+  assert.match(responsiveAudit, /!document\.body\.classList\.contains\("admin-nav-open"\)/u);
+  assert.match(responsiveAudit, /scrollIntoView\(\{[\s\S]*?block:"center"/u);
+  assert.match(responsiveAudit, /await catalogBackButton\.click\(\)/u);
 });
