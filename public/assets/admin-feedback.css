@@ -1,0 +1,146 @@
+/* MAISON JB — global operation feedback and JB Collections-inspired navigation. */
+#admin-feedback-root{
+  position:fixed;
+  z-index:10000;
+  inset-block-start:calc(12px + env(safe-area-inset-top,0px));
+  inset-inline-end:calc(14px + env(safe-area-inset-right,0px));
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:9px;
+  width:min(390px,calc(100vw - 28px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+  max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  overflow:visible;
+  pointer-events:none;
+}
+.admin-feedback-toast{
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr) 26px;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:12px 12px 12px 13px;
+  border:1px solid rgba(168,137,58,.38);
+  border-radius:14px;
+  color:#f6f2ed;
+  background:rgba(30,27,28,.97);
+  box-shadow:0 14px 38px rgba(12,7,9,.25);
+  backdrop-filter:blur(14px);
+  pointer-events:auto;
+  animation:admin-feedback-enter .18s ease-out both;
+}
+.admin-feedback-toast[data-state="success"]{border-color:rgba(86,166,125,.62)}
+.admin-feedback-toast[data-state="error"]{border-color:rgba(216,103,112,.68)}
+.admin-feedback-toast[data-state="info"]{border-color:rgba(168,137,58,.48)}
+.admin-feedback-toast-icon{
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  color:#f5e8bf;
+  background:rgba(168,137,58,.18);
+  font-size:17px;
+  font-weight:850;
+}
+.admin-feedback-toast[data-state="success"] .admin-feedback-toast-icon{color:#b9efce;background:rgba(46,134,87,.2)}
+.admin-feedback-toast[data-state="error"] .admin-feedback-toast-icon{color:#ffc2c5;background:rgba(174,57,67,.22)}
+.admin-feedback-toast-copy{display:grid;min-width:0;gap:3px}
+.admin-feedback-toast-title{font-size:13px;line-height:1.35;font-weight:800;overflow-wrap:anywhere}
+.admin-feedback-toast-description{color:#d2cbc7;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.admin-feedback-toast-dismiss{
+  display:grid;
+  place-items:center;
+  width:26px;
+  height:26px;
+  padding:0;
+  border:0;
+  border-radius:8px;
+  color:#d8d0ca;
+  background:transparent;
+  font-size:21px;
+  line-height:1;
+  cursor:pointer;
+}
+.admin-feedback-toast-dismiss:hover{background:rgba(255,255,255,.1);color:#fff}
+.admin-feedback-spinner{
+  width:17px;
+  height:17px;
+  border:2px solid rgba(245,232,191,.3);
+  border-top-color:#d8bd70;
+  border-radius:50%;
+  animation:admin-feedback-spin .72s linear infinite;
+}
+.admin-feedback-pending{position:relative!important;gap:9px!important}
+.admin-feedback-pending::after{
+  content:"";
+  display:inline-block;
+  flex:0 0 13px;
+  width:13px;
+  height:13px;
+  border:2px solid currentColor;
+  border-inline-end-color:transparent;
+  border-radius:50%;
+  animation:admin-feedback-spin .72s linear infinite;
+  vertical-align:middle;
+}
+@keyframes admin-feedback-spin{to{transform:rotate(360deg)}}
+@keyframes admin-feedback-enter{from{opacity:0;transform:translate3d(0,-7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+
+/* Keep the JB Collections menu control visible on desktop and compact it cleanly. */
+@media(min-width:901px){
+  .admin-body.admin-dashboard-active .admin-menu-toggle,
+  .admin-body .admin-menu-toggle{display:inline-flex!important}
+  .admin-body.admin-nav-collapsed #dashboard{
+    grid-template-columns:76px minmax(0,1fr)!important;
+    gap:0 12px!important;
+  }
+  .admin-body.admin-nav-collapsed .admin-nav{padding-inline:5px!important}
+  .admin-body.admin-nav-collapsed .admin-nav-group-title{
+    height:2px!important;
+    min-height:2px!important;
+    padding:0!important;
+    overflow:hidden!important;
+    font-size:0!important;
+    line-height:0!important;
+  }
+  .admin-body.admin-nav-collapsed .admin-nav button{
+    justify-content:center!important;
+    padding-inline:4px!important;
+    gap:0!important;
+  }
+  .admin-body.admin-nav-collapsed .admin-nav button strong{
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    padding:0!important;
+    margin:-1px!important;
+    overflow:hidden!important;
+    clip:rect(0,0,0,0)!important;
+    white-space:nowrap!important;
+    border:0!important;
+  }
+  .admin-body.admin-nav-collapsed .admin-nav button>span:first-child{
+    flex:0 0 28px!important;
+    width:28px!important;
+    font-size:19px!important;
+    text-align:center!important;
+  }
+}
+@media(max-width:900px){
+  #admin-feedback-root{
+    inset-inline:calc(10px + env(safe-area-inset-left,0px));
+    inset-block-start:calc(8px + env(safe-area-inset-top,0px));
+    width:auto;
+    max-width:none;
+    align-items:stretch;
+  }
+  .admin-feedback-toast{border-radius:12px;padding:11px 10px;grid-template-columns:30px minmax(0,1fr) 26px}
+  .admin-feedback-toast-title{font-size:12px}
+}
+html.admin-nav-scroll-locked,
+body.admin-nav-scroll-locked{overscroll-behavior:none}
+@media(prefers-reduced-motion:reduce){
+  .admin-feedback-toast{animation:none}
+  .admin-feedback-spinner,.admin-feedback-pending::after{animation-duration:1.8s}
+}
