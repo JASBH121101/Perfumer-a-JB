@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../assets/admin-provisional-purchases.css?v=20261229-provisional-purchase-v1">
   <link rel="stylesheet" href="../assets/admin-finance-liquidity.css?v=20261229-liquidity-chart-v1">
   <link rel="stylesheet" href="../assets/admin-feedback.css?v=20261231-global-operation-feedback-v1">
-  <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261231-admin-compact-promotions-v1">
+  <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261231-admin-compact-promotions-v1&row-refine=20261215-v3&inline-operations=20261215-v2&mobile-controls=20261223-v1&jbae-evidence=20261217-v1&forms=20261218-unified-v1&credit-customer-groups=20261223-v1">
   <script src="../assets/runtime-config.js"></script>
   <script defer src="../assets/admin-auth-watchdog.js?v=20261217-bootstrap-watchdog-v1"></script>
   <script defer src="../assets/admin-auth-ui.js?v=20261218-access-network-diagnostics-v3"></script>
@@ -993,7 +993,7 @@
             </div>
             <div id="admin-message" class="form-message" role="status"></div>
             <div class="product-list-toolbar product-list-toolbar--compact" role="search" aria-label="Buscar y filtrar productos">
-              <label class="product-search-field"><span>Buscar producto</span><input id="product-search" type="search" autocomplete="off" spellcheck="false" placeholder="Nombre, marca o referencia…" aria-label="Buscar por nombre, marca, SKU o tipo" /></label>
+              <label class="product-search-field"><span>Buscar producto</span><input id="product-search" type="search" autocomplete="off" spellcheck="false"  aria-label="Buscar por nombre, marca, SKU o tipo" /></label>
               <details class="product-advanced-filters"><summary>Filtros y orden</summary><div class="product-advanced-filters__grid">
                 <label><span>Existencias</span><select id="product-stock-filter" aria-label="Filtrar por existencias"><option value="all">Todas</option><option value="available">Con stock</option><option value="low">Stock bajo</option><option value="out">Agotados</option></select></label>
                 <label><span>Publicación</span><select id="product-status-filter" aria-label="Filtrar por publicación"><option value="all">Todos</option><option value="published">Publicados</option><option value="inactive">No publicados</option><option value="draft">Borradores</option></select></label>
@@ -1226,7 +1226,7 @@
           <details class="promotion-editor" id="promotion-editor" open><summary><span id="promotion-editor-title">Crear promoción</span></summary>
             <form id="promotion-form" class="promotion-form">
               <input id="promotion-id" type="hidden" value="">
-              <label>Nombre de la promoción<input id="promotion-name" name="name" maxlength="80" required placeholder="Ej. Semana de fragancias"></label>
+              <label>Nombre de la promoción<input id="promotion-name" name="name" maxlength="80" required ></label>
               <div class="promotion-form-grid">
                 <label>Aplicar a<select id="promotion-target-type" name="targetType"><option value="product">Producto individual</option><option value="category">Categoría</option></select></label>
                 <label>Producto o categoría<select id="promotion-target-id" name="targetId" required><option value="">Cargando…</option></select></label>

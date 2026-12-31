@@ -2597,8 +2597,8 @@ function renderProducts() {
     const hasPhoto=Array.isArray(product.images)&&product.images.some(item=>typeof item==="string"?Boolean(item.trim()):Boolean(item?.path||item?.transparentPath));
     const heroAction=document.createElement("button");
     heroAction.type="button";
-    heroAction.dataset.heroCarousel=inHero?"remove":"add";
-    heroAction.dataset.productId=String(product.id);
+    heroAction.setAttribute("data-hero-carousel",inHero?"remove":"add");
+    heroAction.setAttribute("data-product-id",String(product.id));
     heroAction.disabled=!inHero&&(!productPublished||!hasPhoto||heroProductIds.length>=8);
     heroAction.textContent=inHero?"Quitar del hero":"Añadir al hero";
     const remove=document.createElement("button");
