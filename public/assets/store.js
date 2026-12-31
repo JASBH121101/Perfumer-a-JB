@@ -819,7 +819,7 @@ function renderSmartSearchEmptyState(query, response = null, { loading = false }
 function isUnfilteredFragranceSearch(currentState) {
   return Boolean(String(currentState.query ?? "").trim()) &&
     !currentState.category && !currentState.segment && !currentState.productType &&
-    !currentState.classification && !currentState.family && !currentState.department &&
+    !currentState.classification && !currentState.family && !currentState.audience && !currentState.department &&
     !currentState.collection && !currentState.availability && currentState.page <= 1;
 }
 
@@ -1123,6 +1123,26 @@ function renderFamilyNavigation(families) {
   return selectionCleared;
 }
 
+function renderAudienceNavigation(audiences) {
+  const select = $("#audience-filter");
+  const wrapper = $("#audience-filter-wrap");
+  if (!select) return false;
+  const items = Array.isArray(audiences) ? audiences.filter(item =>
+    item && ["hombre", "mujer", "unisex"].includes(String(item.id || "").toLowerCase()) &&
+    Number(item.count) > 0 && String(item.label || "").trim()
+  ) : [];
+  const next = items.some(item => item.id === state.audience) ? state.audience : "";
+  const selectionCleared = next !== state.audience;
+  state.audience = next;
+  const fragment = document.createDocumentFragment();
+  fragment.append(createCategoryOption("", "Todos"));
+  for (const item of items) fragment.append(createCategoryOption(item.id, item.label));
+  select.replaceChildren(fragment);
+  select.value = state.audience;
+  if (wrapper) wrapper.hidden = items.length === 0;
+  return selectionCleared;
+}
+
 function renderDepartmentNavigation(departments) {
   const nav = $("#department-navigation");
   if (!nav) return;
@@ -1149,6 +1169,7 @@ function renderDepartmentNavigation(departments) {
       state.productType = "";
       state.classification = "";
       state.family = "";
+      state.audience = "";
       state.collection = "";
       state.page = 1;
       syncCatalogUrl({ push: true });
@@ -1222,6 +1243,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   if (state.productType) params.set("productType", state.productType);
   if (state.classification) params.set("classification", state.classification);
   if (state.family) params.set("family", state.family);
+  if (state.audience) params.set("audience", state.audience);
   if (state.department) params.set("department", state.department);
   if (state.collection.startsWith("curated:")) params.set("collection", state.collection);
   if (state.availability) params.set("availability", state.availability);
@@ -1235,7 +1257,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     const facetVisibility = ["auto", "show", "hide"].includes(data.catalogFacetVisibility)
       ? data.catalogFacetVisibility : "auto";
     const familySelectionCleared = renderFamilyNavigation(data.families || []);
-    if (categorySelectionCleared || inspirationSelectionCleared || familySelectionCleared) {
+    const audienceSelectionCleared = renderAudienceNavigation(data.audiences || []);
+    if (categorySelectionCleared || inspirationSelectionCleared || familySelectionCleared || audienceSelectionCleared) {
       state.page = 1;
       syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
       void loadCatalog({ preserveHistoryScroll });
@@ -1278,6 +1301,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     renderCategories([], []);
     renderInspirations([]);
     renderFamilyNavigation([]);
+    renderAudienceNavigation([]);
     renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
@@ -1543,6 +1567,13 @@ $("#family-filter")?.addEventListener("change", event => {
   syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
 });
+$("#audience-filter")?.addEventListener("change", event => {
+  const value = String(event.target.value || "").toLowerCase();
+  state.audience = ["hombre", "mujer", "unisex"].includes(value) ? value : "";
+  state.page = 1;
+  syncCatalogUrl({ push: true });
+  void loadCatalogImmediately();
+});
 $("#availability-filter")?.addEventListener("change", event => {
   state.availability = ["available", "on_order", "out_of_stock"].includes(event.target.value) ? event.target.value : "";
   state.page = 1;
@@ -1587,6 +1618,7 @@ window.addEventListener("popstate", () => {
     productType: state.productType,
     classification: state.classification,
     family: state.family,
+    audience: state.audience,
   };
   const next = routeStateFromLocation();
   const catalogRouteChanged = hasShopifyCatalogRouteChanged(previous, next);

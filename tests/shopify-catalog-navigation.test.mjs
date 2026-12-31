@@ -7,6 +7,13 @@ import {
   readShopifyCatalogRoute,
 } from "../public/assets/shopify-catalog.mjs";
 
+test("catalog route reads and preserves the public audience filter", () => {
+  const route = readShopifyCatalogRoute("?genero=hombre&page=2");
+  assert.equal(route.audience, "hombre");
+  const url = buildShopifyCatalogUrl("https://example.test/?genero=mujer", { ...route, audience: "unisex" });
+  assert.equal(new URL(url).searchParams.get("genero"), "unisex");
+});
+
 test("Shopify collection route restores a category from a shareable collection URL", () => {
   const route = readShopifyCatalogRoute("?coleccion=category%3Afragancias&page=2&q=ambar");
   assert.equal(route.category, "fragancias");

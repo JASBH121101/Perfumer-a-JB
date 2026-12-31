@@ -56,6 +56,7 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   const productTypeFilter = String(filters.productType ?? filters.product_type ?? "").trim();
   const classificationFilter = String(filters.classification ?? filters.clasificacion ?? "").trim();
   const familyFilter = String(filters.family ?? filters.familia ?? "").trim();
+  const audienceFilter = String(filters.audience ?? filters.gender ?? filters.genero ?? "").trim();
   const availabilityFilter = String(filters.availability ?? "").trim();
   if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
   if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
@@ -63,6 +64,7 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
   if (classificationFilter.length > 100) throw new TypeError("Classification filter must contain at most 100 characters");
   if (familyFilter.length > 100) throw new TypeError("Family filter must contain at most 100 characters");
+  if (audienceFilter.length > 100) throw new TypeError("Audience filter must contain at most 100 characters");
   if (availabilityFilter && !["available", "on_order", "out_of_stock"].includes(availabilityFilter)) {
     throw new TypeError("Availability filter must be available, on_order or out_of_stock");
   }
@@ -212,6 +214,41 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   }
   const families = [...familyCounts.values()].sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
   const selectedFamily = families.length > 1 ? (families.find(item => item.id === familyFilter)?.id ?? "") : "";
+  const AUDIENCE_SQL = "CASE " +
+    "WHEN translate(lower(trim(COALESCE(p.attributes_json::jsonb ->> 'audience', ''))), 'áéíóúüñ', 'aeiouun') IN ('hombre', 'caballero', 'masculino') THEN 'hombre' " +
+    "WHEN translate(lower(trim(COALESCE(p.attributes_json::jsonb ->> 'audience', ''))), 'áéíóúüñ', 'aeiouun') IN ('mujer', 'dama', 'femenino') THEN 'mujer' " +
+    "WHEN translate(lower(trim(COALESCE(p.attributes_json::jsonb ->> 'audience', ''))), 'áéíóúüñ', 'aeiouun') = 'unisex' THEN 'unisex' ELSE '' END";
+  let audienceFacetScope = categoryScope;
+  const audienceFacetValues = [...categoryValues];
+  if (selectedProductType) {
+    audienceFacetScope += " AND p.template_category_id = ?";
+    audienceFacetValues.push(selectedProductType);
+  }
+  if (selectedClassification) {
+    audienceFacetScope += " AND " + CLASSIFICATION_SQL + " = ?";
+    audienceFacetValues.push(selectedClassification);
+  }
+  if (selectedFamily) {
+    audienceFacetScope += " AND " + COMMERCIAL_FAMILY_SQL + " = ?";
+    audienceFacetValues.push(selectedFamily);
+  }
+  const audienceRows = await this.queryAll(
+    "SELECT " + AUDIENCE_SQL + " AS audience, COUNT(DISTINCT p.id)::integer AS count FROM products p WHERE " + audienceFacetScope + " GROUP BY 1",
+    audienceFacetValues,
+  );
+  const audienceLabels = { hombre: "Hombre", mujer: "Mujer", unisex: "Unisex" };
+  const audienceCounts = new Map();
+  for (const row of audienceRows) {
+    const key = String(row.audience ?? "").trim().toLowerCase();
+    const count = Number(row.count ?? 0);
+    if (!audienceLabels[key] || !Number.isSafeInteger(count) || count < 1) continue;
+    audienceCounts.set(key, (audienceCounts.get(key) ?? 0) + count);
+  }
+  const audienceOrder = ["hombre", "mujer", "unisex"];
+  const audiences = audienceOrder
+    .filter(key => audienceCounts.has(key))
+    .map(key => ({ id: key, label: audienceLabels[key], count: audienceCounts.get(key) }));
+  const selectedAudience = audiences.find(item => item.id === audienceFilter)?.id ?? "";
   let where = categoryScope;
   const values = [...categoryValues];
   if (selectedClassification) { where += " AND " + CLASSIFICATION_SQL + " = ?"; values.push(selectedClassification); }
@@ -223,6 +260,10 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   if (selectedSegment) {
     where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
     values.push(selectedSegment);
+  }
+  if (selectedAudience) {
+    where += " AND " + AUDIENCE_SQL + " = ?";
+    values.push(selectedAudience);
   }
   if (availabilityFilter) {
     const explicitAvailability = "regexp_replace(translate(lower(btrim(COALESCE(p.attributes_json::jsonb ->> 'availability', ''))), 'áéíóúüñ', 'aeiouun'), '[[:space:]-]+', '_', 'g')";
@@ -317,6 +358,8 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
     selectedClassification,
     families,
     selectedFamily,
+    audiences,
+    selectedAudience,
     search: query,
   };
 }
