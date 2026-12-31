@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v124";
+const CACHE_NAME="perfumeria-jb-admin-shell-v125";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -89,6 +89,7 @@ self.addEventListener("install",event=>{
     // Refresh compact form density, customer codes and loyalty reminder helpers.
     await cache.delete("/assets/admin-mobile-ux.css");
     await cache.delete("/assets/admin-mobile-ux-category-hierarchy.css");
+    await cache.delete("/assets/maison-jb-admin-compact.css");
     await cache.delete("/assets/admin-fragrance-assistant.mjs");
     await cache.delete("/assets/jbae-research-cache.mjs");
     await cache.delete("/assets/admin-push-notifications.js");

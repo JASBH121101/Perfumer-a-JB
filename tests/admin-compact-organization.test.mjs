@@ -52,7 +52,7 @@ test("category administration exposes an optional parent selector and a persiste
 });
 
 test("Category hierarchy row controls become a three-column compact grid on mobile", () => {
-  assert.match(adminMobileStyles, /category-list-row__controls\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) 38px/u);
+  assert.match(adminMobileStyles, /category-list-row__controls\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) 48px/u);
   assert.match(adminMobileStyles, /category-list-row__controls select\{[\s\S]*?max-width:none/u);
   assert.match(html, /category-hierarchy=20261221-v1/u);
 });
@@ -66,7 +66,7 @@ test("Directory filter controls remain compact and responsive on mobile", () => 
 test("Admin assets and PWA shell invalidate the previous cached interface", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261214-product-photo-roles-v1/u);
   assert.match(html, /admin-v2\.js\?v=20261228-customer-codes-reminders-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v124/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v125/u);
 });
 
 

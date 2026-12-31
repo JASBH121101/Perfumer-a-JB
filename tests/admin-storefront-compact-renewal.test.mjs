@@ -30,7 +30,7 @@ test("Admin forms, categories, lists and cards use the compact density layer", (
   assert.ok(adminUx.includes(".admin-body .admin-module form.form-grid"));
   assert.ok(adminUx.includes("min-height:40px;"));
   assert.ok(adminUx.includes(".admin-body .admin-module .category-list-row__controls"));
-  assert.ok(adminUx.includes("min-height:34px;"));
+  assert.ok(adminUx.includes("min-height:44px;"));
   assert.ok(adminUx.includes(".admin-body .admin-module :is(.admin-card,.stat-card,.admin-table-wrap"));
   assert.ok(adminHtml.includes('id="category-list"'));
   assert.ok(adminHtml.includes('id="category-form"'));
