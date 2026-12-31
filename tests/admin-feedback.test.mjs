@@ -53,7 +53,7 @@ const feedbackCss = await readFile(new URL("../public/assets/admin-feedback.css"
 
 test("global feedback is loaded after the existing Admin styles and modules", () => {
   assert.match(adminHtml, /admin-feedback\.css\?v=20261231-global-operation-feedback-v1/u);
-  assert.match(adminHtml, /admin-feedback\.js\?v=20261231-global-operation-feedback-v1/u);
+  assert.match(adminHtml, /admin-feedback\.js\?v=20261231-feedback-45s-v1/u);
   assert.match(adminCore, /MaisonJBAdminFeedback\?\.report\?\.\(node,String\(text\|\|""\),error\)/u);
 });
 
