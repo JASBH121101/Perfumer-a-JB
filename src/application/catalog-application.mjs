@@ -1284,8 +1284,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           locale,
           productTemplates,
         });
-        if (!detail?.product) return detail;
-        return { ...detail, product: applyProductPromotions([detail.product], settings.productPromotions, { categories, now: typeof clock === "function" ? clock() : new Date() })[0] };
+        if (!detail) return detail;
+        return applyProductPromotions([detail], settings.productPromotions, { categories, now: typeof clock === "function" ? clock() : new Date() })[0];
       }
       const [products, categories, contacts, fieldDefinitions, settings, productTemplates] = await Promise.all([
         repository.listProducts(),
@@ -1305,8 +1305,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         locale,
         productTemplates,
       });
-      if (!detail?.product) return detail;
-      return { ...detail, product: applyProductPromotions([detail.product], settings.productPromotions, { categories, now: typeof clock === "function" ? clock() : new Date() })[0] };
+      if (!detail) return detail;
+      return applyProductPromotions([detail], settings.productPromotions, { categories, now: typeof clock === "function" ? clock() : new Date() })[0];
     },
 
 
