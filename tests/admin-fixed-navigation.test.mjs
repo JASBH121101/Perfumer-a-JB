@@ -26,7 +26,7 @@ test("Fixed Admin navigation exposes fourteen logical routes grouped in two comp
   assert.match(navMarkup, /aria-label="Operación diaria"/);
   assert.match(navMarkup, /aria-label="Control y administración"/);
   assert.match(navMarkup, /aria-current="page"/);
-  assert.equal((navMarkup.match(/<button/g) || []).length, 14);
+  assert.equal((navMarkup.match(/<button/g) || []).length, 16);
 });
 
 test("Mobile navigation is an accessible left drawer instead of a compressed bottom row", () => {

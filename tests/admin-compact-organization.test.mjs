@@ -87,5 +87,5 @@ test("Organization and promotions are independent Admin modules, not sections bu
   assert.match(html,/id="promotion-starts-at"[^>]*type="datetime-local"/u);
   assert.match(html,/id="promotion-ends-at"[^>]*type="datetime-local"/u);
   assert.match(html,/data-promotion-count="scheduled"/u);
-  assert.match(html,/admin-promotions\\.js/u);
+  assert.match(html,/admin-promotions\.js/u);
 });

@@ -37,7 +37,7 @@ test("Block 3 keeps the financial inventory value visible at zero and hides it w
 });
 
 test("Block 4 exposes local product search, stock/publication filters and practical sorting", () => {
-  const start=html.indexOf('<div class="product-list-toolbar"');
+  const start=html.indexOf('<div class="product-list-toolbar');
   const end=html.indexOf('id="product-list-summary"',start);
   const toolbar=html.slice(start,end);
   for (const id of ["product-search","product-stock-filter","product-status-filter","product-sort"]) {
