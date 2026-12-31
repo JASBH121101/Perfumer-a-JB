@@ -4,9 +4,12 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const $ = selector => document.querySelector(selector);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
-const state = { promotions: [], products: [], categories: [], editingId: "" };
+const state = { promotions: [], products: [], categories: [], currencies: [], editingId: "" };
 
 async function api(method = "GET", body = null) {
+  if (typeof globalThis.MAISON_JB_ADMIN_API === "function") {
+    return globalThis.MAISON_JB_ADMIN_API("/api/admin/promotions", { method, ...(body ? { body: JSON.stringify(body) } : {}) });
+  }
   if (!apiBaseUrl) throw new Error("La API segura de Neon no está configurada para este entorno.");
   const response = await fetch(new URL("admin/promotions", API_ROOT), {
     method, credentials: "include",
@@ -64,7 +67,8 @@ function syncDiscountControls() {
 }
 function syncCurrencies(selected = "") {
   const select = $("#promotion-currency");
-  const codes = [...new Set(state.products.flatMap(product => (product.prices || []).map(price => String(price.currency || "").toUpperCase()).filter(Boolean)))].sort();
+  const codes = [...new Set(state.currencies.length ? state.currencies : ["NIO"])]
+    .map(code => String(code).trim().toUpperCase()).filter(code => /^[A-Z]{3}$/u.test(code)).sort();
   select.replaceChildren(...(codes.length ? codes : ["NIO"]).map(code => new Option(code,code)));
   select.value = codes.includes(selected) ? selected : (codes[0] || "NIO");
 }
@@ -144,6 +148,7 @@ async function refresh() {
     state.promotions=Array.isArray(result.promotions)?result.promotions:[];
     state.products=Array.isArray(result.products)?result.products:[];
     state.categories=Array.isArray(result.categories)?result.categories:[];
+    state.currencies=Array.isArray(result.currencies)?result.currencies:[];
     syncTargetOptions();syncCurrencies();render();
   } catch(error) {
     host.innerHTML='<p class="form-message" role="alert">'+escapeHtml(error.message)+'</p>';
