@@ -172,3 +172,15 @@ body.admin-nav-scroll-locked{overscroll-behavior:none}
   .admin-feedback-toast{animation:none}
   .admin-feedback-spinner,.admin-feedback-pending::after{animation-duration:1.8s}
 }
+
+
+.admin-feedback-toast--leaving{
+  animation:admin-feedback-exit .24s ease-in forwards;
+  pointer-events:none;
+}
+@keyframes admin-feedback-exit{
+  to{opacity:0;transform:translate3d(0,-6px,0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .admin-feedback-toast--leaving{animation:none;opacity:0}
+}
