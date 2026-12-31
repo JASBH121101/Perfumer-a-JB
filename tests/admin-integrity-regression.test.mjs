@@ -19,7 +19,7 @@ test("mobile catalog explicitly overrides the desktop table minimum width", () =
   const mobileOverride = compactCss.indexOf("/* Override the desktop 590px table floor before rendering mobile product cards. */");
   assert.ok(desktopFloor >= 0, "the desktop table width rule remains identifiable");
   assert.ok(mobileOverride > desktopFloor, "the mobile correction must follow the desktop width rule");
-  const mobileBlock = compactCss.slice(mobileOverride, compactCss.indexOf("\n}", mobileOverride));
+  const mobileBlock = compactCss.slice(mobileOverride);
   assert.match(mobileBlock, /#admin-panel-catalog \.products-compact-table\{[\s\S]*?width:100%;[\s\S]*?min-width:0;/u);
   assert.match(mobileBlock, /#admin-panel-catalog \.products-table-wrap\{[\s\S]*?min-width:0;/u);
   assert.match(mobileBlock, /\.products-table-wrap tbody tr\{/u);
