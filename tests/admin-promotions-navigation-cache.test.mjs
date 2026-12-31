@@ -8,20 +8,18 @@ const [html, serviceWorker] = await Promise.all([
 ]);
 
 test("Promotions navigation and permission modules invalidate their previous browser cache URLs", () => {
-  assert.match(
-    html,
-    /admin-navigation\\.js\\?v=20261231-promotions-navigation-cache-v1&security-panel=/u,
+  assert.ok(
+    html.includes("../assets/admin-navigation.js?v=20261231-promotions-navigation-cache-v1&security-panel="),
     "the route table change must ship under a new navigation module URL",
   );
-  assert.match(
-    html,
-    /admin-staff-management\\.js\\?v=20261231-promotions-rbac-cache-v1/u,
+  assert.ok(
+    html.includes("../assets/admin-staff-management.js?v=20261231-promotions-rbac-cache-v1"),
     "the route permission change must ship under a new staff module URL",
   );
 });
 
 test("Admin PWA shell advances its cache namespace and refreshes all promotion navigation modules", () => {
-  assert.match(serviceWorker, /const CACHE_NAME="perfumeria-jb-admin-shell-v125"/u);
+  assert.ok(serviceWorker.includes('const CACHE_NAME="perfumeria-jb-admin-shell-v125"'));
   for (const asset of [
     "admin-navigation.js",
     "admin-staff-management.js",
