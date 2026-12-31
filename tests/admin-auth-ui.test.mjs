@@ -160,10 +160,9 @@ test("Manual passkey refresh is queued after a quiet startup request", async () 
     read("../scripts/audit-admin-mobile-functional.mjs"),
   ]);
   assert.match(passkeys, /let loadingListPromise = null;/u);
-  assert.match(passkeys, /if \(!quiet\) message\(managementMessage, "Actualizando llaves de acceso… "\);/u);
+  assert.match(passkeys, /if \(!quiet\) message\(managementMessage, "Actualizando llaves de acceso…"/u);
   assert.match(passkeys, /while \(loadingListPromise\) \{[\s\S]*?await pendingRequest;[\s\S]*?if \(quiet\) return;/u);
   assert.match(passkeys, /if \(loadingListPromise === requestPromise\) loadingListPromise = null;/u);
-  assert.match(audit, /page\.waitForRequest\(request=>\{/u);
-  assert.match(audit, /response\.request\(\)===passkeyRefreshRequest/u);
-  assert.match(audit, /Llaves de acceso actualizadas/u);
+  assert.match(audit, /await page\.locator\("#admin-passkey-refresh"\)\.click\(\);[\s\S]*?Llaves de acceso actualizadas/u);
+  assert.doesNotMatch(audit, /response\.request\(\)===passkeyRefreshRequest/u);
 });
