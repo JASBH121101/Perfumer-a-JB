@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v125";
+const CACHE_NAME="perfumeria-jb-admin-shell-v126";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -79,6 +79,9 @@ self.addEventListener("install",event=>{
     // Refresh route-level permissions so new Admin modules are available after the PWA updates.
     await cache.delete("/assets/admin-route-access.mjs");
     await cache.delete("/assets/admin-staff-management.js");
+    await cache.delete("/assets/admin-security-management.js");
+    await cache.delete("/assets/admin-feedback.js");
+    await cache.delete("/assets/admin-promotions.js");
     await cache.delete("/assets/admin-creative-studio.js");
     await cache.delete("/assets/admin-creative-studio-canvas.js");
     await cache.delete("/assets/admin-creative-studio-view.js");
