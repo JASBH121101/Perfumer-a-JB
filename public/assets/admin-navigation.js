@@ -59,7 +59,9 @@ function initializeAdminNavigation() {
       if (icon) icon.textContent = shouldCollapse ? "☰" : "×";
       if (label) label.textContent = shouldCollapse ? "Menú" : "Contraer";
     }
-    try { window.localStorage.setItem(desktopSidebarStorageKey, shouldCollapse ? "1" : "0"); } catch {}
+    if (!mobileDrawer.matches) {
+      try { window.localStorage.setItem(desktopSidebarStorageKey, shouldCollapse ? "1" : "0"); } catch {}
+    }
   };
 
   const restoreDocumentScroll = () => {
