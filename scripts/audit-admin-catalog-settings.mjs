@@ -606,8 +606,8 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
   await page.locator("#contact-primary").uncheck();
   await page.locator("#contact-public").check();
   await page.locator("#save-contact").click();
-  await page.getByRole("region", { name: "Estado de operaciones" }).getByText("A maximum of 5 WhatsApp contacts is allowed", { exact: true }).last().waitFor({ state: "visible", timeout: 5000 });
-  assert.equal(await page.locator("#contact-list li").count(), 5);
+  await page.locator("#contact-message").filter({ hasText: /maximum of 5 WhatsApp contacts is allowed/i }).waitFor({ state: "visible", timeout: 5000 });
+  assert.equal(await page.locator("#contact-list li").count(), 5, "The rejected sixth contact must not be added");
   check("WhatsApp management enforces the five-contact limit");
 
   const deleteRow = page.locator("#contact-list li").filter({ hasText: "Contacto QA 5" });
