@@ -1206,6 +1206,13 @@ await context.addInitScript(()=>{
     if(!(await disclosure.evaluate(node=>node.open))) await disclosure.locator(":scope > summary").click();
     await page.waitForFunction(()=>document.querySelector("details.product-advanced-filters")?.open===true);
   };
+  const closeProductAdvancedFilters = async () => {
+    await page.locator("#admin-feedback-root .admin-feedback-toast-dismiss").evaluateAll(buttons=>buttons.forEach(button=>button.click()));
+    await page.waitForFunction(()=>!document.querySelector("#admin-feedback-root .admin-feedback-toast"),null,{timeout:10000});
+    const disclosure=page.locator("details.product-advanced-filters");
+    if(await disclosure.evaluate(node=>node.open)) await disclosure.locator(":scope > summary").click();
+    await page.waitForFunction(()=>document.querySelector("details.product-advanced-filters")?.open===false);
+  };
   const productSearch=page.locator("#product-search");
   await productSearch.fill("jb qa");
   assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u,"Search must match the saved product brand");
@@ -1230,6 +1237,7 @@ await context.addInitScript(()=>{
   assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u);
   await page.locator("#product-sort").selectOption("default");
   check("Product catalogue search, stock filters, publication filters and sorting work locally");
+  await closeProductAdvancedFilters();
   const unauthorizedCrud=await page.evaluate(async()=>{
     const headers={"Content-Type":"application/json"};
     const update=await fetch("/api/admin/products/qa-product-1",{
