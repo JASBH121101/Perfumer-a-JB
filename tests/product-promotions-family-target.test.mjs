@@ -12,7 +12,7 @@ const [html, editor, worker, serviceWorker] = await Promise.all([
 test("promotion editor exposes product, commercial-family and category scopes", () => {
   assert.match(html, /id="promotion-target-type"[^>]*>[\s\S]*?value="product"/u);
   assert.match(html, /value="commercial_family">Tipo de fragancia/u);
-  assert.match(html, /value="category">Categoría comercial/u);
+  assert.match(html, /value="category">Categoría del catálogo/u);
   assert.match(html, /id="promotion-target-label"/u);
   assert.match(editor, /state\.families=Array\.isArray\(result\.families\)/u);
   assert.match(editor, /Tipo de fragancia/u);
