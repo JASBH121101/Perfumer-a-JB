@@ -96,13 +96,13 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         const toggle=page.locator("#admin-menu-toggle");
         if(await toggle.count() && await toggle.getAttribute("aria-expanded")==="true"){
           await page.keyboard.press("Escape");
-          await page.waitForFunction(()=>
-            document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false" &&
-            !document.body.classList.contains("admin-nav-open"),
-            null,{timeout:5000});
+          await page.waitForFunction(()=>document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false" && !document.body.classList.contains("admin-nav-open"),null,{timeout:5000});
         }
+        // Wait for the actual scroll lock to release, not just the drawer ARIA state.
+        await page.waitForFunction(()=>{ const body=document.body; const root=document.documentElement; return !body.classList.contains("admin-nav-open") && !body.classList.contains("admin-nav-scroll-locked") && !root.classList.contains("admin-nav-scroll-locked") && body.style.position!=="fixed" && body.style.overflow!=="hidden"; },null,{timeout:5000});
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       };
-      const selectModule = async route => {
+            const selectModule = async route => {
         await openMobileNavigation();
         await nav.locator('[data-admin-nav="' + route.key + '"]').click();
         await page.waitForFunction(key=>document.querySelector("#dashboard")?.dataset.activeRoute===key,route.key,{timeout:5000});
@@ -187,20 +187,17 @@ assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token"))
         const rect=node.getBoundingClientRect();
         return {x:rect.x,y:rect.y,width:rect.width,height:rect.height};
       });
-      await page.evaluate(()=>{
-        const spacer=document.createElement("div");
-        spacer.dataset.navigationAuditSpacer="true";
-        spacer.style.cssText="height:1800px;width:1px;pointer-events:none;opacity:0";
-        const dashboard=document.querySelector("#dashboard");
-        dashboard.dataset.navigationAuditOriginalMinHeight=dashboard.style.minHeight;
-        dashboard.style.minHeight="2400px";
-        document.body.append(spacer);
-        window.scrollTo({top:1600,behavior:"instant"});
+      const scrollState=await page.evaluate(async()=>{
+        const spacer=document.createElement("div"); spacer.dataset.navigationAuditSpacer="true"; spacer.style.cssText="height:1800px;width:1px;pointer-events:none;opacity:0";
+        const dashboard=document.querySelector("#dashboard"); dashboard.dataset.navigationAuditOriginalMinHeight=dashboard.style.minHeight; dashboard.style.minHeight="2400px"; document.body.append(spacer);
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const scroller=document.scrollingElement; const available={scrollHeight:scroller?.scrollHeight||0,clientHeight:scroller?.clientHeight||0}; if(scroller) scroller.scrollTop=1600;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        return {scrollY:window.scrollY,...available,bodyPosition:getComputedStyle(document.body).position,bodyInlinePosition:document.body.style.position,bodyInlineTop:document.body.style.top,bodyInlineOverflow:document.body.style.overflow,bodyClasses:[...document.body.classList],rootClasses:[...document.documentElement.classList],dashboardMinHeight:getComputedStyle(dashboard).minHeight};
       });
-      await page.waitForTimeout(50);
-      const scrollY=await page.evaluate(()=>window.scrollY);
-      assert.ok(scrollY>1400,`${viewport.name}/${theme}: audit page did not scroll far enough to exercise sticky navigation (${scrollY}px)`);
-      const after=await nav.evaluate(node=>{
+      const scrollY=scrollState.scrollY;
+      assert.ok(scrollY>1400,`${viewport.name}/${theme}: audit page did not scroll far enough to exercise sticky navigation (${scrollY}px); state=${JSON.stringify(scrollState)}`);
+            const after=await nav.evaluate(node=>{
         const rect=node.getBoundingClientRect();
         return {x:rect.x,y:rect.y,width:rect.width,height:rect.height};
       });

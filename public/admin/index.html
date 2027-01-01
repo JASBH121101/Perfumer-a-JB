@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../assets/admin-provisional-purchases.css?v=20261229-provisional-purchase-v1">
   <link rel="stylesheet" href="../assets/admin-finance-liquidity.css?v=20261229-liquidity-chart-v1">
   <link rel="stylesheet" href="../assets/admin-feedback.css?v=20261231-feedback-clickthrough-v2">
-  <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261231-integral-mobile-layout-v1&row-refine=20261215-v3&inline-operations=20261215-v2&mobile-controls=20261223-v1&jbae-evidence=20261217-v1&forms=20261218-unified-v1&credit-customer-groups=20261223-v1&product-filter-close=20261231-v1&jb-collections-parity=20261231-v1">
+  <link rel="stylesheet" href="../assets/maison-jb-admin-compact.css?v=20261231-integral-mobile-layout-v1&row-refine=20261215-v3&inline-operations=20261215-v2&mobile-controls=20261223-v1&jbae-evidence=20261217-v1&forms=20261218-unified-v1&credit-customer-groups=20261223-v1&product-filter-close=20261231-v1"><link rel="stylesheet" href="../assets/admin-jb-collections-parity.css?v=20261231-parity-layer-v2">
   <script src="../assets/runtime-config.js"></script>
   <script defer src="../assets/admin-auth-watchdog.js?v=20261217-bootstrap-watchdog-v1"></script>
   <script defer src="../assets/admin-auth-ui.js?v=20261218-access-network-diagnostics-v3"></script>
@@ -86,11 +86,7 @@
           <button id="admin-nav-security" type="button" data-admin-nav="security" aria-controls="admin-panel-security"><span aria-hidden="true">◈</span><strong>Seguridad</strong></button>
           <button id="admin-nav-creative" type="button" data-admin-nav="creative" aria-controls="admin-panel-creative"><span aria-hidden="true">✧</span><strong>Creative Studio</strong></button>
         </div>
-        <div class="admin-nav-footer">
-          <button class="admin-nav-logout" type="button" data-admin-nav-logout title="Cerrar sesión">
-            <span aria-hidden="true">⇥</span><strong>Cerrar sesión</strong>
-          </button>
-        </div>
+        <div class="admin-nav-footer"><button class="admin-nav-logout" type="button" data-admin-nav-logout title="Cerrar sesión"><span aria-hidden="true">⇥</span><strong>Cerrar sesión</strong></button></div>
       </nav>
       <section id="operating-expense-payment-dialog" class="admin-inline-operation credit-payment-dialog" data-admin-inline-module="expenses" data-operation-view="expense-payment" role="region" tabindex="-1" aria-labelledby="operating-expense-payment-title" hidden>
         <div class="credit-payment-dialog__header">
@@ -612,12 +608,7 @@
           <button class="admin-quick-action" type="button" data-admin-nav="orders"><span aria-hidden="true">▣</span><strong>Pedidos pendientes</strong></button>
           <button class="admin-quick-action" type="button" data-operation-open="inventory"><span aria-hidden="true">▤</span><strong>Inventario / stock</strong></button>
         </div>
-        <div class="stats-grid admin-home-kpis" aria-label="Indicadores principales">
-          <article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article>
-          <article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article>
-          <article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article>
-          <article class="stat-card"><span>Por atender</span><strong id="stat-pending-orders">0</strong></article>
-        </div>
+        <div class="stats-grid admin-home-kpis" aria-label="Indicadores principales"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article><article class="stat-card"><span>Por atender</span><strong id="stat-pending-orders">0</strong></article></div>
         <details class="admin-home-secondary">
           <summary>Ver más herramientas</summary>
           <div class="admin-home-secondary-content">
@@ -1751,7 +1742,7 @@
   <script type="module" src="../assets/jb-analytics-admin.js?v=20261225-home-route-load-v2"></script>
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
   <script type="module" src="../assets/admin-push-notifications.js?v=20261227-admin-push-v2"></script>
-  <script type="module" src="../assets/admin-public-orders.js?v=20261221-orders-route-rbac-v2&jb-collections-parity=20261231-v1"></script>
+  <script type="module" src="../assets/admin-public-orders.js?v=20261221-orders-route-rbac-v2&pending-monitor=20261231-v2"></script>
   <script type="module" src="../assets/admin-after-sales-policy.js?v=20261221-logistics-settings-route-v1"></script>
 <script type="module" src="../assets/admin-customer-reviews.js?v=20261209-review-moderation-v1"></script>
 <script type="module" src="../assets/admin-commerce-operations.js?v=20261221-catalog-bundles-logistics-rbac-v3&deadcode-cleanup=20261231-v1&initial-payment-explicit=20261231-v1"></script>

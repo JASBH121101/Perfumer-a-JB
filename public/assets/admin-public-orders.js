@@ -1,6 +1,6 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
 import { deliverySettings } from "./admin-delivery-settings.js?v=20261226-delivery-settings-v8";
-import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1";
+import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1"; import { initializeAdminPendingOrders } from "./admin-pending-orders.js?v=20261231-pending-monitor-v2";
 
 const $ = selector => document.querySelector(selector);
 const dashboard = $("#dashboard");
@@ -82,88 +82,6 @@ function formatMoney(minor, currencyCode = "NIO", minorUnit = 2) {
     return currencyCode + " " + formatted;
   }
 }
-const PENDING_ADMIN_ORDER_STATUSES = new Set(["received", "reviewing"]);
-let pendingOrderCountLoading = false;
-let previousPendingOrderIds = new Set();
-let hasPendingOrderSnapshot = false;
-let pendingOrderAudioContext = null;
-
-function unlockPendingOrderSound() {
-  if (pendingOrderAudioContext) return;
-  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-  if (typeof AudioContextConstructor !== "function") return;
-  try {
-    pendingOrderAudioContext = new AudioContextConstructor();
-    if (pendingOrderAudioContext.state === "suspended") {
-      void pendingOrderAudioContext.resume().catch(() => {});
-    }
-  } catch {
-    pendingOrderAudioContext = null;
-  }
-}
-
-function playPendingOrderSound() {
-  const context = pendingOrderAudioContext;
-  if (!context || context.state !== "running") return;
-  try {
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    const start = context.currentTime;
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(587.33, start);
-    oscillator.frequency.exponentialRampToValueAtTime(880, start + 0.15);
-    gain.gain.setValueAtTime(0.11, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.4);
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start(start);
-    oscillator.stop(start + 0.4);
-  } catch {
-    // Browsers without an active audio output still receive the visual count.
-  }
-}
-
-function renderPendingOrderCount(count) {
-  const safeCount = Math.max(0, Number(count) || 0);
-  const navButton = $("#admin-nav-orders");
-  const badge = navButton?.querySelector("[data-admin-pending-orders-count]");
-  const dashboardStat = $("#stat-pending-orders");
-  if (badge) {
-    badge.textContent = safeCount > 99 ? "99+" : String(safeCount);
-    badge.hidden = safeCount === 0;
-  }
-  if (dashboardStat) dashboardStat.textContent = String(safeCount);
-  if (navButton) {
-    navButton.setAttribute("aria-label", safeCount
-      ? "Pedidos, " + safeCount + " por atender"
-      : "Pedidos");
-  }
-}
-
-async function refreshPendingOrderCount() {
-  if (dashboard?.hidden || pendingOrderCountLoading || API_NOT_CONFIGURED) return;
-  if (!$("#admin-nav-orders")?.querySelector("[data-admin-pending-orders-count]") && !$("#stat-pending-orders")) return;
-  pendingOrderCountLoading = true;
-  try {
-    const result = await adminApi("/api/admin/public-orders?limit=100");
-    const pendingOrders = (Array.isArray(result.orders) ? result.orders : [])
-      .filter(order => PENDING_ADMIN_ORDER_STATUSES.has(String(order?.status || "")));
-    const currentIds = new Set(pendingOrders.map(order => String(order?.id || "")).filter(Boolean));
-    if (hasPendingOrderSnapshot && [...currentIds].some(id => !previousPendingOrderIds.has(id))) {
-      playPendingOrderSound();
-    }
-    previousPendingOrderIds = currentIds;
-    hasPendingOrderSnapshot = true;
-    renderPendingOrderCount(pendingOrders.length);
-  } catch (error) {
-    if (error?.status !== 401) {
-      // Leave the last confirmed count visible when the network is unavailable.
-    }
-  } finally {
-    pendingOrderCountLoading = false;
-  }
-}
-
 function statusBadge(status) {
   return node("span", "public-order-status", STATUS_LABELS[status] || status || "Sin estado");
 }
@@ -1015,29 +933,9 @@ panel?.addEventListener("submit", async event => {
   }
 });
 deliverySettings.bind();
-document.addEventListener("pointerdown", unlockPendingOrderSound, { once: true, capture: true });
-$("#public-orders-refresh")?.addEventListener("click", () => {
-  void loadOrders();
-  void refreshPendingOrderCount();
-});
+const pendingOrderMonitor = initializeAdminPendingOrders({ dashboard, adminApi, apiConfigured: !API_NOT_CONFIGURED });
+$("#public-orders-refresh")?.addEventListener("click", () => { void loadOrders(); void pendingOrderMonitor.refresh(); });
 $("#public-orders-status-filter")?.addEventListener("change", () => loadOrders({ keepSelection: false }));
-dashboard?.addEventListener("jb:admin-module-change", event => {
-  if (event.detail?.route === "orders") {
-    void loadOrders();
-    void refreshPendingOrderCount();
-  }
-});
-dashboard?.addEventListener("jb:admin-session-ready", () => {
-  void refreshPendingOrderCount();
-  if (dashboard.dataset.activeRoute === "orders") void loadOrders();
-});
-window.setInterval(() => {
-  if (!dashboard?.hidden) void refreshPendingOrderCount();
-}, 60_000);
-window.addEventListener("focus", () => {
-  if (!dashboard?.hidden) void refreshPendingOrderCount();
-});
-if (dashboard?.dataset.activeRoute === "orders" && !dashboard.hidden) {
-  void loadOrders();
-  void refreshPendingOrderCount();
-}
+dashboard?.addEventListener("jb:admin-module-change", event => { if (event.detail?.route === "orders") void loadOrders(); });
+dashboard?.addEventListener("jb:admin-session-ready", () => { if (dashboard.dataset.activeRoute === "orders") void loadOrders(); });
+if (dashboard?.dataset.activeRoute === "orders" && !dashboard.hidden) void loadOrders();

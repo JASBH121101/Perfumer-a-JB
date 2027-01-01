@@ -7,6 +7,7 @@ const styles = [
   await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8"),
   await readFile(new URL("../public/assets/admin-mobile-pwa-navigation.css", import.meta.url), "utf8"),
   await readFile(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8"),
+  await readFile(new URL("../public/assets/admin-jb-collections-parity.css", import.meta.url), "utf8"),
 ].join("\n");
 const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const routes = ["home", "catalog", "organization", "promotions", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"];
