@@ -4,7 +4,7 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const $ = selector => document.querySelector(selector);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
-const state = { promotions: [], products: [], categories: [], currencies: [], editingId: "" };
+const state = { promotions: [], products: [], categories: [], families: [], currencies: [], editingId: "" };
 
 async function api(method = "GET", body = null) {
   if (typeof globalThis.MAISON_JB_ADMIN_API === "function") {
@@ -40,8 +40,14 @@ function statusLabel(status) {
   return ({active:"Activa",scheduled:"Programada",paused:"Pausada",expired:"Finalizada",invalid:"Revisar"})[status] || "Revisar";
 }
 function targetName(item) {
+  if (item.targetType === "commercial_family") return state.families.find(family => family === item.targetId) || "Tipo de fragancia no disponible";
   const source = item.targetType === "product" ? state.products : state.categories;
   return source.find(entry => String(entry.id) === String(item.targetId))?.name || "Destino no disponible";
+}
+function targetTypeLabel(type) {
+  return type === "product" ? "Producto individual"
+    : type === "commercial_family" ? "Tipo de fragancia"
+    : "Categoría del catálogo";
 }
 function discountLabel(item) {
   return item.discountType === "fixed_price"
@@ -50,11 +56,21 @@ function discountLabel(item) {
 }
 function syncTargetOptions(selected = "") {
   const type = $("#promotion-target-type").value, select = $("#promotion-target-id");
-  const entries = type === "category" ? state.categories.filter(item => item.isActive !== false) : state.products;
-  const emptyLabel = type === "category" ? "No hay categorías activas" : "No hay productos disponibles";
+  const label = $("#promotion-target-label");
+  const entries = type === "category"
+    ? state.categories.filter(item => item.isActive !== false)
+    : type === "commercial_family"
+      ? state.families.map(family => ({ id: family, name: family }))
+      : state.products;
+  const emptyLabel = type === "category" ? "No hay categorías activas"
+    : type === "commercial_family" ? "No hay tipos de fragancia en el catálogo"
+    : "No hay productos disponibles";
+  if (label) label.textContent = type === "category" ? "Categoría del catálogo"
+    : type === "commercial_family" ? "Tipo de fragancia"
+    : "Producto individual";
   select.replaceChildren(new Option(entries.length ? "Seleccionar…" : emptyLabel, ""));
   select.disabled = entries.length === 0;
-  entries.forEach(item => select.add(new Option(item.name,String(item.id))));
+  entries.forEach(item => select.add(new Option(item.name, String(item.id))));
   if (entries.some(item => String(item.id) === String(selected))) select.value = String(selected);
 }
 function syncDiscountControls() {
@@ -116,7 +132,7 @@ function render() {
   const host=$("#promotion-list");
   host.innerHTML=[...state.promotions].sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt)).map(item=>{
     const status=getStatus(item);
-    const kind=item.targetType==="product"?"Producto":"Categoría";
+    const kind=targetTypeLabel(item.targetType);
     return '<article class="promotion-row"><div class="promotion-row__main"><strong>'+escapeHtml(item.name)+'</strong>'+
       '<small>'+kind+' · '+escapeHtml(targetName(item))+'</small><small>'+escapeHtml(discountLabel(item))+'</small>'+
       '<small>'+escapeHtml(formatDate(item.startsAt))+' → '+escapeHtml(formatDate(item.endsAt))+'</small></div>'+
@@ -152,6 +168,7 @@ async function refresh() {
     state.promotions=Array.isArray(result.promotions)?result.promotions:[];
     state.products=Array.isArray(result.products)?result.products:[];
     state.categories=Array.isArray(result.categories)?result.categories:[];
+    state.families=Array.isArray(result.families)?result.families:[];
     state.currencies=Array.isArray(result.currencies)?result.currencies:[];
     syncTargetOptions();syncCurrencies();render();
   } catch(error) {

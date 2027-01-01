@@ -1215,7 +1215,7 @@
           </section>
       </section>
       <section id="admin-panel-promotions" class="admin-module" data-admin-panel="promotions" role="region" aria-labelledby="admin-nav-promotions" hidden>
-        <header class="admin-subview-heading"><div><p class="eyebrow">MAISON JB · COMERCIAL</p><h2>Promociones</h2><p class="muted">Programá descuentos por producto o categoría. Una oferta individual siempre prevalece sobre la oferta general.</p></div></header>
+        <header class="admin-subview-heading"><div><p class="eyebrow">MAISON JB · COMERCIAL</p><h2>Promociones</h2><p class="muted">Programá descuentos por producto, tipo de fragancia o categoría comercial. Prioridad: producto individual, tipo de fragancia y categoría.</p></div></header>
         <section class="admin-card maison-promotions-card">
           <div class="promotion-summary" id="promotion-summary" aria-live="polite">
             <span><strong data-promotion-count="active">0</strong><small>Activas</small></span><span><strong data-promotion-count="scheduled">0</strong><small>Programadas</small></span>
@@ -1226,8 +1226,8 @@
               <input id="promotion-id" type="hidden" value="">
               <label>Nombre de la promoción<input id="promotion-name" name="name" maxlength="80" required ></label>
               <div class="promotion-form-grid">
-                <label>Aplicar a<select id="promotion-target-type" name="targetType"><option value="product">Producto individual</option><option value="category">Categoría</option></select></label>
-                <label>Producto o categoría<select id="promotion-target-id" name="targetId" required><option value="">Cargando…</option></select></label>
+                <label>Alcance de la promoción<select id="promotion-target-type" name="targetType"><option value="product">Producto individual</option><option value="commercial_family">Tipo de fragancia</option><option value="category">Categoría del catálogo</option></select></label>
+                <label><span id="promotion-target-label">Producto individual</span><select id="promotion-target-id" name="targetId" required><option value="">Cargando…</option></select></label>
                 <label>Tipo de descuento<select id="promotion-discount-type" name="discountType"><option value="percentage">Porcentaje (%)</option><option value="fixed_price">Precio promocional fijo</option></select></label>
                 <label><span id="promotion-value-label">Descuento (%)</span><input id="promotion-discount-value" name="discountValue" type="number" min="0.01" max="90" step="0.01" required></label>
                 <label id="promotion-currency-field" hidden>Moneda<select id="promotion-currency" name="currencyCode"></select></label>
@@ -1235,7 +1235,7 @@
                 <label>Finalización<input id="promotion-ends-at" name="endsAt" type="datetime-local" required></label>
               </div>
               <label class="checkbox-row promotion-paused-row"><input id="promotion-paused" name="paused" type="checkbox"> Guardar pausada</label>
-              <p class="muted promotion-form-hint">Las promociones programadas comienzan automáticamente. El precio fijo se reserva para productos individuales.</p>
+              <p class="muted promotion-form-hint">Las promociones programadas comienzan automáticamente. El precio fijo se reserva para productos individuales. Las ofertas se priorizan por producto, tipo de fragancia y categoría, en ese orden.</p>
               <div class="form-actions"><button class="button button-dark" type="submit" id="promotion-save">Guardar promoción</button><button class="button button-outline" type="button" id="promotion-cancel" hidden>Cancelar edición</button></div>
               <p id="promotion-message" class="form-message" role="status" aria-live="polite"></p>
             </form>

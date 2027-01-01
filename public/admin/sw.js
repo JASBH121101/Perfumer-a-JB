@@ -81,6 +81,7 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/admin-staff-management.js");
     await cache.delete("/assets/admin-security-management.js");
     await cache.delete("/assets/admin-feedback.js");
+    // Refresh the promotions editor when its target scopes or fragrance-family options change.
     await cache.delete("/assets/admin-promotions.js");
     await cache.delete("/assets/admin-creative-studio.js");
     await cache.delete("/assets/admin-creative-studio-canvas.js");
@@ -100,7 +101,6 @@ self.addEventListener("install",event=>{
     await cache.delete("/assets/admin-product-wizard.js");
     await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");
-    await cache.delete("/assets/admin-promotions.js");
     await cache.delete("/assets/customer-loyalty.css");
     await cache.delete("/assets/customer-loyalty.mjs");
     await cache.delete("/assets/admin-auth-ui.js");
