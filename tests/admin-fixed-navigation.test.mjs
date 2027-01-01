@@ -6,6 +6,7 @@ const html = await readFile(new URL("../public/admin/index.html", import.meta.ur
 const styles = [
   await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8"),
   await readFile(new URL("../public/assets/admin-mobile-pwa-navigation.css", import.meta.url), "utf8"),
+  await readFile(new URL("../public/assets/maison-jb-admin-compact.css", import.meta.url), "utf8"),
 ].join("\n");
 const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const routes = ["home", "catalog", "organization", "promotions", "purchases", "inventory", "sales", "orders", "logistics", "customers", "credits", "finance", "reports", "settings", "security", "creative"];
@@ -26,7 +27,9 @@ test("Fixed Admin navigation exposes sixteen logical routes grouped in compact s
   assert.match(navMarkup, /aria-label="Operación diaria"/);
   assert.match(navMarkup, /aria-label="Control y administración"/);
   assert.match(navMarkup, /aria-current="page"/);
-  assert.equal((navMarkup.match(/<button/g) || []).length, 16);
+  assert.equal((navMarkup.match(/data-admin-nav="/g) || []).length, 16);
+  assert.match(navMarkup, /data-admin-nav-logout/u);
+  assert.equal((navMarkup.match(/<button/g) || []).length, 17);
 });
 
 test("Mobile navigation is an accessible left drawer instead of a compressed bottom row", () => {
@@ -44,6 +47,8 @@ test("Mobile drawer is fixed, safe-area aware and dims the page without reservin
   assert.match(styles, /inset-block-end:calc\(10px \+ env\(safe-area-inset-bottom,0px\)\)/u);
   assert.match(styles, /env\(safe-area-inset-left,0px\)/u);
   assert.match(styles, /\.admin-nav-backdrop\s*\{[\s\S]*?position:fixed/u);
+  assert.match(styles, /#admin-nav-backdrop:not\(\[hidden\]\)[\s\S]*?background:rgba\(12,8,10,\.82\)!important/u);
+  assert.match(styles, /#admin-nav-backdrop:not\(\[hidden\]\)[\s\S]*?backdrop-filter:blur\(3px\)/u);
   assert.match(styles, /\.admin-body\.admin-nav-open \.admin-nav/u);
   assert.match(styles, /transform:translateX\(calc\(-100% - 24px\)\)/u);
 });
