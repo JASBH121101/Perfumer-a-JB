@@ -47,7 +47,7 @@ function targetName(item) {
 function targetTypeLabel(type) {
   return type === "product" ? "Producto individual"
     : type === "commercial_family" ? "Tipo de fragancia"
-    : "Categoría comercial";
+    : "Categoría del catálogo";
 }
 function discountLabel(item) {
   return item.discountType === "fixed_price"
@@ -65,7 +65,7 @@ function syncTargetOptions(selected = "") {
   const emptyLabel = type === "category" ? "No hay categorías activas"
     : type === "commercial_family" ? "No hay tipos de fragancia en el catálogo"
     : "No hay productos disponibles";
-  if (label) label.textContent = type === "category" ? "Categoría comercial"
+  if (label) label.textContent = type === "category" ? "Categoría del catálogo"
     : type === "commercial_family" ? "Tipo de fragancia"
     : "Producto individual";
   select.replaceChildren(new Option(entries.length ? "Seleccionar…" : emptyLabel, ""));
