@@ -3,7 +3,7 @@ import { normalizeProductTemplateDefinition } from "../domain/product-template-r
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 import { CATALOG_DEPARTMENTS } from "../domain/catalog-departments.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
-import { applyProductPromotions, normalizeProductPromotions } from "../domain/product-promotions.mjs";
+import { applyProductPromotions, getProductPromotionFamilyOptions, normalizeProductPromotions } from "../domain/product-promotions.mjs";
 import { buildFragranceAdvice, buildSimilarFragranceAlternatives } from "../advisor/fragrance/advisor.mjs";
 import { buildCatalogCollectionIndex, resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
 import {
@@ -1024,9 +1024,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       const normalized = normalizeProductPromotions(input);
       const [products, categories] = await Promise.all([repository.listProducts(), repository.listCategories()]);
+      const availableFamilies = new Set(getProductPromotionFamilyOptions(products));
       for (const promotion of normalized) {
         if (promotion.targetType === "product" && !products.some(item => String(item.id) === promotion.targetId)) {
           throw new TypeError("La promoción apunta a un producto que ya no existe.");
+        }
+        if (promotion.targetType === "commercial_family" && !availableFamilies.has(promotion.targetId)) {
+          throw new TypeError("La promoción apunta a un tipo de fragancia que ya no está disponible.");
         }
         if (promotion.targetType === "category" && !categories.some(item => String(item.id) === promotion.targetId && item.isActive !== false)) {
           throw new TypeError("La promoción debe apuntar a una categoría activa.");
