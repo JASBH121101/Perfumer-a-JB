@@ -14,7 +14,7 @@ test("Pending-order monitor uses the canonical authenticated Admin API", () => {
 test("Only newly received or reviewing orders count as pending", () => {
   assert.match(source, /new Set\(\["received", "reviewing"\]\)/u);
   assert.match(source, /filter\(order => PENDING_ADMIN_ORDER_STATUSES\.has/u);
-  assert.match(source, /currentIds\.some\(id => !previousPendingOrderIds\.has\(id\)\)/u);
+  assert.match(source, /\[\.\.\.currentIds\]\.some\(id => !previousPendingOrderIds\.has\(id\)\)/u);
 });
 
 test("The sidebar badge and home KPI stay synchronized with a capped badge", () => {

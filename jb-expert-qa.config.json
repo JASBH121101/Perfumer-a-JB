@@ -27,7 +27,7 @@
     "maxDepth": 18
   },
   "fileSizeBaseline": {
-    "public/admin/index.html": 1769,
+    "public/admin/index.html": 1667,
     "public/assets/admin-mobile-pwa.css": 4183,
     "public/assets/admin-public-orders.js": 947,
     "public/assets/admin-v2.js": 5931,
