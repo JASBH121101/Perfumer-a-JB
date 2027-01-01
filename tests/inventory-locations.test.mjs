@@ -141,7 +141,9 @@ test("location management belongs to Inventory and opens through the 14-route na
   assert.match(html, /admin-locations\.js\?v=/u);
   assert.match(navigation, /inventory: \{ panel: "home", owner: "home", operationView: "inventory" \}/u);
   assert.match(operations, /#admin-panel-home \[data-operation-view="inventory"\]/u);
-  assert.equal((nav.match(/<button/g) || []).length, 16);
+  assert.equal((nav.match(/data-admin-nav="/g) || []).length, 16);
+  assert.match(nav, /data-admin-nav-logout/u);
+  assert.equal((nav.match(/<button/g) || []).length, 17);
 });
 
 
