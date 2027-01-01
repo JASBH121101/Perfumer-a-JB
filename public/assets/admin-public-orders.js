@@ -1,6 +1,6 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
 import { deliverySettings } from "./admin-delivery-settings.js?v=20261226-delivery-settings-v8";
-import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1";
+import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1"; import { initializeAdminPendingOrders } from "./admin-pending-orders.js?v=20261231-pending-monitor-v2";
 
 const $ = selector => document.querySelector(selector);
 const dashboard = $("#dashboard");
@@ -933,14 +933,9 @@ panel?.addEventListener("submit", async event => {
   }
 });
 deliverySettings.bind();
-$("#public-orders-refresh")?.addEventListener("click", () => loadOrders());
+const pendingOrderMonitor = initializeAdminPendingOrders({ dashboard, adminApi, apiConfigured: !API_NOT_CONFIGURED });
+$("#public-orders-refresh")?.addEventListener("click", () => { void loadOrders(); void pendingOrderMonitor.refresh(); });
 $("#public-orders-status-filter")?.addEventListener("change", () => loadOrders({ keepSelection: false }));
-dashboard?.addEventListener("jb:admin-module-change", event => {
-  if (event.detail?.route === "orders") loadOrders();
-});
-dashboard?.addEventListener("jb:admin-session-ready", () => {
-  if (dashboard.dataset.activeRoute === "orders") loadOrders();
-});
-if (dashboard?.dataset.activeRoute === "orders" && !dashboard.hidden) {
-  loadOrders();
-}
+dashboard?.addEventListener("jb:admin-module-change", event => { if (event.detail?.route === "orders") void loadOrders(); });
+dashboard?.addEventListener("jb:admin-session-ready", () => { if (dashboard.dataset.activeRoute === "orders") void loadOrders(); });
+if (dashboard?.dataset.activeRoute === "orders" && !dashboard.hidden) void loadOrders();

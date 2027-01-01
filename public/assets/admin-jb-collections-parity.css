@@ -1,0 +1,88 @@
+/* JB Collections parity — retain MAISON JB behavior while adding live order cues and a safe sidebar exit. */
+.admin-body .admin-nav-footer{
+  position:sticky;
+  bottom:0;
+  z-index:3;
+  margin-top:auto;
+  padding:10px 0 3px;
+  border-top:1px solid rgba(212,175,55,.24);
+  background:#1E1E1E;
+}
+.admin-body .admin-nav .admin-nav-logout{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  width:100%;
+  min-height:44px;
+  padding:8px 10px;
+  gap:10px;
+  border:1px solid rgba(212,175,55,.34);
+  border-radius:8px;
+  background:rgba(90,13,28,.2);
+  color:#E8C7C7;
+  text-align:left;
+  touch-action:manipulation;
+}
+.admin-body .admin-nav .admin-nav-logout:hover,
+.admin-body .admin-nav .admin-nav-logout:focus-visible{
+  background:#5A0D1C;
+  border-color:#D4AF37;
+  color:#F3EEE9;
+}
+.admin-body .admin-nav .admin-nav-logout>span{
+  color:#D4AF37;
+}
+.admin-body .admin-nav .admin-nav-pending-count{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 auto;
+  min-width:20px;
+  height:20px;
+  margin-inline-start:auto;
+  padding:0 5px;
+  border:1px solid rgba(212,175,55,.65);
+  border-radius:999px;
+  background:#5A0D1C;
+  color:#F3EEE9;
+  font:800 10px/1 var(--sans);
+  font-variant-numeric:tabular-nums;
+}
+.admin-body .admin-nav .admin-nav-pending-count[hidden]{
+  display:none!important;
+}
+.admin-body .admin-home-kpis{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+@media(max-width:650px){
+  .admin-body .admin-home-kpis{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:380px){
+  .admin-body .admin-home-kpis{
+    gap:6px;
+  }
+  .admin-body .admin-home-kpis .stat-card{
+    padding:10px 7px;
+  }
+  .admin-body .admin-home-kpis .stat-card strong{
+    font-size:21px;
+  }
+}
+/* The light page surface was bleeding through the old 48% scrim.
+   Keep a clearly dimmed charcoal/burgundy field behind the dark drawer. */
+@media(max-width:900px){
+  .admin-body #admin-nav-backdrop:not([hidden]){
+    z-index:119!important;
+    background:rgba(12,8,10,.82)!important;
+    backdrop-filter:blur(3px) saturate(.72);
+    -webkit-backdrop-filter:blur(3px) saturate(.72);
+  }
+  .admin-body #admin-nav-backdrop[hidden]{
+    display:none!important;
+  }
+  .admin-body .admin-nav{
+    z-index:120!important;
+  }
+}

@@ -168,6 +168,10 @@ function initializeAdminNavigation() {
     setDrawerState(!isOpen, { focusFirst: !isOpen, returnFocus: isOpen });
   });
   menuBackdrop?.addEventListener("click", () => closeDrawer({ returnFocus: true }));
+  navigation.querySelector("[data-admin-nav-logout]")?.addEventListener("click", () => {
+    closeDrawer();
+    dashboard.querySelector("#logout-button")?.click();
+  });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && document.body.classList.contains("admin-nav-open")) {
       closeDrawer({ returnFocus: true });

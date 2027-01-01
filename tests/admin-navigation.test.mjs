@@ -177,7 +177,7 @@ test("Product editor exposes accessible Catalog subview semantics and returns fo
   assert.match(script, /focus\(\{preventScroll:true\}\)/);
 });
 
-test("WhatsApp contacts are collapsed by default and logout lives in Settings", () => {
+test("WhatsApp contacts are collapsed by default and the canonical logout remains in Settings with a sidebar shortcut", () => {
   const settingsStart = html.indexOf('id="admin-panel-settings"');
   const settingsEnd = html.indexOf('id="product-editor"', settingsStart);
   const detailsStart = html.indexOf('<details class="admin-settings-details">', settingsStart);
@@ -191,6 +191,8 @@ test("WhatsApp contacts are collapsed by default and logout lives in Settings", 
   assert.ok(logoutIndex > detailsEnd);
   assert.equal(html.slice(detailsStart, detailsEnd).split(">")[0].includes(" open"), false);
   assert.equal((html.match(/id="logout-button"/g) || []).length, 1);
+  assert.match(html, /data-admin-nav-logout[^>]*title="Cerrar sesión"/u);
+  assert.match(navigationScript, /data-admin-nav-logout[\s\S]*?dashboard\.querySelector\("#logout-button"\)\?\.click\(\)/u);
   assert.ok(headerEnd < logoutIndex);
   assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
   assert.match(html, /id="admin-session-title">Acceso de administrador/);
