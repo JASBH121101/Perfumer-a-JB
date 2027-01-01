@@ -1,6 +1,18 @@
-const PROMOTION_TARGET_TYPES = new Set(["product", "category"]);
+const PROMOTION_TARGET_TYPES = new Set(["product", "category", "commercial_family"]);
+const PROMOTION_COMMERCIAL_FAMILIES = Object.freeze(["Árabe", "Diseñador", "Nicho"]);
 const PROMOTION_DISCOUNT_TYPES = new Set(["percentage", "fixed_price"]);
 const PROMOTION_CURRENCIES = /^[A-Z]{3}$/u;
+
+function normalizeFamilyKey(value) {
+  return String(value ?? "").trim().normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es");
+}
+
+export function getProductPromotionFamilyOptions(products) {
+  const existing = new Set((Array.isArray(products) ? products : [])
+    .map(product => normalizeFamilyKey(product?.attributes?.commercialFamily))
+    .filter(Boolean));
+  return PROMOTION_COMMERCIAL_FAMILIES.filter(family => existing.has(normalizeFamilyKey(family)));
+}
 
 function validDate(value, label) {
   const date = new Date(value);
@@ -15,12 +27,17 @@ export function normalizeProductPromotion(input = {}) {
   const id = String(input.id ?? "").trim();
   const name = String(input.name ?? "").trim().replace(/\s+/gu, " ");
   const targetType = String(input.targetType ?? "").trim().toLowerCase();
-  const targetId = String(input.targetId ?? "").trim();
+  let targetId = String(input.targetId ?? "").trim();
   const discountType = String(input.discountType ?? "").trim().toLowerCase();
   const discountValue = Number(input.discountValue);
   if (!/^[a-zA-Z0-9_-]{8,120}$/u.test(id)) throw new TypeError("El identificador de la promoción no es válido.");
   if (name.length < 2 || name.length > 80) throw new TypeError("El nombre debe contener entre 2 y 80 caracteres.");
-  if (!PROMOTION_TARGET_TYPES.has(targetType)) throw new TypeError("Seleccioná un producto o una categoría.");
+  if (!PROMOTION_TARGET_TYPES.has(targetType)) throw new TypeError("Seleccioná un producto, tipo de fragancia o categoría.");
+  if (targetType === "commercial_family") {
+    const selectedFamily = PROMOTION_COMMERCIAL_FAMILIES.find(family => normalizeFamilyKey(family) === normalizeFamilyKey(targetId));
+    if (!selectedFamily) throw new TypeError("Seleccioná un tipo de fragancia válido.");
+    targetId = selectedFamily;
+  }
   if (!targetId || targetId.length > 160) throw new TypeError("Seleccioná el destino de la promoción.");
   if (!PROMOTION_DISCOUNT_TYPES.has(discountType)) throw new TypeError("El tipo de descuento no es válido.");
   if (!Number.isFinite(discountValue) || discountValue <= 0) throw new TypeError("El valor del descuento debe ser mayor que cero.");
@@ -75,6 +92,10 @@ export function getProductPromotionStatus(promotion, now = new Date()) {
   return "active";
 }
 
+function productMatchesCommercialFamily(product, family) {
+  return normalizeFamilyKey(product?.attributes?.commercialFamily) === normalizeFamilyKey(family);
+}
+
 function productMatchesCategory(product, categoryId, categories) {
   const byId = new Map((Array.isArray(categories) ? categories : []).map(item => [String(item.id), item]));
   let currentId = String(product.catalogCategoryId ?? product.catalog_category_id ?? product.categoryId ?? "");
@@ -99,11 +120,15 @@ export function applyProductPromotions(products, promotions, { categories = [], 
     );
   return sourceProducts.map(product => {
     const productId = String(product.id ?? "");
+    // Specificity is deterministic: individual product > commercial family > catalog category.
     const individual = active.find(item => item.targetType === "product" && item.targetId === productId);
-    const category = individual ? null : active.find(item =>
+    const family = individual ? null : active.find(item =>
+      item.targetType === "commercial_family" && productMatchesCommercialFamily(product, item.targetId)
+    );
+    const category = individual || family ? null : active.find(item =>
       item.targetType === "category" && productMatchesCategory(product, item.targetId, categories)
     );
-    const selected = individual || category;
+    const selected = individual || family || category;
     if (!selected) return product;
     const rawPrices = Array.isArray(product.prices)
       ? product.prices
