@@ -4,7 +4,7 @@ const PROMOTION_DISCOUNT_TYPES = new Set(["percentage", "fixed_price"]);
 const PROMOTION_CURRENCIES = /^[A-Z]{3}$/u;
 
 function normalizeFamilyKey(value) {
-  return String(value ?? "").trim().normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es");
+  return String(value ?? "").trim().normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es");
 }
 
 export function getProductPromotionFamilyOptions(products) {
